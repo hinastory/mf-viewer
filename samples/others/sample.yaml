@@ -1,0 +1,12 @@
+# サンプル設定ファイル
+viewer:
+  name: Multi-Format Local Viewer
+  offline: true
+  default_encoding: utf-8
+supported_categories:
+  - markdown
+  - marp
+  - mermaid
+  - csv
+  - json
+  - code

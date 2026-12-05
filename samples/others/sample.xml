@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<knowledgeBase version="1.0">
+  <formats>
+    <format id="md" editableByAI="true">Markdown / Marp</format>
+    <format id="mmd" editableByAI="true">Mermaid Diagram</format>
+    <format id="csv" editableByAI="true">Tabular CSV</format>
+    <format id="png" editableByAI="false">Raster Image</format>
+  </formats>
+  <viewer offline="true" browser="Edge" />
+</knowledgeBase>

@@ -1,0 +1,5 @@
+customer_id,company_name,region,tier
+C-01,株式会社アルファ,東京,Enterprise
+C-02,ベータ商事,大阪,Standard
+C-03,ガンマテック,福岡,Enterprise
+C-04,デルタ工業,名古屋,Starter

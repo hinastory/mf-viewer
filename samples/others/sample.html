@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>HTMLプレビューテスト</title>
+  <style>
+    body { font-family: sans-serif; padding: 24px; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; max-width: 480px; }
+    button { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>HTML サンプル</h2>
+    <p>「🌐 HTMLプレビュー」ボタンで表示確認ができます。</p>
+    <button onclick="document.getElementById('msg').textContent = 'クリックされました！'">テスト実行</button>
+    <p id="msg"></p>
+  </div>
+</body>
+</html>

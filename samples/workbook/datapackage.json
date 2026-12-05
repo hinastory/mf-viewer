@@ -1,0 +1,64 @@
+{
+  "name": "sample-sales-workbook",
+  "title": "売上管理データパッケージ（サンプル）",
+  "description": "複数シート（orders / customers / products）を1つに束ねたFrictionless Data Package形式のサンプルです。",
+  "resources": [
+    {
+      "name": "orders",
+      "title": "売上明細",
+      "path": "orders.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          { "name": "order_id", "title": "注文ID", "type": "string" },
+          { "name": "order_date", "title": "注文日", "type": "date" },
+          { "name": "customer_id", "title": "顧客ID", "type": "string" },
+          { "name": "product_id", "title": "商品ID", "type": "string" },
+          { "name": "quantity", "title": "数量", "type": "integer" },
+          { "name": "amount", "title": "金額", "type": "integer" }
+        ],
+        "primaryKey": "order_id",
+        "foreignKeys": [
+          { "fields": "customer_id", "reference": { "resource": "customers", "fields": "customer_id" } },
+          { "fields": "product_id", "reference": { "resource": "products", "fields": "product_id" } }
+        ]
+      }
+    },
+    {
+      "name": "customers",
+      "title": "顧客マスタ",
+      "path": "customers.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          { "name": "customer_id", "title": "顧客ID", "type": "string" },
+          { "name": "company_name", "title": "会社名", "type": "string" },
+          { "name": "region", "title": "地域", "type": "string" },
+          { "name": "tier", "title": "契約ランク", "type": "string" }
+        ],
+        "primaryKey": "customer_id"
+      }
+    },
+    {
+      "name": "products",
+      "title": "商品マスタ",
+      "path": "products.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          { "name": "product_id", "title": "商品ID", "type": "string" },
+          { "name": "product_name", "title": "商品名", "type": "string" },
+          { "name": "category", "title": "カテゴリ", "type": "string" },
+          { "name": "unit_price", "title": "単価", "type": "integer" }
+        ],
+        "primaryKey": "product_id"
+      }
+    }
+  ]
+}

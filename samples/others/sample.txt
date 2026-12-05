@@ -1,0 +1,4 @@
+[2026-12-05 06:30:00] INFO  Multi-Format Local Viewer started
+[2026-12-05 06:30:01] INFO  Loaded offline libraries: marked, mermaid, mathjax, papaparse, highlight.js
+[2026-12-05 06:30:02] WARN  No external network requests allowed (offline mode)
+[2026-12-05 06:30:03] INFO  Ready to inspect local files.

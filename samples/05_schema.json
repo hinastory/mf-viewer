@@ -1,0 +1,26 @@
+{
+  "project": "multi-viewer",
+  "version": "1.0.0",
+  "offline_capable": true,
+  "supported_formats": [
+    {
+      "name": "Markdown / Marp",
+      "extensions": [".md", ".markdown"],
+      "features": ["GFM", "Slides", "MathJax", "Mermaid"]
+    },
+    {
+      "name": "Mermaid",
+      "extensions": [".mmd", ".mermaid"],
+      "features": ["Flowchart", "Sequence", "Class", "State", "ER"]
+    },
+    {
+      "name": "Tabular Data",
+      "extensions": [".csv", ".tsv"],
+      "features": ["Sort", "Search", "Pagination", "Encoding Switch"]
+    }
+  ],
+  "settings": {
+    "external_requests": false,
+    "default_csv_page_size": 100
+  }
+}

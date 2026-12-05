@@ -1,0 +1,16 @@
+classDiagram
+    class DocumentStore {
+        +String rootPath
+        +listFiles()
+        +readMarkdown()
+    }
+    class SlideDeck {
+        +Boolean marpEnabled
+        +renderSlides()
+    }
+    class DiagramBlock {
+        +String syntax
+        +renderSVG()
+    }
+    DocumentStore "1" --> "*" SlideDeck : contains
+    SlideDeck "1" --> "*" DiagramBlock : embeds
