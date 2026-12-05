@@ -130,14 +130,30 @@
     min-height: 0;
   }
   aside.sidebar {
-    width: 280px;
+    --sidebar-w: 280px;
+    width: var(--sidebar-w);
     background: var(--surface);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
+    overflow: hidden;
+    transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.22s ease;
   }
-  .sidebar.collapsed { display: none; }
+  aside.sidebar.resizing {
+    transition: none;
+  }
+  .sidebar.collapsed {
+    width: 0;
+    border-right-color: transparent;
+  }
+  .sidebar-inner {
+    width: var(--sidebar-w);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
   .sidebar-resizer {
     width: 5px;
     cursor: col-resize;
@@ -222,7 +238,7 @@
     gap: 6px;
     user-select: none;
     width: calc(var(--fl-cw, 100%) + var(--fl-sl, 0px));
-    max-width: var(--fl-max, none);
+    max-width: max(var(--fl-cw, 100%), var(--fl-max, 100%));
   }
   .file-list.measuring .tree-row {
     width: max-content !important;
@@ -299,11 +315,26 @@
     font-size: 13px;
     flex-wrap: wrap;
   }
-  .subbar-left, .subbar-right {
+  .subbar-left {
+    flex: 1 1 0;
+    min-width: 140px;
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  .subbar-center {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .subbar-right {
+    flex: 1 1 0;
     min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
   }
   .current-path {
     font-weight: 600;
@@ -311,10 +342,224 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .subbar-left .badge { flex-shrink: 0; }
+  .file-meta-info {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .find-bar {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px 6px;
+  }
+  .find-bar:focus-within {
+    border-color: var(--accent);
+  }
+  .find-bar.visible {
+    display: flex;
+  }
+  .find-input {
+    width: 170px;
+    padding: 3px 4px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .find-count {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    min-width: 44px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .find-bar button {
+    padding: 2px 6px;
+    font-size: 11.5px;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 5px;
+  }
+  .find-bar button:hover {
+    background: var(--surface-2);
+    border-color: var(--border);
+  }
+  .find-bar button.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  mark.find-hl {
+    background: #fef08a;
+    color: #0f172a;
+    border-radius: 2px;
+    padding: 0 1px;
+  }
+  [data-theme="dark"] mark.find-hl {
+    background: #854d0e;
+    color: #fef9c3;
+  }
+  mark.find-hl.current {
+    background: #f97316;
+    color: #ffffff;
+    outline: 2px solid #ea580c;
+    border-radius: 2px;
+  }
+  td.csv-find-current {
+    outline: 2px solid #f97316;
+    outline-offset: -2px;
+  }
+  .viewer-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+  }
   .content-scroll {
     flex: 1;
+    min-width: 0;
     overflow: auto;
     padding: 24px;
+  }
+  .outline-dock {
+    --outline-w: 240px;
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    min-height: 0;
+  }
+  .outline-dock.hidden {
+    display: none;
+  }
+  .outline-pane {
+    width: var(--outline-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+    transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.22s ease;
+  }
+  .outline-dock.resizing .outline-pane {
+    transition: none;
+  }
+  .outline-dock.collapsed .outline-pane {
+    width: 0;
+    border-right-color: transparent;
+  }
+  .outline-pane-inner {
+    width: var(--outline-w);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .outline-resizer {
+    width: 5px;
+    cursor: col-resize;
+    background: transparent;
+    flex-shrink: 0;
+    transition: background 0.15s;
+    z-index: 15;
+    margin-left: -2px;
+  }
+  .outline-resizer:hover,
+  .outline-resizer.dragging {
+    background: var(--accent);
+  }
+  .outline-dock.collapsed .outline-resizer {
+    display: none;
+  }
+  .outline-header {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .outline-edge-toggle {
+    position: absolute;
+    top: 10px;
+    left: 100%;
+    z-index: 20;
+    width: 22px;
+    height: 34px;
+    padding: 0;
+    border-radius: 0 8px 8px 0;
+    border: 1px solid var(--border);
+    border-left: none;
+    background: var(--surface);
+    color: var(--text-muted);
+    box-shadow: 2px 2px 6px rgba(15, 23, 42, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .outline-edge-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .outline-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px;
+  }
+  .outline-item {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+  .outline-item:hover {
+    background: var(--surface-2);
+  }
+  .outline-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .outline-item-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+  .outline-slide-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    min-width: 18px;
+  }
+  .outline-item.active .outline-slide-num {
+    color: var(--accent);
   }
 
   /* Dropzone / Empty state */
@@ -544,8 +789,10 @@
     border: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: visible;
   }
+  .csv-container > :first-child { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+  .csv-container > :last-child { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
   .csv-toolbar {
     padding: 12px 16px;
     border-bottom: 1px solid var(--border);
@@ -563,6 +810,31 @@
     border-collapse: collapse;
     width: 100%;
     font-size: 13px;
+  }
+  table.csv-table.has-col-widths {
+    table-layout: fixed;
+    width: auto;
+  }
+  table.csv-table.has-col-widths th,
+  table.csv-table.has-col-widths td {
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .csv-col-resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 6px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 5;
+    touch-action: none;
+  }
+  .csv-col-resizer:hover,
+  .csv-col-resizer.dragging {
+    background: var(--accent);
+    opacity: 0.65;
   }
   table.csv-table th {
     position: sticky;
@@ -692,6 +964,60 @@
     border-radius: 8px;
     box-shadow: var(--shadow);
     border: 1px solid var(--border);
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .panzoom-stage {
+    width: 100%;
+    height: calc(100vh - 148px);
+    min-height: 360px;
+    overflow: hidden;
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .panzoom-stage.dragging {
+    cursor: grabbing;
+  }
+  .panzoom-target {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .panzoom-target img {
+    display: block;
+    max-width: none;
+    max-height: none;
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.1);
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .panzoom-target.mermaid-panzoom {
+    background: #ffffff;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+  }
+  .panzoom-target.mermaid-panzoom svg {
+    display: block;
+    user-select: none;
+  }
+  .panzoom-zoom-label {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 46px;
+    text-align: center;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5px}/*!
   Theme: GitHub Dark
@@ -895,6 +1221,16 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     gap: 2px;
   }
   .dropdown-menu.visible { display: flex; }
+  .dropdown-menu-right { left: auto; right: 0; min-width: 210px; }
+  .subbar-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .subbar-more-btn { font-size: 16px; font-weight: 700; padding: 4px 10px; line-height: 1.2; }
+  .csv-col-menu { min-width: 220px; max-width: 300px; }
+  .csv-col-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .csv-col-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 12.5px; cursor: pointer; user-select: none; }
+  .csv-col-item:hover { background: var(--surface-2); }
+  .csv-col-item input[type="checkbox"] { margin: 0; flex-shrink: 0; accent-color: var(--accent); }
+  .csv-col-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  #subbarMoreMenu .dropdown-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .dropdown-item {
     width: 100%;
     background: transparent;
@@ -1018,7 +1354,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="brand">
     <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>
     <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
-    <span class="brand-title-wrap"><span>Multi-Format Viewer</span><span class="version-tag">0.2.20261205104839</span></span>
+    <span class="brand-title-wrap"><span>Multi-Format Viewer</span><span class="version-tag">0.3.20261206083732</span></span>
   </div>
   <div class="toolbar-actions">
     <div class="dropdown" id="fileMenuDropdown">
@@ -1026,6 +1362,8 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       <div class="dropdown-menu" id="fileDropdownMenu">
         <button class="dropdown-item" id="openFolderBtn">📁 フォルダを開く</button>
         <button class="dropdown-item" id="openFilesBtn">📄 ファイルを開く</button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item" id="autoReloadBtn" role="menuitemcheckbox" aria-checked="true" title="フォルダ・ファイルの自動更新（2.5秒ごと）を切り替えます"><span class="auto-reload-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">✓</span><span>⚡ 自動更新</span></button>
         <div class="dropdown-divider"></div>
         <div class="dropdown-section-label">最近開いた項目（最大5件）</div>
         <div id="recentItemsContainer"></div>
@@ -1040,17 +1378,19 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
 
 <div class="workspace">
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <input type="text" class="search-input" id="fileFilterInput" placeholder="ファイル名で絞り込み...">
-      <div class="sidebar-tree-bar">
-        <span class="sidebar-folder-name" id="sidebarFolderName" title=""></span>
-        <div class="sidebar-tree-actions">
-          <button id="expandAllBtn" title="すべて展開" aria-label="すべて展開">⊞</button>
-          <button id="collapseAllBtn" title="すべて閉じる" aria-label="すべて閉じる">⊟</button>
+    <div class="sidebar-inner">
+      <div class="sidebar-header">
+        <input type="text" class="search-input" id="fileFilterInput" placeholder="ファイル名で絞り込み...">
+        <div class="sidebar-tree-bar">
+          <span class="sidebar-folder-name" id="sidebarFolderName" title=""></span>
+          <div class="sidebar-tree-actions">
+            <button id="expandAllBtn" title="すべて展開" aria-label="すべて展開">⊞</button>
+            <button id="collapseAllBtn" title="すべて閉じる" aria-label="すべて閉じる">⊟</button>
+          </div>
         </div>
       </div>
+      <div class="file-list" id="fileList" tabindex="0"></div>
     </div>
-    <div class="file-list" id="fileList" tabindex="0"></div>
   </aside>
   <div class="sidebar-resizer" id="sidebarResizer" title="ドラッグして幅を調整"></div>
 
@@ -1059,21 +1399,53 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       <div class="subbar-left">
         <span class="current-path" id="currentPath"></span>
         <span class="badge" id="currentTypeBadge"></span>
+        <span class="file-meta-info" id="currentFileMeta"></span>
       </div>
-      <div class="subbar-right" id="subbarControls"></div>
+      <div class="subbar-center">
+        <div class="find-bar" id="findBar" role="search">
+          <span style="font-size:12px;color:var(--text-muted);">🔍</span>
+          <input type="text" class="find-input" id="findInput" placeholder="ドキュメント内を検索 (Ctrl+F)">
+          <span class="find-count" id="findCount">0 / 0</span>
+          <button id="findCaseBtn" title="大文字/小文字を区別">Aa</button>
+          <button id="findPrevBtn" title="前の一致 (Shift+Enter)">▲</button>
+          <button id="findNextBtn" title="次の一致 (Enter)">▼</button>
+          <button id="findClearBtn" title="検索をクリア (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="subbar-right">
+        <div class="subbar-inline" id="subbarControls"></div>
+        <div class="dropdown" id="subbarMoreDropdown" style="display:none;">
+          <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
+          <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu"></div>
+        </div>
+      </div>
     </div>
-    <div class="content-scroll" id="contentArea">
-      <div class="empty-state">
-        <div id="restoreBanner" style="display:none;margin-bottom:20px;padding:14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent);"></div>
-        <h2>ローカルファイルをそのまま閲覧</h2>
-        <p>
-          <strong>Markdown・Marpスライド・Mermaid図・数式・CSV・JSON・画像(PNG/SVG)</strong> を、<br>
-          外部サーバーへ一切送信せずブラウザ内だけでレンダリングします。
-        </p>
-        <p>
-          上の「📁 フォルダを開く」から作業フォルダを選ぶか、<br>
-          見たいファイルをこの画面にドラッグ＆ドロップしてください。
-        </p>
+    <div class="viewer-body">
+      <aside class="outline-dock hidden" id="outlineDock">
+        <div class="outline-pane">
+          <div class="outline-pane-inner">
+            <div class="outline-header">
+              <span>📑 アウトライン</span>
+            </div>
+            <div class="outline-list" id="outlineList"></div>
+          </div>
+        </div>
+        <div class="outline-resizer" id="outlineResizer" title="ドラッグして幅を調整"></div>
+        <button class="outline-edge-toggle" id="outlineEdgeToggle" title="アウトラインを閉じる" aria-label="アウトライン開閉">‹</button>
+      </aside>
+      <div class="content-scroll" id="contentArea">
+        <div class="empty-state">
+          <div id="restoreBanner" style="display:none;margin-bottom:20px;padding:14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent);"></div>
+          <h2>ローカルファイルをそのまま閲覧</h2>
+          <p>
+            <strong>Markdown・Marpスライド・Mermaid図・数式・CSV・JSON・画像(PNG/SVG)</strong> を、<br>
+            外部サーバーへ一切送信せずブラウザ内だけでレンダリングします。
+          </p>
+          <p>
+            上の「📁 フォルダを開く」から作業フォルダを選ぶか、<br>
+            見たいファイルをこの画面にドラッグ＆ドロップしてください。
+          </p>
+        </div>
       </div>
     </div>
   </main>
@@ -6078,12 +6450,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     activePath: null,
     openSeq: 0,
     dirHandle: null,
+    fileHandles: new Map(),
+    autoReload: true,
+    autoReloadRunning: false,
     rootFolderName: '',
     collapsedDirs: new Set(),
     selectedTreePath: null,
     visibleTreeItems: [],
     mdMode: 'auto', // 'auto' | 'doc' | 'slide'
     mdShowRaw: false,
+    mdShowOutline: true,
+    outlineScrollHandler: null,
     mmdShowRaw: false,
     slideIndex: 0,
     slideGrid: false,
@@ -6095,7 +6472,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     csvSortCol: null,
     csvSortAsc: true,
     csvSearch: '',
+    csvSearchCols: null,
+    csvColWidths: null,
     jsonRaw: false,
+    findEnabled: false,
+    findQuery: '',
+    findCase: false,
+    findMatches: [],
+    findIndex: -1,
+    csvFindApi: null,
     customStyleEl: null
   };
 
@@ -6109,6 +6494,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     recentItemsContainer: document.getElementById('recentItemsContainer'),
     openFolderBtn: document.getElementById('openFolderBtn'),
     reloadFolderBtn: document.getElementById('reloadFolderBtn'),
+    findBar: document.getElementById('findBar'),
+    findInput: document.getElementById('findInput'),
+    findCount: document.getElementById('findCount'),
+    findCaseBtn: document.getElementById('findCaseBtn'),
+    findPrevBtn: document.getElementById('findPrevBtn'),
+    findNextBtn: document.getElementById('findNextBtn'),
+    findClearBtn: document.getElementById('findClearBtn'),
+    autoReloadBtn: document.getElementById('autoReloadBtn'),
     restoreBanner: document.getElementById('restoreBanner'),
     openFilesBtn: document.getElementById('openFilesBtn'),
     folderInput: document.getElementById('folderInput'),
@@ -6121,8 +6514,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     subbar: document.getElementById('subbar'),
     currentPath: document.getElementById('currentPath'),
     currentTypeBadge: document.getElementById('currentTypeBadge'),
+    currentFileMeta: document.getElementById('currentFileMeta'),
     subbarControls: document.getElementById('subbarControls'),
+    subbarMoreDropdown: document.getElementById('subbarMoreDropdown'),
+    subbarMoreBtn: document.getElementById('subbarMoreBtn'),
+    subbarMoreMenu: document.getElementById('subbarMoreMenu'),
     contentArea: document.getElementById('contentArea'),
+    outlineDock: document.getElementById('outlineDock'),
+    outlineList: document.getElementById('outlineList'),
+    outlineResizer: document.getElementById('outlineResizer'),
+    outlineEdgeToggle: document.getElementById('outlineEdgeToggle'),
     dropOverlay: document.getElementById('dropOverlay'),
     openFileModal: document.getElementById('openFileModal'),
     modalDropzone: document.getElementById('modalDropzone'),
@@ -6203,7 +6604,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
-  async function loadFromDirHandle(dirHandle, preferPath = null) {
+  async function collectDirHandleFiles(dirHandle) {
     const collected = [];
     async function walk(handle, prefix) {
       for await (const entry of handle.values()) {
@@ -6217,11 +6618,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
     }
     await walk(dirHandle, '');
+    return collected;
+  }
+
+  async function loadFromDirHandle(dirHandle, preferPath = null, preserveViewState = false) {
+    const collected = await collectDirHandleFiles(dirHandle);
     state.dirHandle = dirHandle;
     state.rootFolderName = dirHandle.name || '';
     el.reloadFolderBtn.style.display = 'inline-flex';
     el.sidebar.classList.remove('collapsed');
-    await loadFileEntries(collected, false, preferPath);
+    await loadFileEntries(collected, false, preferPath, { keepDirHandle: true, preserveViewState });
   }
 
 
@@ -6343,14 +6749,42 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         f = await stored.getFile();
       }
       el.sidebar.classList.add('collapsed');
-      loadFileEntries([{ rel: f.name, file: f }], false);
+      loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false);
     } catch (err) {
       console.warn('Failed to reopen recent file:', err);
     }
   }
 
+  function clearSubbarMenu() {
+    if (el.subbarMoreMenu) el.subbarMoreMenu.innerHTML = '';
+    if (el.subbarMoreDropdown) el.subbarMoreDropdown.style.display = 'none';
+  }
+  function resetSubbarAll() {
+    el.subbarControls.innerHTML = '';
+    clearSubbarMenu();
+  }
+  function closeSubbarMoreMenu() {
+    if (el.subbarMoreMenu) el.subbarMoreMenu.classList.remove('visible');
+  }
+  function addSubbarMenuBtn(btn, prepend = false) {
+    if (!el.subbarMoreMenu || !el.subbarMoreDropdown) return;
+    btn.classList.add('dropdown-item');
+    if (prepend) el.subbarMoreMenu.prepend(btn);
+    else el.subbarMoreMenu.appendChild(btn);
+    el.subbarMoreDropdown.style.display = 'inline-block';
+  }
+
+  if (el.subbarMoreBtn) {
+    el.subbarMoreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeFileDropdown();
+      el.subbarMoreMenu.classList.toggle('visible');
+    });
+  }
+
   el.fileMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
+    closeSubbarMoreMenu();
     renderRecentMenu();
     el.fileDropdownMenu.classList.toggle('visible');
   });
@@ -6358,6 +6792,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   window.addEventListener('click', (e) => {
     if (!el.fileMenuDropdown.contains(e.target)) {
       closeFileDropdown();
+    }
+    if (el.subbarMoreDropdown && !el.subbarMoreDropdown.contains(e.target)) {
+      closeSubbarMoreMenu();
+    }
+    const csvColDd = document.getElementById('csvColDropdown');
+    const csvColMenuEl = document.getElementById('csvColMenu');
+    if (csvColMenuEl && csvColDd && !csvColDd.contains(e.target)) {
+      csvColMenuEl.classList.remove('visible');
     }
   });
 
@@ -6386,10 +6828,135 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const req = await state.dirHandle.requestPermission({ mode: 'read' });
         if (req !== 'granted') return;
       }
-      await loadFromDirHandle(state.dirHandle, state.activePath);
+      await loadFromDirHandle(state.dirHandle, state.activePath, true);
     } catch (err) {
       console.warn('Reload failed:', err);
     }
+  });
+
+  function applyAutoReloadBtn() {
+    if (!el.autoReloadBtn) return;
+    el.autoReloadBtn.setAttribute('aria-checked', String(state.autoReload));
+    const chk = el.autoReloadBtn.querySelector('.auto-reload-check');
+    if (chk) chk.textContent = state.autoReload ? '✓' : '';
+  }
+  try {
+    const savedAuto = localStorage.getItem('mv_auto_reload');
+    if (savedAuto === 'false') state.autoReload = false;
+  } catch (_) {}
+  applyAutoReloadBtn();
+
+  el.autoReloadBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.autoReload = !state.autoReload;
+    applyAutoReloadBtn();
+    try { localStorage.setItem('mv_auto_reload', String(state.autoReload)); } catch (_) {}
+    if (state.autoReload) checkAutoReload();
+  });
+
+  async function checkAutoReload() {
+    if (!state.autoReload || state.autoReloadRunning || document.hidden) return;
+    if (!state.dirHandle && state.fileHandles.size === 0) return;
+    state.autoReloadRunning = true;
+    try {
+      if (state.dirHandle) {
+        const perm = await state.dirHandle.queryPermission({ mode: 'read' });
+        if (perm !== 'granted') return;
+        const collected = await collectDirHandleFiles(state.dirHandle);
+        const nextMap = new Map();
+        for (const { rel, file } of collected) {
+          const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '');
+          const ext = getExt(norm);
+          if (!SUPPORTED_EXTS.has(ext)) continue;
+          nextMap.set(norm, { file, ext });
+        }
+        let treeChanged = nextMap.size !== state.files.size;
+        const updatedPaths = [];
+        let imgUpdated = false;
+        for (const [norm, nextInfo] of nextMap.entries()) {
+          const prev = state.files.get(norm);
+          if (!prev) {
+            treeChanged = true;
+            updatedPaths.push(norm);
+          } else if (prev.file.lastModified !== nextInfo.file.lastModified || prev.file.size !== nextInfo.file.size) {
+            updatedPaths.push(norm);
+            if (IMG_EXTS.has(nextInfo.ext)) imgUpdated = true;
+          }
+        }
+        if (!treeChanged && updatedPaths.length === 0) return;
+
+        const rebuilt = new Map();
+        const sortedKeys = Array.from(nextMap.keys()).sort((a, b) => a.localeCompare(b, 'ja'));
+        for (const norm of sortedKeys) {
+          const { file, ext } = nextMap.get(norm);
+          const prev = state.files.get(norm);
+          const unchanged = prev && prev.file.lastModified === file.lastModified && prev.file.size === file.size;
+          const isMarp = unchanged ? prev.isMarp : ((ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false);
+          if (prev && prev.isMarp !== isMarp) treeChanged = true;
+          rebuilt.set(norm, { file, ext, isMarp });
+          if (IMG_EXTS.has(ext) && !unchanged) {
+            const oldUrl = state.blobUrls.get(norm);
+            if (oldUrl) URL.revokeObjectURL(oldUrl);
+            state.blobUrls.set(norm, URL.createObjectURL(file));
+          }
+        }
+        for (const [oldPath, oldUrl] of Array.from(state.blobUrls.entries())) {
+          if (!rebuilt.has(oldPath)) {
+            URL.revokeObjectURL(oldUrl);
+            state.blobUrls.delete(oldPath);
+          }
+        }
+        state.files = rebuilt;
+
+        if (treeChanged) {
+          const flScroll = el.fileList.scrollTop;
+          renderFileList();
+          el.fileList.scrollTop = flScroll;
+        }
+        if (state.activePath) {
+          if (!state.files.has(state.activePath)) {
+            if (el.currentFileMeta) el.currentFileMeta.textContent = '（ファイルが削除されました）';
+          } else {
+            const activeInfo = state.files.get(state.activePath);
+            const activeIsMd = activeInfo && (activeInfo.ext === 'md' || activeInfo.ext === 'markdown');
+            if (updatedPaths.includes(state.activePath) || (activeIsMd && imgUpdated)) {
+              await openFile(state.activePath, { preserveViewState: true });
+            }
+          }
+        }
+      } else if (state.fileHandles.size > 0) {
+        let activeUpdated = false;
+        for (const [norm, handle] of state.fileHandles.entries()) {
+          const perm = await handle.queryPermission({ mode: 'read' });
+          if (perm !== 'granted') continue;
+          const file = await handle.getFile();
+          const prev = state.files.get(norm);
+          if (!prev || prev.file.lastModified !== file.lastModified || prev.file.size !== file.size) {
+            const ext = getExt(norm);
+            const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
+            state.files.set(norm, { file, ext, isMarp });
+            if (IMG_EXTS.has(ext)) {
+              const oldUrl = state.blobUrls.get(norm);
+              if (oldUrl) URL.revokeObjectURL(oldUrl);
+              state.blobUrls.set(norm, URL.createObjectURL(file));
+            }
+            if (norm === state.activePath) activeUpdated = true;
+          }
+        }
+        if (activeUpdated && state.activePath) {
+          await openFile(state.activePath, { preserveViewState: true });
+        }
+      }
+    } catch (err) {
+      console.warn('Auto reload warning:', err);
+    } finally {
+      state.autoReloadRunning = false;
+    }
+  }
+
+  setInterval(checkAutoReload, 2500);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && state.autoReload) checkAutoReload();
   });
 
 
@@ -6478,6 +7045,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (el.openFileModal.classList.contains('visible')) closeFileModal();
       if (el.cellDetailModal.classList.contains('visible')) closeCellModal();
       closeFileDropdown();
+      closeSubbarMoreMenu();
+      const csvColMenuEl = document.getElementById('csvColMenu');
+      if (csvColMenuEl) csvColMenuEl.classList.remove('visible');
     }
   });
 
@@ -6540,13 +7110,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   // Drag & Drop
   let dragCounter = 0;
+  function hasDragFiles(e) {
+    const types = e.dataTransfer && e.dataTransfer.types;
+    return !!(types && Array.from(types).includes('Files'));
+  }
   window.addEventListener('dragenter', (e) => {
+    if (!hasDragFiles(e)) return;
     e.preventDefault();
     if (el.openFileModal.classList.contains('visible')) return;
     dragCounter++;
     el.dropOverlay.classList.add('visible');
   });
   window.addEventListener('dragleave', (e) => {
+    if (!hasDragFiles(e)) return;
     e.preventDefault();
     dragCounter--;
     if (dragCounter <= 0) {
@@ -6554,8 +7130,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       el.dropOverlay.classList.remove('visible');
     }
   });
-  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('dragover', (e) => {
+    if (!hasDragFiles(e)) return;
+    e.preventDefault();
+  });
   window.addEventListener('drop', async (e) => {
+    if (!hasDragFiles(e)) return;
     e.preventDefault();
     dragCounter = 0;
     el.dropOverlay.classList.remove('visible');
@@ -6613,37 +7193,44 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
-  async function loadFileEntries(entries, append = false, preferPath = null) {
+  const CODE_EXTS = new Set(['txt','log','html','htm','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
+  const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
+  const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
+
+  async function loadFileEntries(entries, append = false, preferPath = null, options = {}) {
     if (!append) {
       for (const url of state.blobUrls.values()) URL.revokeObjectURL(url);
       state.files.clear();
       state.blobUrls.clear();
+      state.fileHandles.clear();
+      if (!options.keepDirHandle) {
+        state.dirHandle = null;
+        el.reloadFolderBtn.style.display = 'none';
+      }
     }
-    const codeExts = new Set(['txt','log','html','htm','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
-    const supported = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...codeExts]);
-    const imgExts = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
     let firstViewable = null;
 
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
-    for (const { rel, file } of entries) {
+    for (const { rel, file, handle } of entries) {
       const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '');
       const ext = getExt(norm);
-      if (!supported.has(ext)) continue;
+      if (!SUPPORTED_EXTS.has(ext)) continue;
       const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
       state.files.set(norm, { file, ext, isMarp });
-      if (imgExts.has(ext)) {
+      if (handle) state.fileHandles.set(norm, handle);
+      if (IMG_EXTS.has(ext)) {
         const url = URL.createObjectURL(file);
         state.blobUrls.set(norm, url);
       }
-      if (!firstViewable && !imgExts.has(ext)) firstViewable = norm;
+      if (!firstViewable && !IMG_EXTS.has(ext)) firstViewable = norm;
     }
     if (!firstViewable && entries.length) {
       firstViewable = Array.from(state.files.keys())[0];
     }
     renderFileList();
     const targetPath = (preferPath && state.files.has(preferPath)) ? preferPath : firstViewable;
-    if (targetPath) await openFile(targetPath);
-    if (!el.sidebar.classList.contains('collapsed')) {
+    if (targetPath) await openFile(targetPath, { preserveViewState: !!options.preserveViewState });
+    if (!options.preserveViewState && !el.sidebar.classList.contains('collapsed')) {
       el.fileList.focus({ preventScroll: true });
     }
   }
@@ -6651,7 +7238,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function syncFileListMetrics() {
     if (!el.fileList) return;
-    el.fileList.style.setProperty('--fl-cw', `${el.fileList.clientWidth}px`);
+    const cs = getComputedStyle(el.fileList);
+    const innerW = Math.max(0, el.fileList.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0));
+    el.fileList.style.setProperty('--fl-cw', `${innerW}px`);
     el.fileList.style.setProperty('--fl-sl', `${el.fileList.scrollLeft}px`);
   }
   el.fileList.addEventListener('scroll', syncFileListMetrics);
@@ -6828,55 +7417,465 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return rawUrl;
   }
 
-  async function openFile(path) {
+  function formatBytesHuman(bytes) {
+    if (bytes < 1024) return `${bytes.toLocaleString()} B`;
+    const units = ['KB', 'MB', 'GB', 'TB'];
+    let val = bytes / 1024;
+    let idx = 0;
+    while (val >= 1024 && idx < units.length - 1) {
+      val /= 1024;
+      idx++;
+    }
+    const formatted = val.toFixed(1).replace(/\.0$/, '');
+    return `${formatted} ${units[idx]}`;
+  }
+
+  function updateFileMeta(fileSize, text = null, dimensions = null) {
+    if (!el.currentFileMeta) return;
+    const size = Number(fileSize || 0);
+    const bytesStr = `${size.toLocaleString()} B`;
+    const sizeStr = formatBytesHuman(size);
+    const parts = [];
+    if (typeof text === 'string') {
+      const lineCount = text.length === 0 ? 0 : text.split(/\r?\n/).length;
+      parts.push(`${lineCount.toLocaleString()} 行`);
+    }
+    if (dimensions && dimensions.width > 0 && dimensions.height > 0) {
+      parts.push(`${Math.round(dimensions.width).toLocaleString()} × ${Math.round(dimensions.height).toLocaleString()} px`);
+    }
+    parts.push(sizeStr);
+    el.currentFileMeta.textContent = parts.join(' · ');
+    el.currentFileMeta.title = bytesStr;
+  }
+
+  function initPanZoomStage(stageEl, targetEl, itemW, itemH) {
+    const w = Math.max(1, Number(itemW) || 1);
+    const h = Math.max(1, Number(itemH) || 1);
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let fitScale = 1;
+
+    el.subbarControls.querySelectorAll('.panzoom-sub-btn').forEach(b => b.remove());
+    const zoomOutBtn = document.createElement('button');
+    zoomOutBtn.className = 'panzoom-sub-btn';
+    zoomOutBtn.textContent = '➖';
+    zoomOutBtn.title = '縮小';
+
+    const zoomLabel = document.createElement('span');
+    zoomLabel.className = 'panzoom-zoom-label panzoom-sub-btn';
+
+    const zoomInBtn = document.createElement('button');
+    zoomInBtn.className = 'panzoom-sub-btn';
+    zoomInBtn.textContent = '➕';
+    zoomInBtn.title = '拡大';
+
+    const fitBtn = document.createElement('button');
+    fitBtn.className = 'panzoom-sub-btn';
+    fitBtn.textContent = 'フィット';
+    fitBtn.title = '表示枠に合わせる';
+
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'panzoom-sub-btn';
+    resetBtn.textContent = '100%';
+    resetBtn.title = '原寸 (100%) で表示';
+
+    el.subbarControls.append(zoomOutBtn, zoomLabel, zoomInBtn, fitBtn, resetBtn);
+
+    function applyTransform() {
+      targetEl.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function computeFit() {
+      const sw = Math.max(100, stageEl.clientWidth - 32);
+      const sh = Math.max(100, stageEl.clientHeight - 32);
+      fitScale = Math.min(1, sw / w, sh / h);
+      scale = fitScale;
+      tx = (stageEl.clientWidth - w * scale) / 2;
+      ty = (stageEl.clientHeight - h * scale) / 2;
+      applyTransform();
+    }
+
+    function setScaleAt(nextScale, cx, cy) {
+      const clamped = Math.max(0.1, Math.min(8, nextScale));
+      const ratio = clamped / scale;
+      tx = cx - (cx - tx) * ratio;
+      ty = cy - (cy - ty) * ratio;
+      scale = clamped;
+      applyTransform();
+    }
+
+    function setCenterScale(nextScale) {
+      setScaleAt(nextScale, stageEl.clientWidth / 2, stageEl.clientHeight / 2);
+    }
+
+    zoomOutBtn.onclick = () => setCenterScale(scale / 1.25);
+    zoomInBtn.onclick = () => setCenterScale(scale * 1.25);
+    fitBtn.onclick = () => computeFit();
+    resetBtn.onclick = () => {
+      scale = 1;
+      tx = (stageEl.clientWidth - w) / 2;
+      ty = (stageEl.clientHeight - h) / 2;
+      applyTransform();
+    };
+
+    stageEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = stageEl.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      setScaleAt(scale * factor, mx, my);
+    }, { passive: false });
+
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let startTx = 0;
+    let startTy = 0;
+    stageEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      startTx = tx;
+      startTy = ty;
+      stageEl.classList.add('dragging');
+      stageEl.setPointerCapture(e.pointerId);
+    });
+    stageEl.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      tx = startTx + (e.clientX - startX);
+      ty = startTy + (e.clientY - startY);
+      applyTransform();
+    });
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      stageEl.classList.remove('dragging');
+      try { stageEl.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    stageEl.addEventListener('pointerup', endDrag);
+    stageEl.addEventListener('pointercancel', endDrag);
+
+    stageEl.addEventListener('dblclick', (e) => {
+      const rect = stageEl.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (Math.abs(scale - fitScale) < 0.05) {
+        const targetScale = fitScale < 0.95 ? 1 : 2;
+        setScaleAt(targetScale, mx, my);
+      } else {
+        computeFit();
+      }
+    });
+
+    computeFit();
+    requestAnimationFrame(() => computeFit());
+  }
+
+  function renderImagePanZoom(url, path, fileSize, svgText = null) {
+    el.contentArea.innerHTML = `<div class="panzoom-stage" id="pzStage"><div class="panzoom-target" id="pzTarget"><img src="${url}" alt="${escapeHtml(path)}" draggable="false"></div></div>`;
+    const stageEl = document.getElementById('pzStage');
+    const targetEl = document.getElementById('pzTarget');
+    const imgEl = targetEl.querySelector('img');
+    const setup = () => {
+      if (!stageEl.isConnected) return;
+      const rect = imgEl.getBoundingClientRect();
+      const w = imgEl.naturalWidth || rect.width || 800;
+      const h = imgEl.naturalHeight || rect.height || 600;
+      updateFileMeta(fileSize, svgText, { width: w, height: h });
+      initPanZoomStage(stageEl, targetEl, w, h);
+    };
+    if (imgEl.complete) setup();
+    else imgEl.onload = setup;
+  }
+
+  function updateFindCountDisplay() {
+    if (!el.findCount) return;
+    const total = state.findMatches.length;
+    const cur = total > 0 && state.findIndex >= 0 ? state.findIndex + 1 : 0;
+    el.findCount.textContent = `${cur} / ${total}`;
+  }
+
+  function clearFindHighlights() {
+    const marks = el.contentArea.querySelectorAll('mark.find-hl');
+    if (marks.length) {
+      const parents = new Set();
+      marks.forEach(m => {
+        if (m.parentNode) {
+          parents.add(m.parentNode);
+          m.replaceWith(document.createTextNode(m.textContent));
+        }
+      });
+      parents.forEach(p => { try { p.normalize(); } catch (_) {} });
+    }
+    el.contentArea.querySelectorAll('td.csv-find-current').forEach(td => td.classList.remove('csv-find-current'));
+    state.findMatches = [];
+    state.findIndex = -1;
+    updateFindCountDisplay();
+  }
+
+  function focusCurrentFindMatch() {
+    if (state.csvFindApi) {
+      const match = state.findMatches[state.findIndex];
+      if (match) state.csvFindApi.jumpToMatch(match);
+      updateFindCountDisplay();
+      return;
+    }
+    el.contentArea.querySelectorAll('mark.find-hl.current').forEach(m => m.classList.remove('current'));
+    const cur = state.findMatches[state.findIndex];
+    if (cur && cur.isConnected) {
+      cur.classList.add('current');
+      cur.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
+    updateFindCountDisplay();
+  }
+
+  function runDocumentFind(keepIndex = false) {
+    clearFindHighlights();
+    const q = state.findQuery;
+    if (!q) return;
+
+    if (state.csvFindApi) {
+      const matches = state.csvFindApi.findMatches(q, state.findCase);
+      state.findMatches = matches;
+      if (matches.length) {
+        state.findIndex = keepIndex && state.findIndex >= 0 ? Math.min(state.findIndex, matches.length - 1) : 0;
+        focusCurrentFindMatch();
+      } else {
+        state.csvFindApi.redraw();
+        updateFindCountDisplay();
+      }
+      return;
+    }
+
+    const codeCells = el.contentArea.querySelectorAll('.code-table td.lc');
+    const roots = codeCells.length ? Array.from(codeCells) : [el.contentArea];
+    const textNodes = [];
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
+          const p = node.parentElement;
+          if (!p || p.closest('script, style, svg, button, input, textarea, .marp-notes')) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      let n;
+      while ((n = walker.nextNode()) !== null) textNodes.push(n);
+    }
+
+    const flags = state.findCase ? 'g' : 'gi';
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+    const matchedMarks = [];
+
+    for (const tNode of textNodes) {
+      const str = tNode.nodeValue;
+      re.lastIndex = 0;
+      if (!re.test(str)) continue;
+      re.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      let m;
+      while ((m = re.exec(str)) !== null) {
+        if (m.index > last) frag.appendChild(document.createTextNode(str.slice(last, m.index)));
+        const mark = document.createElement('mark');
+        mark.className = 'find-hl';
+        mark.textContent = m[0];
+        frag.appendChild(mark);
+        matchedMarks.push(mark);
+        last = m.index + m[0].length;
+        if (!m[0].length) break;
+      }
+      if (last < str.length) frag.appendChild(document.createTextNode(str.slice(last)));
+      tNode.parentNode.replaceChild(frag, tNode);
+    }
+
+    state.findMatches = matchedMarks;
+    if (matchedMarks.length) {
+      state.findIndex = keepIndex && state.findIndex >= 0 ? Math.min(state.findIndex, matchedMarks.length - 1) : 0;
+      focusCurrentFindMatch();
+    } else {
+      updateFindCountDisplay();
+    }
+  }
+
+  function stepDocumentFind(delta) {
+    if (!state.findMatches.length) {
+      if (state.findQuery) runDocumentFind(false);
+      return;
+    }
+    const len = state.findMatches.length;
+    state.findIndex = (state.findIndex + delta + len) % len;
+    focusCurrentFindMatch();
+  }
+
+  function setFindEnabled(enabled) {
+    state.findEnabled = !!enabled;
+    if (el.findBar) el.findBar.classList.toggle('visible', state.findEnabled);
+    if (!state.findEnabled) clearFindHighlights();
+  }
+
+  function focusFindBar() {
+    if (!state.activePath || !state.findEnabled || !el.findInput) return;
+    const sel = window.getSelection ? String(window.getSelection()).trim() : '';
+    if (sel && !sel.includes('\n') && sel.length <= 80) {
+      state.findQuery = sel;
+      el.findInput.value = sel;
+      runDocumentFind(false);
+    }
+    el.findInput.focus();
+    el.findInput.select();
+  }
+
+  function clearFindInput() {
+    if (!el.findInput) return;
+    state.findQuery = '';
+    el.findInput.value = '';
+    clearFindHighlights();
+    if (state.csvFindApi) state.csvFindApi.redraw();
+  }
+
+  if (el.findClearBtn) {
+    el.findClearBtn.addEventListener('click', () => {
+      clearFindInput();
+      el.findInput.focus();
+    });
+  }
+  if (el.findPrevBtn) {
+    el.findPrevBtn.addEventListener('click', () => stepDocumentFind(-1));
+  }
+  if (el.findNextBtn) {
+    el.findNextBtn.addEventListener('click', () => stepDocumentFind(1));
+  }
+  if (el.findCaseBtn) {
+    el.findCaseBtn.addEventListener('click', () => {
+      state.findCase = !state.findCase;
+      el.findCaseBtn.classList.toggle('active', state.findCase);
+      if (state.findQuery) runDocumentFind(false);
+      el.findInput.focus();
+    });
+  }
+  if (el.findInput) {
+    let findComposing = false;
+    el.findInput.addEventListener('compositionstart', () => { findComposing = true; });
+    el.findInput.addEventListener('compositionend', (e) => {
+      findComposing = false;
+      state.findQuery = e.target.value;
+      runDocumentFind(false);
+    });
+    el.findInput.addEventListener('input', (e) => {
+      if (findComposing || e.isComposing) return;
+      state.findQuery = e.target.value;
+      runDocumentFind(false);
+    });
+    el.findInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        stepDocumentFind(e.shiftKey ? -1 : 1);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        if (state.findQuery) clearFindInput();
+        else el.findInput.blur();
+      }
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      if (!state.activePath || !state.findEnabled) return;
+      e.preventDefault();
+      focusFindBar();
+    }
+  });
+
+  async function openFile(path, options = {}) {
+    const preserve = !!options.preserveViewState;
+    const prevContentScroll = preserve ? el.contentArea.scrollTop : 0;
+    const prevCsvWrap = preserve ? document.getElementById('csvTableWrap') : null;
+    const prevCsvScroll = prevCsvWrap ? prevCsvWrap.scrollTop : 0;
+    const restoreScroll = () => {
+      if (!preserve) return;
+      requestAnimationFrame(() => {
+        el.contentArea.scrollTop = prevContentScroll;
+        const cw = document.getElementById('csvTableWrap');
+        if (cw && prevCsvScroll) cw.scrollTop = prevCsvScroll;
+      });
+    };
+
     const seq = ++state.openSeq;
     state.activePath = path;
     state.selectedTreePath = path;
     try { localStorage.setItem('mv_last_file', path); } catch (_) {}
-    state.mdMode = 'auto';
-    state.mdShowRaw = false;
-    state.mmdShowRaw = false;
-    state.slideIndex = 0;
-    state.slideGrid = false;
-    state.csvPage = 0;
-    state.csvSortCol = null;
-    state.csvSearch = '';
-    state.csvHasHeader = true;
-    state.csvShowRaw = false;
-    state.jsonRaw = false;
+    if (!preserve) {
+      state.mdMode = 'auto';
+      state.mdShowRaw = false;
+      state.mmdShowRaw = false;
+      state.slideIndex = 0;
+      state.slideGrid = false;
+      state.csvPage = 0;
+      state.csvSortCol = null;
+      state.csvSearch = '';
+      state.csvSearchCols = null;
+      state.csvColWidths = null;
+      state.csvHasHeader = true;
+      state.csvShowRaw = false;
+      state.jsonRaw = false;
+      state.findQuery = '';
+      if (el.findInput) el.findInput.value = '';
+    }
+    const flScroll = preserve ? el.fileList.scrollTop : null;
     renderFileList();
+    if (flScroll !== null) el.fileList.scrollTop = flScroll;
 
     const info = state.files.get(path);
     if (!info) return;
+    state.csvFindApi = null;
+    clearFindHighlights();
     el.subbar.style.display = 'flex';
     el.currentPath.textContent = path;
     el.currentTypeBadge.textContent = info.ext.toUpperCase();
-    el.subbarControls.innerHTML = '';
+    updateFileMeta(info.file.size, null);
+    resetSubbarAll();
+    clearOutline();
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
 
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
+      setFindEnabled(false);
       const url = state.blobUrls.get(path) || URL.createObjectURL(info.file);
-      el.contentArea.innerHTML = `<div class="image-viewer"><img src="${url}" alt="${escapeHtml(path)}"></div>`;
+      renderImagePanZoom(url, path, info.file.size, null);
       return;
     }
     if (info.ext === 'svg') {
       const text = await info.file.text();
+      if (seq !== state.openSeq) return;
+      updateFileMeta(info.file.size, text);
       const url = state.blobUrls.get(path) || URL.createObjectURL(info.file);
       let showCode = false;
       const drawSvg = () => {
-        el.subbarControls.innerHTML = '';
+        resetSubbarAll();
         const btn = document.createElement('button');
         btn.textContent = showCode ? '🖼️ 画像表示' : '📝 XMLソース';
-        btn.onclick = () => { showCode = !showCode; drawSvg(); };
-        el.subbarControls.appendChild(btn);
-        if (showCode) renderCodeView(text, 'xml', false);
-        else el.contentArea.innerHTML = `<div class="image-viewer"><img src="${url}" alt="${escapeHtml(path)}"></div>`;
+        btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; drawSvg(); };
+        addSubbarMenuBtn(btn);
+        setFindEnabled(showCode);
+        if (showCode) {
+          updateFileMeta(info.file.size, text, null);
+          renderCodeView(text, 'xml', false);
+          if (state.findEnabled && state.findQuery) runDocumentFind(false);
+        } else {
+          renderImagePanZoom(url, path, info.file.size, text);
+        }
       };
       drawSvg();
+      restoreScroll();
       return;
     }
 
     if (info.ext === 'pdf') {
+      setFindEnabled(false);
       let url = state.blobUrls.get(path);
       if (!url) {
         url = URL.createObjectURL(info.file);
@@ -6887,23 +7886,33 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     if (info.ext === 'csv' || info.ext === 'tsv') {
+      setFindEnabled(true);
       await renderCsvFile(info.file, info.ext === 'tsv');
+      if (state.findEnabled && state.findQuery) runDocumentFind(false);
+      restoreScroll();
       return;
     }
 
     const text = await info.file.text();
     if (seq !== state.openSeq) return;
+    updateFileMeta(info.file.size, text);
     if (path.toLowerCase().endsWith('datapackage.json')) {
+      setFindEnabled(true);
       await renderDataPackageView(text, path);
     } else if (info.ext === 'json' || info.ext === 'jsonl') {
+      setFindEnabled(true);
       renderJsonView(text, info.ext === 'jsonl');
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {
       await renderMermaidStandalone(text);
     } else if (info.ext === 'md' || info.ext === 'markdown') {
+      setFindEnabled(true);
       await renderMarkdownFile(text, path);
     } else {
+      setFindEnabled(true);
       renderCodeView(text, info.ext, true);
     }
+    if (state.findEnabled && state.findQuery) runDocumentFind(false);
+    restoreScroll();
   }
 
   // --- Markdown & Marp Renderer ---
@@ -7023,8 +8032,129 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
+  try {
+    const savedOutline = localStorage.getItem('mv_show_outline');
+    if (savedOutline === 'false') state.mdShowOutline = false;
+  } catch (_) {}
+
+  function applyOutlineState() {
+    if (!el.outlineDock || !el.outlineEdgeToggle) return;
+    el.outlineDock.classList.toggle('collapsed', !state.mdShowOutline);
+    el.outlineEdgeToggle.textContent = state.mdShowOutline ? '‹' : '›';
+    el.outlineEdgeToggle.title = state.mdShowOutline ? 'アウトラインを閉じる' : 'アウトラインを開く';
+  }
+
+  function clearOutline() {
+    if (state.outlineScrollHandler) {
+      el.contentArea.removeEventListener('scroll', state.outlineScrollHandler);
+      state.outlineScrollHandler = null;
+    }
+    if (el.outlineDock) el.outlineDock.classList.add('hidden');
+    if (el.outlineList) el.outlineList.innerHTML = '';
+  }
+
+  if (el.outlineEdgeToggle) {
+    el.outlineEdgeToggle.addEventListener('click', () => {
+      state.mdShowOutline = !state.mdShowOutline;
+      try { localStorage.setItem('mv_show_outline', String(state.mdShowOutline)); } catch (_) {}
+      applyOutlineState();
+    });
+  }
+
+  function attachOutlineToggleButton(hasItems) {
+    if (!hasItems) {
+      clearOutline();
+      return;
+    }
+    if (el.outlineDock) el.outlineDock.classList.remove('hidden');
+    applyOutlineState();
+  }
+
+  function buildMarkdownOutline() {
+    clearOutline();
+    const headings = Array.from(el.contentArea.querySelectorAll('.md-body h1, .md-body h2, .md-body h3, .md-body h4'));
+    if (!headings.length) return;
+    const minLevel = headings.reduce((m, h) => Math.min(m, Number(h.tagName[1])), 6);
+    const items = [];
+    headings.forEach((h, idx) => {
+      if (!h.id) h.id = `mv-heading-${idx}`;
+      const level = Number(h.tagName[1]);
+      const item = document.createElement('div');
+      item.className = 'outline-item' + (idx === 0 ? ' active' : '');
+      item.style.paddingLeft = `${(level - minLevel) * 12 + 8}px`;
+      item.title = h.textContent.trim();
+      item.innerHTML = `<span class="outline-item-text">${escapeHtml(h.textContent.trim())}</span>`;
+      item.onclick = () => {
+        h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        items.forEach((it, i) => it.classList.toggle('active', i === idx));
+      };
+      el.outlineList.appendChild(item);
+      items.push(item);
+    });
+
+    const onScroll = () => {
+      const topEdge = el.contentArea.getBoundingClientRect().top + 48;
+      let activeIdx = 0;
+      for (let i = 0; i < headings.length; i++) {
+        if (headings[i].getBoundingClientRect().top <= topEdge) activeIdx = i;
+        else break;
+      }
+      items.forEach((it, i) => it.classList.toggle('active', i === activeIdx));
+      if (items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
+    };
+    state.outlineScrollHandler = onScroll;
+    el.contentArea.addEventListener('scroll', onScroll, { passive: true });
+    attachOutlineToggleButton(true);
+  }
+
+  function extractSlideTitle(slideMd, idx) {
+    const lines = slideMd.split(/\r?\n/);
+    let inFence = false;
+    let fallback = '';
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (/^```/.test(line)) { inFence = !inFence; continue; }
+      if (inFence || !line) continue;
+      if (/^<!--/.test(line) || /^!\[/.test(line) || /^---+$/.test(line)) continue;
+      const clean = (s) => s.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
+      const hm = line.match(/^#{1,6}\s+(.+)$/);
+      if (hm) return clean(hm[1]);
+      if (!fallback) fallback = clean(line.replace(/^(?:[-*+]|\d+\.)\s+/, ''));
+    }
+    return fallback || `スライド ${idx + 1}`;
+  }
+
+  function buildMarpOutline(slidesRaw, rawText, filePath, gridEl = null) {
+    clearOutline();
+    if (!slidesRaw.length) return;
+    const items = [];
+    slidesRaw.forEach((sRaw, idx) => {
+      const title = extractSlideTitle(sRaw, idx);
+      const item = document.createElement('div');
+      item.className = 'outline-item' + (!state.slideGrid && idx === state.slideIndex ? ' active' : '');
+      item.title = `${idx + 1}. ${title}`;
+      item.innerHTML = `<span class="outline-slide-num">${idx + 1}.</span><span class="outline-item-text">${escapeHtml(title)}</span>`;
+      item.onclick = () => {
+        if (state.slideGrid && gridEl && gridEl.children[idx]) {
+          gridEl.children[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+          items.forEach((it, i) => it.classList.toggle('active', i === idx));
+        } else {
+          state.slideIndex = idx;
+          renderMarkdownFile(rawText, filePath);
+        }
+      };
+      el.outlineList.appendChild(item);
+      items.push(item);
+    });
+    if (!state.slideGrid && items[state.slideIndex]) {
+      items[state.slideIndex].scrollIntoView({ block: 'nearest' });
+    }
+    attachOutlineToggleButton(true);
+  }
+
   async function renderMarkdownFile(rawText, filePath) {
-    el.subbarControls.innerHTML = "";
+    resetSubbarAll();
+    clearOutline();
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
     const { meta, body } = parseFrontmatter(rawText);
     const useSlide = (meta.marp === 'true');
@@ -7033,10 +8163,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     rawToggleBtn.textContent = state.mdShowRaw ? '✨ プレビュー' : '📝 Raw表示';
     if (state.mdShowRaw) rawToggleBtn.classList.add('active');
     rawToggleBtn.onclick = () => {
+      closeSubbarMoreMenu();
       state.mdShowRaw = !state.mdShowRaw;
       renderMarkdownFile(rawText, filePath);
     };
-    el.subbarControls.appendChild(rawToggleBtn);
+    addSubbarMenuBtn(rawToggleBtn);
 
     if (state.mdShowRaw) {
       el.currentTypeBadge.textContent = useSlide ? 'MARP (RAW)' : 'MD (RAW)';
@@ -7055,6 +8186,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const html = renderMdToHtml(body, filePath);
       el.contentArea.innerHTML = `<div class="md-body">${html}</div>`;
       await finalizeDiagramsAndMath(el.contentArea);
+      buildMarkdownOutline();
       return;
     }
 
@@ -7064,8 +8196,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     const gridBtn = document.createElement('button');
     gridBtn.textContent = state.slideGrid ? '1枚表示' : '一覧表示';
-    gridBtn.onclick = () => { state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
-    el.subbarControls.appendChild(gridBtn);
+    gridBtn.onclick = () => { closeSubbarMoreMenu(); state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
+    addSubbarMenuBtn(gridBtn);
 
     if (state.slideGrid) {
       const grid = document.createElement('div');
@@ -7077,6 +8209,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       });
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(grid);
+      buildMarpOutline(slidesRaw, rawText, filePath, grid);
       await finalizeDiagramsAndMath(grid);
     } else {
       if (state.slideIndex >= slidesRaw.length) state.slideIndex = Math.max(0, slidesRaw.length - 1);
@@ -7113,6 +8246,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(stage);
+      buildMarpOutline(slidesRaw, rawText, filePath, null);
       await finalizeDiagramsAndMath(slideEl);
     }
   }
@@ -7249,24 +8383,44 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   // --- Mermaid Standalone ---
   async function renderMermaidStandalone(text) {
-    el.subbarControls.innerHTML = "";
+    const fileSize = state.files.get(state.activePath)?.file?.size || 0;
+    resetSubbarAll();
     const rawBtn = document.createElement('button');
     rawBtn.textContent = state.mmdShowRaw ? '✨ プレビュー' : '📝 Raw表示';
     if (state.mmdShowRaw) rawBtn.classList.add('active');
     rawBtn.onclick = () => {
+      closeSubbarMoreMenu();
       state.mmdShowRaw = !state.mmdShowRaw;
       renderMermaidStandalone(text);
     };
-    el.subbarControls.appendChild(rawBtn);
+    addSubbarMenuBtn(rawBtn);
 
     if (state.mmdShowRaw) {
+      setFindEnabled(true);
       el.currentTypeBadge.textContent = 'MMD (RAW)';
+      updateFileMeta(fileSize, text, null);
       renderCodeView(text, 'mmd', false);
+      if (state.findEnabled && state.findQuery) runDocumentFind(false);
       return;
     }
+    setFindEnabled(false);
     el.currentTypeBadge.textContent = 'MMD';
-    el.contentArea.innerHTML = `<div class="md-body"><div class="mermaid-wrap"><div class="mermaid">${escapeHtml(text)}</div></div></div>`;
+    el.contentArea.innerHTML = `<div class="panzoom-stage" id="pzMmdStage"><div class="panzoom-target mermaid-panzoom" id="pzMmdTarget"><div class="mermaid">${escapeHtml(text)}</div></div></div>`;
     await finalizeDiagramsAndMath(el.contentArea);
+    const stageEl = document.getElementById('pzMmdStage');
+    const targetEl = document.getElementById('pzMmdTarget');
+    const svgEl = targetEl ? targetEl.querySelector('svg') : null;
+    if (stageEl && targetEl && svgEl) {
+      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
+      const rect = svgEl.getBoundingClientRect();
+      const w = (vb && vb.width > 0) ? vb.width : (rect.width || 600);
+      const h = (vb && vb.height > 0) ? vb.height : (rect.height || 400);
+      svgEl.style.maxWidth = 'none';
+      svgEl.setAttribute('width', String(w));
+      svgEl.setAttribute('height', String(h));
+      updateFileMeta(fileSize, text, { width: w, height: h });
+      initPanZoomStage(stageEl, targetEl, w + 32, h + 32);
+    }
   }
 
   // --- CSV / TSV Viewer ---
@@ -7287,6 +8441,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const buf = await file.arrayBuffer();
     const decoder = new TextDecoder(state.csvEncoding);
     const text = decoder.decode(buf);
+    updateFileMeta(file.size, text);
     const parsed = Papa.parse(text, {
       delimiter: isTsv ? '\t' : '',
       skipEmptyLines: true
@@ -7295,38 +8450,44 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     applyCsvHeaderMode();
 
     const renderView = () => {
-      el.subbarControls.innerHTML = "";
+      resetSubbarAll();
       const rawBtn = document.createElement('button');
       rawBtn.textContent = state.csvShowRaw ? '✨ プレビュー' : '📝 Raw表示';
       if (state.csvShowRaw) rawBtn.classList.add('active');
       rawBtn.onclick = () => {
+        closeSubbarMoreMenu();
         state.csvShowRaw = !state.csvShowRaw;
         renderView();
       };
-      el.subbarControls.appendChild(rawBtn);
+      addSubbarMenuBtn(rawBtn);
 
       if (!state.csvShowRaw) {
         const hdrBtn = document.createElement('button');
         hdrBtn.textContent = state.csvHasHeader ? '1行目: ヘッダー ON' : '1行目: ヘッダー OFF';
         hdrBtn.className = state.csvHasHeader ? 'active' : '';
-        hdrBtn.onclick = () => {
+        hdrBtn.onclick = (e) => {
+          e.stopPropagation();
           state.csvHasHeader = !state.csvHasHeader;
           state.csvSortCol = null;
+          state.csvSearchCols = null;
+          state.csvColWidths = null;
           applyCsvHeaderMode();
           renderView();
         };
-        el.subbarControls.appendChild(hdrBtn);
+        addSubbarMenuBtn(hdrBtn);
       }
 
       const encBtn = document.createElement('button');
       encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
-      encBtn.onclick = () => {
+      encBtn.onclick = (e) => {
+        e.stopPropagation();
         state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
         renderCsvFile(file, isTsv);
       };
-      el.subbarControls.appendChild(encBtn);
+      addSubbarMenuBtn(encBtn);
 
       if (state.csvShowRaw) {
+        state.csvFindApi = null;
         el.currentTypeBadge.textContent = (isTsv ? 'TSV' : 'CSV') + ' (RAW)';
         renderCodeView(text, isTsv ? 'tsv' : 'csv', false);
       } else {
@@ -7344,7 +8505,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       let list = currentCsvData.rows;
       const q = state.csvSearch.trim().toLowerCase();
       if (q) {
-        list = list.filter(r => r.some(cell => String(cell).toLowerCase().includes(q)));
+        const cols = state.csvSearchCols;
+        list = list.filter(r => {
+          if (cols === null) return r.some(cell => String(cell).toLowerCase().includes(q));
+          for (const c of cols) {
+            if (String(r[c] ?? '').toLowerCase().includes(q)) return true;
+          }
+          return false;
+        });
       }
       if (state.csvSortCol !== null) {
         const col = state.csvSortCol;
@@ -7380,19 +8548,36 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       <div class="csv-container">
         ${dpHeaderHtml}
         <div class="csv-toolbar">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <input type="text" class="search-input" id="csvSearchBox" style="width:240px;" placeholder="全列から検索..." value="${escapeHtml(state.csvSearch)}">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="text" class="search-input" id="csvSearchBox" style="width:210px;" placeholder="行を絞り込み..." value="${escapeHtml(state.csvSearch)}">
+            <div class="dropdown" id="csvColDropdown">
+              <button id="csvColBtn" type="button" title="絞り込み対象の列を選択">対象列: 全列 ▾</button>
+              <div class="dropdown-menu csv-col-menu" id="csvColMenu">
+                <label class="csv-col-item">
+                  <input type="checkbox" id="csvColAllChk" ${state.csvSearchCols === null ? 'checked' : ''}>
+                  <span><strong>すべての列（全列）</strong></span>
+                </label>
+                <div class="dropdown-divider"></div>
+                <div class="csv-col-list" id="csvColList">
+                  ${currentCsvData.headers.map((h, i) => {
+                    const isChk = state.csvSearchCols === null || state.csvSearchCols.has(i);
+                    return `<label class="csv-col-item" title="${i + 1}. ${escapeHtml(h)}"><input type="checkbox" data-col-idx="${i}" ${isChk ? 'checked' : ''}><span class="csv-col-name"><span style="color:var(--text-muted);margin-right:4px;">${i + 1}.</span>${escapeHtml(h)}</span></label>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
             <span id="csvCountBadge" style="font-size:13px;color:var(--text-muted);">${rows.length.toLocaleString()} 行 × ${currentCsvData.headers.length} 列</span>
             ${state.csvSortCol !== null ? `<button id="csvClearSort" title="並び替えを元の順に戻す">✕ ソート解除</button>` : ''}
           </div>
           <div style="font-size:12px;color:var(--text-muted);" id="csvVisibleRange"></div>
         </div>
         <div class="csv-table-wrap" id="csvTableWrap">
-          <table class="csv-table">
+          <table class="csv-table${state.csvColWidths ? ' has-col-widths' : ''}" id="csvTable"${state.csvColWidths ? ` style="width:${(state.csvColWidths.rn || 48) + currentCsvData.headers.reduce((s, _, i) => s + (state.csvColWidths[i] || 120), 0)}px"` : ''}>
+            <colgroup><col${state.csvColWidths?.rn ? ` style="width:${state.csvColWidths.rn}px"` : ''}>${currentCsvData.headers.map((_, i) => `<col data-col-w="${i}"${state.csvColWidths?.[i] ? ` style="width:${state.csvColWidths[i]}px"` : ''}>`).join('')}</colgroup>
             <thead><tr><th class="csv-rn-th">#</th>${currentCsvData.headers.map((h, i) => {
               const isSorted = state.csvSortCol === i;
               const mark = isSorted ? (state.csvSortAsc ? '▲' : '▼') : '⇅';
-              return `<th data-col="${i}" class="${isSorted ? 'sorted' : ''}" title="${i + 1}列目: ${escapeHtml(h)}&#10;クリックでソート（昇順 → 降順 → 解除）">${escapeHtml(h)}<span class="csv-sort-icon">${mark}</span></th>`;
+              return `<th data-col="${i}" class="${isSorted ? 'sorted' : ''}" title="${i + 1}列目: ${escapeHtml(h)}&#10;クリックでソート（昇順 → 降順 → 解除）">${escapeHtml(h)}<span class="csv-sort-icon">${mark}</span><span class="csv-col-resizer" data-resize-col="${i}" title="ドラッグして列幅を調整（ダブルクリックでリセット）"></span></th>`;
             }).join('')}</tr></thead>
             <tbody id="csvTbody"></tbody>
           </table>
@@ -7435,16 +8620,71 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const bottomPad = Math.max(0, (rows.length - endIdx) * ROW_H);
       const slice = rows.slice(startIdx, endIdx);
 
+      const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
       const parts = [];
       if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
       for (let i = 0; i < slice.length; i++) {
         const r = slice[i];
-        const rowNum = startIdx + i + 1;
-        parts.push(`<tr><td class="csv-rn" title="ダブルクリックで行の詳細を表示">${rowNum}</td>${currentCsvData.headers.map((_, c) => `<td title="${escapeHtml(r[c] ?? '')}">${highlightMatchHtml(r[c] ?? '', state.csvSearch)}</td>`).join('')}</tr>`);
+        const rIdx = startIdx + i;
+        const rowNum = rIdx + 1;
+        parts.push(`<tr><td class="csv-rn" title="ダブルクリックで行の詳細を表示">${rowNum}</td>${currentCsvData.headers.map((_, c) => {
+          const val = r[c] ?? '';
+          const isCur = !!(activeFind && activeFind.rowIdx === rIdx && activeFind.colIdx === c);
+          let cellHtml;
+          if (state.findEnabled && state.findQuery) {
+            const flags = state.findCase ? 'g' : 'gi';
+            const re = new RegExp(state.findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+            const str = String(val);
+            let out = '', last = 0, m;
+            while ((m = re.exec(str)) !== null) {
+              if (m.index > last) out += escapeHtml(str.slice(last, m.index));
+              out += `<mark class="find-hl${isCur ? ' current' : ''}">${escapeHtml(m[0])}</mark>`;
+              last = m.index + m[0].length;
+              if (!m[0].length) break;
+            }
+            if (last < str.length) out += escapeHtml(str.slice(last));
+            cellHtml = out;
+          } else {
+            const colMatch = state.csvSearchCols === null || state.csvSearchCols.has(c);
+            cellHtml = colMatch ? highlightMatchHtml(val, state.csvSearch) : escapeHtml(val);
+          }
+          return `<td class="${isCur ? 'csv-find-current' : ''}" title="${escapeHtml(val)}">${cellHtml}</td>`;
+        }).join('')}</tr>`);
       }
       if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
       tbody.innerHTML = parts.join('');
     }
+
+    state.csvFindApi = {
+      findMatches(q, caseSensitive) {
+        const matches = [];
+        const needle = caseSensitive ? q : q.toLowerCase();
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          for (let c = 0; c < currentCsvData.headers.length; c++) {
+            const cell = String(row[c] ?? '');
+            const hay = caseSensitive ? cell : cell.toLowerCase();
+            if (hay.includes(needle)) matches.push({ rowIdx: r, colIdx: c });
+          }
+        }
+        return matches;
+      },
+      jumpToMatch(match) {
+        if (!match) return;
+        const viewH = wrap.clientHeight > 80 ? wrap.clientHeight : 500;
+        wrap.scrollTop = Math.max(0, match.rowIdx * ROW_H - viewH / 2 + ROW_H / 2);
+        lastStart = -1;
+        renderVisibleRows();
+        requestAnimationFrame(() => {
+          const curTd = tbody.querySelector('td.csv-find-current');
+          if (curTd) curTd.scrollIntoView({ block: 'nearest', inline: 'center' });
+        });
+      },
+      redraw() {
+        lastStart = -1;
+        renderVisibleRows();
+      }
+    };
 
     function refreshBodyOnly() {
       computeFilteredAndSortedRows();
@@ -7453,6 +8693,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       lastStart = -1;
       lastEnd = -1;
       renderVisibleRows();
+      if (state.findEnabled && state.findQuery) runDocumentFind(false);
     }
 
     let rafPending = false;
@@ -7496,6 +8737,63 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       openCellModal(`📋 行 ${rowNum} / ${colName}`, String(rawVal));
     });
 
+    const csvColBtn = document.getElementById('csvColBtn');
+    const csvColMenu = document.getElementById('csvColMenu');
+    const csvColAllChk = document.getElementById('csvColAllChk');
+    const csvColList = document.getElementById('csvColList');
+
+    function updateCsvColBtnLabel() {
+      if (!csvColBtn) return;
+      if (state.csvSearchCols === null) {
+        csvColBtn.textContent = '対象列: 全列 ▾';
+      } else if (state.csvSearchCols.size === 0) {
+        csvColBtn.textContent = '対象列: 未選択 ▾';
+      } else if (state.csvSearchCols.size === 1) {
+        const onlyIdx = Array.from(state.csvSearchCols)[0];
+        const colName = String(currentCsvData.headers[onlyIdx] ?? `列${onlyIdx + 1}`);
+        const shortName = colName.length > 10 ? colName.slice(0, 10) + '…' : colName;
+        csvColBtn.textContent = `対象列: ${shortName} ▾`;
+      } else {
+        csvColBtn.textContent = `対象列: ${state.csvSearchCols.size}列 ▾`;
+      }
+    }
+    updateCsvColBtnLabel();
+
+    if (csvColBtn && csvColMenu) {
+      csvColBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        csvColMenu.classList.toggle('visible');
+      });
+      csvColMenu.addEventListener('click', (e) => e.stopPropagation());
+    }
+    if (csvColAllChk && csvColList) {
+      csvColAllChk.addEventListener('change', () => {
+        const boxes = Array.from(csvColList.querySelectorAll('input[data-col-idx]'));
+        if (csvColAllChk.checked) {
+          state.csvSearchCols = null;
+          boxes.forEach(b => { b.checked = true; });
+        } else {
+          state.csvSearchCols = new Set();
+          boxes.forEach(b => { b.checked = false; });
+        }
+        updateCsvColBtnLabel();
+        refreshBodyOnly();
+      });
+      csvColList.addEventListener('change', () => {
+        const boxes = Array.from(csvColList.querySelectorAll('input[data-col-idx]'));
+        const checked = boxes.filter(b => b.checked).map(b => Number(b.dataset.colIdx));
+        if (checked.length === boxes.length) {
+          state.csvSearchCols = null;
+          csvColAllChk.checked = true;
+        } else {
+          state.csvSearchCols = new Set(checked);
+          csvColAllChk.checked = false;
+        }
+        updateCsvColBtnLabel();
+        refreshBodyOnly();
+      });
+    }
+
     const searchBox = document.getElementById('csvSearchBox');
     let isComposing = false;
     searchBox.addEventListener('compositionstart', () => { isComposing = true; });
@@ -7523,8 +8821,76 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         drawCsvTable(dpContext);
       };
     }
+    let justResizedCol = false;
+    const tableEl = document.getElementById('csvTable');
+    function applyTableTotalWidth() {
+      if (!tableEl || !state.csvColWidths) return;
+      let total = state.csvColWidths.rn || 48;
+      for (let i = 0; i < currentCsvData.headers.length; i++) { total += state.csvColWidths[i] || 120; }
+      tableEl.style.width = `${total}px`;
+    }
+    el.contentArea.querySelectorAll('.csv-col-resizer').forEach(resizer => {
+      const colIdx = Number(resizer.dataset.resizeCol);
+      let dragging = false;
+      let startX = 0;
+      let startW = 0;
+      resizer.addEventListener('click', (e) => e.stopPropagation());
+      resizer.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        state.csvColWidths = null;
+        drawCsvTable(dpContext);
+      });
+      resizer.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!tableEl) return;
+        if (!state.csvColWidths) {
+          const ths = Array.from(tableEl.querySelectorAll('thead th[data-col]'));
+          const rnTh = tableEl.querySelector('thead th.csv-rn-th');
+          state.csvColWidths = { rn: rnTh ? Math.max(48, Math.ceil(rnTh.getBoundingClientRect().width)) : 48 };
+          ths.forEach((t, idx) => {
+            state.csvColWidths[idx] = Math.max(48, Math.ceil(t.getBoundingClientRect().width) + 1);
+          });
+          tableEl.classList.add('has-col-widths');
+          const rnCol = tableEl.querySelector('colgroup col:first-child');
+          if (rnCol) rnCol.style.width = `${state.csvColWidths.rn}px`;
+          ths.forEach((_, idx) => {
+            const cEl = tableEl.querySelector(`colgroup col[data-col-w="${idx}"]`);
+            if (cEl) cEl.style.width = `${state.csvColWidths[idx]}px`;
+          });
+          applyTableTotalWidth();
+        }
+        dragging = true;
+        startX = e.clientX;
+        startW = state.csvColWidths[colIdx] || 120;
+        resizer.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+        resizer.setPointerCapture(e.pointerId);
+      });
+      resizer.addEventListener('pointermove', (e) => {
+        if (!dragging || !tableEl) return;
+        const nextW = Math.max(44, Math.min(1600, Math.round(startW + (e.clientX - startX))));
+        state.csvColWidths[colIdx] = nextW;
+        const cEl = tableEl.querySelector(`colgroup col[data-col-w="${colIdx}"]`);
+        if (cEl) cEl.style.width = `${nextW}px`;
+        applyTableTotalWidth();
+      });
+      const endColResize = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        justResizedCol = true;
+        setTimeout(() => { justResizedCol = false; }, 100);
+        resizer.classList.remove('dragging');
+        document.body.style.cursor = '';
+        try { resizer.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      resizer.addEventListener('pointerup', endColResize);
+      resizer.addEventListener('pointercancel', endColResize);
+    });
+
     el.contentArea.querySelectorAll('th[data-col]').forEach(th => {
       th.onclick = () => {
+        if (justResizedCol) return;
         const col = Number(th.dataset.col);
         if (state.csvSortCol !== col) {
           state.csvSortCol = col;
@@ -7573,25 +8939,27 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     let showJsonSource = false;
 
     async function draw() {
-      el.subbarControls.innerHTML = '';
+      resetSubbarAll();
       const srcBtn = document.createElement('button');
       srcBtn.textContent = showJsonSource ? '📊 シート表示' : '🧩 JSONソース';
-      srcBtn.onclick = () => { showJsonSource = !showJsonSource; draw(); };
+      srcBtn.onclick = () => { closeSubbarMoreMenu(); showJsonSource = !showJsonSource; draw(); };
 
       if (showJsonSource) {
         state.jsonRaw = false;
         renderJsonView(rawText, false);
-        el.subbarControls.prepend(srcBtn);
+        addSubbarMenuBtn(srcBtn, true);
         return;
       }
 
       const encBtn = document.createElement('button');
       encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
-      encBtn.onclick = () => {
+      encBtn.onclick = (e) => {
+        e.stopPropagation();
         state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
         draw();
       };
-      el.subbarControls.append(srcBtn, encBtn);
+      addSubbarMenuBtn(srcBtn);
+      addSubbarMenuBtn(encBtn);
 
       const res = resources[activeIndex];
       const targetPath = resolveRelativeFilePath(res.path, pkgPath);
@@ -7624,6 +8992,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           state.csvPage = 0;
           state.csvSortCol = null;
           state.csvSearch = '';
+          state.csvSearchCols = null;
+          state.csvColWidths = null;
           draw();
         }
       });
@@ -7634,12 +9004,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   // --- JSON Tree Viewer ---
   function renderJsonView(text, isJsonl) {
-    el.subbarControls.innerHTML = "";
+    resetSubbarAll();
     const rawBtn = document.createElement('button');
     rawBtn.textContent = state.jsonRaw ? '🌳 ツリー表示' : '📝 Raw表示';
     if (state.jsonRaw) rawBtn.classList.add('active');
-    rawBtn.onclick = () => { state.jsonRaw = !state.jsonRaw; renderJsonView(text, isJsonl); };
-    el.subbarControls.appendChild(rawBtn);
+    rawBtn.onclick = () => { closeSubbarMoreMenu(); state.jsonRaw = !state.jsonRaw; renderJsonView(text, isJsonl); };
+    addSubbarMenuBtn(rawBtn);
 
     if (state.jsonRaw) {
       if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
@@ -7739,11 +9109,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const lang = extToLang[ext] || 'plaintext';
 
     const draw = () => {
-      if (resetControls) el.subbarControls.innerHTML = '';
+      if (resetControls) resetSubbarAll();
 
       const copyBtn = document.createElement('button');
       copyBtn.textContent = '📋 コピー';
-      copyBtn.onclick = async () => {
+      copyBtn.onclick = async (e) => {
+        e.stopPropagation();
         try {
           await navigator.clipboard.writeText(text);
           copyBtn.textContent = '✅ コピー済み';
@@ -7754,21 +9125,22 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const wrapBtn = document.createElement('button');
       wrapBtn.textContent = wrapLines ? '↩️ 折り返し: ON' : '↩️ 折り返し: OFF';
       wrapBtn.className = wrapLines ? 'active' : '';
-      wrapBtn.onclick = () => { wrapLines = !wrapLines; draw(); };
+      wrapBtn.onclick = (e) => { e.stopPropagation(); wrapLines = !wrapLines; draw(); };
 
-      if (!resetControls) {
-        el.subbarControls.querySelectorAll('.code-sub-btn').forEach(b => b.remove());
+      if (!resetControls && el.subbarMoreMenu) {
+        el.subbarMoreMenu.querySelectorAll('.code-sub-btn').forEach(b => b.remove());
       }
       copyBtn.classList.add('code-sub-btn');
       wrapBtn.classList.add('code-sub-btn');
-      el.subbarControls.append(copyBtn, wrapBtn);
+      addSubbarMenuBtn(copyBtn);
+      addSubbarMenuBtn(wrapBtn);
 
       if (isHtml && resetControls) {
         const prevBtn = document.createElement('button');
         prevBtn.textContent = htmlPreview ? '📝 ソース表示' : '🌐 HTMLプレビュー';
         prevBtn.className = htmlPreview ? 'active' : '';
-        prevBtn.onclick = () => { htmlPreview = !htmlPreview; draw(); };
-        el.subbarControls.appendChild(prevBtn);
+        prevBtn.onclick = () => { closeSubbarMoreMenu(); htmlPreview = !htmlPreview; draw(); };
+        addSubbarMenuBtn(prevBtn);
       }
 
       if (htmlPreview) {
@@ -8076,10 +9448,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   // --- Sidebar Width Resize & Persistence ---
   (() => {
+    let currentSidebarW = 280;
     try {
       const savedW = Number(localStorage.getItem('mv_sidebar_width'));
       if (savedW && savedW >= 160 && savedW <= 800) {
-        el.sidebar.style.width = `${savedW}px`;
+        currentSidebarW = savedW;
+        el.sidebar.style.setProperty('--sidebar-w', `${savedW}px`);
       }
     } catch (_) {}
 
@@ -8087,6 +9461,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.sidebarResizer.addEventListener('mousedown', (e) => {
       e.preventDefault();
       isResizing = true;
+      el.sidebar.classList.add('resizing');
       el.sidebarResizer.classList.add('dragging');
       document.body.style.cursor = 'col-resize';
       document.body.style.userSelect = 'none';
@@ -8095,20 +9470,61 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     window.addEventListener('mousemove', (e) => {
       if (!isResizing) return;
       const maxW = Math.max(240, window.innerWidth - 280);
-      const newW = Math.max(160, Math.min(maxW, e.clientX));
-      el.sidebar.style.width = `${newW}px`;
+      const newW = Math.round(Math.max(160, Math.min(maxW, e.clientX)));
+      currentSidebarW = newW;
+      el.sidebar.style.setProperty('--sidebar-w', `${newW}px`);
     });
 
     window.addEventListener('mouseup', () => {
       if (!isResizing) return;
       isResizing = false;
+      el.sidebar.classList.remove('resizing');
       el.sidebarResizer.classList.remove('dragging');
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
-      const w = parseInt(el.sidebar.style.width, 10);
-      if (w) {
-        try { localStorage.setItem('mv_sidebar_width', String(w)); } catch (_) {}
+      try { localStorage.setItem('mv_sidebar_width', String(currentSidebarW)); } catch (_) {}
+    });
+  })();
+
+  // --- Outline Width Resize & Persistence ---
+  (() => {
+    let currentOutlineW = 240;
+    try {
+      const savedW = Number(localStorage.getItem('mv_outline_width'));
+      if (savedW && savedW >= 150 && savedW <= 560) {
+        currentOutlineW = savedW;
+        el.outlineDock.style.setProperty('--outline-w', `${savedW}px`);
       }
+    } catch (_) {}
+
+    let isResizingOutline = false;
+    if (!el.outlineResizer) return;
+    el.outlineResizer.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      isResizingOutline = true;
+      el.outlineDock.classList.add('resizing');
+      el.outlineResizer.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isResizingOutline) return;
+      const dockLeft = el.outlineDock.getBoundingClientRect().left;
+      const maxW = Math.max(200, Math.min(560, window.innerWidth - dockLeft - 240));
+      const newW = Math.round(Math.max(150, Math.min(maxW, e.clientX - dockLeft)));
+      currentOutlineW = newW;
+      el.outlineDock.style.setProperty('--outline-w', `${newW}px`);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isResizingOutline) return;
+      isResizingOutline = false;
+      el.outlineDock.classList.remove('resizing');
+      el.outlineResizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      try { localStorage.setItem('mv_outline_width', String(currentOutlineW)); } catch (_) {}
     });
   })();
 })();

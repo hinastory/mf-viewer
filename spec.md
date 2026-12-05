@@ -57,6 +57,9 @@ flowchart TB
 | **`localStorage`** | `mv_last_file` | 最後に開いたファイルの相対パス |
 | **`localStorage`** | `mv_last_dir_name` | 最後に開いたフォルダ名 |
 | **`localStorage`** | `mv_recent_items` | 最近開いた項目（最大5件）のメタデータ配列（JSON） |
+| **`localStorage`** | `mv_auto_reload` | 自動更新機能の ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_show_outline` | アウトラインパネルの開閉状態（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_outline_width` | アウトラインパネルの幅（px文字列） |
 | **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir` および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
 
 ## 4. フォーマット別レンダリング仕様
@@ -65,6 +68,7 @@ flowchart TB
 
 * **Marp自動判定**: `parseFrontmatter` で先頭YAMLを解析し、`marp: true` が設定されている場合のみスライドモードで描画します。
 * **プレビュー / Raw表示切替**: `state.mdShowRaw` により `✨ プレビュー` と `📝 Raw表示` を切り替えられます。Raw表示時は `highlightMarkdownText` によりYAMLフロントマター・コメント・見出し・リスト・数式・リンク・コードフェンス（`mermaid` ブロックを含む）を行単位のHTMLスパン整合を保って（`splitHighlightedLines`）色分けします。
+* **アウトラインパネル (`outlineDock`)**: メイン領域左側に配置し、CSS変数 `--outline-w` と幅トランジションにより右側上部の `‹` / `›` ボタンでアニメーション開閉します（`outlineResizer` で幅変更可能）。Markdown では `h1`〜`h4` を抽出してスクロール連動ハイライトを行い、Marp では各スライド番号・タイトル一覧からスライド遷移・グリッドスクロールを実行します。
 * **数式保護 (`protectMathAndMermaid`)**: Markedによる `_` や `*` の誤解釈を防ぐため、コードブロックを退避した上で `$...$` / `$$...$$` を `@@MATH_n@@` プレースホルダーに置換し、HTML変換後に復元して `MathJax.typesetPromise()` を実行します。
 * **Marp機能サポート**:
   * `\n---\n`（コードブロック外）によるスライド分割（`splitMarpSlides`）。
@@ -76,30 +80,38 @@ flowchart TB
 
 * **DOM仮想化**: 行高を `ROW_H = 31px` に固定し、表示領域＋上下 `OVERSCAN = 15` 行のみを `#csvTbody` に描画します。上下の余白は `<tr class="csv-vspacer"><td colspan="..."><div style="height:...px"></div></td></tr>` で確保します。
 * **初期高さ計測**: 初回描画直後に `requestAnimationFrame` と `ResizeObserver` で `wrap.clientHeight` を再計測し、表示可能行数を正確に反映します。
-* **IME対応検索**: 検索欄のDOM再生成を避けるため、入力時は `refreshBodyOnly()` で `#csvTbody` と件数バッジのみを更新し、`compositionstart` / `compositionend` / `e.isComposing` により変換確定前の中断を防止しています。
-* **一致ハイライト (`highlightMatchHtml`)**: 検索語を正規表現エスケープした上で生テキストを分割し、HTMLエスケープ後に `<mark class="csv-hl">` で囲みます。
+* **列指定フィルタとIME対応検索**: `state.csvSearchCols`（`null`=全列、または `Set` による複数列指定）に基づき行を絞り込み、対象列のセルのみを `<mark class="csv-hl">` でハイライトします。入力時は `refreshBodyOnly()` で `#csvTbody` と件数バッジのみを更新し、`compositionstart` / `compositionend` / `e.isComposing` で変換確定前の中断を防止しています。
+* **列幅ドラッグ調整**: `state.csvColWidths` に各列の幅を保持し、`pointerdown` 時に `Math.ceil(rect.width) + 1` でサブピクセル誤差を防いで `<colgroup>` へ固定します。テーブル全体の幅は全列の合計ピクセル幅で管理し、`table-layout: fixed` による他列の引き伸ばしを防止しています（リサイズ後の誤ソートは `justResizedCol` で抑止）。
+* **ドキュメント内検索連携 (`state.csvFindApi`)**: 仮想スクロール外の行も含めてメモリ上の `rows` 全セルを検索し、該当行・列へスクロールジャンプして `<mark class="find-hl">` および `.csv-find-current` で強調します。
 * **詳細モーダル**: データセルのダブルクリックで `openCellModal`、行番号セル（`td.csv-rn`）のダブルクリックで `openRowModal`（テーブル表示＋`Papa.unparse` によるCSVコピー）を起動します。
 * **Raw表示 (`highlightCsvText`)**: `state.csvShowRaw` で `📝 Raw表示` へ切り替え可能。1行目ヘッダー（`state.csvHasHeader` 連動で `.csv-header` ゴールド太字）、区切り文字（`.csv-delim` オレンジ太字）、複数行対応のクォート文字列、数値を色分け表示します。
 
-### 4.3 Mermaid / JSON Raw表示と汎用コードビュー (`renderCodeView`)
+### 4.3 Mermaid / JSON / 画像ビューアと汎用コードビュー (`renderCodeView`, `initPanZoomStage`)
 
-* **Mermaid (`.mmd` / `.mermaid`)**: `state.mmdShowRaw` による Raw表示切替に対応し、`highlightMermaidText` がキーワード・矢印演算子・文字列・数値・`%%` コメントをワンパストークナイズで色分けします。
+* **Mermaid (`.mmd` / `.mermaid`)**: プレビュー時は `<svg>` の `viewBox` / 実寸法を取得して `initPanZoomStage` によるズーム・パン表示を行い、`state.mmdShowRaw` による Raw表示切替時は `highlightMermaidText` がキーワード・矢印演算子・文字列・数値・`%%` コメントをワンパストークナイズで色分けします。
+* **画像ビューア (`renderImagePanZoom`)**: `<img>` の `naturalWidth` / `naturalHeight` を取得してサイズ表示し、`initPanZoomStage` により 10%〜800% のカーソル中心ホイールズーム・`PointerEvent` によるドラッグ移動・ダブルクリック切替を提供します。
 * **JSON / JSONL (`renderJsonView`)**: `state.jsonRaw` による `📝 Raw表示` 切替時に `renderCodeView(text, 'json', false)` を呼び出し、`highlight.js` による色分けと行番号・コピー・折り返し機能を提供します。
 
 ### 4.4 Frictionless Data Package (`renderDataPackageView`)
 
 * ファイル名が `datapackage.json` で終わる場合、`resources` 配列から `.csv` / `.tsv` エントリを抽出し、下部にシートタブ（`.sheet-tabs-bar`）を備えたCSVビューとして表示します。
 
-### 4.5 左ペインツリー・ヘッダーUI (`renderFileList`)
+### 4.5 左ペインツリー・サブバー・検索UI (`renderFileList`)
 
-* **ヘッダーと親フォルダ表示**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.2.YYYYMMDDhhmmss` 形式の自動生成文字列）を表示します。左ペイン上部には現在開いている親フォルダ名（`state.rootFolderName`）を表示し、右寄せアイコンボタン（`⊞` / `⊟`）にツールチップを付与しています。
-
+* **ヘッダーと左ペインアニメーション**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.3.YYYYMMDDhhmmss` 形式）を表示します。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉します。
+* **サブバー3カラム構成と `⋯` メニュー**: サブバー左側にはファイルパス・種別バッジ・`updateFileMeta()`（行数・`px` 解像度・`formatBytesHuman` による自動単位サイズ）を配置し、中央にはテキスト検索が有効なコンテンツでのみ常時表示されるインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と設定項目を集約した三点リーダメニュー（`#subbarMoreMenu`）を配置しています。
 * **動的省略＋横スクロール同期**:
   1. `.measuring` クラスを一時付与して自然幅 `maxW = el.fileList.scrollWidth` を計測し、`.tree-scroll-spacer` を配置。
-  2. `syncFileListMetrics()`（`scroll` および `ResizeObserver` で発火）により CSS変数 `--fl-cw`（表示幅）と `--fl-sl`（横スクロール量）を更新。
-  3. `.tree-row` の幅を `calc(var(--fl-cw, 100%) + var(--fl-sl, 0px))`（上限 `--fl-max`）とすることで、未スクロール時は `...` 省略と種別バッジを右端に維持し、横スクロールやペイン拡大に応じて省略を解除します。
+  2. `syncFileListMetrics()`（`scroll` および `ResizeObserver` で発火）により左右パディングを差し引いた内側幅 `--fl-cw` と `--fl-sl` を更新。
+  3. `.tree-row` の幅を `calc(var(--fl-cw, 100%) + var(--fl-sl, 0px))`（上限 `max(var(--fl-cw, 100%), var(--fl-max, 100%))`）とし、ペインを広げた際も種別バッジが常に右端へ揃うようにしています。
+* **ドラッグ判定の分離**: `hasDragFiles(e)` で `dataTransfer.types` に `'Files'` が含まれる外部ドロップのみ受け付け、ページ内画像等の誤ドラッグによるオーバーレイ表示を防いでいます。
 * **キーボード操作隔離**: `#fileList`（`tabindex="0"`）がフォーカスされている間は `←` / `→` キーでフォルダ開閉・階層移動を行い、Marpスライドのページ送りハンドラをスキップします。
 
 ### 4.6 非同期競合制御
 
 * `openFile(path)` 呼び出しごとに `state.openSeq` をインクリメントし、`await` 完了時にシーケンス番号を照合することで、素早い連続切り替え時に古いファイルの描画結果が上書きされる競合を防いでいます。
+
+### 4.7 自動更新ポーリング (`checkAutoReload`)
+
+* **対象と周期**: `File System Access API` 経由のディレクトリハンドル（`state.dirHandle`）および単体ファイルハンドル（`state.fileHandles`）に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時に `lastModified` / `size` の差分を検査します。
+* **状態維持再描画**: 追加・削除時は左ペインの折りたたみ状態・スクロール位置を保ってツリーを再構築し、開いているファイル（または Markdown 参照画像）が更新された場合は `openFile(path, { preserveViewState: true })` で表示モード・スクロール位置を維持したまま再描画します。
