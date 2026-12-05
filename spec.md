@@ -36,7 +36,7 @@ flowchart TB
 | **Mermaid (v11)** | ダイアグラムSVG描画 | `startOnLoad: false`、`securityLevel: 'loose'` で動的実行 |
 | **MathJax (v3 `tex-svg.js`)** | LaTeX数式レンダリング | 外部フォントファイル不要のSVG出力（`fontCache: 'none'`） |
 | **PapaParse (v5)** | CSV / TSV パース・CSV出力 | 自動区切り判定、RFC 4180準拠の `Papa.unparse` を行コピーに使用 |
-| **highlight.js (v11)** | コードハイライト | `github-dark` スタイル同梱。単体コード表示およびMD内コードブロックに適用 |
+| **highlight.js (v11)** | コードハイライト | `github-dark` スタイル同梱。単体コード・JSON Raw表示・MD内コードブロックに適用（Markdown/Mermaid/CSV Rawは専用軽量ハイライターで補完） |
 
 ## 3. ファイル読み込みと永続化仕様
 
@@ -64,6 +64,7 @@ flowchart TB
 ### 4.1 Markdown / Marp (`renderMarkdownFile`)
 
 * **Marp自動判定**: `parseFrontmatter` で先頭YAMLを解析し、`marp: true` が設定されている場合のみスライドモードで描画します。
+* **プレビュー / Raw表示切替**: `state.mdShowRaw` により `✨ プレビュー` と `📝 Raw表示` を切り替えられます。Raw表示時は `highlightMarkdownText` によりYAMLフロントマター・コメント・見出し・リスト・数式・リンク・コードフェンス（`mermaid` ブロックを含む）を行単位のHTMLスパン整合を保って（`splitHighlightedLines`）色分けします。
 * **数式保護 (`protectMathAndMermaid`)**: Markedによる `_` や `*` の誤解釈を防ぐため、コードブロックを退避した上で `$...$` / `$$...$$` を `@@MATH_n@@` プレースホルダーに置換し、HTML変換後に復元して `MathJax.typesetPromise()` を実行します。
 * **Marp機能サポート**:
   * `\n---\n`（コードブロック外）によるスライド分割（`splitMarpSlides`）。
@@ -78,12 +79,20 @@ flowchart TB
 * **IME対応検索**: 検索欄のDOM再生成を避けるため、入力時は `refreshBodyOnly()` で `#csvTbody` と件数バッジのみを更新し、`compositionstart` / `compositionend` / `e.isComposing` により変換確定前の中断を防止しています。
 * **一致ハイライト (`highlightMatchHtml`)**: 検索語を正規表現エスケープした上で生テキストを分割し、HTMLエスケープ後に `<mark class="csv-hl">` で囲みます。
 * **詳細モーダル**: データセルのダブルクリックで `openCellModal`、行番号セル（`td.csv-rn`）のダブルクリックで `openRowModal`（テーブル表示＋`Papa.unparse` によるCSVコピー）を起動します。
+* **Raw表示 (`highlightCsvText`)**: `state.csvShowRaw` で `📝 Raw表示` へ切り替え可能。1行目ヘッダー（`state.csvHasHeader` 連動で `.csv-header` ゴールド太字）、区切り文字（`.csv-delim` オレンジ太字）、複数行対応のクォート文字列、数値を色分け表示します。
 
-### 4.3 Frictionless Data Package (`renderDataPackageView`)
+### 4.3 Mermaid / JSON Raw表示と汎用コードビュー (`renderCodeView`)
+
+* **Mermaid (`.mmd` / `.mermaid`)**: `state.mmdShowRaw` による Raw表示切替に対応し、`highlightMermaidText` がキーワード・矢印演算子・文字列・数値・`%%` コメントをワンパストークナイズで色分けします。
+* **JSON / JSONL (`renderJsonView`)**: `state.jsonRaw` による `📝 Raw表示` 切替時に `renderCodeView(text, 'json', false)` を呼び出し、`highlight.js` による色分けと行番号・コピー・折り返し機能を提供します。
+
+### 4.4 Frictionless Data Package (`renderDataPackageView`)
 
 * ファイル名が `datapackage.json` で終わる場合、`resources` 配列から `.csv` / `.tsv` エントリを抽出し、下部にシートタブ（`.sheet-tabs-bar`）を備えたCSVビューとして表示します。
 
-### 4.4 左ペインツリー (`renderFileList`)
+### 4.5 左ペインツリー・ヘッダーUI (`renderFileList`)
+
+* **ヘッダーと親フォルダ表示**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.2.YYYYMMDDhhmmss` 形式の自動生成文字列）を表示します。左ペイン上部には現在開いている親フォルダ名（`state.rootFolderName`）を表示し、右寄せアイコンボタン（`⊞` / `⊟`）にツールチップを付与しています。
 
 * **動的省略＋横スクロール同期**:
   1. `.measuring` クラスを一時付与して自然幅 `maxW = el.fileList.scrollWidth` を計測し、`.tree-scroll-spacer` を配置。
@@ -91,6 +100,6 @@ flowchart TB
   3. `.tree-row` の幅を `calc(var(--fl-cw, 100%) + var(--fl-sl, 0px))`（上限 `--fl-max`）とすることで、未スクロール時は `...` 省略と種別バッジを右端に維持し、横スクロールやペイン拡大に応じて省略を解除します。
 * **キーボード操作隔離**: `#fileList`（`tabindex="0"`）がフォーカスされている間は `←` / `→` キーでフォルダ開閉・階層移動を行い、Marpスライドのページ送りハンドラをスキップします。
 
-### 4.5 非同期競合制御
+### 4.6 非同期競合制御
 
 * `openFile(path)` 呼び出しごとに `state.openSeq` をインクリメントし、`await` 完了時にシーケンス番号を照合することで、素早い連続切り替え時に古いファイルの描画結果が上書きされる競合を防いでいます。

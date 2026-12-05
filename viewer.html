@@ -62,6 +62,24 @@
     font-size: 15px;
     white-space: nowrap;
   }
+  .brand-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    display: block;
+  }
+  .brand-title-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .version-tag {
+    font-size: 9.5px;
+    line-height: 1;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
   .badge {
     font-size: 11px;
     font-weight: 600;
@@ -142,15 +160,32 @@
     flex-direction: column;
     gap: 8px;
   }
-  .sidebar-tree-actions {
+  .sidebar-tree-bar {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 6px;
   }
-  .sidebar-tree-actions button {
+  .sidebar-folder-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     flex: 1;
+    min-width: 0;
+  }
+  .sidebar-tree-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .sidebar-tree-actions button {
     justify-content: center;
     padding: 4px 8px;
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 1;
   }
   .search-input {
     width: 100%;
@@ -670,6 +705,15 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
 */.hljs{color:#c9d1d9;background:#0d1117}.hljs-doctag,.hljs-keyword,.hljs-meta .hljs-keyword,.hljs-template-tag,.hljs-template-variable,.hljs-type,.hljs-variable.language_{color:#ff7b72}.hljs-title,.hljs-title.class_,.hljs-title.class_.inherited__,.hljs-title.function_{color:#d2a8ff}.hljs-attr,.hljs-attribute,.hljs-literal,.hljs-meta,.hljs-number,.hljs-operator,.hljs-selector-attr,.hljs-selector-class,.hljs-selector-id,.hljs-variable{color:#79c0ff}.hljs-meta .hljs-string,.hljs-regexp,.hljs-string{color:#a5d6ff}.hljs-built_in,.hljs-symbol{color:#ffa657}.hljs-code,.hljs-comment,.hljs-formula{color:#8b949e}.hljs-name,.hljs-quote,.hljs-selector-pseudo,.hljs-selector-tag{color:#7ee787}.hljs-subst{color:#c9d1d9}.hljs-section{color:#1f6feb;font-weight:700}.hljs-bullet{color:#f2cc60}.hljs-emphasis{color:#c9d1d9;font-style:italic}.hljs-strong{color:#c9d1d9;font-weight:700}.hljs-addition{color:#aff5b4;background-color:#033a16}.hljs-deletion{color:#ffdcd7;background-color:#67060c}
 
   /* Code & Raw Text View */
+  .code-viewer .hljs-section { color: #79c0ff; font-weight: 700; }
+  .code-viewer .hljs-bullet { color: #ffa657; font-weight: 700; }
+  .code-viewer .hljs-strong { color: #ffd866; font-weight: 700; }
+  .code-viewer .hljs-emphasis { color: #d2a8ff; font-style: italic; }
+  .code-viewer .hljs-code { color: #7ee787; }
+  .code-viewer .hljs-link { color: #a5d6ff; text-decoration: underline; }
+  .code-viewer .hljs-operator { color: #79c0ff; font-weight: 700; }
+  .code-viewer .csv-delim { color: #ffa657; font-weight: 700; }
+  .code-viewer .csv-header { color: #ffd866; font-weight: 700; }
   .code-viewer {
     background: #0d1117;
     color: #c9d1d9;
@@ -973,7 +1017,8 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
 <header class="topbar">
   <div class="brand">
     <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>
-    <span>Multi-Format Viewer</span>
+    <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
+    <span class="brand-title-wrap"><span>Multi-Format Viewer</span><span class="version-tag">0.2.20261205104839</span></span>
   </div>
   <div class="toolbar-actions">
     <div class="dropdown" id="fileMenuDropdown">
@@ -997,9 +1042,12 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <input type="text" class="search-input" id="fileFilterInput" placeholder="ファイル名で絞り込み...">
-      <div class="sidebar-tree-actions">
-        <button id="expandAllBtn" title="すべて展開">⊞ すべて展開</button>
-        <button id="collapseAllBtn" title="すべて閉じる">⊟ すべて閉じる</button>
+      <div class="sidebar-tree-bar">
+        <span class="sidebar-folder-name" id="sidebarFolderName" title=""></span>
+        <div class="sidebar-tree-actions">
+          <button id="expandAllBtn" title="すべて展開" aria-label="すべて展開">⊞</button>
+          <button id="collapseAllBtn" title="すべて閉じる" aria-label="すべて閉じる">⊟</button>
+        </div>
       </div>
     </div>
     <div class="file-list" id="fileList" tabindex="0"></div>
@@ -6030,14 +6078,18 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     activePath: null,
     openSeq: 0,
     dirHandle: null,
+    rootFolderName: '',
     collapsedDirs: new Set(),
     selectedTreePath: null,
     visibleTreeItems: [],
     mdMode: 'auto', // 'auto' | 'doc' | 'slide'
+    mdShowRaw: false,
+    mmdShowRaw: false,
     slideIndex: 0,
     slideGrid: false,
     csvEncoding: 'utf-8',
     csvHasHeader: true,
+    csvShowRaw: false,
     csvPage: 0,
     csvPageSize: 100,
     csvSortCol: null,
@@ -6062,6 +6114,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     folderInput: document.getElementById('folderInput'),
     filesInput: document.getElementById('filesInput'),
     fileFilterInput: document.getElementById('fileFilterInput'),
+    sidebarFolderName: document.getElementById('sidebarFolderName'),
     expandAllBtn: document.getElementById('expandAllBtn'),
     collapseAllBtn: document.getElementById('collapseAllBtn'),
     fileList: document.getElementById('fileList'),
@@ -6165,6 +6218,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     await walk(dirHandle, '');
     state.dirHandle = dirHandle;
+    state.rootFolderName = dirHandle.name || '';
     el.reloadFolderBtn.style.display = 'inline-flex';
     el.sidebar.classList.remove('collapsed');
     await loadFileEntries(collected, false, preferPath);
@@ -6461,6 +6515,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   });
 
   el.folderInput.addEventListener('change', async (e) => {
+    const firstRel = e.target.files[0]?.webkitRelativePath || '';
+    state.rootFolderName = firstRel.split('/')[0] || 'フォルダ';
     const entries = Array.from(e.target.files).map(f => ({
       rel: f.webkitRelativePath ? f.webkitRelativePath.split('/').slice(1).join('/') || f.name : f.name,
       file: f
@@ -6528,8 +6584,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         await traverseEntry(ent, '');
       }
       const filesOnly = entries.every(ent => ent.isFile);
-      if (filesOnly) el.sidebar.classList.add('collapsed');
-      else el.sidebar.classList.remove('collapsed');
+      if (filesOnly) {
+        el.sidebar.classList.add('collapsed');
+      } else {
+        const dirEnt = entries.find(ent => ent.isDirectory);
+        state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
+        el.sidebar.classList.remove('collapsed');
+      }
       loadFileEntries(collected, false);
     } else if (e.dataTransfer.files?.length) {
       el.sidebar.classList.add('collapsed');
@@ -6634,6 +6695,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function renderFileList() {
+    if (el.sidebarFolderName) {
+      el.sidebarFolderName.textContent = state.rootFolderName ? `📁 ${state.rootFolderName}` : '';
+      el.sidebarFolderName.title = state.rootFolderName ? `開いているフォルダ: ${state.rootFolderName}` : '';
+    }
     const q = el.fileFilterInput.value.trim().toLowerCase();
     el.fileList.innerHTML = '';
 
@@ -6769,12 +6834,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.selectedTreePath = path;
     try { localStorage.setItem('mv_last_file', path); } catch (_) {}
     state.mdMode = 'auto';
+    state.mdShowRaw = false;
+    state.mmdShowRaw = false;
     state.slideIndex = 0;
     state.slideGrid = false;
     state.csvPage = 0;
     state.csvSortCol = null;
     state.csvSearch = '';
     state.csvHasHeader = true;
+    state.csvShowRaw = false;
     state.jsonRaw = false;
     renderFileList();
 
@@ -6960,6 +7028,22 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
     const { meta, body } = parseFrontmatter(rawText);
     const useSlide = (meta.marp === 'true');
+
+    const rawToggleBtn = document.createElement('button');
+    rawToggleBtn.textContent = state.mdShowRaw ? '✨ プレビュー' : '📝 Raw表示';
+    if (state.mdShowRaw) rawToggleBtn.classList.add('active');
+    rawToggleBtn.onclick = () => {
+      state.mdShowRaw = !state.mdShowRaw;
+      renderMarkdownFile(rawText, filePath);
+    };
+    el.subbarControls.appendChild(rawToggleBtn);
+
+    if (state.mdShowRaw) {
+      el.currentTypeBadge.textContent = useSlide ? 'MARP (RAW)' : 'MD (RAW)';
+      renderCodeView(rawText, 'md', false);
+      return;
+    }
+    el.currentTypeBadge.textContent = useSlide ? 'MARP' : 'MD';
 
     if (meta.style) {
       state.customStyleEl = document.createElement('style');
@@ -7165,7 +7249,23 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   // --- Mermaid Standalone ---
   async function renderMermaidStandalone(text) {
-    el.contentArea.innerHTML = `<div class="md-body"><div class="mermaid-wrap"><div class="mermaid">${escapeHtml(text)}</div></div><details><summary>ソースコード</summary><pre>${escapeHtml(text)}</pre></details></div>`;
+    el.subbarControls.innerHTML = "";
+    const rawBtn = document.createElement('button');
+    rawBtn.textContent = state.mmdShowRaw ? '✨ プレビュー' : '📝 Raw表示';
+    if (state.mmdShowRaw) rawBtn.classList.add('active');
+    rawBtn.onclick = () => {
+      state.mmdShowRaw = !state.mmdShowRaw;
+      renderMermaidStandalone(text);
+    };
+    el.subbarControls.appendChild(rawBtn);
+
+    if (state.mmdShowRaw) {
+      el.currentTypeBadge.textContent = 'MMD (RAW)';
+      renderCodeView(text, 'mmd', false);
+      return;
+    }
+    el.currentTypeBadge.textContent = 'MMD';
+    el.contentArea.innerHTML = `<div class="md-body"><div class="mermaid-wrap"><div class="mermaid">${escapeHtml(text)}</div></div></div>`;
     await finalizeDiagramsAndMath(el.contentArea);
   }
 
@@ -7184,29 +7284,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   async function renderCsvFile(file, isTsv) {
-    const drawControls = () => {
-      el.subbarControls.innerHTML = "";
-      const hdrBtn = document.createElement('button');
-      hdrBtn.textContent = state.csvHasHeader ? '1行目: ヘッダー ON' : '1行目: ヘッダー OFF';
-      hdrBtn.className = state.csvHasHeader ? 'active' : '';
-      hdrBtn.onclick = () => {
-        state.csvHasHeader = !state.csvHasHeader;
-        state.csvSortCol = null;
-        applyCsvHeaderMode();
-        drawControls();
-        drawCsvTable(null);
-      };
-
-      const encBtn = document.createElement('button');
-      encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
-      encBtn.onclick = () => {
-        state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
-        renderCsvFile(file, isTsv);
-      };
-      el.subbarControls.append(hdrBtn, encBtn);
-    };
-    drawControls();
-
     const buf = await file.arrayBuffer();
     const decoder = new TextDecoder(state.csvEncoding);
     const text = decoder.decode(buf);
@@ -7216,7 +7293,48 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
     currentCsvData.allRows = parsed.data || [];
     applyCsvHeaderMode();
-    drawCsvTable(null);
+
+    const renderView = () => {
+      el.subbarControls.innerHTML = "";
+      const rawBtn = document.createElement('button');
+      rawBtn.textContent = state.csvShowRaw ? '✨ プレビュー' : '📝 Raw表示';
+      if (state.csvShowRaw) rawBtn.classList.add('active');
+      rawBtn.onclick = () => {
+        state.csvShowRaw = !state.csvShowRaw;
+        renderView();
+      };
+      el.subbarControls.appendChild(rawBtn);
+
+      if (!state.csvShowRaw) {
+        const hdrBtn = document.createElement('button');
+        hdrBtn.textContent = state.csvHasHeader ? '1行目: ヘッダー ON' : '1行目: ヘッダー OFF';
+        hdrBtn.className = state.csvHasHeader ? 'active' : '';
+        hdrBtn.onclick = () => {
+          state.csvHasHeader = !state.csvHasHeader;
+          state.csvSortCol = null;
+          applyCsvHeaderMode();
+          renderView();
+        };
+        el.subbarControls.appendChild(hdrBtn);
+      }
+
+      const encBtn = document.createElement('button');
+      encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
+      encBtn.onclick = () => {
+        state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
+        renderCsvFile(file, isTsv);
+      };
+      el.subbarControls.appendChild(encBtn);
+
+      if (state.csvShowRaw) {
+        el.currentTypeBadge.textContent = (isTsv ? 'TSV' : 'CSV') + ' (RAW)';
+        renderCodeView(text, isTsv ? 'tsv' : 'csv', false);
+      } else {
+        el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
+        drawCsvTable(null);
+      }
+    };
+    renderView();
   }
 
   function drawCsvTable(dpContext = null) {
@@ -7519,12 +7637,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.subbarControls.innerHTML = "";
     const rawBtn = document.createElement('button');
     rawBtn.textContent = state.jsonRaw ? '🌳 ツリー表示' : '📝 Raw表示';
+    if (state.jsonRaw) rawBtn.classList.add('active');
     rawBtn.onclick = () => { state.jsonRaw = !state.jsonRaw; renderJsonView(text, isJsonl); };
     el.subbarControls.appendChild(rawBtn);
 
     if (state.jsonRaw) {
-      el.contentArea.innerHTML = `<div class="json-container"><pre style="margin:0;white-space:pre-wrap;">${escapeHtml(text)}</pre></div>`;
+      if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
+        el.currentTypeBadge.textContent = isJsonl ? 'JSONL (RAW)' : 'JSON (RAW)';
+      }
+      renderCodeView(text, 'json', false);
       return;
+    }
+    if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
+      el.currentTypeBadge.textContent = isJsonl ? 'JSONL' : 'JSON';
     }
 
     try {
@@ -7595,7 +7720,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   // --- Code & Raw Text Viewer ---
   const extToLang = {
-    txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', ini: 'ini',
+    md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', ini: 'ini',
     html: 'xml', htm: 'xml', xml: 'xml', svg: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
@@ -7631,7 +7756,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       wrapBtn.className = wrapLines ? 'active' : '';
       wrapBtn.onclick = () => { wrapLines = !wrapLines; draw(); };
 
-      if (resetControls) el.subbarControls.append(copyBtn, wrapBtn);
+      if (!resetControls) {
+        el.subbarControls.querySelectorAll('.code-sub-btn').forEach(b => b.remove());
+      }
+      copyBtn.classList.add('code-sub-btn');
+      wrapBtn.classList.add('code-sub-btn');
+      el.subbarControls.append(copyBtn, wrapBtn);
 
       if (isHtml && resetControls) {
         const prevBtn = document.createElement('button');
@@ -7651,13 +7781,199 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         return;
       }
 
-      let highlightedHtml;
-      if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
-        highlightedHtml = hljs.highlight(text, { language: lang }).value;
-      } else {
-        highlightedHtml = escapeHtml(text);
+      function splitHighlightedLines(html) {
+        const rawLines = html.split(/\r?\n/);
+        const openTags = [];
+        return rawLines.map(line => {
+          const prefix = openTags.join('');
+          const tagRe = /<(\/?)span([^>]*)>/g;
+          let m;
+          while ((m = tagRe.exec(line)) !== null) {
+            if (m[1] === '/') {
+              if (openTags.length) openTags.pop();
+            } else {
+              openTags.push(`<span${m[2]}>`);
+            }
+          }
+          const suffix = '</span>'.repeat(openTags.length);
+          return prefix + line + suffix;
+        });
       }
-      const lines = highlightedHtml.split(/\r?\n/);
+
+      function highlightMermaidText(mmd) {
+        const tokenRe = /(%%.*$)|("(?:\\.|[^"])*"|'(?:\\.|[^'])*')|(<-->|<->|-->>|->>|-->|-\.->|==>|---|\.\.\.|===|--x|--o)|\b(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|C4Context|subgraph|end|direction|participant|actor|Note|over|loop|alt|else|opt|par|and|critical|break|rect|activate|deactivate|autonumber|classDef|class|style|linkStyle|click|section|title|state|as|LR|RL|TB|TD|BT)\b|(\b\d+(?:\.\d+)?\b)/g;
+        return mmd.split(/\r?\n/).map(line => {
+          if (/^\s*%%/.test(line)) return `<span class="hljs-comment">${escapeHtml(line)}</span>`;
+          let out = '';
+          let last = 0;
+          tokenRe.lastIndex = 0;
+          let m;
+          while ((m = tokenRe.exec(line)) !== null) {
+            if (m.index > last) out += escapeHtml(line.slice(last, m.index));
+            const val = escapeHtml(m[0]);
+            if (m[1]) out += `<span class="hljs-comment">${val}</span>`;
+            else if (m[2]) out += `<span class="hljs-string">${val}</span>`;
+            else if (m[3]) out += `<span class="hljs-operator">${val}</span>`;
+            else if (m[4]) out += `<span class="hljs-keyword">${val}</span>`;
+            else if (m[5]) out += `<span class="hljs-number">${val}</span>`;
+            else out += val;
+            last = m.index + m[0].length;
+          }
+          if (last < line.length) out += escapeHtml(line.slice(last));
+          return out;
+        });
+      }
+
+      function highlightMarkdownText(md) {
+        const rawLines = md.split(/\r?\n/);
+        const out = [];
+        let i = 0;
+        // YAML frontmatter
+        if (rawLines[0]?.trim() === '---') {
+          let endIdx = -1;
+          for (let j = 1; j < rawLines.length; j++) {
+            if (rawLines[j].trim() === '---') { endIdx = j; break; }
+          }
+          if (endIdx !== -1) {
+            out.push(`<span class="hljs-meta">---</span>`);
+            const yamlBody = rawLines.slice(1, endIdx).join('\n');
+            const yamlHtml = (window.hljs && hljs.getLanguage('yaml'))
+              ? hljs.highlight(yamlBody, { language: 'yaml' }).value
+              : escapeHtml(yamlBody);
+            out.push(...splitHighlightedLines(yamlHtml));
+            out.push(`<span class="hljs-meta">---</span>`);
+            i = endIdx + 1;
+          }
+        }
+        let inFence = false;
+        let fenceLang = '';
+        let fenceBuf = [];
+        for (; i < rawLines.length; i++) {
+          const line = rawLines[i];
+          const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)/);
+          if (fenceMatch) {
+            if (!inFence) {
+              inFence = true;
+              fenceLang = fenceMatch[1].toLowerCase();
+              fenceBuf = [];
+              out.push(`<span class="hljs-code">${escapeHtml(line)}</span>`);
+            } else {
+              if (fenceBuf.length) {
+                const codeStr = fenceBuf.join('\n');
+                if (fenceLang === 'mermaid') {
+                  out.push(...highlightMermaidText(codeStr));
+                } else if (window.hljs && fenceLang && hljs.getLanguage(fenceLang)) {
+                  out.push(...splitHighlightedLines(hljs.highlight(codeStr, { language: fenceLang }).value));
+                } else {
+                  out.push(...fenceBuf.map(l => `<span class="hljs-code">${escapeHtml(l)}</span>`));
+                }
+              }
+              out.push(`<span class="hljs-code">${escapeHtml(line)}</span>`);
+              inFence = false;
+              fenceLang = '';
+            }
+            continue;
+          }
+          if (inFence) {
+            fenceBuf.push(line);
+            continue;
+          }
+          if (/^---\s*$/.test(line.trim())) {
+            out.push(`<span class="hljs-meta">${escapeHtml(line)}</span>`);
+          } else if (/^<!--.*-->$/.test(line.trim())) {
+            out.push(`<span class="hljs-comment">${escapeHtml(line)}</span>`);
+          } else if (/^#{1,6}\s/.test(line)) {
+            out.push(`<span class="hljs-section">${escapeHtml(line)}</span>`);
+          } else if (/^>\s?/.test(line)) {
+            out.push(`<span class="hljs-quote">${escapeHtml(line)}</span>`);
+          } else {
+            let h = escapeHtml(line);
+            h = h.replace(/^(\s*(?:[-*+]|\d+\.)\s+)/, '<span class="hljs-bullet">$1</span>');
+            h = h.replace(/(`[^`]+`)/g, '<span class="hljs-code">$1</span>');
+            h = h.replace(/(\*\*[^*]+\*\*)/g, '<span class="hljs-strong">$1</span>');
+            h = h.replace(/(\$\$[^$]+\$\$|\$[^$\n]+\$)/g, '<span class="hljs-formula">$1</span>');
+            h = h.replace(/(!?\[[^\]]*\]\([^)]+\))/g, '<span class="hljs-link">$1</span>');
+            out.push(h);
+          }
+        }
+        return out;
+      }
+
+      function highlightCsvText(csv, isTsv) {
+        const delim = isTsv ? '\t' : ',';
+        const rawLines = csv.split(/\r?\n/);
+        let inQuotes = false;
+        return rawLines.map((line, lineIdx) => {
+          const parts = [];
+          let i = 0;
+          const n = line.length;
+          while (i < n) {
+            if (inQuotes) {
+              const start = i;
+              while (i < n) {
+                if (line[i] === '"') {
+                  if (i + 1 < n && line[i + 1] === '"') {
+                    i += 2;
+                  } else {
+                    i++;
+                    inQuotes = false;
+                    break;
+                  }
+                } else {
+                  i++;
+                }
+              }
+              parts.push(`<span class="hljs-string">${escapeHtml(line.slice(start, i))}</span>`);
+            } else if (line[i] === delim) {
+              parts.push(`<span class="csv-delim">${escapeHtml(delim)}</span>`);
+              i++;
+            } else if (line[i] === '"') {
+              inQuotes = true;
+              const start = i;
+              i++;
+              while (i < n) {
+                if (line[i] === '"') {
+                  if (i + 1 < n && line[i + 1] === '"') {
+                    i += 2;
+                  } else {
+                    i++;
+                    inQuotes = false;
+                    break;
+                  }
+                } else {
+                  i++;
+                }
+              }
+              parts.push(`<span class="hljs-string">${escapeHtml(line.slice(start, i))}</span>`);
+            } else {
+              const start = i;
+              while (i < n && line[i] !== delim && line[i] !== '"') i++;
+              const val = line.slice(start, i);
+              if (lineIdx === 0 && state.csvHasHeader) {
+                parts.push(`<span class="csv-header">${escapeHtml(val)}</span>`);
+              } else if (/^-?\d+(?:\.\d+)?$/.test(val.trim())) {
+                parts.push(`<span class="hljs-number">${escapeHtml(val)}</span>`);
+              } else {
+                parts.push(escapeHtml(val));
+              }
+            }
+          }
+          return parts.join('');
+        });
+      }
+
+      let lines;
+      if (lang === 'markdown') {
+        lines = highlightMarkdownText(text);
+      } else if (lang === 'mermaid') {
+        lines = highlightMermaidText(text);
+      } else if (lang === 'csv' || lang === 'tsv') {
+        lines = highlightCsvText(text, lang === 'tsv');
+      } else if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
+        lines = splitHighlightedLines(hljs.highlight(text, { language: lang }).value);
+      } else {
+        lines = escapeHtml(text).split(/\r?\n/);
+      }
       const rowsHtml = lines.map((lineHtml, idx) =>
         `<tr><td class="ln">${idx + 1}</td><td class="lc">${lineHtml || ' '}</td></tr>`
       ).join('');
