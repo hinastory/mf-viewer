@@ -8,26 +8,28 @@
 
 | パス | 役割 |
 | :--- | :--- |
-| `build_viewer.py` | **ソース本体（正本）**。HTML / CSS / JS テンプレートと `libs/` を結合して `viewer.html` を生成するビルドスクリプト |
-| `libs/` | `viewer.html` にインライン埋め込みするオフライン用ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`） |
-| `viewer.html` | ビルド成果物（単一ファイル）。**直接編集しないこと** |
-| `README.md` | ユーザー向けの機能一覧・操作マニュアル |
-| `spec.md` | 技術仕様書（アーキテクチャ、ストレージ設計、フォーマット別レンダリング仕様） |
-| `DEVELOPMENT.md` | 本ドキュメント（開発ルール・ビルド手順・引き継ぎ事項） |
-| `samples/` | 動作確認用サンプル（`01_guide.md`, `02_presentation.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `workbook/datapackage.json`） |
+| `viewer.html` | ビルド成果物（単一ファイル・配布対象）。**直接編集しないこと** |
+| `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
+| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_presentation.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `workbook/datapackage.json`） |
+| `dev/build_viewer.py` | **ソース本体（正本）**。HTML / CSS / JS テンプレートと `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト |
+| `dev/libs/` | `viewer.html` にインライン埋め込みするオフライン用ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`） |
+| `dev/spec.md` | 技術仕様書（アーキテクチャ、ストレージ設計、フォーマット別レンダリング仕様） |
+| `dev/DEVELOPMENT.md` | 本ドキュメント（開発ルール・ビルド手順・引き継ぎ事項） |
+
+※ 配布時は `dev/` フォルダを削除するだけで配布可能な構成になります。
 
 ---
 
 ## 2. 開発ルール
 
 1. **`viewer.html` を直接編集しない**
-   * HTML / CSS / JavaScript の変更は必ず `build_viewer.py` に対して行い、`python3 build_viewer.py` で `viewer.html` を再生成する。
+   * HTML / CSS / JavaScript の変更は必ず `dev/build_viewer.py` に対して行い、`python3 dev/build_viewer.py` で `viewer.html` を再生成する。
 2. **完全オフライン・単一HTML制約を守る**
-   * 外部CDNや外部フォントへの参照を追加しない。新規ライブラリが必要な場合は `libs/` に配置し、`build_viewer.py` の `load_lib()` 経由で埋め込む（`</script>` エスケープ処理を維持すること）。
+   * 外部CDNや外部フォントへの参照を追加しない。新規ライブラリが必要な場合は `dev/libs/` に配置し、`dev/build_viewer.py` の `load_lib()` 経由で埋め込む（`</script>` エスケープ処理を維持すること）。
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * 機能追加やリリース区切りでは `build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.4"`）を更新し、`README.md` と `spec.md` を実態に合わせて更新してからコミットする。
+   * 機能追加やリリース区切りでは `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.5"`）を更新し、`README.md` と `dev/spec.md` を実態に合わせて更新してからコミットする。
    * ビルド時に `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` がヘッダー右上に自動埋め込みされる。
 
 ---
@@ -39,7 +41,7 @@
 リポジトリルートで以下を実行します（Python 3 標準ライブラリのみで動作します）。
 
 ```bash
-python3 build_viewer.py
+python3 dev/build_viewer.py
 ```
 
 ### 3.2 JavaScript 構文チェック（必須）
@@ -70,8 +72,13 @@ print("node --check passed")
   * 下スクロール時の右下「↑ 先頭へ戻る」ボタンの表示・クリック復帰。
 * **Marp スライド（`02_presentation.md`）**:
   * 1枚表示のページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）。
-  * キーボード（`Space` / `→` / `←` / `Backspace` / `Home` / `End`）とマウスホイール上下（しきい値 `100px`・クールダウン `450ms`）のページ送り。
+  * キーボード（`Space` / `→` / `↓` / `←` / `↑` / `Backspace` / `Home` / `End`）とマウスホイール上下（しきい値 `100px`・クールダウン `450ms`）のページ送り。
+  * アウトラインに先頭番号の重複がないこと。
+  * 右下の吹き出しボタンからモードレスの発表者ノートポップアップが開閉し、スライド移動に追従すること。
   * 一覧グリッド表示（`🗂️ 一覧表示`）の余白・ヘッダー／フッター配置崩れがないこと。
+* **プレゼン表示（Markdown / Marp）**:
+  * サブバー `⋯` →「📽️ プレゼン表示」で上部バー・左ペイン・サブバーが隠れ、アウトラインは折りたたみ状態で `›` ボタンから引き出せること。
+  * コンテンツ上のカーソルがレーザーポインタ化し、左下の戻るアイコンまたは `Esc` キーで「📄 ファイル表示」モードへ移行すること。リロード後もプレゼン表示が維持されること。
 * **ペイン間フォーカス・ファイル表示モード**:
   * 左ペインでファイル選択中に `→` / `Space` で右ペインへ移動し、`Esc` で左ペインへ戻ること。
   * サブバー右端 `⋯` →「📄 ファイル表示」で上部バー・左ペインが隠れ、その状態では `Esc` に反応しないこと。
@@ -84,4 +91,4 @@ print("node --check passed")
 * **Marp ページネーションのセレクタ**: キーボード・ホイールハンドラは `.slide-controls .slide-first-btn` / `.slide-prev-btn` / `.slide-next-btn` / `.slide-last-btn` をクラス名で参照しています。`:first-child` / `:last-child` に戻さないこと。
 * **Raw文字列テンプレート（`html_template = r"""..."""`）**: `build_viewer.py` 内では Python の raw triple-quoted string を使用しています。JS内の正規表現やバックスラッシュ（特に MathJax 設定や `\\n`）はそのまま記述できますが、`"""` をテンプレート内に書かないよう注意してください。
 * **`file-view-mode` の高さ計算**: `body.file-view-mode` 時は `header.topbar`（`52px`）が非表示になるため、CSV・画像・PanZoom・コード・PDF・HTMLプレビューの `calc(100vh - ...)` を個別に上書きしています。新しいフルハイト要素を追加する場合は `body.file-view-mode` 側の高さ調整も合わせて定義してください。
-* **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
+* **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。

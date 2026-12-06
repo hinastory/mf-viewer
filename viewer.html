@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Multi-Format Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%232563eb%22/%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22/%3E%3Cline%20x1%3D%2238%22%20y1%3D%2238%22%20x2%3D%2250%22%20y2%3D%2250%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
-<script>try{if(localStorage.getItem('mv_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mv_last_dir_name')){document.documentElement.classList.add('mv-restoring');if(localStorage.getItem('mv_file_view_mode')==='true')document.documentElement.classList.add('mv-restoring-file-view');}}catch(_){}</script>
+<script>try{if(localStorage.getItem('mv_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mv_last_dir_name')){document.documentElement.classList.add('mv-restoring');if(localStorage.getItem('mv_file_view_mode')==='true'||localStorage.getItem('mv_presentation_mode')==='true')document.documentElement.classList.add('mv-restoring-file-view');}}catch(_){}</script>
 <style>
   :root {
     --bg: #f8fafc;
@@ -1402,6 +1402,210 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   body.file-view-mode .code-viewer-wrap { max-height: calc(100vh - 118px); }
   body.file-view-mode .pdf-viewer-frame { height: calc(100vh - 88px); }
   body.file-view-mode .html-preview-frame { height: calc(100vh - 118px); }
+  body.presentation-mode header.topbar,
+  body.presentation-mode aside.sidebar,
+  body.presentation-mode .sidebar-resizer,
+  body.presentation-mode .subbar,
+  body.presentation-mode .scroll-top-btn,
+  body.presentation-mode .slide-controls,
+  body.presentation-mode .marp-notes { display: none !important; }
+  body.presentation-mode .content-scroll {
+    padding: 20px 32px;
+    cursor: none;
+  }
+  body.presentation-mode .content-scroll a,
+  body.presentation-mode .content-scroll button,
+  body.presentation-mode .content-scroll summary {
+    cursor: none;
+  }
+  body.presentation-mode .md-body {
+    max-width: 1040px;
+    padding: 40px 56px;
+    font-size: 17px;
+  }
+  body.presentation-mode .slide-stage {
+    min-height: 100%;
+    justify-content: center;
+  }
+  body.presentation-mode .slide-stage .marp-slide {
+    max-width: min(94vw, calc((100vh - 48px) * 16 / 9));
+    max-height: calc(100vh - 48px);
+  }
+  .pres-exit-btn {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 9800;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    opacity: 0.28;
+    display: none;
+    transition: opacity 0.18s ease, transform 0.15s ease, border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  body.presentation-mode .pres-exit-btn {
+    display: inline-flex;
+  }
+  body.presentation-mode .pres-exit-btn:hover {
+    opacity: 0.95;
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+  }
+  .pres-laser-dot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, #ff4d4d 38%, #ef4444 75%, rgba(239, 68, 68, 0) 100%);
+    box-shadow: 0 0 8px 3px rgba(239, 68, 68, 0.85), 0 0 22px 7px rgba(239, 68, 68, 0.45);
+    pointer-events: none;
+    z-index: 99999;
+    opacity: 0;
+    transform: translate3d(-100px, -100px, 0);
+    transition: opacity 0.12s ease;
+    will-change: transform, opacity;
+  }
+  .pres-laser-dot.visible {
+    opacity: 1;
+  }
+  .pres-laser-dot.clicking {
+    box-shadow: 0 0 12px 5px rgba(239, 68, 68, 0.95), 0 0 32px 12px rgba(239, 68, 68, 0.65);
+  }
+  .marp-notes-fab {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 9800;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    display: none;
+    transition: opacity 0.18s ease, transform 0.15s ease, border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .marp-notes-fab.visible {
+    display: inline-flex;
+  }
+  .marp-notes-fab:hover,
+  .marp-notes-fab.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-2px);
+  }
+  body.presentation-mode .marp-notes-fab {
+    opacity: 0.42;
+  }
+  body.presentation-mode .marp-notes-fab:hover,
+  body.presentation-mode .marp-notes-fab.active {
+    opacity: 0.96;
+  }
+  .marp-notes-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    display: none;
+  }
+  .marp-notes-badge.visible {
+    display: inline-block;
+  }
+  .marp-notes-popup {
+    position: fixed;
+    right: 22px;
+    bottom: 76px;
+    z-index: 9850;
+    width: min(380px, calc(100vw - 44px));
+    max-height: min(48vh, 420px);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px) scale(0.92);
+    transform-origin: bottom right;
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .marp-notes-popup.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .marp-notes-popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .marp-notes-popup-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .marp-notes-close-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1;
+    justify-content: center;
+  }
+  .marp-notes-close-btn:hover {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .marp-notes-popup-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    font-size: 13.5px;
+    line-height: 1.65;
+    user-select: text;
+    word-break: break-word;
+  }
+  .marp-notes-empty {
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
   html.mv-restoring .empty-state { visibility: hidden; }
   html.mv-restoring-file-view header.topbar { display: none; }
   html.mv-restoring-file-view aside.sidebar,
@@ -1529,7 +1733,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="brand">
     <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>
     <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
-    <span class="brand-title-wrap"><span>Multi-Format Viewer</span><span class="version-tag">0.4.20261206105105</span></span>
+    <span class="brand-title-wrap"><span>Multi-Format Viewer</span><span class="version-tag">0.5.20261206114323</span></span>
   </div>
   <div class="toolbar-actions">
     <div class="dropdown" id="fileMenuDropdown">
@@ -1630,6 +1834,21 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     <button class="scroll-top-btn" id="scrollTopBtn" title="先頭へ戻る" aria-label="先頭へ戻る">↑</button>
   </main>
 </div>
+<button type="button" class="pres-exit-btn" id="presExitBtn" title="プレゼン表示を終了 (Esc)" aria-label="プレゼン表示を終了">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+</button>
+<button type="button" class="marp-notes-fab" id="marpNotesBtn" title="発表者ノートを表示" aria-label="発表者ノートを表示">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  <span class="marp-notes-badge" id="marpNotesBadge"></span>
+</button>
+<div class="marp-notes-popup" id="marpNotesPopup" role="region" aria-label="発表者ノート">
+  <div class="marp-notes-popup-header">
+    <span class="marp-notes-popup-title" id="marpNotesPopupTitle">💬 発表者ノート</span>
+    <button type="button" class="marp-notes-close-btn" id="marpNotesCloseBtn" title="閉じる" aria-label="発表者ノートを閉じる">✕</button>
+  </div>
+  <div class="marp-notes-popup-body" id="marpNotesPopupBody"></div>
+</div>
+<div class="pres-laser-dot" id="presLaserDot" aria-hidden="true"></div>
 
 <script>
 /*!
@@ -6662,7 +6881,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     findIndex: -1,
     csvFindApi: null,
     customStyleEl: null,
-    fileViewMode: false
+    fileViewMode: false,
+    presentationMode: false,
+    presShowOutline: false,
+    marpNotesOpen: false
   };
 
   const el = {
@@ -6706,6 +6928,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     fileViewModeCheck: document.getElementById('fileViewModeCheck'),
     contentArea: document.getElementById('contentArea'),
     scrollTopBtn: document.getElementById('scrollTopBtn'),
+    presExitBtn: document.getElementById('presExitBtn'),
+    presLaserDot: document.getElementById('presLaserDot'),
+    marpNotesBtn: document.getElementById('marpNotesBtn'),
+    marpNotesBadge: document.getElementById('marpNotesBadge'),
+    marpNotesPopup: document.getElementById('marpNotesPopup'),
+    marpNotesPopupTitle: document.getElementById('marpNotesPopupTitle'),
+    marpNotesPopupBody: document.getElementById('marpNotesPopupBody'),
+    marpNotesCloseBtn: document.getElementById('marpNotesCloseBtn'),
     outlineDock: document.getElementById('outlineDock'),
     outlineList: document.getElementById('outlineList'),
     outlineResizer: document.getElementById('outlineResizer'),
@@ -6983,10 +7213,123 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     updateCurrentPathDisplay();
   }
 
+  function hidePresLaser() {
+    if (el.presLaserDot) {
+      el.presLaserDot.classList.remove('visible', 'clicking');
+    }
+  }
+
+  function applyPresentationMode() {
+    const active = !!(state.presentationMode && state.activePath);
+    document.body.classList.toggle('presentation-mode', active);
+    if (el.subbar) el.subbar.style.display = active ? 'none' : (state.activePath ? 'flex' : 'none');
+    if (!active) hidePresLaser();
+  }
+
+  function enterPresentationMode() {
+    if (!state.activePath) return;
+    state.presentationMode = true;
+    state.presShowOutline = false;
+    try { localStorage.setItem('mv_presentation_mode', 'true'); } catch (_) {}
+    applyPresentationMode();
+    applyOutlineState();
+    updateScrollTopBtn();
+    if (el.contentArea) el.contentArea.focus({ preventScroll: true });
+  }
+
+  function exitPresentationMode() {
+    if (!state.presentationMode) return;
+    state.presentationMode = false;
+    state.fileViewMode = true;
+    try {
+      localStorage.setItem('mv_presentation_mode', 'false');
+      localStorage.setItem('mv_file_view_mode', 'true');
+    } catch (_) {}
+    applyPresentationMode();
+    applyFileViewMode();
+    applyOutlineState();
+    updateScrollTopBtn();
+  }
+
+  if (el.presExitBtn) {
+    el.presExitBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      exitPresentationMode();
+    });
+  }
+
+  function hideMarpNotesUI() {
+    state.marpNotesOpen = false;
+    if (el.marpNotesBtn) el.marpNotesBtn.classList.remove('visible', 'active');
+    if (el.marpNotesBadge) { el.marpNotesBadge.textContent = ''; el.marpNotesBadge.classList.remove('visible'); }
+    if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open');
+  }
+
+  function updateMarpNotesUI(notes, slideIdx, totalSlides) {
+    if (!el.marpNotesBtn || !el.marpNotesPopup) return;
+    const count = Array.isArray(notes) ? notes.length : 0;
+    const showFab = count > 0 || state.marpNotesOpen;
+    el.marpNotesBtn.classList.toggle('visible', showFab);
+    el.marpNotesBtn.classList.toggle('active', state.marpNotesOpen);
+    if (el.marpNotesBadge) {
+      el.marpNotesBadge.textContent = count > 1 ? String(count) : '';
+      el.marpNotesBadge.classList.toggle('visible', count > 1);
+    }
+    if (el.marpNotesPopupTitle) {
+      el.marpNotesPopupTitle.textContent = `💬 発表者ノート (${slideIdx + 1} / ${totalSlides})`;
+    }
+    if (el.marpNotesPopupBody) {
+      el.marpNotesPopupBody.innerHTML = count > 0
+        ? escapeHtml(notes.join('\n\n')).replace(/\n/g, '<br>')
+        : '<span class="marp-notes-empty">このスライドに発表者ノートはありません</span>';
+    }
+    el.marpNotesPopup.classList.toggle('open', state.marpNotesOpen);
+  }
+
+  if (el.marpNotesBtn) {
+    el.marpNotesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.marpNotesOpen = !state.marpNotesOpen;
+      el.marpNotesBtn.classList.toggle('active', state.marpNotesOpen);
+      if (el.marpNotesPopup) el.marpNotesPopup.classList.toggle('open', state.marpNotesOpen);
+    });
+  }
+  if (el.marpNotesCloseBtn) {
+    el.marpNotesCloseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.marpNotesOpen = false;
+      if (el.marpNotesBtn) el.marpNotesBtn.classList.remove('active');
+      if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open');
+    });
+  }
+
+  window.addEventListener('mousemove', (e) => {
+    if (!state.presentationMode || !el.presLaserDot) return;
+    if (e.target && e.target.closest && e.target.closest('#outlineDock, #presExitBtn, #marpNotesBtn, #marpNotesPopup, .modal-backdrop')) {
+      hidePresLaser();
+      return;
+    }
+    el.presLaserDot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+    el.presLaserDot.classList.add('visible');
+  }, { passive: true });
+  window.addEventListener('mousedown', () => {
+    if (state.presentationMode && el.presLaserDot && el.presLaserDot.classList.contains('visible')) {
+      el.presLaserDot.classList.add('clicking');
+    }
+  });
+  window.addEventListener('mouseup', () => {
+    if (el.presLaserDot) el.presLaserDot.classList.remove('clicking');
+  });
+  document.addEventListener('mouseleave', hidePresLaser);
+  window.addEventListener('blur', hidePresLaser);
+
   try {
     if (localStorage.getItem('mv_file_view_mode') === 'true') state.fileViewMode = true;
+    if (localStorage.getItem('mv_presentation_mode') === 'true') state.presentationMode = true;
   } catch (_) {}
   applyFileViewMode();
+  applyPresentationMode();
 
   if (el.fileViewModeBtn) {
     el.fileViewModeBtn.addEventListener('click', (e) => {
@@ -7279,6 +7622,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       closeSubbarMoreMenu();
       if (csvColMenuEl) csvColMenuEl.classList.remove('visible');
       if (hadOpenUi) return;
+      if (state.presentationMode) {
+        e.preventDefault();
+        exitPresentationMode();
+        return;
+      }
 
       const active = document.activeElement;
       if (active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)) return;
@@ -8129,9 +8477,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!info) return;
     state.csvFindApi = null;
     state.activeMarpSlides = null;
+    if (!preserve) hideMarpNotesUI();
     clearFindHighlights();
+    if (state.presentationMode && info.ext !== 'md' && info.ext !== 'markdown') {
+      state.presentationMode = false;
+      state.fileViewMode = true;
+      try {
+        localStorage.setItem('mv_presentation_mode', 'false');
+        localStorage.setItem('mv_file_view_mode', 'true');
+      } catch (_) {}
+    }
     updateScrollTopBtn();
     el.subbar.style.display = 'flex';
+    applyPresentationMode();
     applyFileViewMode();
     el.currentTypeBadge.textContent = info.ext.toUpperCase();
     updateFileMeta(info.file.size, null);
@@ -8471,9 +8829,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function applyOutlineState() {
     if (!el.outlineDock || !el.outlineEdgeToggle) return;
-    el.outlineDock.classList.toggle('collapsed', !state.mdShowOutline);
-    el.outlineEdgeToggle.textContent = state.mdShowOutline ? '‹' : '›';
-    el.outlineEdgeToggle.title = state.mdShowOutline ? 'アウトラインを閉じる' : 'アウトラインを開く';
+    const show = state.presentationMode ? state.presShowOutline : state.mdShowOutline;
+    el.outlineDock.classList.toggle('collapsed', !show);
+    el.outlineEdgeToggle.textContent = show ? '‹' : '›';
+    el.outlineEdgeToggle.title = show ? 'アウトラインを閉じる' : 'アウトラインを開く';
   }
 
   function clearOutline() {
@@ -8487,8 +8846,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   if (el.outlineEdgeToggle) {
     el.outlineEdgeToggle.addEventListener('click', () => {
-      state.mdShowOutline = !state.mdShowOutline;
-      try { localStorage.setItem('mv_show_outline', String(state.mdShowOutline)); } catch (_) {}
+      if (state.presentationMode) {
+        state.presShowOutline = !state.presShowOutline;
+      } else {
+        state.mdShowOutline = !state.mdShowOutline;
+        try { localStorage.setItem('mv_show_outline', String(state.mdShowOutline)); } catch (_) {}
+      }
       applyOutlineState();
     });
   }
@@ -8731,7 +9094,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const item = document.createElement('div');
         item.className = 'outline-item' + (!state.slideGrid && idx === state.slideIndex ? ' active' : '');
         item.title = `${idx + 1}. ${title}`;
-        item.innerHTML = `<span class="outline-slide-num">${idx + 1}.</span><span class="outline-item-text">${escapeHtml(title)}</span>`;
+        item.innerHTML = `<span class="outline-item-text">${escapeHtml(title)}</span>`;
         item.onclick = () => {
           if (state.slideGrid && gridEl && gridEl.children[idx]) {
             gridEl.children[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -8772,7 +9135,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     };
     addSubbarMenuBtn(rawToggleBtn);
 
+    const presBtn = document.createElement('button');
+    presBtn.textContent = '📽️ プレゼン表示';
+    presBtn.onclick = async () => {
+      closeSubbarMoreMenu();
+      if (state.mdShowRaw || state.slideGrid) {
+        state.mdShowRaw = false;
+        state.slideGrid = false;
+        await renderMarkdownFile(rawText, filePath);
+      }
+      enterPresentationMode();
+    };
+    addSubbarMenuBtn(presBtn);
+
     if (state.mdShowRaw) {
+      hideMarpNotesUI();
       el.currentTypeBadge.textContent = useSlide ? 'MARP (RAW)' : 'MD (RAW)';
       renderCodeView(rawText, 'md', false);
       return;
@@ -8786,6 +9163,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     if (!useSlide) {
+      hideMarpNotesUI();
       const html = renderMdToHtml(body, filePath);
       el.contentArea.innerHTML = `<div class="md-body">${html}</div>`;
       await finalizeDiagramsAndMath(el.contentArea);
@@ -8808,6 +9186,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     addSubbarMenuBtn(gridBtn);
 
     if (state.slideGrid) {
+      hideMarpNotesUI();
       const grid = document.createElement('div');
       grid.className = 'slide-deck-grid';
       slidesRaw.forEach((sRaw, idx) => {
@@ -8861,12 +9240,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       stage.append(controls, slideEl);
 
       const notes = extractPresenterNotes(slidesRaw[state.slideIndex]);
-      if (notes.length) {
-        const det = document.createElement('details');
-        det.className = 'marp-notes';
-        det.innerHTML = `<summary>発表者ノート (${notes.length}件)</summary><p>${escapeHtml(notes.join('\n\n')).replace(/\n/g, '<br>')}</p>`;
-        stage.appendChild(det);
-      }
+      updateMarpNotesUI(notes, state.slideIndex, slidesRaw.length);
 
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(stage);
@@ -8999,13 +9373,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (document.querySelector('.modal-backdrop.visible')) return;
 
     if (state.activeMarpSlides && !state.slideGrid && !state.mdShowRaw) {
-      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
         const nextBtn = document.querySelector('.slide-controls .slide-next-btn');
         if (nextBtn) {
           e.preventDefault();
           if (!nextBtn.disabled) nextBtn.click();
         }
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Backspace') {
         const prevBtn = document.querySelector('.slide-controls .slide-prev-btn');
         if (prevBtn) {
           e.preventDefault();

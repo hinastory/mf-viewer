@@ -28,7 +28,7 @@ flowchart TB
 
 ## 2. 組み込みライブラリ一覧
 
-ビルドスクリプト（`build_viewer.py`）により、以下のライブラリが `</script>` エスケープ処理を経てインライン展開されています。
+ビルドスクリプト（`dev/build_viewer.py`）により、以下のライブラリが `</script>` エスケープ処理を経てインライン展開されています。
 
 | ライブラリ | 用途 | 備考 |
 | :--- | :--- | :--- |
@@ -62,6 +62,7 @@ flowchart TB
 | **`localStorage`** | `mv_outline_width` | アウトラインパネルの幅（px文字列） |
 | **`localStorage`** | `mv_sec_<key>` | ナビゲーション各セクション（`outline`, `anchor`, `rel`, `ext`）の開閉状態 |
 | **`localStorage`** | `mv_file_view_mode` | 「📄 ファイル表示」モードの ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_presentation_mode` | 「📽️ プレゼン表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir` および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
 
 ## 4. フォーマット別レンダリング仕様
@@ -70,16 +71,17 @@ flowchart TB
 
 * **Marp自動判定**: `parseFrontmatter` で先頭YAMLを解析し、`marp: true` が設定されている場合のみスライドモードで描画します。
 * **プレビュー / Raw表示切替**: `state.mdShowRaw` により `✨ プレビュー` と `📝 Raw表示` を切り替えられます。Raw表示時は `highlightMarkdownText` によりYAMLフロントマター・コメント・見出し・リスト・数式・リンク・コードフェンス（`mermaid` ブロックを含む）を行単位のHTMLスパン整合を保って（`splitHighlightedLines`）色分けします。
-* **ナビゲーション／アウトラインパネル (`outlineDock`)**: メイン領域左側に配置し、CSS変数 `--outline-w` と幅トランジションにより右側上部の `‹` / `›` ボタンでアニメーション開閉します（`outlineResizer` で幅変更可能）。Markdown では `h1`〜`h4` を折りたたみ可能な階層ツリーとして抽出しスクロール連動ハイライトを行い、Marp では各スライド番号・タイトル一覧からスライド遷移・グリッドスクロールを実行します。さらに `appendLinkSections` により内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別（開閉状態を `mv_sec_*` に保存）に一覧表示します。
+* **ナビゲーション／アウトラインパネル (`outlineDock`)**: メイン領域左側に配置し、CSS変数 `--outline-w` と幅トランジションにより右側上部の `‹` / `›` ボタンでアニメーション開閉します（`outlineResizer` で幅変更可能）。Markdown では `h1`〜`h4` を折りたたみ可能な階層ツリーとして抽出しスクロール連動ハイライトを行い、Marp では見出し文字との番号重複を避けるため先頭連番を省略したタイトル一覧からスライド遷移・グリッドスクロールを実行します。さらに `appendLinkSections` により内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別（開閉状態を `mv_sec_*` に保存）に一覧表示します。
 * **リンク遷移と履歴管理 (`navigateToHref`, `popstate`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget` で解決し、ファイル遷移・見出し／スライドジャンプを `#file=...&anchor=...` のURLハッシュ履歴（`history.pushState` / `popstate`）と連動させます。
 * **Markdown スクロール・先頭復帰UI**: 通常 Markdown プレビュー時は `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位で滑らかにスクロールし、`scrollTop > 240` で右下にフローティングボタン `#scrollTopBtn`（`scrollTo({ top: 0, behavior: 'smooth' })`）を表示します。
+* **プレゼン表示モード (`body.presentation-mode`)**: Markdown / Marp のサブバー `⋯` メニューの「📽️ プレゼン表示」から移行します（Raw表示やグリッド表示中だった場合は自動で通常プレビュー／1枚表示へ切替）。`header.topbar`・`aside.sidebar`・`.subbar`・`.scroll-top-btn`・`.slide-controls` を非表示にし、アウトラインは通常時の `mv_show_outline` を上書きせずセッション状態 `state.presShowOutline`（初期値 `false`）で折りたたみ開始します。コンテンツ領域上ではネイティブカーソルを隠し `#presLaserDot` をレーザーポインタとして追従させます（クリックで強調、UI要素上では非表示）。左下の戻るボタン `#presExitBtn` または `Esc` キー（および非Markdownファイルへの遷移）で解除し、`file-view-mode` へ移行します。状態は `mv_presentation_mode` に永続化されリロード時も復元されます。
 * **数式保護 (`protectMathAndMermaid`)**: Markedによる `_` や `*` の誤解釈を防ぐため、コードブロックを退避した上で `$...$` / `$$...$$` を `@@MATH_n@@` プレースホルダーに置換し、HTML変換後に復元して `MathJax.typesetPromise()` を実行します。
 * **Marp機能サポート**:
   * `\n---\n`（コードブロック外）によるスライド分割（`splitMarpSlides`）。
-  * 1枚表示ページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）、キーボード（`Space` / `→` / `PageDown` / `←` / `PageUp` / `Backspace` / `Home` / `End`）、およびマウスホイール上下によるページ送り（しきい値 `100px`・クールダウン `450ms`、`.marp-inner` 縦溢れ時は端到達後に切替）。
+  * 1枚表示ページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）、キーボード（`Space` / `→` / `↓` / `PageDown` / `←` / `↑` / `PageUp` / `Backspace` / `Home` / `End`）、およびマウスホイール上下によるページ送り（しきい値 `100px`・クールダウン `450ms`、`.marp-inner` 縦溢れ時は端到達後に切替）。
   * 一覧グリッド表示（`.slide-deck-grid`）ではフォント・余白・ヘッダー／フッター配置を1枚表示と比例調整。
   * `theme` / `paginate` / `header` / `footer` / `style` フロントマターディレクティブ。
-  * スポットディレクティブ（`<!-- _class: lead / invert -->`, `_backgroundColor`, `_color`）および発表者ノート抽出。
+  * スポットディレクティブ（`<!-- _class: lead / invert -->`, `_backgroundColor`, `_color`）および発表者ノート抽出。1枚表示時は右下の吹き出しボタン `#marpNotesBtn`（複数ノート時は件数バッジ `#marpNotesBadge` 表示）から右下ポップアップアニメーション付きのモードレスウィンドウ `#marpNotesPopup` で表示し、スライド遷移に追従して内容を更新、`#marpNotesCloseBtn`（`✕`）で閉じられます。
   * 画像拡張構文（`![w:...]`, `![h:...]`, `![bg]`, `![bg left:N%]`, `![bg right:N%]`）と `state.blobUrls` による相対パス解決。
 
 ### 4.2 CSV / TSV 仮想スクロール (`drawCsvTable`)
@@ -104,8 +106,8 @@ flowchart TB
 
 ### 4.5 左ペインツリー・サブバー・検索UI (`renderFileList`)
 
-* **ヘッダーと左ペインアニメーション**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.4.YYYYMMDDhhmmss` 形式）を表示します。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉します。
-* **サブバー3カラム構成と `⋯` メニュー・「📄 ファイル表示」モード**: サブバー左側にはファイルパス（`fileViewMode` 時はファイル名のみ表示し `title` にフルパス保持）・種別バッジ・`updateFileMeta()`（行数・`px` 解像度・`formatBytesHuman` による自動単位サイズ）を配置し、中央にはインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と設定項目を集約した三点リーダメニュー（`#subbarMoreMenu`）および `body.file-view-mode`（`header.topbar` / `aside.sidebar` 非表示）の切替項目を配置しています。リロード時は `<head>` 内の同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view` を付与し、復元完了まで初期案内画面のチラつきを抑止します。
+* **ヘッダーと左ペインアニメーション**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.5.YYYYMMDDhhmmss` 形式）を表示します。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉します。
+* **サブバー3カラム構成と `⋯` メニュー・集中表示モード**: サブバー左側にはファイルパス（`fileViewMode` 時はファイル名のみ表示し `title` にフルパス保持）・種別バッジ・`updateFileMeta()`（行数・`px` 解像度・`formatBytesHuman` による自動単位サイズ）を配置し、中央にはインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と設定項目を集約した三点リーダメニュー（`#subbarMoreMenu`）および `body.file-view-mode`（`header.topbar` / `aside.sidebar` 非表示）・Markdown/Marp向け `body.presentation-mode` の切替項目を配置しています。リロード時は `<head>` 内の同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view`（`mv_file_view_mode` または `mv_presentation_mode` が `'true'` の場合）を付与し、復元完了まで初期案内画面のチラつきを抑止します。
 * **動的省略＋横スクロール同期**:
   1. `.measuring` クラスを一時付与して自然幅 `maxW = el.fileList.scrollWidth` を計測し、`.tree-scroll-spacer` を配置。
   2. `syncFileListMetrics()`（`scroll` および `ResizeObserver` で発火）により左右パディングを差し引いた内側幅 `--fl-cw` と `--fl-sl` を更新。
