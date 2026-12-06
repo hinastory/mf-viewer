@@ -1,7 +1,7 @@
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "0.5"
+APP_VERSION = "0.6"
 version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"
 
 dev_dir = Path(__file__).resolve().parent
@@ -368,11 +368,24 @@ html_template = r"""<!DOCTYPE html>
   }
   .subbar-left .badge { flex-shrink: 0; }
   .file-meta-info {
-    font-size: 11.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+  .file-meta-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    line-height: 1.3;
   }
   .find-bar {
     display: none;
@@ -735,6 +748,31 @@ html_template = r"""<!DOCTYPE html>
     color: var(--accent);
   }
 
+  /* Loading spinner */
+  .viewer-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 240px;
+    height: 100%;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    user-select: none;
+  }
+  .loading-spinner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    animation: mv-spin 0.75s linear infinite;
+  }
+  @keyframes mv-spin {
+    to { transform: rotate(360deg); }
+  }
+
   /* Dropzone / Empty state */
   .empty-state {
     max-width: 640px;
@@ -819,6 +857,34 @@ html_template = r"""<!DOCTYPE html>
     border-radius: 0 6px 6px 0;
   }
   .md-body img { max-width: 100%; height: auto; border-radius: 6px; }
+  .md-body a,
+  .md-body a:visited {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .md-body a:hover {
+    opacity: 0.82;
+  }
+  .marp-slide.theme-dark .marp-inner a,
+  .marp-slide.theme-dark .marp-inner a:visited,
+  .marp-slide.class-invert .marp-inner a,
+  .marp-slide.class-invert .marp-inner a:visited {
+    color: #60a5fa;
+  }
+  .md-body a.ext-link::after,
+  .marp-inner a.ext-link::after {
+    content: "";
+    display: inline-block;
+    width: 0.85em;
+    height: 0.85em;
+    margin-left: 0.2em;
+    vertical-align: -0.08em;
+    background-color: currentColor;
+    opacity: 0.78;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cline x1='10' y1='14' x2='21' y2='3'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cline x1='10' y1='14' x2='21' y2='3'/%3E%3C/svg%3E") no-repeat center / contain;
+  }
   .mermaid-wrap {
     margin: 16px 0;
     padding: 12px;
@@ -1743,6 +1809,29 @@ html_template = r"""<!DOCTYPE html>
   </div>
 </div>
 
+<div class="modal-backdrop" id="guidePromptModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 class="modal-title">📖 ご利用ガイドを開く</h3>
+    <p style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);">
+      ガイドを開くために <code>viewer.html</code> が含まれているフォルダ（<code>multi-viewer</code> 等）を指定してください。
+    </p>
+    <div class="modal-actions">
+      <button id="guidePromptCancelBtn">キャンセル</button>
+      <button class="primary" id="guidePromptOpenBtn">📁 開く</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="guideErrorModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 class="modal-title">⚠️ フォルダが一致しません</h3>
+    <p id="guideErrorMsg" style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);"></p>
+    <div class="modal-actions">
+      <button class="primary" id="guideErrorCloseBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <header class="topbar">
   <div class="brand">
     <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>
@@ -1763,7 +1852,14 @@ html_template = r"""<!DOCTYPE html>
       </div>
     </div>
     <button id="reloadFolderBtn" style="display:none;" title="フォルダを再読み込み">🔄 再読込</button>
-    <button id="themeToggleBtn">🌙 ダーク</button>
+    <div class="dropdown" id="topbarMoreDropdown">
+      <button id="topbarMoreBtn" class="subbar-more-btn" title="表示設定・ご利用ガイド" aria-label="設定メニュー">⋯</button>
+      <div class="dropdown-menu dropdown-menu-right" id="topbarMoreMenu">
+        <button class="dropdown-item" id="themeToggleBtn">🌙 ダークモード</button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
+      </div>
+    </div>
   </div>
   <input type="file" id="folderInput" webkitdirectory multiple hidden>
   <input type="file" id="filesInput" multiple  hidden>
@@ -1977,14 +2073,26 @@ html_template = r"""<!DOCTYPE html>
     cellModalBody: document.getElementById('cellModalBody'),
     cellModalCancelBtn: document.getElementById('cellModalCancelBtn'),
     cellModalCopyBtn: document.getElementById('cellModalCopyBtn'),
-    themeToggleBtn: document.getElementById('themeToggleBtn')
+    topbarMoreDropdown: document.getElementById('topbarMoreDropdown'),
+    topbarMoreBtn: document.getElementById('topbarMoreBtn'),
+    topbarMoreMenu: document.getElementById('topbarMoreMenu'),
+    themeToggleBtn: document.getElementById('themeToggleBtn'),
+    openGuideBtn: document.getElementById('openGuideBtn'),
+    guidePromptModal: document.getElementById('guidePromptModal'),
+    guidePromptCancelBtn: document.getElementById('guidePromptCancelBtn'),
+    guidePromptOpenBtn: document.getElementById('guidePromptOpenBtn'),
+    guideErrorModal: document.getElementById('guideErrorModal'),
+    guideErrorMsg: document.getElementById('guideErrorMsg'),
+    guideErrorCloseBtn: document.getElementById('guideErrorCloseBtn')
   };
+
+  const GUIDE_HANDLE_KEY = 'guideDir';
 
   // Theme toggle & persistence
   function applyTheme(theme) {
     const isDark = theme === 'dark';
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    el.themeToggleBtn.textContent = isDark ? '☀️ ライト' : '🌙 ダーク';
+    el.themeToggleBtn.textContent = isDark ? '☀️ ライトモード' : '🌙 ダークモード';
   }
   try {
     const savedTheme = localStorage.getItem('mv_theme');
@@ -1996,6 +2104,7 @@ html_template = r"""<!DOCTYPE html>
     const nextTheme = isDark ? 'light' : 'dark';
     applyTheme(nextTheme);
     try { localStorage.setItem('mv_theme', nextTheme); } catch (_) {}
+    closeTopbarMoreMenu();
   });
 
   el.toggleSidebarBtn.addEventListener('click', () => {
@@ -2157,10 +2266,20 @@ html_template = r"""<!DOCTYPE html>
     }
   }
 
+  function removeRecentItem(key) {
+    const list = getRecentItems().filter(x => x.key !== key);
+    try { localStorage.setItem('mv_recent_items', JSON.stringify(list)); } catch (_) {}
+    renderRecentMenu();
+  }
+
   async function openRecentItem(item) {
     if (item.type === 'folder') {
       const handle = await loadHandleByKey(item.key);
-      if (!handle) { alert('このフォルダの参照が見つかりません。もう一度「フォルダを開く」から選択してください。'); return; }
+      if (!handle) {
+        removeRecentItem(item.key);
+        alert('このフォルダの参照が見つかりません。履歴から削除しました。もう一度「フォルダを開く」から選択してください。');
+        return;
+      }
       try {
         let perm = await handle.queryPermission({ mode: 'read' });
         if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'read' });
@@ -2180,7 +2299,8 @@ html_template = r"""<!DOCTYPE html>
     }
     const stored = await loadHandleByKey(item.key);
     if (!stored) {
-      alert('このファイルの参照が見つかりません。もう一度開いてください。');
+      removeRecentItem(item.key);
+      alert('このファイルの参照が見つかりません。履歴から削除しました。もう一度開いてください。');
       return;
     }
     try {
@@ -2368,10 +2488,32 @@ html_template = r"""<!DOCTYPE html>
     });
   }
 
+  function closeTopbarMoreMenu() {
+    if (el.topbarMoreMenu) el.topbarMoreMenu.classList.remove('visible');
+  }
+
+  if (el.topbarMoreBtn) {
+    el.topbarMoreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeFileDropdown();
+      closeSubbarMoreMenu();
+      el.topbarMoreMenu.classList.toggle('visible');
+    });
+  }
+
+  if (el.openGuideBtn) {
+    el.openGuideBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      closeTopbarMoreMenu();
+      await openGuide();
+    });
+  }
+
   if (el.subbarMoreBtn) {
     el.subbarMoreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       closeFileDropdown();
+      closeTopbarMoreMenu();
       el.subbarMoreMenu.classList.toggle('visible');
     });
   }
@@ -2379,6 +2521,7 @@ html_template = r"""<!DOCTYPE html>
   el.fileMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     closeSubbarMoreMenu();
+    closeTopbarMoreMenu();
     renderRecentMenu();
     el.fileDropdownMenu.classList.toggle('visible');
   });
@@ -2386,6 +2529,9 @@ html_template = r"""<!DOCTYPE html>
   window.addEventListener('click', (e) => {
     if (!el.fileMenuDropdown.contains(e.target)) {
       closeFileDropdown();
+    }
+    if (el.topbarMoreDropdown && !el.topbarMoreDropdown.contains(e.target)) {
+      closeTopbarMoreMenu();
     }
     if (el.subbarMoreDropdown && !el.subbarMoreDropdown.contains(e.target)) {
       closeSubbarMoreMenu();
@@ -2640,12 +2786,18 @@ html_template = r"""<!DOCTYPE html>
       const hadOpenUi =
         el.openFileModal.classList.contains('visible') ||
         el.cellDetailModal.classList.contains('visible') ||
+        (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) ||
+        (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
         el.fileDropdownMenu.classList.contains('visible') ||
+        (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
         (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
         (csvColMenuEl && csvColMenuEl.classList.contains('visible'));
       if (el.openFileModal.classList.contains('visible')) closeFileModal();
       if (el.cellDetailModal.classList.contains('visible')) closeCellModal();
+      if (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) closeGuidePromptModal();
+      if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       closeFileDropdown();
+      closeTopbarMoreMenu();
       closeSubbarMoreMenu();
       if (csvColMenuEl) csvColMenuEl.classList.remove('visible');
       if (hadOpenUi) return;
@@ -2926,6 +3078,29 @@ html_template = r"""<!DOCTYPE html>
     }
 
     function renderNode(node, depth) {
+      const sortedFiles = [...node.files].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+      for (const f of sortedFiles) {
+        const row = document.createElement('div');
+        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (f.path === state.selectedTreePath ? ' focused' : '');
+        row.dataset.path = f.path;
+        row.style.paddingLeft = `${depth * 14 + 22}px`;
+        const labelExt = f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : f.ext);
+        row.innerHTML = `
+          <div class="tree-label">
+            <span class="tree-icon">${getFileIcon(f.ext, f.isMarp, f.isPkg)}</span>
+            <span class="tree-name" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span>
+          </div>
+          <span class="file-ext">${escapeHtml(labelExt)}</span>
+        `;
+        state.visibleTreeItems.push({ type: 'file', path: f.path, parentPath: node.path || null });
+        row.onclick = () => {
+          state.selectedTreePath = f.path;
+          openFile(f.path);
+          el.fileList.focus();
+        };
+        el.fileList.appendChild(row);
+      }
+
       const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
       for (const dir of sortedDirs) {
         const isCollapsed = !q && state.collapsedDirs.has(dir.path);
@@ -2951,29 +3126,6 @@ html_template = r"""<!DOCTYPE html>
         };
         el.fileList.appendChild(row);
         if (!isCollapsed) renderNode(dir, depth + 1);
-      }
-
-      const sortedFiles = [...node.files].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-      for (const f of sortedFiles) {
-        const row = document.createElement('div');
-        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (f.path === state.selectedTreePath ? ' focused' : '');
-        row.dataset.path = f.path;
-        row.style.paddingLeft = `${depth * 14 + 22}px`;
-        const labelExt = f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : f.ext);
-        row.innerHTML = `
-          <div class="tree-label">
-            <span class="tree-icon">${getFileIcon(f.ext, f.isMarp, f.isPkg)}</span>
-            <span class="tree-name" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span>
-          </div>
-          <span class="file-ext">${escapeHtml(labelExt)}</span>
-        `;
-        state.visibleTreeItems.push({ type: 'file', path: f.path, parentPath: node.path || null });
-        row.onclick = () => {
-          state.selectedTreePath = f.path;
-          openFile(f.path);
-          el.fileList.focus();
-        };
-        el.fileList.appendChild(row);
       }
     }
 
@@ -3047,12 +3199,24 @@ html_template = r"""<!DOCTYPE html>
     return `${formatted} ${units[idx]}`;
   }
 
+  function formatModifiedTime(ts, withSeconds = false) {
+    if (!ts || !Number.isFinite(ts)) return '';
+    const d = new Date(ts);
+    const pad = (n) => String(n).padStart(2, '0');
+    const base = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return withSeconds ? `${base}:${pad(d.getSeconds())}` : base;
+  }
+
   function updateFileMeta(fileSize, text = null, dimensions = null) {
     if (!el.currentFileMeta) return;
     const size = Number(fileSize || 0);
     const bytesStr = `${size.toLocaleString()} B`;
     const sizeStr = formatBytesHuman(size);
+    const activeFile = state.activePath ? state.files.get(state.activePath)?.file : null;
+    const mtime = activeFile && activeFile.lastModified ? formatModifiedTime(activeFile.lastModified, false) : '';
+    const mtimeFull = activeFile && activeFile.lastModified ? formatModifiedTime(activeFile.lastModified, true) : '';
     const parts = [];
+    if (mtime) parts.push(mtime);
     if (typeof text === 'string') {
       const lineCount = text.length === 0 ? 0 : text.split(/\r?\n/).length;
       parts.push(`${lineCount.toLocaleString()} 行`);
@@ -3061,8 +3225,8 @@ html_template = r"""<!DOCTYPE html>
       parts.push(`${Math.round(dimensions.width).toLocaleString()} × ${Math.round(dimensions.height).toLocaleString()} px`);
     }
     parts.push(sizeStr);
-    el.currentFileMeta.textContent = parts.join(' · ');
-    el.currentFileMeta.title = bytesStr;
+    el.currentFileMeta.innerHTML = parts.map(p => `<span class="file-meta-badge">${escapeHtml(p)}</span>`).join('');
+    el.currentFileMeta.title = mtimeFull ? `変更日時: ${mtimeFull} / サイズ: ${bytesStr}` : bytesStr;
   }
 
   function initPanZoomStage(stageEl, targetEl, itemW, itemH) {
@@ -3442,20 +3606,160 @@ html_template = r"""<!DOCTYPE html>
     };
   }
 
+  let historyScrollTimer = null;
+  function saveScrollStateToHistory() {
+    if (historyScrollTimer) {
+      clearTimeout(historyScrollTimer);
+      historyScrollTimer = null;
+    }
+    if (!state.activePath) return;
+    try {
+      const cur = (history.state && typeof history.state === 'object') ? history.state : { path: state.activePath, anchor: '' };
+      if (cur.path && cur.path !== state.activePath) return;
+      const cw = document.getElementById('csvTableWrap');
+      const nextState = {
+        ...cur,
+        path: state.activePath,
+        scrollTop: el.contentArea ? el.contentArea.scrollTop : 0,
+        csvScrollTop: cw ? cw.scrollTop : 0,
+        slideIndex: state.slideIndex,
+        slideGrid: state.slideGrid
+      };
+      history.replaceState(nextState, '', window.location.hash || buildViewerHash(state.activePath, cur.anchor || ''));
+    } catch (_) {}
+  }
+
+  function scheduleSaveScrollToHistory() {
+    if (!state.activePath) return;
+    if (historyScrollTimer) clearTimeout(historyScrollTimer);
+    historyScrollTimer = setTimeout(saveScrollStateToHistory, 120);
+  }
+  el.contentArea.addEventListener('scroll', scheduleSaveScrollToHistory, { passive: true });
+
   function updateViewerHistory(filePath, anchor = '', replace = false) {
     const nextHash = buildViewerHash(filePath, anchor);
     if (!nextHash) return;
     const cleanAnchor = safeDecodeHashPart(anchor || '');
-    const nextState = { path: filePath, anchor: cleanAnchor };
+    const nextState = { path: filePath, anchor: cleanAnchor, scrollTop: 0, csvScrollTop: 0 };
     try {
       if (replace) {
         history.replaceState(nextState, '', nextHash);
       } else if (safeDecodeHashPart(window.location.hash) !== safeDecodeHashPart(nextHash)) {
+        saveScrollStateToHistory();
         history.pushState(nextState, '', nextHash);
       }
     } catch (_) {
       try { if (!replace) window.location.hash = nextHash; } catch (__) {}
     }
+  }
+
+  function openGuidePromptModal() {
+    if (el.guidePromptModal) el.guidePromptModal.classList.add('visible');
+  }
+  function closeGuidePromptModal() {
+    if (el.guidePromptModal) el.guidePromptModal.classList.remove('visible');
+  }
+  function showGuideError(msg) {
+    if (el.guideErrorMsg) el.guideErrorMsg.textContent = msg;
+    if (el.guideErrorModal) el.guideErrorModal.classList.add('visible');
+  }
+  function closeGuideErrorModal() {
+    if (el.guideErrorModal) el.guideErrorModal.classList.remove('visible');
+  }
+
+  if (el.guidePromptCancelBtn) el.guidePromptCancelBtn.addEventListener('click', closeGuidePromptModal);
+  if (el.guidePromptModal) {
+    el.guidePromptModal.addEventListener('click', (e) => {
+      if (e.target === el.guidePromptModal) closeGuidePromptModal();
+    });
+  }
+  if (el.guideErrorCloseBtn) el.guideErrorCloseBtn.addEventListener('click', closeGuideErrorModal);
+  if (el.guideErrorModal) {
+    el.guideErrorModal.addEventListener('click', (e) => {
+      if (e.target === el.guideErrorModal) closeGuideErrorModal();
+    });
+  }
+
+  async function findGuidePathInDirHandle(dirHandle) {
+    try {
+      const samplesDir = await dirHandle.getDirectoryHandle('samples');
+      await samplesDir.getFileHandle('01_guide.md');
+      return 'samples/01_guide.md';
+    } catch (_) {}
+    try {
+      await dirHandle.getFileHandle('01_guide.md');
+      return '01_guide.md';
+    } catch (_) {}
+    return null;
+  }
+
+  async function loadGuideFromDirHandle(dirHandle, guidePath) {
+    await saveHandleByKey(GUIDE_HANDLE_KEY, dirHandle);
+    await saveDirHandle(dirHandle);
+    await recordRecentItem({ key: `dir:${dirHandle.name}`, type: 'folder', name: dirHandle.name, path: dirHandle.name }, dirHandle);
+    await loadFromDirHandle(dirHandle, guidePath);
+  }
+
+  if (el.guidePromptOpenBtn) {
+    el.guidePromptOpenBtn.addEventListener('click', async () => {
+      closeGuidePromptModal();
+      if (!window.showDirectoryPicker) {
+        showGuideError('お使いのブラウザはフォルダ選択機能に対応していません。Microsoft Edge または Google Chrome をご利用ください。');
+        return;
+      }
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+        const guidePath = await findGuidePathInDirHandle(dirHandle);
+        if (!guidePath) {
+          showGuideError('選択されたフォルダ内にガイドファイル（samples/01_guide.md または 01_guide.md）が見つかりませんでした。viewer.html が含まれている正しいフォルダを指定してください。');
+          return;
+        }
+        await loadGuideFromDirHandle(dirHandle, guidePath);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        showGuideError('フォルダを開けませんでした: ' + (err?.message || String(err)));
+      }
+    });
+  }
+
+  async function openGuide() {
+    let guideKey = null;
+    for (const k of state.files.keys()) {
+      if (k === '01_guide.md' || k.endsWith('/01_guide.md')) {
+        guideKey = k;
+        break;
+      }
+    }
+    if (guideKey) {
+      const parts = guideKey.split('/');
+      for (let i = 0; i < parts.length - 1; i++) {
+        state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
+      }
+      await openFile(guideKey);
+      return;
+    }
+
+    if (!window.showDirectoryPicker) {
+      showGuideError('お使いのブラウザはフォルダ選択機能に対応していません。Microsoft Edge または Google Chrome をご利用ください。');
+      return;
+    }
+
+    const cachedHandle = await loadHandleByKey(GUIDE_HANDLE_KEY);
+    if (cachedHandle) {
+      try {
+        let perm = await cachedHandle.queryPermission({ mode: 'read' });
+        if (perm !== 'granted') perm = await cachedHandle.requestPermission({ mode: 'read' });
+        if (perm === 'granted') {
+          const guidePath = await findGuidePathInDirHandle(cachedHandle);
+          if (guidePath) {
+            await loadGuideFromDirHandle(cachedHandle, guidePath);
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+
+    openGuidePromptModal();
   }
 
   async function openFile(path, options = {}) {
@@ -3473,6 +3777,9 @@ html_template = r"""<!DOCTYPE html>
     };
 
     const seq = ++state.openSeq;
+    if (!preserve && !options.skipHistory && !options.replaceHistory) {
+      saveScrollStateToHistory();
+    }
     state.activePath = path;
     state.selectedTreePath = path;
     try { localStorage.setItem('mv_last_file', path); } catch (_) {}
@@ -3483,8 +3790,8 @@ html_template = r"""<!DOCTYPE html>
       state.mdMode = 'auto';
       state.mdShowRaw = false;
       state.mmdShowRaw = false;
-      state.slideIndex = 0;
-      state.slideGrid = false;
+      state.slideIndex = typeof options.restoreSlideIndex === 'number' ? options.restoreSlideIndex : 0;
+      state.slideGrid = typeof options.restoreSlideGrid === 'boolean' ? options.restoreSlideGrid : false;
       state.csvPage = 0;
       state.csvSortCol = null;
       state.csvSearch = '';
@@ -3523,6 +3830,19 @@ html_template = r"""<!DOCTYPE html>
     resetSubbarAll();
     clearOutline();
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
+
+    const LARGE_FILE_THRESHOLD = 50 * 1024;
+    if (!preserve && info.file.size >= LARGE_FILE_THRESHOLD && info.ext !== 'pdf') {
+      const fname = path.split('/').pop() || path;
+      el.contentArea.innerHTML = `
+        <div class="viewer-loading">
+          <div class="loading-spinner"></div>
+          <div><strong>${escapeHtml(fname)}</strong> (${escapeHtml(formatBytesHuman(info.file.size))}) を読み込み中...</div>
+        </div>
+      `;
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      if (seq !== state.openSeq) return;
+    }
 
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
       setFindEnabled(false);
@@ -3567,10 +3887,31 @@ html_template = r"""<!DOCTYPE html>
       return;
     }
 
+    const applyHistoryScroll = () => {
+      if (preserve || typeof options.restoreScrollTop !== 'number') return false;
+      const targetTop = options.restoreScrollTop;
+      const targetCsvTop = typeof options.restoreCsvScrollTop === 'number' ? options.restoreCsvScrollTop : 0;
+      const applyPos = () => {
+        if (seq !== state.openSeq) return;
+        el.contentArea.scrollTop = targetTop;
+        const cw = document.getElementById('csvTableWrap');
+        if (cw && targetCsvTop) cw.scrollTop = targetCsvTop;
+        if (state.outlineScrollHandler) state.outlineScrollHandler();
+        updateScrollTopBtn();
+      };
+      applyPos();
+      requestAnimationFrame(applyPos);
+      el.contentArea.querySelectorAll('img').forEach(img => {
+        if (!img.complete) img.addEventListener('load', applyPos, { once: true });
+      });
+      return true;
+    };
+
     if (info.ext === 'csv' || info.ext === 'tsv') {
       setFindEnabled(true);
       await renderCsvFile(info.file, info.ext === 'tsv');
       if (state.findEnabled && state.findQuery) runDocumentFind(false);
+      applyHistoryScroll();
       restoreScroll();
       return;
     }
@@ -3594,7 +3935,9 @@ html_template = r"""<!DOCTYPE html>
       renderCodeView(text, info.ext, true);
     }
     if (state.findEnabled && state.findQuery) runDocumentFind(false);
-    if (!preserve && options.anchor) {
+    if (applyHistoryScroll()) {
+      // restored from history state
+    } else if (!preserve && options.anchor) {
       scrollToHeadingAnchor(options.anchor);
       requestAnimationFrame(() => scrollToHeadingAnchor(options.anchor));
     } else if (!preserve && !options.anchor) {
@@ -3701,6 +4044,9 @@ html_template = r"""<!DOCTYPE html>
       if (/^(https?:|mailto:|tel:)/i.test(h)) {
         a.setAttribute('target', '_blank');
         a.setAttribute('rel', 'noopener noreferrer');
+        if (/^https?:/i.test(h) && !a.querySelector('img, svg')) {
+          a.classList.add('ext-link');
+        }
       }
     });
     if (window.hljs) {
@@ -3829,11 +4175,11 @@ html_template = r"""<!DOCTYPE html>
       }
       await openFile(resolved, { anchor: hashPart });
     } else if (el.currentFileMeta) {
-      const prev = el.currentFileMeta.textContent;
+      const prev = el.currentFileMeta.innerHTML;
       el.currentFileMeta.textContent = `リンク先が見つかりません: ${resolved || decoded}`;
       setTimeout(() => {
         if (el.currentFileMeta && el.currentFileMeta.textContent.startsWith('リンク先が見つかりません:')) {
-          el.currentFileMeta.textContent = prev;
+          el.currentFileMeta.innerHTML = prev;
         }
       }, 3500);
     }
@@ -4080,9 +4426,13 @@ html_template = r"""<!DOCTYPE html>
       const onScroll = () => {
         const topEdge = el.contentArea.getBoundingClientRect().top + 48;
         let activeIdx = 0;
-        for (let i = 0; i < headings.length; i++) {
-          if (headings[i].getBoundingClientRect().top <= topEdge) activeIdx = i;
-          else break;
+        if (el.contentArea.scrollTop > 0 && el.contentArea.scrollTop + el.contentArea.clientHeight >= el.contentArea.scrollHeight - 4) {
+          activeIdx = headings.length - 1;
+        } else {
+          for (let i = 0; i < headings.length; i++) {
+            if (headings[i].getBoundingClientRect().top <= topEdge) activeIdx = i;
+            else break;
+          }
         }
         items.forEach((it, i) => it.classList.toggle('active', i === activeIdx));
         if (items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
@@ -5488,7 +5838,25 @@ html_template = r"""<!DOCTYPE html>
       for (let i = 0; i < parts.length - 1; i++) {
         state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
       }
-      await openFile(parsed.file, { skipHistory: true, anchor: parsed.anchor });
+      await openFile(parsed.file, {
+        skipHistory: true,
+        anchor: parsed.anchor,
+        restoreScrollTop: (st && typeof st.scrollTop === 'number') ? st.scrollTop : undefined,
+        restoreCsvScrollTop: (st && typeof st.csvScrollTop === 'number') ? st.csvScrollTop : undefined,
+        restoreSlideIndex: (st && typeof st.slideIndex === 'number') ? st.slideIndex : undefined,
+        restoreSlideGrid: (st && typeof st.slideGrid === 'boolean') ? st.slideGrid : undefined
+      });
+    } else if (st && typeof st.scrollTop === 'number') {
+      if (state.activeMarpSlides && !state.slideGrid) {
+        const nextIdx = typeof st.slideIndex === 'number' ? st.slideIndex : (parsed.anchor ? findMarpSlideIndexForAnchor(state.activeMarpSlides.slidesRaw, parsed.anchor) : 0);
+        if (nextIdx >= 0 && nextIdx !== state.slideIndex) {
+          state.slideIndex = nextIdx;
+          await renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
+        }
+      }
+      el.contentArea.scrollTop = st.scrollTop;
+      if (state.outlineScrollHandler) state.outlineScrollHandler();
+      updateScrollTopBtn();
     } else if (parsed.anchor) {
       if (state.activeMarpSlides && !state.slideGrid) {
         const idx = findMarpSlideIndexForAnchor(state.activeMarpSlides.slidesRaw, parsed.anchor);

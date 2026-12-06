@@ -63,7 +63,7 @@ flowchart TB
 | **`localStorage`** | `mv_sec_<key>` | ナビゲーション各セクション（`outline`, `anchor`, `rel`, `ext`）の開閉状態 |
 | **`localStorage`** | `mv_file_view_mode` | 「📄 ファイル表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_presentation_mode` | 「📽️ プレゼン表示」モードの ON/OFF（`'true'` / `'false'`） |
-| **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir` および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
+| **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`（ガイドフォルダキャッシュ）、および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
 
 ## 4. フォーマット別レンダリング仕様
 
@@ -71,8 +71,9 @@ flowchart TB
 
 * **Marp自動判定**: `parseFrontmatter` で先頭YAMLを解析し、`marp: true` が設定されている場合のみスライドモードで描画します。
 * **プレビュー / Raw表示切替**: `state.mdShowRaw` により `✨ プレビュー` と `📝 Raw表示` を切り替えられます。Raw表示時は `highlightMarkdownText` によりYAMLフロントマター・コメント・見出し・リスト・数式・リンク・コードフェンス（`mermaid` ブロックを含む）を行単位のHTMLスパン整合を保って（`splitHighlightedLines`）色分けします。
-* **ナビゲーション／アウトラインパネル (`outlineDock`)**: メイン領域左側に配置し、CSS変数 `--outline-w` と幅トランジションにより右側上部の `‹` / `›` ボタンでアニメーション開閉します（`outlineResizer` で幅変更可能）。Markdown では `h1`〜`h4` を折りたたみ可能な階層ツリーとして抽出しスクロール連動ハイライトを行い、Marp では見出し文字との番号重複を避けるため先頭連番を省略したタイトル一覧からスライド遷移・グリッドスクロールを実行します。さらに `appendLinkSections` により内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別（開閉状態を `mv_sec_*` に保存）に一覧表示します。
-* **リンク遷移と履歴管理 (`navigateToHref`, `popstate`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget` で解決し、ファイル遷移・見出し／スライドジャンプを `#file=...&anchor=...` のURLハッシュ履歴（`history.pushState` / `popstate`）と連動させます。
+* **ナビゲーション／アウトラインパネル (`outlineDock`)**: メイン領域左側に配置し、CSS変数 `--outline-w` と幅トランジションにより右側上部の `‹` / `›` ボタンでアニメーション開閉します（`outlineResizer` で幅変更可能）。Markdown では `h1`〜`h4` を折りたたみ可能な階層ツリーとして抽出しスクロール連動ハイライト（最下部から 4px 以内に達した際は末尾見出しをアクティブ化）を行い、Marp では見出し文字との番号重複を避けるため先頭連番を省略したタイトル一覧からスライド遷移・グリッドスクロールを実行します。さらに `appendLinkSections` により内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別（開閉状態を `mv_sec_*` に保存）に一覧表示します。
+* **外部リンク表示と配色**: `finalizeDiagramsAndMath` で `http://` / `https://` のテキストリンクに `ext-link` クラスを付与し、CSS `::after`（`currentColor` に追従する SVG マスク）で外部リンクアイコンを表示します。また `.md-body a` およびダーク系 Marp スライド内のリンク色をテーマ変数（`var(--accent)` / `#60a5fa`）に統一し、ダークモードでの視認性を確保しています。
+* **リンク遷移と履歴・スクロール位置復元 (`navigateToHref`, `saveScrollStateToHistory`, `popstate`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget` で解決し、ファイル遷移・見出し／スライドジャンプを `#file=...&anchor=...` のURLハッシュ履歴（`history.pushState` / `popstate`）と連動させます。スクロール時のデバウンスおよび遷移直前の即時保存で `history.state` に `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` を記録し、ブラウザバック／フォワード時に描画完了（Mermaid / MathJax / 画像ロード）へ合わせて元の位置を復元します。
 * **Markdown スクロール・先頭復帰UI**: 通常 Markdown プレビュー時は `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位で滑らかにスクロールし、`scrollTop > 240` で右下にフローティングボタン `#scrollTopBtn`（`scrollTo({ top: 0, behavior: 'smooth' })`）を表示します。
 * **プレゼン表示モード (`body.presentation-mode`)**: Markdown / Marp のサブバー `⋯` メニューの「📽️ プレゼン表示」から移行します（Raw表示やグリッド表示中だった場合は自動で通常プレビュー／1枚表示へ切替）。`header.topbar`・`aside.sidebar`・`.subbar`・`.scroll-top-btn`・`.slide-controls` を非表示にし、アウトラインは通常時の `mv_show_outline` を上書きせずセッション状態 `state.presShowOutline`（初期値 `false`）で折りたたみ開始します。コンテンツ領域上ではネイティブカーソルを隠し `#presLaserDot` をレーザーポインタとして追従させます（クリックで強調、UI要素上では非表示）。左下の戻るボタン `#presExitBtn` または `Esc` キー（および非Markdownファイルへの遷移）で解除し、`file-view-mode` へ移行します。状態は `mv_presentation_mode` に永続化されリロード時も復元されます。
 * **数式保護 (`protectMathAndMermaid`)**: Markedによる `_` や `*` の誤解釈を防ぐため、コードブロックを退避した上で `$...$` / `$$...$$` を `@@MATH_n@@` プレースホルダーに置換し、HTML変換後に復元して `MathJax.typesetPromise()` を実行します。
@@ -106,8 +107,8 @@ flowchart TB
 
 ### 4.5 左ペインツリー・サブバー・検索UI (`renderFileList`)
 
-* **ヘッダーと左ペインアニメーション**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.5.YYYYMMDDhhmmss` 形式）を表示します。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉します。
-* **サブバー3カラム構成と `⋯` メニュー・集中表示モード**: サブバー左側にはファイルパス（`fileViewMode` 時はファイル名のみ表示し `title` にフルパス保持）・種別バッジ・`updateFileMeta()`（行数・`px` 解像度・`formatBytesHuman` による自動単位サイズ）を配置し、中央にはインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と設定項目を集約した三点リーダメニュー（`#subbarMoreMenu`）および `body.file-view-mode`（`header.topbar` / `aside.sidebar` 非表示）・Markdown/Marp向け `body.presentation-mode` の切替項目を配置しています。リロード時は `<head>` 内の同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view`（`mv_file_view_mode` または `mv_presentation_mode` が `'true'` の場合）を付与し、復元完了まで初期案内画面のチラつきを抑止します。
+* **ヘッダー・`⋯` 設定メニュー・ご利用ガイド**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.6.YYYYMMDDhhmmss` 形式）を表示します。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉し、各フォルダ内はファイル上位・サブフォルダ下位の順で整列します。右上の `⋯` 設定メニュー（`#topbarMoreMenu`）にはライト／ダークモード切替と「📖 ご利用ガイド」（`openGuide`: 開いているフォルダ内の `01_guide.md` を開くか、未開時は `#guidePromptModal` からフォルダ検証のうえ `guideDir` にキャッシュし、誤フォルダ時は `#guideErrorModal` を表示）を配置しています。また、最近開いた項目で IndexedDB にハンドルが存在しない場合は `removeRecentItem` で履歴から自動削除します。
+* **サブバー3カラム構成と `⋯` メニュー・集中表示モード**: サブバー左側にはファイルパス（`fileViewMode` 時はファイル名のみ表示し `title` にフルパス保持）・種別バッジ・`updateFileMeta()`（`formatModifiedTime` による変更日時・行数・`px` 解像度・`formatBytesHuman` による自動単位サイズを `.file-meta-badge` として個別表示）を配置し、中央にはインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と設定項目を集約した三点リーダメニュー（`#subbarMoreMenu`）および `body.file-view-mode`（`header.topbar` / `aside.sidebar` 非表示）・Markdown/Marp向け `body.presentation-mode` の切替項目を配置しています。50 KB 以上の非PDFファイル切り替え時は `.viewer-loading` スピナーを表示します。リロード時は `<head>` 内の同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view`（`mv_file_view_mode` または `mv_presentation_mode` が `'true'` の場合）を付与し、復元完了まで初期案内画面のチラつきを抑止します。
 * **動的省略＋横スクロール同期**:
   1. `.measuring` クラスを一時付与して自然幅 `maxW = el.fileList.scrollWidth` を計測し、`.tree-scroll-spacer` を配置。
   2. `syncFileListMetrics()`（`scroll` および `ResizeObserver` で発火）により左右パディングを差し引いた内側幅 `--fl-cw` と `--fl-sl` を更新。
@@ -123,3 +124,16 @@ flowchart TB
 
 * **対象と周期**: `File System Access API` 経由のディレクトリハンドル（`state.dirHandle`）および単体ファイルハンドル（`state.fileHandles`）に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時に `lastModified` / `size` の差分を検査します。
 * **状態維持再描画**: 追加・削除時は左ペインの折りたたみ状態・スクロール位置を保ってツリーを再構築し、開いているファイル（または Markdown 参照画像）が更新された場合は `openFile(path, { preserveViewState: true })` で表示モード・スクロール位置を維持したまま再描画します。
+
+## 5. 補足・今後の構想（ローカルサーバー連携）
+
+将来的に Git 履歴表示やフォルダ読み取り許可の簡略化を行う場合の設計構想を以下に記す（現行の単一 HTML 版の互換性・配布性は維持する）。
+
+* **ハイブリッド構成と同一オリジン配信**:
+  * Windows 標準の PowerShell（`System.Net.HttpListener`）でローカル HTTP サーバーを起動し、`viewer.html` の配信と API 提供を同一オリジンで行う。
+  * `viewer.html` 側はヘルスチェック API の応答がある場合のみサーバー連携 UI（Git 履歴・サーバー経由フォルダ選択）を有効化し、単体で開いた場合は従来通りオフライン動作する。
+* **サーバー側ダイアログによるパス解決と Git API**:
+  * ブラウザ API では OS 上の絶対パスが取得できないため、サーバー側でフォルダ選択ダイアログ（STA スレッド・最前面オーナー指定）を起動してリポジトリパスを保持する。
+  * ブラウザに `isomorphic-git` 等を埋め込まず、サーバー側で `git log` / `git show` / `git diff`（UTF-8・`core.quotepath=false`）を実行して JSON で返却する。
+* **セキュリティ・運用面の留意点**:
+  * ローカルループバック限定バインド、オリジン・トークン検証、パストラバーサル対策、および端末ごとのスクリプト実行ポリシー制約に留意する。
