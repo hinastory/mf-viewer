@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Multi-Format Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%232563eb%22/%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22/%3E%3Cline%20x1%3D%2238%22%20y1%3D%2238%22%20x2%3D%2250%22%20y2%3D%2250%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<script>try{if(localStorage.getItem('mv_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mv_last_dir_name')){document.documentElement.classList.add('mv-restoring');if(localStorage.getItem('mv_file_view_mode')==='true')document.documentElement.classList.add('mv-restoring-file-view');}}catch(_){}</script>
 <style>
   :root {
     --bg: #f8fafc;
@@ -430,6 +431,42 @@
     overflow: auto;
     padding: 24px;
   }
+  .content-scroll:focus {
+    outline: none;
+  }
+  .scroll-top-btn {
+    position: absolute;
+    right: 26px;
+    bottom: 24px;
+    z-index: 50;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .scroll-top-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .scroll-top-btn.visible:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-2px);
+  }
   .outline-dock {
     --outline-w: 240px;
     position: relative;
@@ -521,19 +558,132 @@
   .outline-list {
     flex: 1;
     overflow-y: auto;
-    padding: 6px;
+    padding: 0;
+  }
+  .outline-section {
+    border-bottom: 1px solid var(--border);
+  }
+  .outline-section:last-child {
+    border-bottom: none;
+  }
+  .outline-sec-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    cursor: pointer;
+    user-select: none;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .outline-sec-header:hover {
+    color: var(--text);
+  }
+  .outline-sec-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .outline-sec-count {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .outline-sec-chev {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+  .outline-section.collapsed .outline-sec-chev {
+    transform: rotate(-90deg);
+  }
+  .outline-sec-body-wrap {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .outline-section.collapsed .outline-sec-body-wrap {
+    grid-template-rows: 0fr;
+  }
+  .outline-sec-body {
+    overflow: hidden;
+    padding: 4px 6px;
+    opacity: 1;
+    transition: padding 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease;
+  }
+  .outline-section.collapsed .outline-sec-body {
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+  }
+  .outline-link-missing {
+    opacity: 0.6;
+  }
+  .outline-link-sub {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-left: 4px;
+    flex-shrink: 0;
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .outline-item {
     display: flex;
-    align-items: baseline;
-    gap: 6px;
-    padding: 5px 8px;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
     border-radius: 6px;
     font-size: 12.5px;
     line-height: 1.4;
     color: var(--text);
     cursor: pointer;
     user-select: none;
+  }
+  .outline-tree-chev,
+  .outline-tree-spacer {
+    width: 14px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+    border-radius: 4px;
+    transition: transform 0.18s ease, background 0.15s, color 0.15s;
+  }
+  .outline-tree-chev:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .outline-tree-node.collapsed > .outline-item .outline-tree-chev {
+    transform: rotate(-90deg);
+  }
+  .outline-tree-children-wrap {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .outline-tree-node.collapsed > .outline-tree-children-wrap {
+    grid-template-rows: 0fr;
+  }
+  .outline-tree-children {
+    overflow: hidden;
   }
   .outline-item:hover {
     background: var(--surface-2);
@@ -726,9 +876,20 @@
     line-height: 1.5;
   }
   .slide-deck-grid .marp-inner {
-    padding: 24px 28px;
+    padding: 32px 34px;
     font-size: 13px;
   }
+  .slide-deck-grid .marp-inner img {
+    max-height: 220px;
+  }
+  .slide-deck-grid .marp-header,
+  .slide-deck-grid .marp-footer {
+    left: 21px;
+    right: 21px;
+    font-size: 9.5px;
+  }
+  .slide-deck-grid .marp-header { top: 9px; }
+  .slide-deck-grid .marp-footer { bottom: 9px; }
   .marp-inner h1 { font-size: 1.85em; margin: 0 0 0.45em 0; line-height: 1.2; }
   .marp-inner h2 { font-size: 1.35em; margin: 0 0 0.4em 0; color: #2563eb; }
   .marp-slide.class-invert .marp-inner h2 { color: #60a5fa; }
@@ -1231,6 +1392,20 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   .csv-col-item input[type="checkbox"] { margin: 0; flex-shrink: 0; accent-color: var(--accent); }
   .csv-col-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
   #subbarMoreMenu .dropdown-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  #subbarMoreFormatItems .dropdown-item { padding-left: 34px; }
+  body.file-view-mode header.topbar { display: none; }
+  body.file-view-mode aside.sidebar,
+  body.file-view-mode .sidebar-resizer { display: none; }
+  body.file-view-mode .csv-table-wrap { max-height: calc(100vh - 178px); }
+  body.file-view-mode .image-viewer img { max-height: calc(100vh - 128px); }
+  body.file-view-mode .panzoom-stage { height: calc(100vh - 96px); }
+  body.file-view-mode .code-viewer-wrap { max-height: calc(100vh - 118px); }
+  body.file-view-mode .pdf-viewer-frame { height: calc(100vh - 88px); }
+  body.file-view-mode .html-preview-frame { height: calc(100vh - 118px); }
+  html.mv-restoring .empty-state { visibility: hidden; }
+  html.mv-restoring-file-view header.topbar { display: none; }
+  html.mv-restoring-file-view aside.sidebar,
+  html.mv-restoring-file-view .sidebar-resizer { display: none; }
   .dropdown-item {
     width: 100%;
     background: transparent;
@@ -1354,7 +1529,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="brand">
     <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>
     <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
-    <span class="brand-title-wrap"><span>Multi-Format Viewer</span><span class="version-tag">0.3.20261206083732</span></span>
+    <span class="brand-title-wrap"><span>Multi-Format Viewer</span><span class="version-tag">0.4.20261206104347</span></span>
   </div>
   <div class="toolbar-actions">
     <div class="dropdown" id="fileMenuDropdown">
@@ -1414,9 +1589,13 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       </div>
       <div class="subbar-right">
         <div class="subbar-inline" id="subbarControls"></div>
-        <div class="dropdown" id="subbarMoreDropdown" style="display:none;">
+        <div class="dropdown" id="subbarMoreDropdown" style="display:inline-block;">
           <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
-          <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu"></div>
+          <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu">
+            <div id="subbarMoreFormatItems"></div>
+            <div class="dropdown-divider" id="subbarMoreDivider" style="display:none;"></div>
+            <button class="dropdown-item" id="fileViewModeBtn" role="menuitemcheckbox" aria-checked="false" title="メニューバーとフォルダペインを隠してファイル表示に集中します"><span id="fileViewModeCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>📄 ファイル表示</span></button>
+          </div>
         </div>
       </div>
     </div>
@@ -1425,7 +1604,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <div class="outline-pane">
           <div class="outline-pane-inner">
             <div class="outline-header">
-              <span>📑 アウトライン</span>
+              <span>📑 ナビゲーション</span>
             </div>
             <div class="outline-list" id="outlineList"></div>
           </div>
@@ -1433,7 +1612,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <div class="outline-resizer" id="outlineResizer" title="ドラッグして幅を調整"></div>
         <button class="outline-edge-toggle" id="outlineEdgeToggle" title="アウトラインを閉じる" aria-label="アウトライン開閉">‹</button>
       </aside>
-      <div class="content-scroll" id="contentArea">
+      <div class="content-scroll" id="contentArea" tabindex="-1">
         <div class="empty-state">
           <div id="restoreBanner" style="display:none;margin-bottom:20px;padding:14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent);"></div>
           <h2>ローカルファイルをそのまま閲覧</h2>
@@ -1448,6 +1627,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         </div>
       </div>
     </div>
+    <button class="scroll-top-btn" id="scrollTopBtn" title="先頭へ戻る" aria-label="先頭へ戻る">↑</button>
   </main>
 </div>
 
@@ -6481,7 +6661,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     findMatches: [],
     findIndex: -1,
     csvFindApi: null,
-    customStyleEl: null
+    customStyleEl: null,
+    fileViewMode: false
   };
 
   const el = {
@@ -6519,7 +6700,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     subbarMoreDropdown: document.getElementById('subbarMoreDropdown'),
     subbarMoreBtn: document.getElementById('subbarMoreBtn'),
     subbarMoreMenu: document.getElementById('subbarMoreMenu'),
+    subbarMoreFormatItems: document.getElementById('subbarMoreFormatItems'),
+    subbarMoreDivider: document.getElementById('subbarMoreDivider'),
+    fileViewModeBtn: document.getElementById('fileViewModeBtn'),
+    fileViewModeCheck: document.getElementById('fileViewModeCheck'),
     contentArea: document.getElementById('contentArea'),
+    scrollTopBtn: document.getElementById('scrollTopBtn'),
     outlineDock: document.getElementById('outlineDock'),
     outlineList: document.getElementById('outlineList'),
     outlineResizer: document.getElementById('outlineResizer'),
@@ -6756,8 +6942,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function clearSubbarMenu() {
-    if (el.subbarMoreMenu) el.subbarMoreMenu.innerHTML = '';
-    if (el.subbarMoreDropdown) el.subbarMoreDropdown.style.display = 'none';
+    if (el.subbarMoreFormatItems) el.subbarMoreFormatItems.innerHTML = '';
+    if (el.subbarMoreDivider) el.subbarMoreDivider.style.display = 'none';
+    if (el.subbarMoreDropdown) el.subbarMoreDropdown.style.display = 'inline-block';
   }
   function resetSubbarAll() {
     el.subbarControls.innerHTML = '';
@@ -6767,11 +6954,48 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (el.subbarMoreMenu) el.subbarMoreMenu.classList.remove('visible');
   }
   function addSubbarMenuBtn(btn, prepend = false) {
-    if (!el.subbarMoreMenu || !el.subbarMoreDropdown) return;
+    if (!el.subbarMoreFormatItems || !el.subbarMoreDropdown) return;
     btn.classList.add('dropdown-item');
-    if (prepend) el.subbarMoreMenu.prepend(btn);
-    else el.subbarMoreMenu.appendChild(btn);
+    if (prepend) el.subbarMoreFormatItems.prepend(btn);
+    else el.subbarMoreFormatItems.appendChild(btn);
+    if (el.subbarMoreDivider) el.subbarMoreDivider.style.display = 'block';
     el.subbarMoreDropdown.style.display = 'inline-block';
+  }
+
+  function updateCurrentPathDisplay() {
+    if (!el.currentPath) return;
+    const p = state.activePath || '';
+    if (!p) {
+      el.currentPath.textContent = '';
+      el.currentPath.title = '';
+      return;
+    }
+    const display = state.fileViewMode ? (p.split('/').pop() || p) : p;
+    el.currentPath.textContent = display;
+    el.currentPath.title = p;
+  }
+
+  function applyFileViewMode() {
+    const active = !!(state.fileViewMode && state.activePath);
+    document.body.classList.toggle('file-view-mode', active);
+    if (el.fileViewModeBtn) el.fileViewModeBtn.setAttribute('aria-checked', String(state.fileViewMode));
+    if (el.fileViewModeCheck) el.fileViewModeCheck.textContent = state.fileViewMode ? '✓' : '';
+    updateCurrentPathDisplay();
+  }
+
+  try {
+    if (localStorage.getItem('mv_file_view_mode') === 'true') state.fileViewMode = true;
+  } catch (_) {}
+  applyFileViewMode();
+
+  if (el.fileViewModeBtn) {
+    el.fileViewModeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.fileViewMode = !state.fileViewMode;
+      try { localStorage.setItem('mv_file_view_mode', String(state.fileViewMode)); } catch (_) {}
+      applyFileViewMode();
+      closeSubbarMoreMenu();
+    });
   }
 
   if (el.subbarMoreBtn) {
@@ -7042,12 +7266,27 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const csvColMenuEl = document.getElementById('csvColMenu');
+      const hadOpenUi =
+        el.openFileModal.classList.contains('visible') ||
+        el.cellDetailModal.classList.contains('visible') ||
+        el.fileDropdownMenu.classList.contains('visible') ||
+        (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
+        (csvColMenuEl && csvColMenuEl.classList.contains('visible'));
       if (el.openFileModal.classList.contains('visible')) closeFileModal();
       if (el.cellDetailModal.classList.contains('visible')) closeCellModal();
       closeFileDropdown();
       closeSubbarMoreMenu();
-      const csvColMenuEl = document.getElementById('csvColMenu');
       if (csvColMenuEl) csvColMenuEl.classList.remove('visible');
+      if (hadOpenUi) return;
+
+      const active = document.activeElement;
+      if (active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)) return;
+      if (document.body.classList.contains('file-view-mode')) return;
+      if (!el.sidebar.classList.contains('collapsed') && state.visibleTreeItems.length && active !== el.fileList) {
+        e.preventDefault();
+        el.fileList.focus({ preventScroll: true });
+      }
     }
   });
 
@@ -7228,8 +7467,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       firstViewable = Array.from(state.files.keys())[0];
     }
     renderFileList();
-    const targetPath = (preferPath && state.files.has(preferPath)) ? preferPath : firstViewable;
-    if (targetPath) await openFile(targetPath, { preserveViewState: !!options.preserveViewState });
+    const hashTarget = parseViewerHash(window.location.hash);
+    const useHashFile = !preferPath && hashTarget.file && state.files.has(hashTarget.file);
+    const targetPath = (preferPath && state.files.has(preferPath)) ? preferPath : (useHashFile ? hashTarget.file : firstViewable);
+    const targetAnchor = (targetPath && targetPath === hashTarget.file) ? hashTarget.anchor : (options.anchor || '');
+    if (targetPath) await openFile(targetPath, { preserveViewState: !!options.preserveViewState, replaceHistory: !options.preserveViewState, anchor: targetAnchor });
     if (!options.preserveViewState && !el.sidebar.classList.contains('collapsed')) {
       el.fileList.focus({ preventScroll: true });
     }
@@ -7791,6 +8033,56 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   });
 
+  function safeDecodeHashPart(s) {
+    let cur = String(s || '');
+    for (let i = 0; i < 2; i++) {
+      try {
+        const next = decodeURIComponent(cur);
+        if (next === cur) break;
+        cur = next;
+      } catch (_) { break; }
+    }
+    return cur;
+  }
+
+  function encodeReadableHashVal(s) {
+    return safeDecodeHashPart(s).replace(/[&=#?%\s]/g, ch => encodeURIComponent(ch));
+  }
+
+  function buildViewerHash(filePath, anchor = '') {
+    if (!filePath) return '';
+    const encFile = safeDecodeHashPart(filePath).split('/').map(seg => encodeReadableHashVal(seg)).join('/');
+    let h = `#file=${encFile}`;
+    if (anchor) h += `&anchor=${encodeReadableHashVal(anchor)}`;
+    return h;
+  }
+
+  function parseViewerHash(rawHash = window.location.hash) {
+    const h = (rawHash || '').replace(/^#/, '');
+    if (!h) return { file: '', anchor: '' };
+    const params = new URLSearchParams(h);
+    return {
+      file: safeDecodeHashPart(params.get('file') || ''),
+      anchor: safeDecodeHashPart(params.get('anchor') || '')
+    };
+  }
+
+  function updateViewerHistory(filePath, anchor = '', replace = false) {
+    const nextHash = buildViewerHash(filePath, anchor);
+    if (!nextHash) return;
+    const cleanAnchor = safeDecodeHashPart(anchor || '');
+    const nextState = { path: filePath, anchor: cleanAnchor };
+    try {
+      if (replace) {
+        history.replaceState(nextState, '', nextHash);
+      } else if (safeDecodeHashPart(window.location.hash) !== safeDecodeHashPart(nextHash)) {
+        history.pushState(nextState, '', nextHash);
+      }
+    } catch (_) {
+      try { if (!replace) window.location.hash = nextHash; } catch (__) {}
+    }
+  }
+
   async function openFile(path, options = {}) {
     const preserve = !!options.preserveViewState;
     const prevContentScroll = preserve ? el.contentArea.scrollTop : 0;
@@ -7809,6 +8101,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.activePath = path;
     state.selectedTreePath = path;
     try { localStorage.setItem('mv_last_file', path); } catch (_) {}
+    if (!preserve && !options.skipHistory) {
+      updateViewerHistory(path, options.anchor || '', !!options.replaceHistory);
+    }
     if (!preserve) {
       state.mdMode = 'auto';
       state.mdShowRaw = false;
@@ -7833,9 +8128,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const info = state.files.get(path);
     if (!info) return;
     state.csvFindApi = null;
+    state.activeMarpSlides = null;
     clearFindHighlights();
+    updateScrollTopBtn();
     el.subbar.style.display = 'flex';
-    el.currentPath.textContent = path;
+    applyFileViewMode();
     el.currentTypeBadge.textContent = info.ext.toUpperCase();
     updateFileMeta(info.file.size, null);
     resetSubbarAll();
@@ -7906,12 +8203,18 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       await renderMermaidStandalone(text);
     } else if (info.ext === 'md' || info.ext === 'markdown') {
       setFindEnabled(true);
-      await renderMarkdownFile(text, path);
+      await renderMarkdownFile(text, path, !preserve ? (options.anchor || '') : '');
     } else {
       setFindEnabled(true);
       renderCodeView(text, info.ext, true);
     }
     if (state.findEnabled && state.findQuery) runDocumentFind(false);
+    if (!preserve && options.anchor) {
+      scrollToHeadingAnchor(options.anchor);
+      requestAnimationFrame(() => scrollToHeadingAnchor(options.anchor));
+    } else if (!preserve && !options.anchor) {
+      el.contentArea.scrollTop = 0;
+    }
     restoreScroll();
   }
 
@@ -8008,6 +8311,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   async function finalizeDiagramsAndMath(container) {
+    container.querySelectorAll('a[href]').forEach(a => {
+      const h = (a.getAttribute('href') || '').trim();
+      if (/^(https?:|mailto:|tel:)/i.test(h)) {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
     if (window.hljs) {
       container.querySelectorAll('pre code').forEach(block => {
         if (!block.closest('.mermaid')) {
@@ -8031,6 +8341,128 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
     }
   }
+
+  function slugifyHeading(s) {
+    return String(s || '').toLowerCase().trim()
+      .replace(/[^\w\u3041-\u3096\u30a1-\u30f6\u30fc\u4e00-\u9fff\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function findMarpSlideIndexForAnchor(slidesRaw, rawHash) {
+    let hash = '';
+    try { hash = decodeURIComponent(rawHash || '').trim(); } catch (_) { hash = (rawHash || '').trim(); }
+    if (!hash) return -1;
+    const sm = hash.match(/^slide-(\d+)$/i);
+    if (sm) {
+      const idx = Number(sm[1]) - 1;
+      if (idx >= 0 && idx < slidesRaw.length) return idx;
+    }
+    const targetSlug = slugifyHeading(hash);
+    const targetCompact = targetSlug.replace(/-/g, '');
+    for (let i = 0; i < slidesRaw.length; i++) {
+      const lines = slidesRaw[i].split(/\r?\n/);
+      let inFence = false;
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (/^```/.test(line)) { inFence = !inFence; continue; }
+        if (inFence) continue;
+        const hm = line.match(/^#{1,6}\s+(.+)$/);
+        if (hm) {
+          const hText = hm[1].trim();
+          const hSlug = slugifyHeading(hText);
+          if (hText === hash || (targetSlug && hSlug === targetSlug) || (targetCompact && hSlug.replace(/-/g, '') === targetCompact)) {
+            return i;
+          }
+        }
+      }
+    }
+    return -1;
+  }
+
+  function scrollToHeadingAnchor(rawHash) {
+    let hash = '';
+    try { hash = decodeURIComponent(rawHash || '').trim(); } catch (_) { hash = (rawHash || '').trim(); }
+    if (!hash) return;
+    const targetSlug = slugifyHeading(hash);
+    const targetCompact = targetSlug.replace(/-/g, '');
+    const candidates = el.contentArea.querySelectorAll('[id], .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6, .marp-inner h1, .marp-inner h2, .marp-inner h3');
+    for (const node of candidates) {
+      const txt = (node.textContent || '').trim();
+      const nodeSlug = slugifyHeading(txt);
+      if (node.id === hash || txt === hash || (targetSlug && nodeSlug === targetSlug) || (targetCompact && nodeSlug.replace(/-/g, '') === targetCompact)) {
+        node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+  }
+
+  function resolveLinkTarget(rawHref) {
+    const hashIdx = rawHref.indexOf('#');
+    const pathPart = (hashIdx >= 0 ? rawHref.slice(0, hashIdx) : rawHref).split('?')[0];
+    const hashPart = hashIdx >= 0 ? rawHref.slice(hashIdx + 1) : '';
+    let decoded = pathPart;
+    try { decoded = decodeURIComponent(pathPart); } catch (_) {}
+    let resolved = resolveRelativeFilePath(decoded, state.activePath || '');
+    if (!state.files.has(resolved)) {
+      const clean = decoded.replace(/^(\.\/|\/)+/, '');
+      for (const k of state.files.keys()) {
+        if (k === clean || k.endsWith('/' + clean)) {
+          resolved = k;
+          break;
+        }
+      }
+    }
+    return { resolved, decoded, hashPart };
+  }
+
+  async function navigateToHref(rawHref) {
+    if (!rawHref) return;
+    if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
+      window.open(rawHref, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (rawHref.startsWith('#')) {
+      const anchor = rawHref.slice(1);
+      if (state.activeMarpSlides && !state.slideGrid) {
+        const targetIdx = findMarpSlideIndexForAnchor(state.activeMarpSlides.slidesRaw, anchor);
+        if (targetIdx >= 0 && targetIdx !== state.slideIndex) {
+          state.slideIndex = targetIdx;
+          await renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
+        }
+      }
+      scrollToHeadingAnchor(anchor);
+      if (state.activePath) updateViewerHistory(state.activePath, anchor, false);
+      return;
+    }
+    const { resolved, decoded, hashPart } = resolveLinkTarget(rawHref);
+    if (state.files.has(resolved)) {
+      const parts = resolved.split('/');
+      for (let i = 0; i < parts.length - 1; i++) {
+        state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
+      }
+      await openFile(resolved, { anchor: hashPart });
+    } else if (el.currentFileMeta) {
+      const prev = el.currentFileMeta.textContent;
+      el.currentFileMeta.textContent = `リンク先が見つかりません: ${resolved || decoded}`;
+      setTimeout(() => {
+        if (el.currentFileMeta && el.currentFileMeta.textContent.startsWith('リンク先が見つかりません:')) {
+          el.currentFileMeta.textContent = prev;
+        }
+      }, 3500);
+    }
+  }
+
+  el.contentArea.addEventListener('click', async (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    const rawHref = (a.getAttribute('href') || '').trim();
+    if (!rawHref) return;
+    e.preventDefault();
+    e.stopPropagation();
+    await navigateToHref(rawHref);
+  });
 
   try {
     const savedOutline = localStorage.getItem('mv_show_outline');
@@ -8070,41 +8502,206 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     applyOutlineState();
   }
 
+  function createOutlineSection(secKey, title, count) {
+    let collapsed = false;
+    try { collapsed = localStorage.getItem(`mv_sec_${secKey}`) === 'false'; } catch (_) {}
+    const sec = document.createElement('div');
+    sec.className = 'outline-section' + (collapsed ? ' collapsed' : '');
+    const hdr = document.createElement('div');
+    hdr.className = 'outline-sec-header';
+    hdr.innerHTML = `<span class="outline-sec-title"><span class="outline-sec-chev">▾</span><span>${escapeHtml(title)}</span></span><span class="outline-sec-count">${count}</span>`;
+    const bodyWrap = document.createElement('div');
+    bodyWrap.className = 'outline-sec-body-wrap';
+    const body = document.createElement('div');
+    body.className = 'outline-sec-body';
+    bodyWrap.appendChild(body);
+    hdr.onclick = () => {
+      collapsed = !collapsed;
+      sec.classList.toggle('collapsed', collapsed);
+      try { localStorage.setItem(`mv_sec_${secKey}`, String(!collapsed)); } catch (_) {}
+    };
+    sec.append(hdr, bodyWrap);
+    el.outlineList.appendChild(sec);
+    return body;
+  }
+
+  function extractLinksFromSlides(slidesRaw) {
+    const out = [];
+    const linkRe = /(!?)\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|<(https?:\/\/[^>\s]+)>/g;
+    slidesRaw.forEach((sRaw, idx) => {
+      const stripped = sRaw
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/`[^`\n]+`/g, '');
+      linkRe.lastIndex = 0;
+      let m;
+      while ((m = linkRe.exec(stripped)) !== null) {
+        if (m[4]) {
+          out.push({ href: m[4], label: m[4], slideIdx: idx });
+        } else if (m[1] !== '!') {
+          out.push({ href: m[3], label: m[2].trim(), slideIdx: idx });
+        }
+      }
+    });
+    return out;
+  }
+
+  function appendLinkSections(overrideRawLinks = null) {
+    const rawEntries = overrideRawLinks || Array.from(el.contentArea.querySelectorAll('.md-body a[href], .marp-inner a[href]')).map(a => ({
+      href: (a.getAttribute('href') || '').trim(),
+      label: (a.textContent || '').trim()
+    }));
+    const anchorLinks = [];
+    const relLinks = [];
+    const extLinks = [];
+    const seen = new Set();
+    for (const ent of rawEntries) {
+      const href = (ent.href || '').trim();
+      if (!href) continue;
+      const label = ent.label || href;
+      const key = `${href}\0${label}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (/^(https?:|mailto:|tel:)/i.test(href)) {
+        let host = '';
+        try { host = new URL(href).hostname; } catch (_) {}
+        extLinks.push({ href, label, host, slideIdx: ent.slideIdx });
+      } else if (href.startsWith('#')) {
+        anchorLinks.push({ href, label, slideIdx: ent.slideIdx });
+      } else {
+        const { resolved } = resolveLinkTarget(href);
+        const missing = !state.files.has(resolved);
+        relLinks.push({ href, label, missing, slideIdx: ent.slideIdx });
+      }
+    }
+
+    if (anchorLinks.length) {
+      const ancBody = createOutlineSection('anchor', '📌 内部ジャンプ', anchorLinks.length);
+      anchorLinks.forEach((lk) => {
+        const item = document.createElement('div');
+        item.className = 'outline-item';
+        const slideNote = lk.slideIdx !== undefined ? ` (スライド${lk.slideIdx + 1})` : '';
+        item.title = lk.href + slideNote;
+        const sub = lk.slideIdx !== undefined ? `<span class="outline-link-sub">P${lk.slideIdx + 1}</span>` : '';
+        item.innerHTML = `<span class="outline-slide-num">§</span><span class="outline-item-text">${escapeHtml(lk.label)}</span>${sub}`;
+        item.onclick = () => navigateToHref(lk.href);
+        ancBody.appendChild(item);
+      });
+    }
+
+    if (relLinks.length) {
+      const relBody = createOutlineSection('rel', '🔗 相対リンク', relLinks.length);
+      relLinks.forEach((lk) => {
+        const item = document.createElement('div');
+        item.className = 'outline-item' + (lk.missing ? ' outline-link-missing' : '');
+        const slideNote = lk.slideIdx !== undefined ? ` (スライド${lk.slideIdx + 1})` : '';
+        item.title = (lk.missing ? `未読込または存在しないパス: ${lk.href}` : lk.href) + slideNote;
+        const icon = lk.missing ? '⚠' : '📄';
+        const sub = lk.slideIdx !== undefined ? `<span class="outline-link-sub">P${lk.slideIdx + 1}</span>` : '';
+        item.innerHTML = `<span class="outline-slide-num">${icon}</span><span class="outline-item-text">${escapeHtml(lk.label)}</span>${sub}`;
+        item.onclick = () => navigateToHref(lk.href);
+        relBody.appendChild(item);
+      });
+    }
+
+    if (extLinks.length) {
+      const extBody = createOutlineSection('ext', '🌐 外部リンク', extLinks.length);
+      extLinks.forEach((lk) => {
+        const item = document.createElement('div');
+        item.className = 'outline-item';
+        const slideNote = lk.slideIdx !== undefined ? ` (スライド${lk.slideIdx + 1})` : '';
+        item.title = lk.href + slideNote;
+        item.innerHTML = `<span class="outline-item-text">${escapeHtml(lk.label)}</span>${lk.host ? `<span class="outline-link-sub">${escapeHtml(lk.host)}</span>` : ''}`;
+        item.onclick = () => navigateToHref(lk.href);
+        extBody.appendChild(item);
+      });
+    }
+    return anchorLinks.length + relLinks.length + extLinks.length;
+  }
+
   function buildMarkdownOutline() {
     clearOutline();
     const headings = Array.from(el.contentArea.querySelectorAll('.md-body h1, .md-body h2, .md-body h3, .md-body h4'));
-    if (!headings.length) return;
-    const minLevel = headings.reduce((m, h) => Math.min(m, Number(h.tagName[1])), 6);
-    const items = [];
-    headings.forEach((h, idx) => {
-      if (!h.id) h.id = `mv-heading-${idx}`;
-      const level = Number(h.tagName[1]);
-      const item = document.createElement('div');
-      item.className = 'outline-item' + (idx === 0 ? ' active' : '');
-      item.style.paddingLeft = `${(level - minLevel) * 12 + 8}px`;
-      item.title = h.textContent.trim();
-      item.innerHTML = `<span class="outline-item-text">${escapeHtml(h.textContent.trim())}</span>`;
-      item.onclick = () => {
-        h.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        items.forEach((it, i) => it.classList.toggle('active', i === idx));
-      };
-      el.outlineList.appendChild(item);
-      items.push(item);
-    });
+    if (headings.length) {
+      const secBody = createOutlineSection('outline', '📑 アウトライン', headings.length);
+      const root = { level: 0, children: [] };
+      const stack = [root];
+      headings.forEach((h, idx) => {
+        if (!h.id) h.id = `mv-heading-${idx}`;
+        const level = Number(h.tagName[1]);
+        while (stack.length > 1 && stack[stack.length - 1].level >= level) {
+          stack.pop();
+        }
+        const node = { h, idx, level, children: [] };
+        stack[stack.length - 1].children.push(node);
+        stack.push(node);
+      });
 
-    const onScroll = () => {
-      const topEdge = el.contentArea.getBoundingClientRect().top + 48;
-      let activeIdx = 0;
-      for (let i = 0; i < headings.length; i++) {
-        if (headings[i].getBoundingClientRect().top <= topEdge) activeIdx = i;
-        else break;
+      const items = new Array(headings.length);
+      function renderTreeNodes(nodes, container, depth) {
+        nodes.forEach((node) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'outline-tree-node';
+          const item = document.createElement('div');
+          item.className = 'outline-item' + (node.idx === 0 ? ' active' : '');
+          item.style.paddingLeft = `${depth * 12 + 4}px`;
+          const title = node.h.textContent.trim();
+          item.title = title;
+          if (node.children.length) {
+            const chev = document.createElement('span');
+            chev.className = 'outline-tree-chev';
+            chev.textContent = '▾';
+            chev.title = '折りたたむ / 展開';
+            chev.onclick = (e) => {
+              e.stopPropagation();
+              wrap.classList.toggle('collapsed');
+            };
+            item.appendChild(chev);
+          } else {
+            const sp = document.createElement('span');
+            sp.className = 'outline-tree-spacer';
+            item.appendChild(sp);
+          }
+          const txtSpan = document.createElement('span');
+          txtSpan.className = 'outline-item-text';
+          txtSpan.textContent = title;
+          item.appendChild(txtSpan);
+          item.onclick = () => {
+            node.h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            items.forEach((it, i) => it && it.classList.toggle('active', i === node.idx));
+            const anchor = slugifyHeading(title) || node.h.id;
+            if (state.activePath && anchor) updateViewerHistory(state.activePath, anchor, false);
+          };
+          wrap.appendChild(item);
+          items[node.idx] = item;
+          if (node.children.length) {
+            const cWrap = document.createElement('div');
+            cWrap.className = 'outline-tree-children-wrap';
+            const cInner = document.createElement('div');
+            cInner.className = 'outline-tree-children';
+            renderTreeNodes(node.children, cInner, depth + 1);
+            cWrap.appendChild(cInner);
+            wrap.appendChild(cWrap);
+          }
+          container.appendChild(wrap);
+        });
       }
-      items.forEach((it, i) => it.classList.toggle('active', i === activeIdx));
-      if (items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
-    };
-    state.outlineScrollHandler = onScroll;
-    el.contentArea.addEventListener('scroll', onScroll, { passive: true });
-    attachOutlineToggleButton(true);
+      renderTreeNodes(root.children, secBody, 0);
+
+      const onScroll = () => {
+        const topEdge = el.contentArea.getBoundingClientRect().top + 48;
+        let activeIdx = 0;
+        for (let i = 0; i < headings.length; i++) {
+          if (headings[i].getBoundingClientRect().top <= topEdge) activeIdx = i;
+          else break;
+        }
+        items.forEach((it, i) => it.classList.toggle('active', i === activeIdx));
+        if (items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
+      };
+      state.outlineScrollHandler = onScroll;
+      el.contentArea.addEventListener('scroll', onScroll, { passive: true });
+    }
+    const linkCount = appendLinkSections();
+    if (headings.length + linkCount > 0) attachOutlineToggleButton(true);
   }
 
   function extractSlideTitle(slideMd, idx) {
@@ -8126,35 +8723,41 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function buildMarpOutline(slidesRaw, rawText, filePath, gridEl = null) {
     clearOutline();
-    if (!slidesRaw.length) return;
-    const items = [];
-    slidesRaw.forEach((sRaw, idx) => {
-      const title = extractSlideTitle(sRaw, idx);
-      const item = document.createElement('div');
-      item.className = 'outline-item' + (!state.slideGrid && idx === state.slideIndex ? ' active' : '');
-      item.title = `${idx + 1}. ${title}`;
-      item.innerHTML = `<span class="outline-slide-num">${idx + 1}.</span><span class="outline-item-text">${escapeHtml(title)}</span>`;
-      item.onclick = () => {
-        if (state.slideGrid && gridEl && gridEl.children[idx]) {
-          gridEl.children[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
-          items.forEach((it, i) => it.classList.toggle('active', i === idx));
-        } else {
-          state.slideIndex = idx;
-          renderMarkdownFile(rawText, filePath);
-        }
-      };
-      el.outlineList.appendChild(item);
-      items.push(item);
-    });
-    if (!state.slideGrid && items[state.slideIndex]) {
-      items[state.slideIndex].scrollIntoView({ block: 'nearest' });
+    if (slidesRaw.length) {
+      const secBody = createOutlineSection('outline', '📑 アウトライン', slidesRaw.length);
+      const items = [];
+      slidesRaw.forEach((sRaw, idx) => {
+        const title = extractSlideTitle(sRaw, idx);
+        const item = document.createElement('div');
+        item.className = 'outline-item' + (!state.slideGrid && idx === state.slideIndex ? ' active' : '');
+        item.title = `${idx + 1}. ${title}`;
+        item.innerHTML = `<span class="outline-slide-num">${idx + 1}.</span><span class="outline-item-text">${escapeHtml(title)}</span>`;
+        item.onclick = () => {
+          if (state.slideGrid && gridEl && gridEl.children[idx]) {
+            gridEl.children[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            items.forEach((it, i) => it.classList.toggle('active', i === idx));
+          } else {
+            state.slideIndex = idx;
+            renderMarkdownFile(rawText, filePath);
+          }
+          updateViewerHistory(filePath, `slide-${idx + 1}`, false);
+        };
+        secBody.appendChild(item);
+        items.push(item);
+      });
+      if (!state.slideGrid && items[state.slideIndex]) {
+        items[state.slideIndex].scrollIntoView({ block: 'nearest' });
+      }
     }
-    attachOutlineToggleButton(true);
+    const linkCount = appendLinkSections(extractLinksFromSlides(slidesRaw));
+    if (slidesRaw.length + linkCount > 0) attachOutlineToggleButton(true);
   }
 
-  async function renderMarkdownFile(rawText, filePath) {
+  async function renderMarkdownFile(rawText, filePath, initialAnchor = '') {
     resetSubbarAll();
     clearOutline();
+    state.activeMarpSlides = null;
+    updateScrollTopBtn();
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
     const { meta, body } = parseFrontmatter(rawText);
     const useSlide = (meta.marp === 'true');
@@ -8192,10 +8795,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     // Split slides by --- outside code fences
     const slidesRaw = splitMarpSlides(body);
+    if (initialAnchor) {
+      const anchorIdx = findMarpSlideIndexForAnchor(slidesRaw, initialAnchor);
+      if (anchorIdx >= 0) state.slideIndex = anchorIdx;
+    }
+    state.activeMarpSlides = { slidesRaw, rawText, filePath };
     el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
 
     const gridBtn = document.createElement('button');
-    gridBtn.textContent = state.slideGrid ? '1枚表示' : '一覧表示';
+    gridBtn.textContent = state.slideGrid ? '🎞️ 1枚表示' : '🗂️ 一覧表示';
     gridBtn.onclick = () => { closeSubbarMoreMenu(); state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
     addSubbarMenuBtn(gridBtn);
 
@@ -8218,7 +8826,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       const controls = document.createElement('div');
       controls.className = 'slide-controls';
+      const firstBtn = document.createElement('button');
+      firstBtn.className = 'slide-first-btn';
+      firstBtn.textContent = '⏮ 先頭';
+      firstBtn.title = '先頭スライドへ (Home)';
+      firstBtn.disabled = state.slideIndex === 0;
+      firstBtn.onclick = () => { state.slideIndex = 0; renderMarkdownFile(rawText, filePath); };
+
       const prevBtn = document.createElement('button');
+      prevBtn.className = 'slide-prev-btn';
       prevBtn.textContent = '◀ 前へ';
       prevBtn.disabled = state.slideIndex === 0;
       prevBtn.onclick = () => { state.slideIndex--; renderMarkdownFile(rawText, filePath); };
@@ -8228,11 +8844,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       counter.style.fontWeight = '600';
 
       const nextBtn = document.createElement('button');
+      nextBtn.className = 'slide-next-btn';
       nextBtn.textContent = '次へ ▶';
       nextBtn.disabled = state.slideIndex >= slidesRaw.length - 1;
       nextBtn.onclick = () => { state.slideIndex++; renderMarkdownFile(rawText, filePath); };
 
-      controls.append(prevBtn, counter, nextBtn);
+      const lastBtn = document.createElement('button');
+      lastBtn.className = 'slide-last-btn';
+      lastBtn.textContent = '最後 ⏭';
+      lastBtn.title = '最終スライドへ (End)';
+      lastBtn.disabled = state.slideIndex >= slidesRaw.length - 1;
+      lastBtn.onclick = () => { state.slideIndex = slidesRaw.length - 1; renderMarkdownFile(rawText, filePath); };
+
+      controls.append(firstBtn, prevBtn, counter, nextBtn, lastBtn);
       const slideEl = buildSlideElement(slidesRaw[state.slideIndex], state.slideIndex, slidesRaw.length, meta, filePath);
       stage.append(controls, slideEl);
 
@@ -8366,20 +8990,110 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return slide;
   }
 
-  // Keyboard navigation for slides
+  // Keyboard navigation for slides & normal Markdown scrolling
   window.addEventListener('keydown', (e) => {
     if (!state.activePath) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const active = document.activeElement;
+    if (active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable || active === el.fileList)) return;
+    if (document.querySelector('.modal-backdrop.visible')) return;
+
+    if (state.activeMarpSlides && !state.slideGrid && !state.mdShowRaw) {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        const nextBtn = document.querySelector('.slide-controls .slide-next-btn');
+        if (nextBtn) {
+          e.preventDefault();
+          if (!nextBtn.disabled) nextBtn.click();
+        }
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
+        const prevBtn = document.querySelector('.slide-controls .slide-prev-btn');
+        if (prevBtn) {
+          e.preventDefault();
+          if (!prevBtn.disabled) prevBtn.click();
+        }
+      } else if (e.key === 'Home') {
+        const firstBtn = document.querySelector('.slide-controls .slide-first-btn');
+        if (firstBtn) {
+          e.preventDefault();
+          if (!firstBtn.disabled) firstBtn.click();
+        }
+      } else if (e.key === 'End') {
+        const lastBtn = document.querySelector('.slide-controls .slide-last-btn');
+        if (lastBtn) {
+          e.preventDefault();
+          if (!lastBtn.disabled) lastBtn.click();
+        }
+      }
+      return;
+    }
+
     const info = state.files.get(state.activePath);
-    if (!info || (info.ext !== 'md' && info.ext !== 'markdown')) return;
-    if (document.activeElement && (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) || document.activeElement === el.fileList)) return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown') {
-      const nextBtn = document.querySelector('.slide-controls button:last-child');
-      if (nextBtn && !nextBtn.disabled) nextBtn.click();
-    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-      const prevBtn = document.querySelector('.slide-controls button:first-child');
-      if (prevBtn && !prevBtn.disabled) prevBtn.click();
+    if (info && (info.ext === 'md' || info.ext === 'markdown') && !state.activeMarpSlides && !state.mdShowRaw) {
+      const pageStep = Math.max(200, Math.round(el.contentArea.clientHeight * 0.85));
+      const behavior = e.repeat ? 'auto' : 'smooth';
+      if (e.key === ' ') {
+        e.preventDefault();
+        el.contentArea.scrollBy({ top: e.shiftKey ? -pageStep : pageStep, behavior });
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        el.contentArea.scrollBy({ top: pageStep, behavior });
+      } else if (e.key === 'Backspace' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        el.contentArea.scrollBy({ top: -pageStep, behavior });
+      }
     }
   });
+
+  // Wheel navigation for Marp 1-slide view
+  (() => {
+    let lastWheelNavAt = 0;
+    let lastWheelEventAt = 0;
+    let wheelDeltaAcc = 0;
+    el.contentArea.addEventListener('wheel', (e) => {
+      if (!state.activePath || !state.activeMarpSlides || state.slideGrid || state.mdShowRaw) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('.modal-backdrop.visible')) return;
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) return;
+
+      const inner = e.target.closest('.marp-inner');
+      if (inner && inner.scrollHeight > inner.clientHeight + 2) {
+        const atTop = inner.scrollTop <= 1;
+        const atBottom = inner.scrollTop + inner.clientHeight >= inner.scrollHeight - 2;
+        if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) return;
+      }
+
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelNavAt < 450) return;
+      if (now - lastWheelEventAt > 220 || (wheelDeltaAcc !== 0 && Math.sign(wheelDeltaAcc) !== Math.sign(e.deltaY))) {
+        wheelDeltaAcc = 0;
+      }
+      lastWheelEventAt = now;
+      wheelDeltaAcc += e.deltaY;
+      if (Math.abs(wheelDeltaAcc) < 100) return;
+
+      const dir = wheelDeltaAcc > 0 ? 1 : -1;
+      wheelDeltaAcc = 0;
+      lastWheelNavAt = now;
+      const btn = document.querySelector(dir > 0 ? '.slide-controls .slide-next-btn' : '.slide-controls .slide-prev-btn');
+      if (btn && !btn.disabled) btn.click();
+    }, { passive: false });
+  })();
+
+  // Scroll-to-top floating button for Markdown
+  function updateScrollTopBtn() {
+    if (!el.scrollTopBtn) return;
+    const info = state.activePath ? state.files.get(state.activePath) : null;
+    const isMdScrollable = !!(info && (info.ext === 'md' || info.ext === 'markdown') && (!state.activeMarpSlides || state.slideGrid) && !state.mdShowRaw);
+    const show = isMdScrollable && el.contentArea.scrollTop > 240;
+    el.scrollTopBtn.classList.toggle('visible', show);
+  }
+  el.contentArea.addEventListener('scroll', updateScrollTopBtn, { passive: true });
+  if (el.scrollTopBtn) {
+    el.scrollTopBtn.addEventListener('click', () => {
+      el.contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 
   // --- Mermaid Standalone ---
   async function renderMermaidStandalone(text) {
@@ -9363,16 +10077,47 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   renderRecentMenu();
 
+  // --- Browser Back / Forward History Navigation ---
+  window.addEventListener('popstate', async (e) => {
+    const st = (e.state && e.state.path) ? e.state : null;
+    const parsed = st ? { file: st.path, anchor: st.anchor || '' } : parseViewerHash(window.location.hash);
+    if (!parsed.file || !state.files.has(parsed.file)) return;
+    if (parsed.file !== state.activePath) {
+      const parts = parsed.file.split('/');
+      for (let i = 0; i < parts.length - 1; i++) {
+        state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
+      }
+      await openFile(parsed.file, { skipHistory: true, anchor: parsed.anchor });
+    } else if (parsed.anchor) {
+      if (state.activeMarpSlides && !state.slideGrid) {
+        const idx = findMarpSlideIndexForAnchor(state.activeMarpSlides.slidesRaw, parsed.anchor);
+        if (idx >= 0 && idx !== state.slideIndex) {
+          state.slideIndex = idx;
+          await renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
+        }
+      }
+      scrollToHeadingAnchor(parsed.anchor);
+    } else {
+      if (state.activeMarpSlides && !state.slideGrid && state.slideIndex !== 0) {
+        state.slideIndex = 0;
+        await renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
+      }
+      el.contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+
   // --- Restore last folder on load ---
   (async () => {
-    const savedHandle = await loadDirHandle();
-    if (!savedHandle) return;
-    let lastFile = null;
-    try { lastFile = localStorage.getItem('mv_last_file'); } catch (_) {}
     try {
+      const savedHandle = await loadDirHandle();
+      if (!savedHandle) return;
+      let lastFile = null;
+      try { lastFile = localStorage.getItem('mv_last_file'); } catch (_) {}
+      const hashTarget = parseViewerHash(window.location.hash);
+      const preferFile = (hashTarget.file && hashTarget.file) || lastFile;
       const perm = await savedHandle.queryPermission({ mode: 'read' });
       if (perm === 'granted') {
-        await loadFromDirHandle(savedHandle, lastFile);
+        await loadFromDirHandle(savedHandle, preferFile);
         return;
       }
       if (el.restoreBanner) {
@@ -9384,14 +10129,24 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         document.getElementById('restoreFolderBtn').onclick = async () => {
           const res = await savedHandle.requestPermission({ mode: 'read' });
           if (res === 'granted') {
-            await loadFromDirHandle(savedHandle, lastFile);
+            const curHash = parseViewerHash(window.location.hash);
+            await loadFromDirHandle(savedHandle, curHash.file || lastFile);
           }
         };
       }
     } catch (err) {
       console.warn('Restore check failed:', err);
+    } finally {
+      document.documentElement.classList.remove('mv-restoring', 'mv-restoring-file-view');
     }
   })();
+
+  async function focusRightPaneForFile(path) {
+    if (path && path !== state.activePath) {
+      await openFile(path);
+    }
+    if (el.contentArea) el.contentArea.focus({ preventScroll: true });
+  }
 
   // --- Tree Keyboard Navigation ---
   el.fileList.addEventListener('keydown', (e) => {
@@ -9426,6 +10181,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           if (child.type === 'file') openFile(child.path);
           else renderFileList();
         }
+      } else {
+        focusRightPaneForFile(curr.path);
       }
     } else if (e.key === 'ArrowLeft') {
       if (curr.type === 'dir' && !curr.collapsed) {
@@ -9440,6 +10197,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         if (curr.collapsed) state.collapsedDirs.delete(curr.path);
         else state.collapsedDirs.add(curr.path);
         renderFileList();
+      } else if (e.key === ' ') {
+        focusRightPaneForFile(curr.path);
       } else {
         openFile(curr.path);
       }

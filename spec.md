@@ -60,6 +60,8 @@ flowchart TB
 | **`localStorage`** | `mv_auto_reload` | 自動更新機能の ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_show_outline` | アウトラインパネルの開閉状態（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_outline_width` | アウトラインパネルの幅（px文字列） |
+| **`localStorage`** | `mv_sec_<key>` | ナビゲーション各セクション（`outline`, `anchor`, `rel`, `ext`）の開閉状態 |
+| **`localStorage`** | `mv_file_view_mode` | 「📄 ファイル表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir` および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
 
 ## 4. フォーマット別レンダリング仕様
@@ -68,10 +70,14 @@ flowchart TB
 
 * **Marp自動判定**: `parseFrontmatter` で先頭YAMLを解析し、`marp: true` が設定されている場合のみスライドモードで描画します。
 * **プレビュー / Raw表示切替**: `state.mdShowRaw` により `✨ プレビュー` と `📝 Raw表示` を切り替えられます。Raw表示時は `highlightMarkdownText` によりYAMLフロントマター・コメント・見出し・リスト・数式・リンク・コードフェンス（`mermaid` ブロックを含む）を行単位のHTMLスパン整合を保って（`splitHighlightedLines`）色分けします。
-* **アウトラインパネル (`outlineDock`)**: メイン領域左側に配置し、CSS変数 `--outline-w` と幅トランジションにより右側上部の `‹` / `›` ボタンでアニメーション開閉します（`outlineResizer` で幅変更可能）。Markdown では `h1`〜`h4` を抽出してスクロール連動ハイライトを行い、Marp では各スライド番号・タイトル一覧からスライド遷移・グリッドスクロールを実行します。
+* **ナビゲーション／アウトラインパネル (`outlineDock`)**: メイン領域左側に配置し、CSS変数 `--outline-w` と幅トランジションにより右側上部の `‹` / `›` ボタンでアニメーション開閉します（`outlineResizer` で幅変更可能）。Markdown では `h1`〜`h4` を折りたたみ可能な階層ツリーとして抽出しスクロール連動ハイライトを行い、Marp では各スライド番号・タイトル一覧からスライド遷移・グリッドスクロールを実行します。さらに `appendLinkSections` により内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別（開閉状態を `mv_sec_*` に保存）に一覧表示します。
+* **リンク遷移と履歴管理 (`navigateToHref`, `popstate`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget` で解決し、ファイル遷移・見出し／スライドジャンプを `#file=...&anchor=...` のURLハッシュ履歴（`history.pushState` / `popstate`）と連動させます。
+* **Markdown スクロール・先頭復帰UI**: 通常 Markdown プレビュー時は `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位で滑らかにスクロールし、`scrollTop > 240` で右下にフローティングボタン `#scrollTopBtn`（`scrollTo({ top: 0, behavior: 'smooth' })`）を表示します。
 * **数式保護 (`protectMathAndMermaid`)**: Markedによる `_` や `*` の誤解釈を防ぐため、コードブロックを退避した上で `$...$` / `$$...$$` を `@@MATH_n@@` プレースホルダーに置換し、HTML変換後に復元して `MathJax.typesetPromise()` を実行します。
 * **Marp機能サポート**:
   * `\n---\n`（コードブロック外）によるスライド分割（`splitMarpSlides`）。
+  * 1枚表示ページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）、キーボード（`Space` / `→` / `PageDown` / `←` / `PageUp` / `Backspace` / `Home` / `End`）、およびマウスホイール上下によるページ送り（しきい値 `100px`・クールダウン `450ms`、`.marp-inner` 縦溢れ時は端到達後に切替）。
+  * 一覧グリッド表示（`.slide-deck-grid`）ではフォント・余白・ヘッダー／フッター配置を1枚表示と比例調整。
   * `theme` / `paginate` / `header` / `footer` / `style` フロントマターディレクティブ。
   * スポットディレクティブ（`<!-- _class: lead / invert -->`, `_backgroundColor`, `_color`）および発表者ノート抽出。
   * 画像拡張構文（`![w:...]`, `![h:...]`, `![bg]`, `![bg left:N%]`, `![bg right:N%]`）と `state.blobUrls` による相対パス解決。
@@ -98,14 +104,14 @@ flowchart TB
 
 ### 4.5 左ペインツリー・サブバー・検索UI (`renderFileList`)
 
-* **ヘッダーと左ペインアニメーション**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.3.YYYYMMDDhhmmss` 形式）を表示します。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉します。
-* **サブバー3カラム構成と `⋯` メニュー**: サブバー左側にはファイルパス・種別バッジ・`updateFileMeta()`（行数・`px` 解像度・`formatBytesHuman` による自動単位サイズ）を配置し、中央にはテキスト検索が有効なコンテンツでのみ常時表示されるインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と設定項目を集約した三点リーダメニュー（`#subbarMoreMenu`）を配置しています。
+* **ヘッダーと左ペインアニメーション**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコン、タイトル横にベースライン揃えのビルドバージョン（`0.4.YYYYMMDDhhmmss` 形式）を表示します。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉します。
+* **サブバー3カラム構成と `⋯` メニュー・「📄 ファイル表示」モード**: サブバー左側にはファイルパス（`fileViewMode` 時はファイル名のみ表示し `title` にフルパス保持）・種別バッジ・`updateFileMeta()`（行数・`px` 解像度・`formatBytesHuman` による自動単位サイズ）を配置し、中央にはインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と設定項目を集約した三点リーダメニュー（`#subbarMoreMenu`）および `body.file-view-mode`（`header.topbar` / `aside.sidebar` 非表示）の切替項目を配置しています。リロード時は `<head>` 内の同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view` を付与し、復元完了まで初期案内画面のチラつきを抑止します。
 * **動的省略＋横スクロール同期**:
   1. `.measuring` クラスを一時付与して自然幅 `maxW = el.fileList.scrollWidth` を計測し、`.tree-scroll-spacer` を配置。
   2. `syncFileListMetrics()`（`scroll` および `ResizeObserver` で発火）により左右パディングを差し引いた内側幅 `--fl-cw` と `--fl-sl` を更新。
   3. `.tree-row` の幅を `calc(var(--fl-cw, 100%) + var(--fl-sl, 0px))`（上限 `max(var(--fl-cw, 100%), var(--fl-max, 100%))`）とし、ペインを広げた際も種別バッジが常に右端へ揃うようにしています。
 * **ドラッグ判定の分離**: `hasDragFiles(e)` で `dataTransfer.types` に `'Files'` が含まれる外部ドロップのみ受け付け、ページ内画像等の誤ドラッグによるオーバーレイ表示を防いでいます。
-* **キーボード操作隔離**: `#fileList`（`tabindex="0"`）がフォーカスされている間は `←` / `→` キーでフォルダ開閉・階層移動を行い、Marpスライドのページ送りハンドラをスキップします。
+* **キーボード操作隔離とペイン間フォーカス移動**: `#fileList`（`tabindex="0"`）がフォーカスされている間は `←` / `→` キーでフォルダ開閉・階層移動を行い、Marpスライドのページ送りハンドラをスキップします。また、左ペインでファイル選択中に `→` または `Space` を押すと `focusRightPaneForFile()` により右ペイン（`#contentArea`）へフォーカスを移し、右ペイン操作中に `Esc` を押すと左ペインへ戻ります（入力欄フォーカス中・モーダル表示中・`body.file-view-mode` 中は無効）。
 
 ### 4.6 非同期競合制御
 
