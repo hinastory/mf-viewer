@@ -311,6 +311,11 @@
   max-width: 100%;
 }
 
+.marp-slide.theme-organization .marp-inner .mermaid-wrap svg.mindmapDiagram {
+  width: 100%;
+  max-height: 280px;
+}
+
 /* Mermaid グラフ（pie / quadrant / xychart）の文字視認性向上 */
 .marp-slide.theme-organization .mermaid-wrap .pieTitleText {
   font-size: 22px !important;

@@ -88,12 +88,21 @@ footer: "© XXX Systems Inc. 2026"
 ## チームで共有するナレッジの全体像
 
 ```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 28, 'rankSpacing': 50}}}%%
-flowchart LR
-    Root["チーム知識基盤"] --> D["設計・仕様<br>Markdown / Mermaid"]
-    Root --> M["定例・意思決定<br>週次議事録 / 振り返り"]
-    Root --> K["データ・指標<br>KPI集計 (CSV)"]
-    Root --> S["共有・発表<br>Marpスライド / Viewer"]
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '16px', 'primaryColor': '#eef2f9', 'primaryBorderColor': '#0028b8', 'primaryTextColor': '#0f172a', 'git0': '#eef2f9', 'gitBranchLabel0': '#0028b8', 'cScale0': '#eef2f9', 'cScale1': '#dbeafe', 'cScale2': '#d1fae5', 'cScale3': '#fef3c7', 'cScale4': '#ffe4e6', 'cScaleLabel1': '#0f172a', 'cScaleLabel2': '#0f172a', 'cScaleLabel3': '#0f172a', 'cScaleLabel4': '#0f172a', 'cScaleInv1': '#3b82f6', 'cScaleInv2': '#10b981', 'cScaleInv3': '#f59e0b', 'cScaleInv4': '#f43f5e'}}}%%
+mindmap
+  root((チーム知識基盤))
+    設計・仕様
+      Markdown
+      Mermaid図
+    定例・意思決定
+      週次議事録
+      振り返りメモ
+    データ・指標
+      KPI集計 CSV
+      Data Package
+    共有・発表
+      Marpスライド
+      MF Viewer
 ```
 
 * **単一リポジトリ運用**: 設計書・議事録・集計データ・スライドを同じ階層ルールで一元管理

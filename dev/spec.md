@@ -56,7 +56,7 @@ flowchart TB
 | **`localStorage`** | `mv_sidebar_width` | 左ペインの幅（px文字列） |
 | **`localStorage`** | `mv_last_file` | 最後に開いたファイルの相対パス |
 | **`localStorage`** | `mv_last_dir_name` | 最後に開いたフォルダ名 |
-| **`localStorage`** | `mv_recent_items` | 最近開いた項目（最大5件）のメタデータ配列（JSON） |
+| **`localStorage`** | `mv_recent_items` | 最近開いた項目（最大10件）のメタデータ配列（JSON） |
 | **`localStorage`** | `mv_auto_reload` | 自動更新機能の ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_show_outline` | アウトラインパネルの開閉状態（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_outline_width` | アウトラインパネルの幅（px文字列） |

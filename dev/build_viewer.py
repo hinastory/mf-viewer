@@ -402,6 +402,28 @@ html_template = r"""<!DOCTYPE html>
     color: var(--text-muted);
     line-height: 1.3;
   }
+  .perm-regrant-btn {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    line-height: 1.3;
+  }
+  .perm-regrant-btn:hover {
+    background: #fde68a;
+    border-color: #d97706;
+  }
+  [data-theme="dark"] .perm-regrant-btn {
+    background: #451a03;
+    color: #fde68a;
+    border-color: #d97706;
+  }
+  [data-theme="dark"] .perm-regrant-btn:hover {
+    background: #78350f;
+  }
   .find-bar {
     display: none;
     align-items: center;
@@ -2057,6 +2079,23 @@ html_template = r"""<!DOCTYPE html>
     color: var(--text-muted);
     flex-shrink: 0;
   }
+  .dropdown-item .recent-del {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 2px 4px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    opacity: 0.45;
+    line-height: 1;
+  }
+  .dropdown-item:hover .recent-del {
+    opacity: 0.85;
+  }
+  .dropdown-item .recent-del:hover {
+    opacity: 1;
+    background: var(--border);
+    color: var(--text);
+  }
   .dropdown-divider {
     height: 1px;
     background: var(--border);
@@ -2197,7 +2236,7 @@ html_template = r"""<!DOCTYPE html>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="autoReloadBtn" role="menuitemcheckbox" aria-checked="true" title="フォルダ・ファイルの自動更新（2.5秒ごと）を切り替えます"><span class="auto-reload-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">✓</span><span>⚡ 自動更新</span></button>
         <div class="dropdown-divider"></div>
-        <div class="dropdown-section-label">最近開いた項目（最大5件）</div>
+        <div class="dropdown-section-label">最近開いた項目（最大10件）</div>
         <div id="recentItemsContainer"></div>
       </div>
     </div>
@@ -2254,6 +2293,7 @@ html_template = r"""<!DOCTYPE html>
         </div>
       </div>
       <div class="subbar-right">
+        <button type="button" class="perm-regrant-btn" id="permRegrantBtn" style="display:none;" title="フォルダ・ファイルの読み取り権限が切れています。クリックして再許可すると自動更新を再開します">🔒 自動更新を再開</button>
         <div class="subbar-inline" id="subbarControls"></div>
         <div class="dropdown" id="subbarMoreDropdown" style="display:inline-block;">
           <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
@@ -2425,6 +2465,7 @@ html_template = r"""<!DOCTYPE html>
     currentPath: document.getElementById('currentPath'),
     currentTypeBadge: document.getElementById('currentTypeBadge'),
     currentFileMeta: document.getElementById('currentFileMeta'),
+    permRegrantBtn: document.getElementById('permRegrantBtn'),
     subbarControls: document.getElementById('subbarControls'),
     subbarMoreDropdown: document.getElementById('subbarMoreDropdown'),
     subbarMoreBtn: document.getElementById('subbarMoreBtn'),
@@ -2631,7 +2672,7 @@ html_template = r"""<!DOCTYPE html>
       path: item.path || item.name,
       ext: item.ext || ''
     });
-    list = list.slice(0, 5);
+    list = list.slice(0, 10);
     try { localStorage.setItem('mv_recent_items', JSON.stringify(list)); } catch (_) {}
     renderRecentMenu();
   }
@@ -2640,7 +2681,8 @@ html_template = r"""<!DOCTYPE html>
     el.fileDropdownMenu.classList.remove('visible');
   }
 
-  function renderRecentMenu() {
+  let recentPruneSeq = 0;
+  function renderRecentMenu(skipPrune = false) {
     if (!el.recentItemsContainer) return;
     const list = getRecentItems();
     el.recentItemsContainer.innerHTML = '';
@@ -2654,19 +2696,63 @@ html_template = r"""<!DOCTYPE html>
       btn.title = item.path || item.name;
       const icon = item.type === 'folder' ? '📁' : getFileIcon(item.ext);
       const kind = item.type === 'folder' ? 'フォルダ' : (item.ext || 'file').toUpperCase();
-      btn.innerHTML = `<span>${icon}</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">${escapeHtml(kind)}</span>`;
+      btn.innerHTML = `<span>${icon}</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">${escapeHtml(kind)}</span><span class="recent-del" title="履歴から削除" aria-label="履歴から削除">✕</span>`;
+      const delBtn = btn.querySelector('.recent-del');
+      if (delBtn) {
+        delBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeRecentItem(item.key);
+        };
+      }
       btn.onclick = async () => {
         closeFileDropdown();
         await openRecentItem(item);
       };
       el.recentItemsContainer.appendChild(btn);
     }
+    if (!skipPrune) {
+      const seq = ++recentPruneSeq;
+      pruneMissingRecentItems(list, seq);
+    }
+  }
+
+  async function pruneMissingRecentItems(list, seq) {
+    const missingKeys = [];
+    for (const item of list) {
+      if (seq !== recentPruneSeq) return;
+      try {
+        const stored = await loadHandleByKey(item.key);
+        if (!stored) {
+          missingKeys.push(item.key);
+          continue;
+        }
+        if (typeof stored.queryPermission === 'function') {
+          const perm = await stored.queryPermission({ mode: 'read' });
+          if (perm === 'granted') {
+            if (item.type === 'folder' && typeof stored.values === 'function') {
+              await stored.values().next();
+            } else if (item.type !== 'folder' && typeof stored.getFile === 'function') {
+              await stored.getFile();
+            }
+          }
+        }
+      } catch (err) {
+        if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+          missingKeys.push(item.key);
+        }
+      }
+    }
+    if (seq !== recentPruneSeq || !missingKeys.length) return;
+    const filtered = getRecentItems().filter(x => !missingKeys.includes(x.key));
+    try { localStorage.setItem('mv_recent_items', JSON.stringify(filtered)); } catch (_) {}
+    renderRecentMenu(true);
   }
 
   function removeRecentItem(key) {
     const list = getRecentItems().filter(x => x.key !== key);
     try { localStorage.setItem('mv_recent_items', JSON.stringify(list)); } catch (_) {}
-    renderRecentMenu();
+    renderRecentMenu(true);
   }
 
   async function openRecentItem(item) {
@@ -2686,6 +2772,10 @@ html_template = r"""<!DOCTYPE html>
         }
       } catch (err) {
         console.warn('Failed to reopen recent folder:', err);
+        if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+          removeRecentItem(item.key);
+          alert(`フォルダ「${item.name}」は名前変更または削除されたため見つかりません。履歴から削除しました。`);
+        }
       }
       return;
     }
@@ -2712,6 +2802,10 @@ html_template = r"""<!DOCTYPE html>
       loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false);
     } catch (err) {
       console.warn('Failed to reopen recent file:', err);
+      if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+        removeRecentItem(item.key);
+        alert(`ファイル「${item.name}」は名前変更または削除されたため見つかりません。履歴から削除しました。`);
+      }
     }
   }
 
@@ -3403,17 +3497,51 @@ html_template = r"""<!DOCTYPE html>
     state.autoReload = !state.autoReload;
     applyAutoReloadBtn();
     try { localStorage.setItem('mv_auto_reload', String(state.autoReload)); } catch (_) {}
-    if (state.autoReload) checkAutoReload();
+    if (!state.autoReload) setPermRegrantVisible(false);
+    else checkAutoReload();
   });
 
+  function setPermRegrantVisible(show) {
+    if (el.permRegrantBtn) el.permRegrantBtn.style.display = show ? 'inline-flex' : 'none';
+  }
+
+  if (el.permRegrantBtn) {
+    el.permRegrantBtn.addEventListener('click', async () => {
+      try {
+        if (state.dirHandle) {
+          const res = await state.dirHandle.requestPermission({ mode: 'read' });
+          if (res === 'granted') {
+            setPermRegrantVisible(false);
+            await checkAutoReload();
+          }
+        } else if (state.fileHandles.size > 0) {
+          let allGranted = true;
+          for (const handle of state.fileHandles.values()) {
+            let p = await handle.queryPermission({ mode: 'read' });
+            if (p !== 'granted') p = await handle.requestPermission({ mode: 'read' });
+            if (p !== 'granted') allGranted = false;
+          }
+          if (allGranted) {
+            setPermRegrantVisible(false);
+            await checkAutoReload();
+          }
+        }
+      } catch (err) {
+        console.warn('Permission re-grant failed:', err);
+      }
+    });
+  }
+
   async function checkAutoReload() {
-    if (!state.autoReload || state.autoReloadRunning || document.hidden) return;
-    if (!state.dirHandle && state.fileHandles.size === 0) return;
+    if (!state.autoReload) { setPermRegrantVisible(false); return; }
+    if (state.autoReloadRunning || document.hidden) return;
+    if (!state.dirHandle && state.fileHandles.size === 0) { setPermRegrantVisible(false); return; }
     state.autoReloadRunning = true;
     try {
       if (state.dirHandle) {
         const perm = await state.dirHandle.queryPermission({ mode: 'read' });
-        if (perm !== 'granted') return;
+        if (perm !== 'granted') { setPermRegrantVisible(true); return; }
+        setPermRegrantVisible(false);
         const collected = await collectDirHandleFiles(state.dirHandle);
         const nextMap = new Map();
         for (const { rel, file } of collected) {
@@ -3481,9 +3609,10 @@ html_template = r"""<!DOCTYPE html>
         }
       } else if (state.fileHandles.size > 0) {
         let activeUpdated = false;
+        let needsPerm = false;
         for (const [norm, handle] of state.fileHandles.entries()) {
           const perm = await handle.queryPermission({ mode: 'read' });
-          if (perm !== 'granted') continue;
+          if (perm !== 'granted') { needsPerm = true; continue; }
           const file = await handle.getFile();
           const prev = state.files.get(norm);
           if (!prev || prev.file.lastModified !== file.lastModified || prev.file.size !== file.size) {
@@ -3498,6 +3627,7 @@ html_template = r"""<!DOCTYPE html>
             if (norm === state.activePath) activeUpdated = true;
           }
         }
+        setPermRegrantVisible(needsPerm);
         if (activeUpdated && state.activePath) {
           await openFile(state.activePath, { preserveViewState: true });
         }
