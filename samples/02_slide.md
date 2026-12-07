@@ -283,6 +283,57 @@ journey
 
 ---
 
+<!-- _class: mermaid-grid -->
+<!-- _header: 3. 実践ワークフローと表現力 -->
+
+## 定量チャート（棒・折れ線・円・レーダー）もテキストで描画
+
+```mermaid
+%%{init: {'theme': 'base', 'xyChart': {'width': 520, 'height': 240, 'titleFontSize': 20, 'yAxis': {'titlePadding': 10, 'labelPadding': 6, 'titleFontSize': 14, 'labelFontSize': 14}, 'xAxis': {'labelPadding': 6, 'labelFontSize': 14}}, 'themeVariables': {'fontSize': '16px', 'xyChart': {'backgroundColor': 'transparent', 'titleColor': '#0028b8', 'xAxisLabelColor': '#1e293b', 'yAxisLabelColor': '#1e293b', 'plotColorPalette': '#0028b8'}}}}%%
+xychart-beta
+    title "導入部門の拡大推移 (棒グラフ)"
+    x-axis ["Q1", "Q2", "Q3", "Q4"]
+    y-axis "部署数" 0 --> 20
+    bar [3, 7, 12, 18]
+```
+
+```mermaid
+%%{init: {'theme': 'base', 'xyChart': {'width': 520, 'height': 240, 'titleFontSize': 20, 'yAxis': {'titlePadding': 10, 'labelPadding': 6, 'titleFontSize': 14, 'labelFontSize': 14}, 'xAxis': {'labelPadding': 6, 'labelFontSize': 14}}, 'themeVariables': {'fontSize': '16px', 'xyChart': {'backgroundColor': 'transparent', 'titleColor': '#0028b8', 'xAxisLabelColor': '#1e293b', 'yAxisLabelColor': '#1e293b', 'plotColorPalette': '#10b981'}}}}%%
+xychart-beta
+    title "初稿作成時間の推移 (折れ線)"
+    x-axis ["導入前", "1週目", "1ヶ月", "3ヶ月"]
+    y-axis "時間 (分)" 0 --> 60
+    line [50, 22, 12, 8]
+```
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px', 'pie1': '#0028b8', 'pie2': '#3b82f6', 'pie3': '#94a3b8', 'pieStrokeColor': '#ffffff', 'pieStrokeWidth': '3px', 'pieOuterStrokeWidth': '0px', 'pieOpacity': '1', 'pieSectionTextColor': '#ffffff'}}}%%
+pie showData
+    title 従来資料の工数内訳 (円グラフ)
+    "調査・構成" : 35
+    "執筆・図解" : 30
+    "体裁調整" : 35
+```
+
+```mermaid
+%%{init: {'theme': 'base', 'radar': {'width': 440, 'height': 300, 'marginTop': 72, 'marginBottom': 36, 'marginLeft': 110, 'marginRight': 140}, 'themeVariables': {'fontSize': '18px', 'cScale0': '#94a3b8', 'cScale1': '#0028b8'}}}%%
+radar-beta
+    title 従来ツール vs Marp (レーダー)
+    axis A["AI精度"], B["修正速度"], C["一貫性"], D["差分管理"], E["軽量性"]
+    curve old["PPTX"]{40, 45, 55, 20, 30}
+    curve marp["Marp"]{95, 95, 90, 98, 98}
+    max 100
+    min 0
+    graticule polygon
+    showLegend true
+```
+
+> 数値データからグラフを直接生成できるため、画像貼り替えなしで最新数値を維持
+
+<!-- 発表者ノート: ビジネス資料で頻出の棒グラフ・折れ線グラフ・円グラフ・レーダーチャートも、すべて数値テキストのまま記述・更新できます。 -->
+
+---
+
 <!-- _header: まとめと次のステップ -->
 
 ## まずは次の 1 本を、テキストで書いてみる
@@ -293,6 +344,6 @@ journey
 * **ビジネススライド実例（`slides/`）**: [01_企画提案書](./slides/01_企画提案書/slide.md) / [02_四半期KPIレビュー](./slides/02_四半期KPIレビュー/slide.md) / [03_プロジェクト進捗報告](./slides/03_プロジェクト進捗報告/slide.md) / [04_DX業務改善提案](./slides/04_DX業務改善提案/slide.md) / [05_社内勉強会](./slides/05_社内勉強会/slide.md)
 * **関連資料・公式リンク**: [ご利用ガイド](./01_guide.md) / [KPIデータ例](./04_metrics.csv) / [Marp 公式サイト](https://marp.app/) / [Mermaid 公式サイト](https://mermaid.js.org/)
 
-> 本スライド自体も、テキストとテーマだけで構築した 14枚の実例です
+> 本スライド自体も、テキストとテーマだけで構築した 15枚の実例です
 
 <!-- 発表者ノート: 最後はまとめと関連リンクです。内部ジャンプ・相対リンク・外部リンクもすべて Markdown の標準記法でそのまま動作します。 -->
