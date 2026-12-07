@@ -238,8 +238,8 @@ $$
 ### 「AIに伝わる原稿」が、そのまま「人に伝わるスライド」になる
 
 * **スライド内の図解へ戻る**: [Marp が実現する「3つの両立」](#marp-が実現する3つの両立) / [AI × Marp の共創サイクル](#ai--marp-の共創サイクル)
-* **同フォルダの関連資料**: [ご利用ガイド (01_guide.md)](./01_guide.md) / [KPIデータ例 (04_metrics.csv)](./04_metrics.csv)
-* **公式ドキュメント（外部）**: [Marp 公式サイト](https://marp.app/) / [Mermaid 公式サイト](https://mermaid.js.org/)
+* **ビジネススライド実例（`slides/`）**: [01_企画提案書](./slides/01_企画提案書/slide.md) / [02_四半期KPIレビュー](./slides/02_四半期KPIレビュー/slide.md) / [03_プロジェクト進捗報告](./slides/03_プロジェクト進捗報告/slide.md) / [04_DX業務改善提案](./slides/04_DX業務改善提案/slide.md) / [05_社内勉強会](./slides/05_社内勉強会/slide.md)
+* **関連資料・公式リンク**: [ご利用ガイド](./01_guide.md) / [KPIデータ例](./04_metrics.csv) / [Marp 公式サイト](https://marp.app/) / [Mermaid 公式サイト](https://mermaid.js.org/)
 
 > 本スライド自体も、テキストとテーマだけで構築した 13枚の実例です
 
