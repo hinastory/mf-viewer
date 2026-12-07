@@ -2198,7 +2198,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.20261208072517</div>
+    <div class="about-meta">Version 0.9.20261208082708</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -8393,7 +8393,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.20261208072517\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.20261208082708\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -9578,6 +9578,27 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
+  function syncMarpSlideHistory(filePath, slideIdx) {
+    if (!filePath || state.activePath !== filePath) return;
+    const anchor = `slide-${slideIdx + 1}`;
+    const nextHash = buildViewerHash(filePath, anchor);
+    if (!nextHash) return;
+    try {
+      const cur = (history.state && typeof history.state === 'object') ? history.state : {};
+      if (cur.path && cur.path !== filePath) return;
+      const nextState = {
+        ...cur,
+        path: filePath,
+        anchor,
+        scrollTop: el.contentArea ? el.contentArea.scrollTop : 0,
+        csvScrollTop: 0,
+        slideIndex: slideIdx,
+        slideGrid: false
+      };
+      history.replaceState(nextState, '', nextHash);
+    } catch (_) {}
+  }
+
   function openGuidePromptModal() {
     if (el.guidePromptModal) el.guidePromptModal.classList.add('visible');
   }
@@ -10690,6 +10711,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(stage);
+      syncMarpSlideHistory(filePath, state.slideIndex);
       updatePresentationSlideScale();
       syncPresCanvas();
       if (canReuseSingleSlideUi) {

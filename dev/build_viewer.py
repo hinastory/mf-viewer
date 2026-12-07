@@ -4605,6 +4605,27 @@ html_template = r"""<!DOCTYPE html>
     }
   }
 
+  function syncMarpSlideHistory(filePath, slideIdx) {
+    if (!filePath || state.activePath !== filePath) return;
+    const anchor = `slide-${slideIdx + 1}`;
+    const nextHash = buildViewerHash(filePath, anchor);
+    if (!nextHash) return;
+    try {
+      const cur = (history.state && typeof history.state === 'object') ? history.state : {};
+      if (cur.path && cur.path !== filePath) return;
+      const nextState = {
+        ...cur,
+        path: filePath,
+        anchor,
+        scrollTop: el.contentArea ? el.contentArea.scrollTop : 0,
+        csvScrollTop: 0,
+        slideIndex: slideIdx,
+        slideGrid: false
+      };
+      history.replaceState(nextState, '', nextHash);
+    } catch (_) {}
+  }
+
   function openGuidePromptModal() {
     if (el.guidePromptModal) el.guidePromptModal.classList.add('visible');
   }
@@ -5717,6 +5738,7 @@ html_template = r"""<!DOCTYPE html>
 
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(stage);
+      syncMarpSlideHistory(filePath, state.slideIndex);
       updatePresentationSlideScale();
       syncPresCanvas();
       if (canReuseSingleSlideUi) {
