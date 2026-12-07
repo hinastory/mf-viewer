@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <defs>
+    <linearGradient id="baseBg3" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#03091e"/>
+      <stop offset="50%" stop-color="#07164a"/>
+      <stop offset="100%" stop-color="#0a2472"/>
+    </linearGradient>
+    <radialGradient id="glowTop3" cx="0.7" cy="0.2" r="0.55">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.5"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#03091e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassCard3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="glassBorder3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.14"/>
+    </linearGradient>
+    <filter id="softGlow3" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="dotGrid3" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#60a5fa" opacity="0.18"/>
+    </pattern>
+  </defs>
+
+  <rect width="600" height="840" fill="url(#baseBg3)"/>
+  <rect width="600" height="840" fill="url(#dotGrid3)"/>
+  <rect width="600" height="840" fill="url(#glowTop3)"/>
+
+  <!-- Header -->
+  <text x="54" y="64" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">PROJECT MILESTONE &amp; HEALTH</text>
+  <line x1="54" y1="78" x2="546" y2="78" stroke="#3b82f6" stroke-opacity="0.35" stroke-width="1"/>
+
+  <!-- Overall Progress Ring Card -->
+  <g transform="translate(54, 102)">
+    <rect width="492" height="176" rx="14" fill="url(#glassCard3)" stroke="url(#glassBorder3)" stroke-width="1.3"/>
+    <!-- Ring Gauge -->
+    <circle cx="106" cy="88" r="54" fill="none" stroke="#1e3a8a" stroke-width="12"/>
+    <circle cx="106" cy="88" r="54" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round" stroke-dasharray="231 340" transform="rotate(-90 106 88)" filter="url(#softGlow3)"/>
+    <text x="106" y="96" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="26" font-weight="800">68%</text>
+
+    <text x="192" y="54" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700">OVERALL COMPLETION</text>
+    <text x="192" y="88" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="22" font-weight="800">Phase: Integration Test</text>
+    <rect x="192" y="106" width="142" height="28" rx="14" fill="#fef3c7" fill-opacity="0.16" stroke="#fbbf24" stroke-width="1.2"/>
+    <circle cx="212" cy="120" r="5" fill="#fbbf24"/>
+    <text x="226" y="125" fill="#fde68a" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700">STATUS: YELLOW</text>
+    <text x="352" y="125" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="12.5">Go-Live: 01/18</text>
+  </g>
+
+  <!-- Vertical Milestone Timeline Card -->
+  <g transform="translate(54, 304)">
+    <rect width="492" height="476" rx="14" fill="url(#glassCard3)" stroke="url(#glassBorder3)" stroke-width="1.2"/>
+    <text x="28" y="38" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">DELIVERY ROADMAP</text>
+
+    <!-- Spine Line -->
+    <line x1="62" y1="88" x2="62" y2="412" stroke="#1e3a8a" stroke-width="4" stroke-linecap="round"/>
+    <line x1="62" y1="88" x2="62" y2="275" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Step 1: Done -->
+    <circle cx="62" cy="88" r="16" fill="#10b981"/>
+    <path d="M55 88 L60 93 L70 82" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="98" y="84" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="700">Requirements &amp; Architecture</text>
+    <text x="98" y="105" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600">Completed — Signed off</text>
+
+    <!-- Step 2: Done -->
+    <circle cx="62" cy="172" r="16" fill="#10b981"/>
+    <path d="M55 172 L60 177 L70 166" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="98" y="168" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="700">Core Build &amp; Auth Migration</text>
+    <text x="98" y="189" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600">Completed — Unit Test 100%</text>
+
+    <!-- Step 3: Active -->
+    <circle cx="62" cy="258" r="19" fill="#2563eb" stroke="#93c5fd" stroke-width="4" filter="url(#softGlow3)"/>
+    <circle cx="62" cy="258" r="6" fill="#ffffff"/>
+    <text x="98" y="252" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="700">Integration &amp; Batch Tuning</text>
+    <text x="98" y="273" fill="#38bdf8" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700">In Progress (75%) — Target 12/18</text>
+
+    <!-- Step 4: Next -->
+    <circle cx="62" cy="342" r="15" fill="#0f296e" stroke="#60a5fa" stroke-width="2.5"/>
+    <text x="98" y="338" fill="#e2e8f0" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="600">User Acceptance Test (UAT)</text>
+    <text x="98" y="359" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="12.5">Scheduled 12/21 — 01/08</text>
+
+    <!-- Step 5: Go-Live -->
+    <circle cx="62" cy="418" r="15" fill="#0f296e" stroke="#34d399" stroke-width="2.5"/>
+    <text x="98" y="414" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="700">Production Cutover</text>
+    <text x="98" y="435" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700">Target Go-Live: 2027/01/18</text>
+  </g>
+</svg>

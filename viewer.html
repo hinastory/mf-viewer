@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Multi-Format Viewer</title>
+<title>MF Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%232563eb%22/%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22/%3E%3Cline%20x1%3D%2238%22%20y1%3D%2238%22%20x2%3D%2250%22%20y2%3D%2250%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
 <script>try{if(localStorage.getItem('mv_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mv_last_dir_name')){document.documentElement.classList.add('mv-restoring');if(localStorage.getItem('mv_file_view_mode')==='true'||localStorage.getItem('mv_presentation_mode')==='true')document.documentElement.classList.add('mv-restoring-file-view');}}catch(_){}</script>
 <style>
@@ -56,6 +56,8 @@
     flex-shrink: 0;
   }
   .brand {
+    flex: 1 1 0;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -69,18 +71,6 @@
     flex-shrink: 0;
     display: block;
   }
-  .brand-title-wrap {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-  .version-tag {
-    font-size: 9.5px;
-    line-height: 1;
-    font-weight: 500;
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-  }
   .badge {
     font-size: 11px;
     font-weight: 600;
@@ -89,11 +79,36 @@
     background: var(--accent-soft);
     color: var(--accent);
   }
-  .toolbar-actions {
+  .topbar-center {
+    flex: 0 1 auto;
     display: flex;
     align-items: center;
+    justify-content: center;
+  }
+  .toolbar-actions {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  button.topbar-menu-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 5px 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  button.topbar-menu-btn:hover {
+    background: var(--surface-2);
+    border-color: transparent;
+  }
+  #fileDropdownMenu {
+    left: 50%;
+    transform: translateX(-50%);
   }
   button, .btn {
     background: var(--surface-2);
@@ -878,7 +893,20 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
+  }
+  .slide-deck-title {
+    width: 100%;
+    max-width: 960px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.4;
+    padding: 0 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .slide-controls {
     display: flex;
@@ -890,12 +918,25 @@
     border: 1px solid var(--border);
     box-shadow: var(--shadow);
   }
+  .slide-counter {
+    min-width: 64px;
+    text-align: center;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .slide-deck-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
     gap: 20px;
     width: 100%;
     max-width: 1400px;
+  }
+  .marp-slide-frame {
+    flex-shrink: 0;
+    position: relative;
+    width: 100%;
+    max-width: 960px;
   }
   .marp-slide {
     width: 100%;
@@ -1267,6 +1308,49 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   .code-viewer .hljs-operator { color: #79c0ff; font-weight: 700; }
   .code-viewer .csv-delim { color: #ffa657; font-weight: 700; }
   .code-viewer .csv-header { color: #ffd866; font-weight: 700; }
+  /* Compare Split View (Preview | Raw) */
+  .content-scroll:has(.compare-split) {
+    padding: 0;
+    overflow: hidden;
+  }
+  .compare-split {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .compare-pane {
+    flex: 1 1 50%;
+    min-width: 240px;
+    height: 100%;
+    overflow: auto;
+    padding: 18px 20px;
+  }
+  .compare-resizer {
+    width: 5px;
+    cursor: col-resize;
+    background: var(--border);
+    flex-shrink: 0;
+    transition: background 0.15s;
+    z-index: 10;
+  }
+  .compare-resizer:hover,
+  .compare-resizer.dragging {
+    background: var(--accent);
+  }
+  .compare-pane-right .code-viewer-wrap {
+    max-height: none;
+    overflow-y: visible;
+    overflow-x: auto;
+  }
+  .compare-pane-left .panzoom-stage {
+    height: calc(100% - 4px);
+    min-height: 280px;
+  }
+  .compare-pane-left .csv-table-wrap {
+    max-height: calc(100vh - 230px);
+  }
+
   .code-viewer {
     background: #0d1117;
     color: #c9d1d9;
@@ -1425,6 +1509,48 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     justify-content: flex-end;
     gap: 10px;
   }
+  .about-modal-card {
+    max-width: 310px;
+    border-radius: 18px;
+    padding: 22px 20px 18px;
+    gap: 0;
+    align-items: flex-start;
+  }
+  .about-icon {
+    width: 58px;
+    height: 58px;
+    display: block;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .about-title {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .about-meta {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .about-copyright {
+    margin-top: 8px;
+  }
+  .about-actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 18px;
+  }
+  .about-actions button {
+    flex: 1;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
 
   /* File Dropdown Menu */
   .dropdown {
@@ -1473,6 +1599,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   body.presentation-mode .sidebar-resizer,
   body.presentation-mode .subbar,
   body.presentation-mode .scroll-top-btn,
+  body.presentation-mode .slide-deck-title,
   body.presentation-mode .slide-controls,
   body.presentation-mode .marp-notes { display: none !important; }
   body.presentation-mode .content-scroll {
@@ -1489,13 +1616,33 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     padding: 40px 56px;
     font-size: 17px;
   }
+  body.presentation-mode {
+    background: #0f172a;
+  }
+  body.presentation-mode .content-scroll:has(.slide-stage) {
+    overflow: hidden;
+    padding: 12px 16px;
+  }
   body.presentation-mode .slide-stage {
+    height: 100%;
     min-height: 100%;
     justify-content: center;
+    align-items: center;
+  }
+  body.presentation-mode .slide-stage .marp-slide-frame {
+    width: 960px !important;
+    height: 540px !important;
+    max-width: none !important;
   }
   body.presentation-mode .slide-stage .marp-slide {
-    max-width: min(94vw, calc((100vh - 48px) * 16 / 9));
-    max-height: calc(100vh - 48px);
+    width: 960px;
+    height: 540px;
+    max-width: none;
+    max-height: none;
+    flex-shrink: 0;
+    transform-origin: center center;
+    border-color: transparent;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
   }
   .pres-exit-btn {
     position: fixed;
@@ -1818,15 +1965,28 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   </div>
 </div>
 
+<div class="modal-backdrop" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+  <div class="modal-card about-modal-card">
+    <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
+    <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
+    <div class="about-meta">Version 0.8.20261207103100</div>
+    <div class="about-meta about-copyright">Copyright © hinastory</div>
+    <div class="about-actions">
+      <button type="button" id="aboutOkBtn">OK</button>
+      <button type="button" id="aboutCopyBtn">Copy</button>
+    </div>
+  </div>
+</div>
+
 <header class="topbar">
   <div class="brand">
     <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>
     <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
-    <span class="brand-title-wrap"><span>Multi-Format Viewer</span><span class="version-tag">0.6.20261206233900</span></span>
+    <span>MF Viewer</span>
   </div>
-  <div class="toolbar-actions">
+  <div class="topbar-center">
     <div class="dropdown" id="fileMenuDropdown">
-      <button class="primary" id="fileMenuBtn">📁 ファイル ▾</button>
+      <button class="topbar-menu-btn" id="fileMenuBtn">📁 ファイル ▾</button>
       <div class="dropdown-menu" id="fileDropdownMenu">
         <button class="dropdown-item" id="openFolderBtn">📁 フォルダを開く</button>
         <button class="dropdown-item" id="openFilesBtn">📄 ファイルを開く</button>
@@ -1837,13 +1997,15 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <div id="recentItemsContainer"></div>
       </div>
     </div>
-    <button id="reloadFolderBtn" style="display:none;" title="フォルダを再読み込み">🔄 再読込</button>
+  </div>
+  <div class="toolbar-actions">
     <div class="dropdown" id="topbarMoreDropdown">
       <button id="topbarMoreBtn" class="subbar-more-btn" title="表示設定・ご利用ガイド" aria-label="設定メニュー">⋯</button>
       <div class="dropdown-menu dropdown-menu-right" id="topbarMoreMenu">
         <button class="dropdown-item" id="themeToggleBtn">🌙 ダークモード</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
+        <button class="dropdown-item" id="openAboutBtn">ℹ️ MF Viewerについて</button>
       </div>
     </div>
   </div>
@@ -6943,6 +7105,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     files: new Map(), // relativePath -> { file, ext, url? }
     blobUrls: new Map(), // normalizedPath -> blobUrl
     activePath: null,
+    activeSlideTitle: '',
+    splitCompare: false,
     openSeq: 0,
     dirHandle: null,
     fileHandles: new Map(),
@@ -6992,7 +7156,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     fileDropdownMenu: document.getElementById('fileDropdownMenu'),
     recentItemsContainer: document.getElementById('recentItemsContainer'),
     openFolderBtn: document.getElementById('openFolderBtn'),
-    reloadFolderBtn: document.getElementById('reloadFolderBtn'),
     findBar: document.getElementById('findBar'),
     findInput: document.getElementById('findInput'),
     findCount: document.getElementById('findCount'),
@@ -7056,7 +7219,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     guidePromptOpenBtn: document.getElementById('guidePromptOpenBtn'),
     guideErrorModal: document.getElementById('guideErrorModal'),
     guideErrorMsg: document.getElementById('guideErrorMsg'),
-    guideErrorCloseBtn: document.getElementById('guideErrorCloseBtn')
+    guideErrorCloseBtn: document.getElementById('guideErrorCloseBtn'),
+    openAboutBtn: document.getElementById('openAboutBtn'),
+    aboutModal: document.getElementById('aboutModal'),
+    aboutOkBtn: document.getElementById('aboutOkBtn'),
+    aboutCopyBtn: document.getElementById('aboutCopyBtn')
   };
 
   const GUIDE_HANDLE_KEY = 'guideDir';
@@ -7150,7 +7317,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const collected = await collectDirHandleFiles(dirHandle);
     state.dirHandle = dirHandle;
     state.rootFolderName = dirHandle.name || '';
-    el.reloadFolderBtn.style.display = 'inline-flex';
     el.sidebar.classList.remove('collapsed');
     await loadFileEntries(collected, false, preferPath, { keepDirHandle: true, preserveViewState });
   }
@@ -7322,7 +7488,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     const display = state.fileViewMode ? (p.split('/').pop() || p) : p;
     el.currentPath.textContent = display;
-    el.currentPath.title = p;
+    el.currentPath.title = state.activeSlideTitle ? `${p} (${state.activeSlideTitle})` : p;
   }
 
   function applyFileViewMode() {
@@ -7346,14 +7512,100 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!active) hidePresLaser();
   }
 
+  function updatePresentationSlideScale() {
+    const stageEl = document.querySelector('.slide-stage');
+    const frameEl = stageEl ? stageEl.querySelector('.marp-slide-frame') : null;
+    const slideEl = stageEl ? stageEl.querySelector('.marp-slide') : null;
+    if (!slideEl) return;
+    if (state.presentationMode) {
+      if (frameEl) { frameEl.style.width = ''; frameEl.style.height = ''; }
+      slideEl.style.width = '';
+      slideEl.style.height = '';
+      slideEl.style.maxWidth = '';
+      slideEl.style.transformOrigin = 'center center';
+      const availW = Math.max(320, (el.contentArea ? el.contentArea.clientWidth : window.innerWidth) - 32);
+      const availH = Math.max(180, (el.contentArea ? el.contentArea.clientHeight : window.innerHeight) - 24);
+      const scale = Math.min(availW / 960, availH / 540);
+      slideEl.style.transform = `scale(${scale})`;
+      return;
+    }
+    const parentPane = stageEl.closest('.compare-pane-left') || el.contentArea;
+    const cs = parentPane ? getComputedStyle(parentPane) : null;
+    const padX = cs ? (parseFloat(cs.paddingLeft || 0) + parseFloat(cs.paddingRight || 0)) : 48;
+    const availW = parentPane ? Math.max(240, parentPane.clientWidth - padX) : 960;
+    if (availW >= 960) {
+      if (frameEl) { frameEl.style.width = ''; frameEl.style.height = ''; }
+      slideEl.style.width = '';
+      slideEl.style.height = '';
+      slideEl.style.maxWidth = '';
+      slideEl.style.transformOrigin = '';
+      slideEl.style.transform = '';
+      return;
+    }
+    const targetW = Math.max(480, availW);
+    const scale = targetW / 960;
+    if (frameEl) {
+      frameEl.style.width = `${Math.round(960 * scale)}px`;
+      frameEl.style.height = `${Math.round(540 * scale)}px`;
+    }
+    slideEl.style.width = '960px';
+    slideEl.style.height = '540px';
+    slideEl.style.maxWidth = 'none';
+    slideEl.style.transformOrigin = 'top left';
+    slideEl.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', updatePresentationSlideScale);
+
+  let wasInFullscreen = false;
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function requestPresentationFullscreen() {
+    try {
+      if (getFullscreenElement()) return;
+      const root = document.documentElement;
+      const fn = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (fn) {
+        const res = fn.call(root);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch (_) {}
+  }
+  function exitPresentationFullscreen() {
+    try {
+      if (!getFullscreenElement()) return;
+      const fn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fn) {
+        const res = fn.call(document);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch (_) {}
+  }
+  function onFullscreenChange() {
+    const inFs = !!getFullscreenElement();
+    if (inFs) {
+      wasInFullscreen = true;
+      updatePresentationSlideScale();
+      requestAnimationFrame(updatePresentationSlideScale);
+    } else if (wasInFullscreen) {
+      wasInFullscreen = false;
+      if (state.presentationMode) exitPresentationMode();
+    }
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
   function enterPresentationMode() {
     if (!state.activePath) return;
     state.presentationMode = true;
     state.presShowOutline = false;
     try { localStorage.setItem('mv_presentation_mode', 'true'); } catch (_) {}
+    requestPresentationFullscreen();
     applyPresentationMode();
     applyOutlineState();
     updateScrollTopBtn();
+    updatePresentationSlideScale();
+    requestAnimationFrame(updatePresentationSlideScale);
     if (el.contentArea) el.contentArea.focus({ preventScroll: true });
   }
 
@@ -7365,10 +7617,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       localStorage.setItem('mv_presentation_mode', 'false');
       localStorage.setItem('mv_file_view_mode', 'true');
     } catch (_) {}
+    exitPresentationFullscreen();
     applyPresentationMode();
     applyFileViewMode();
     applyOutlineState();
     updateScrollTopBtn();
+    updatePresentationSlideScale();
   }
 
   if (el.presExitBtn) {
@@ -7482,6 +7736,37 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
+  function openAboutModal() {
+    if (el.aboutCopyBtn) el.aboutCopyBtn.textContent = 'Copy';
+    if (el.aboutModal) el.aboutModal.classList.add('visible');
+  }
+  function closeAboutModal() {
+    if (el.aboutModal) el.aboutModal.classList.remove('visible');
+  }
+  if (el.openAboutBtn) {
+    el.openAboutBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTopbarMoreMenu();
+      openAboutModal();
+    });
+  }
+  if (el.aboutOkBtn) el.aboutOkBtn.addEventListener('click', closeAboutModal);
+  if (el.aboutModal) {
+    el.aboutModal.addEventListener('click', (e) => {
+      if (e.target === el.aboutModal) closeAboutModal();
+    });
+  }
+  if (el.aboutCopyBtn) {
+    el.aboutCopyBtn.addEventListener('click', async () => {
+      const aboutText = `MF Viewer\nVersion 0.8.20261207103100\nCopyright © hinastory`;
+      try {
+        await navigator.clipboard.writeText(aboutText);
+        el.aboutCopyBtn.textContent = 'Copied!';
+        setTimeout(() => { el.aboutCopyBtn.textContent = 'Copy'; }, 1500);
+      } catch (_) {}
+    });
+  }
+
   if (el.subbarMoreBtn) {
     el.subbarMoreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -7533,20 +7818,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.folderInput.click();
   });
 
-  el.reloadFolderBtn.addEventListener('click', async () => {
-    if (!state.dirHandle) return;
-    try {
-      const perm = await state.dirHandle.queryPermission({ mode: 'read' });
-      if (perm !== 'granted') {
-        const req = await state.dirHandle.requestPermission({ mode: 'read' });
-        if (req !== 'granted') return;
-      }
-      await loadFromDirHandle(state.dirHandle, state.activePath, true);
-    } catch (err) {
-      console.warn('Reload failed:', err);
-    }
-  });
-
   function applyAutoReloadBtn() {
     if (!el.autoReloadBtn) return;
     el.autoReloadBtn.setAttribute('aria-checked', String(state.autoReload));
@@ -7586,14 +7857,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         let treeChanged = nextMap.size !== state.files.size;
         const updatedPaths = [];
         let imgUpdated = false;
+        let cssUpdated = false;
         for (const [norm, nextInfo] of nextMap.entries()) {
           const prev = state.files.get(norm);
           if (!prev) {
             treeChanged = true;
             updatedPaths.push(norm);
+            if (nextInfo.ext === 'css') cssUpdated = true;
           } else if (prev.file.lastModified !== nextInfo.file.lastModified || prev.file.size !== nextInfo.file.size) {
             updatedPaths.push(norm);
             if (IMG_EXTS.has(nextInfo.ext)) imgUpdated = true;
+            if (nextInfo.ext === 'css') cssUpdated = true;
           }
         }
         if (!treeChanged && updatedPaths.length === 0) return;
@@ -7632,7 +7906,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           } else {
             const activeInfo = state.files.get(state.activePath);
             const activeIsMd = activeInfo && (activeInfo.ext === 'md' || activeInfo.ext === 'markdown');
-            if (updatedPaths.includes(state.activePath) || (activeIsMd && imgUpdated)) {
+            if (updatedPaths.includes(state.activePath) || (activeIsMd && (imgUpdated || cssUpdated))) {
               await openFile(state.activePath, { preserveViewState: true });
             }
           }
@@ -7761,6 +8035,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         el.cellDetailModal.classList.contains('visible') ||
         (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) ||
         (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
+        (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         el.fileDropdownMenu.classList.contains('visible') ||
         (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
         (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
@@ -7769,6 +8044,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (el.cellDetailModal.classList.contains('visible')) closeCellModal();
       if (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) closeGuidePromptModal();
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
+      if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       closeFileDropdown();
       closeTopbarMoreMenu();
       closeSubbarMoreMenu();
@@ -7944,7 +8220,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       state.fileHandles.clear();
       if (!options.keepDirHandle) {
         state.dirHandle = null;
-        el.reloadFolderBtn.style.display = 'none';
       }
     }
     let firstViewable = null;
@@ -8784,6 +9059,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!info) return;
     state.csvFindApi = null;
     state.activeMarpSlides = null;
+    state.activeSlideTitle = '';
+    if (!preserve) state.splitCompare = false;
     if (!preserve) hideMarpNotesUI();
     clearFindHighlights();
     if (state.presentationMode && info.ext !== 'md' && info.ext !== 'markdown') {
@@ -8833,15 +9110,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         resetSubbarAll();
         const btn = document.createElement('button');
         btn.textContent = showCode ? '🖼️ 画像表示' : '📝 XMLソース';
-        btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; drawSvg(); };
+        btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; if (showCode) state.splitCompare = false; drawSvg(); };
         addSubbarMenuBtn(btn);
-        setFindEnabled(showCode);
+        const cmpBtn = document.createElement('button');
+        cmpBtn.textContent = '⚖️ 比較表示';
+        if (state.splitCompare && !showCode) cmpBtn.classList.add('active');
+        cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) showCode = false; drawSvg(); };
+        addSubbarMenuBtn(cmpBtn);
+        setFindEnabled(showCode || state.splitCompare);
         if (showCode) {
           updateFileMeta(info.file.size, text, null);
           renderCodeView(text, 'xml', false);
           if (state.findEnabled && state.findQuery) runDocumentFind(false);
         } else {
           renderImagePanZoom(url, path, info.file.size, text);
+          if (state.splitCompare) wrapCompareWithRaw(text, 'xml');
         }
       };
       drawSvg();
@@ -9199,6 +9482,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         try { localStorage.setItem('mv_show_outline', String(state.mdShowOutline)); } catch (_) {}
       }
       applyOutlineState();
+      if (state.presentationMode) {
+        updatePresentationSlideScale();
+        setTimeout(updatePresentationSlideScale, 240);
+      }
     });
   }
 
@@ -9426,10 +9713,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (/^```/.test(line)) { inFence = !inFence; continue; }
       if (inFence || !line) continue;
       if (/^<!--/.test(line) || /^!\[/.test(line) || /^---+$/.test(line)) continue;
-      const clean = (s) => s.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
+      const clean = (s) => s.replace(/<[^>]+>/g, '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
       const hm = line.match(/^#{1,6}\s+(.+)$/);
-      if (hm) return clean(hm[1]);
-      if (!fallback) fallback = clean(line.replace(/^(?:[-*+]|\d+\.)\s+/, ''));
+      if (hm) {
+        const t = clean(hm[1]);
+        if (t) return t;
+      }
+      if (!fallback) {
+        const t = clean(line.replace(/^(?:[-*+]|\d+\.)\s+/, ''));
+        if (t) fallback = t;
+      }
     }
     return fallback || `スライド ${idx + 1}`;
   }
@@ -9466,37 +9759,151 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (slidesRaw.length + linkCount > 0) attachOutlineToggleButton(true);
   }
 
+  async function loadMarpThemeCss(themeName, baseFilePath) {
+    if (!themeName) return '';
+    const builtin = new Set(['default', 'dark', 'gaia', 'uncover']);
+    if (builtin.has(themeName)) return '';
+    const cssEntries = [];
+    for (const [k, info] of state.files.entries()) {
+      if (info.ext === 'css') cssEntries.push({ path: k, file: info.file });
+    }
+    if (!cssEntries.length) return '';
+
+    const baseParts = (baseFilePath || '').split('/').slice(0, -1);
+    const scoreEntry = (p) => {
+      let s = 0;
+      const fname = p.split('/').pop().toLowerCase();
+      if (fname === `${themeName.toLowerCase()}.css`) s += 100;
+      if (p.toLowerCase().includes('/themes/') || p.toLowerCase().startsWith('themes/')) s += 20;
+      const pParts = p.split('/').slice(0, -1);
+      let common = 0;
+      while (common < baseParts.length && common < pParts.length && baseParts[common] === pParts[common]) common++;
+      return s + common * 5;
+    };
+    cssEntries.sort((a, b) => scoreEntry(b.path) - scoreEntry(a.path));
+
+    let matchedCss = '';
+    for (const ent of cssEntries) {
+      const text = await ent.file.text();
+      const m = text.match(/\/\*\s*@theme\s+([^\s*]+)\s*\*\//);
+      if (m && m[1].trim() === themeName) {
+        matchedCss = text;
+        break;
+      }
+    }
+    if (!matchedCss) {
+      const byName = cssEntries.find(e => e.path.split('/').pop().toLowerCase() === `${themeName.toLowerCase()}.css`);
+      if (byName) matchedCss = await byName.file.text();
+    }
+    if (!matchedCss) return '';
+
+    let css = matchedCss.replace(/@import\s+['"][^'"]+['"]\s*;/g, '');
+    if (!css.includes('.marp-slide')) {
+      const cls = `.marp-slide.theme-${themeName}`;
+      css = css
+        .replace(/(^|[},\s])section(\.[a-zA-Z0-9_-]+)?/g, (_, pre, mod) => `${pre}${cls}${mod ? `.class-${mod.slice(1)}` : ''}`)
+        .replace(/(^|[},\s])header\b/g, `$1${cls} .marp-header`)
+        .replace(/(^|[},\s])footer\b/g, `$1${cls} .marp-footer`);
+    }
+    return css;
+  }
+
   async function renderMarkdownFile(rawText, filePath, initialAnchor = '') {
-    resetSubbarAll();
-    clearOutline();
-    state.activeMarpSlides = null;
-    updateScrollTopBtn();
-    if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
     const { meta, body } = parseFrontmatter(rawText);
     const useSlide = (meta.marp === 'true');
 
-    const rawToggleBtn = document.createElement('button');
-    rawToggleBtn.textContent = state.mdShowRaw ? '✨ プレビュー' : '📝 Raw表示';
-    if (state.mdShowRaw) rawToggleBtn.classList.add('active');
-    rawToggleBtn.onclick = () => {
-      closeSubbarMoreMenu();
-      state.mdShowRaw = !state.mdShowRaw;
-      renderMarkdownFile(rawText, filePath);
-    };
-    addSubbarMenuBtn(rawToggleBtn);
+    let combinedCss = '';
+    if (!state.mdShowRaw && useSlide && meta.theme) {
+      combinedCss += await loadMarpThemeCss(meta.theme, filePath);
+      if (state.activePath !== filePath) return;
+    }
+    if (!state.mdShowRaw && meta.style) {
+      combinedCss += (combinedCss ? '\n' : '') + meta.style;
+    }
 
-    const presBtn = document.createElement('button');
-    presBtn.textContent = '📽️ プレゼン表示';
-    presBtn.onclick = async () => {
-      closeSubbarMoreMenu();
-      if (state.mdShowRaw || state.slideGrid) {
-        state.mdShowRaw = false;
-        state.slideGrid = false;
-        await renderMarkdownFile(rawText, filePath);
+    const canReuseSingleSlideUi = !!(
+      useSlide &&
+      !state.mdShowRaw &&
+      !state.slideGrid &&
+      state.activeMarpSlides &&
+      state.activeMarpSlides.filePath === filePath &&
+      state.activeMarpSlides.rawText === rawText &&
+      el.outlineDock &&
+      !el.outlineDock.classList.contains('hidden')
+    );
+
+    if (!canReuseSingleSlideUi) {
+      resetSubbarAll();
+      clearOutline();
+      state.activeMarpSlides = null;
+    }
+    updateScrollTopBtn();
+
+    if (combinedCss) {
+      if (!state.customStyleEl || state.customStyleEl.textContent !== combinedCss) {
+        if (state.customStyleEl) state.customStyleEl.remove();
+        state.customStyleEl = document.createElement('style');
+        state.customStyleEl.textContent = combinedCss;
+        document.head.appendChild(state.customStyleEl);
       }
-      enterPresentationMode();
-    };
-    addSubbarMenuBtn(presBtn);
+    } else if (state.customStyleEl) {
+      state.customStyleEl.remove();
+      state.customStyleEl = null;
+    }
+
+    if (!canReuseSingleSlideUi) {
+      const rawToggleBtn = document.createElement('button');
+      rawToggleBtn.textContent = state.mdShowRaw ? '✨ プレビュー' : '📝 Raw表示';
+      if (state.mdShowRaw) rawToggleBtn.classList.add('active');
+      rawToggleBtn.onclick = () => {
+        closeSubbarMoreMenu();
+        state.mdShowRaw = !state.mdShowRaw;
+        if (state.mdShowRaw) state.splitCompare = false;
+        renderMarkdownFile(rawText, filePath);
+      };
+      addSubbarMenuBtn(rawToggleBtn);
+
+      const compareBtn = document.createElement('button');
+      compareBtn.textContent = '⚖️ 比較表示';
+      if (state.splitCompare && !state.mdShowRaw) compareBtn.classList.add('active');
+      compareBtn.onclick = () => {
+        closeSubbarMoreMenu();
+        state.splitCompare = !state.splitCompare;
+        if (state.splitCompare) state.mdShowRaw = false;
+        renderMarkdownFile(rawText, filePath);
+      };
+      addSubbarMenuBtn(compareBtn);
+
+      const presBtn = document.createElement('button');
+      presBtn.textContent = '📽️ プレゼン表示';
+      presBtn.onclick = async () => {
+        closeSubbarMoreMenu();
+        requestPresentationFullscreen();
+        if (state.mdShowRaw || state.slideGrid || state.splitCompare) {
+          state.mdShowRaw = false;
+          state.slideGrid = false;
+          state.splitCompare = false;
+          await renderMarkdownFile(rawText, filePath);
+        }
+        enterPresentationMode();
+      };
+      addSubbarMenuBtn(presBtn);
+    }
+
+    if (useSlide) {
+      let deckTitle = (meta.title || '').trim();
+      if (!deckTitle) {
+        const firstSlide = splitMarpSlides(body)[0];
+        if (firstSlide) {
+          const extracted = extractSlideTitle(firstSlide, 0);
+          if (extracted && extracted !== 'スライド 1') deckTitle = extracted;
+        }
+      }
+      state.activeSlideTitle = deckTitle;
+    } else {
+      state.activeSlideTitle = '';
+    }
+    updateCurrentPathDisplay();
 
     if (state.mdShowRaw) {
       hideMarpNotesUI();
@@ -9506,18 +9913,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     el.currentTypeBadge.textContent = useSlide ? 'MARP' : 'MD';
 
-    if (meta.style) {
-      state.customStyleEl = document.createElement('style');
-      state.customStyleEl.textContent = meta.style;
-      document.head.appendChild(state.customStyleEl);
-    }
-
     if (!useSlide) {
       hideMarpNotesUI();
       const html = renderMdToHtml(body, filePath);
       el.contentArea.innerHTML = `<div class="md-body">${html}</div>`;
       await finalizeDiagramsAndMath(el.contentArea);
       buildMarkdownOutline();
+      if (state.splitCompare) wrapCompareWithRaw(rawText, 'md');
       return;
     }
 
@@ -9530,10 +9932,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.activeMarpSlides = { slidesRaw, rawText, filePath };
     el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
 
-    const gridBtn = document.createElement('button');
-    gridBtn.textContent = state.slideGrid ? '🎞️ 1枚表示' : '🗂️ 一覧表示';
-    gridBtn.onclick = () => { closeSubbarMoreMenu(); state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
-    addSubbarMenuBtn(gridBtn);
+    if (!canReuseSingleSlideUi) {
+      const gridBtn = document.createElement('button');
+      gridBtn.textContent = state.slideGrid ? '🎞️ 1枚表示' : '🗂️ 一覧表示';
+      gridBtn.onclick = () => { closeSubbarMoreMenu(); state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
+      addSubbarMenuBtn(gridBtn);
+    }
 
     if (state.slideGrid) {
       hideMarpNotesUI();
@@ -9548,6 +9952,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       el.contentArea.appendChild(grid);
       buildMarpOutline(slidesRaw, rawText, filePath, grid);
       await finalizeDiagramsAndMath(grid);
+      if (state.splitCompare) wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: -1 });
     } else {
       if (state.slideIndex >= slidesRaw.length) state.slideIndex = Math.max(0, slidesRaw.length - 1);
       const stage = document.createElement('div');
@@ -9569,8 +9974,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       prevBtn.onclick = () => { state.slideIndex--; renderMarkdownFile(rawText, filePath); };
 
       const counter = document.createElement('span');
+      counter.className = 'slide-counter';
       counter.textContent = `${state.slideIndex + 1} / ${slidesRaw.length}`;
-      counter.style.fontWeight = '600';
 
       const nextBtn = document.createElement('button');
       nextBtn.className = 'slide-next-btn';
@@ -9587,15 +9992,39 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       controls.append(firstBtn, prevBtn, counter, nextBtn, lastBtn);
       const slideEl = buildSlideElement(slidesRaw[state.slideIndex], state.slideIndex, slidesRaw.length, meta, filePath);
-      stage.append(controls, slideEl);
+      if (state.activeSlideTitle) {
+        const titleEl = document.createElement('div');
+        titleEl.className = 'slide-deck-title';
+        titleEl.textContent = state.activeSlideTitle;
+        titleEl.title = state.activeSlideTitle;
+        stage.appendChild(titleEl);
+      }
+      const slideFrame = document.createElement('div');
+      slideFrame.className = 'marp-slide-frame';
+      slideFrame.appendChild(slideEl);
+      stage.append(slideFrame, controls);
 
       const notes = extractPresenterNotes(slidesRaw[state.slideIndex]);
       updateMarpNotesUI(notes, state.slideIndex, slidesRaw.length);
 
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(stage);
-      buildMarpOutline(slidesRaw, rawText, filePath, null);
+      updatePresentationSlideScale();
+      if (canReuseSingleSlideUi) {
+        const outlineSec = el.outlineList && el.outlineList.querySelector('.outline-section');
+        if (outlineSec) {
+          const items = Array.from(outlineSec.querySelectorAll('.outline-item'));
+          items.forEach((it, i) => it.classList.toggle('active', i === state.slideIndex));
+          if (items[state.slideIndex]) items[state.slideIndex].scrollIntoView({ block: 'nearest' });
+        }
+      } else {
+        buildMarpOutline(slidesRaw, rawText, filePath, null);
+      }
       await finalizeDiagramsAndMath(slideEl);
+      if (state.splitCompare) {
+        wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: state.slideIndex });
+        updatePresentationSlideScale();
+      }
     }
   }
 
@@ -9637,16 +10066,23 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     // Spot directives
     let bgColor = '';
     let textColor = '';
+    let slideHeader = meta.header || '';
+    let slideFooter = meta.footer || '';
+    let slidePaginate = meta.paginate || '';
     const commentRe = /<!--([\s\S]*?)-->/g;
     let cm;
     while ((cm = commentRe.exec(slideMd)) !== null) {
       const lines = cm[1].split(/\r?\n/);
       for (const l of lines) {
-        const kv = l.trim().match(/^_?(class|backgroundColor|color):\s*(.+)$/);
+        const kv = l.trim().match(/^_?(class|backgroundColor|color|header|footer|paginate):\s*(.*)$/);
         if (kv) {
-          if (kv[1] === 'class') kv[2].split(/\s+/).forEach(c => slide.classList.add(`class-${c}`));
-          if (kv[1] === 'backgroundColor') bgColor = kv[2].trim();
-          if (kv[1] === 'color') textColor = kv[2].trim();
+          const val = kv[2].trim().replace(/^['"]|['"]$/g, '');
+          if (kv[1] === 'class') val.split(/\s+/).filter(Boolean).forEach(c => slide.classList.add(`class-${c}`));
+          if (kv[1] === 'backgroundColor') bgColor = val;
+          if (kv[1] === 'color') textColor = val;
+          if (kv[1] === 'header') slideHeader = val;
+          if (kv[1] === 'footer') slideFooter = val;
+          if (kv[1] === 'paginate') slidePaginate = val;
         }
       }
     }
@@ -9698,16 +10134,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       slide.appendChild(d);
     }
 
-    if (meta.header) {
+    if (slideHeader) {
+      slide.classList.add('has-header');
       const h = document.createElement('div');
       h.className = 'marp-header';
-      h.textContent = meta.header;
+      h.textContent = slideHeader;
       slide.appendChild(h);
     }
-    if (meta.footer || meta.paginate === 'true') {
+    if (slideFooter || slidePaginate === 'true') {
       const f = document.createElement('div');
       f.className = 'marp-footer';
-      f.innerHTML = `<span>${escapeHtml(meta.footer || '')}</span><span>${meta.paginate === 'true' ? `${index + 1} / ${total}` : ''}</span>`;
+      f.innerHTML = `<span>${escapeHtml(slideFooter)}</span><span>${slidePaginate === 'true' ? `${index + 1} / ${total}` : ''}</span>`;
       slide.appendChild(f);
     }
 
@@ -9829,9 +10266,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     rawBtn.onclick = () => {
       closeSubbarMoreMenu();
       state.mmdShowRaw = !state.mmdShowRaw;
+      if (state.mmdShowRaw) state.splitCompare = false;
       renderMermaidStandalone(text);
     };
     addSubbarMenuBtn(rawBtn);
+
+    const cmpBtn = document.createElement('button');
+    cmpBtn.textContent = '⚖️ 比較表示';
+    if (state.splitCompare && !state.mmdShowRaw) cmpBtn.classList.add('active');
+    cmpBtn.onclick = () => {
+      closeSubbarMoreMenu();
+      state.splitCompare = !state.splitCompare;
+      if (state.splitCompare) state.mmdShowRaw = false;
+      renderMermaidStandalone(text);
+    };
+    addSubbarMenuBtn(cmpBtn);
 
     if (state.mmdShowRaw) {
       setFindEnabled(true);
@@ -9841,10 +10290,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (state.findEnabled && state.findQuery) runDocumentFind(false);
       return;
     }
-    setFindEnabled(false);
+    setFindEnabled(state.splitCompare);
     el.currentTypeBadge.textContent = 'MMD';
     el.contentArea.innerHTML = `<div class="panzoom-stage" id="pzMmdStage"><div class="panzoom-target mermaid-panzoom" id="pzMmdTarget"><div class="mermaid">${escapeHtml(text)}</div></div></div>`;
     await finalizeDiagramsAndMath(el.contentArea);
+    if (state.splitCompare) wrapCompareWithRaw(text, 'mmd');
     const stageEl = document.getElementById('pzMmdStage');
     const targetEl = document.getElementById('pzMmdTarget');
     const svgEl = targetEl ? targetEl.querySelector('svg') : null;
@@ -9895,9 +10345,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       rawBtn.onclick = () => {
         closeSubbarMoreMenu();
         state.csvShowRaw = !state.csvShowRaw;
+        if (state.csvShowRaw) state.splitCompare = false;
         renderView();
       };
       addSubbarMenuBtn(rawBtn);
+
+      const cmpBtn = document.createElement('button');
+      cmpBtn.textContent = '⚖️ 比較表示';
+      if (state.splitCompare && !state.csvShowRaw) cmpBtn.classList.add('active');
+      cmpBtn.onclick = () => {
+        closeSubbarMoreMenu();
+        state.splitCompare = !state.splitCompare;
+        if (state.splitCompare) state.csvShowRaw = false;
+        renderView();
+      };
+      addSubbarMenuBtn(cmpBtn);
 
       if (!state.csvShowRaw) {
         const hdrBtn = document.createElement('button');
@@ -9931,6 +10393,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       } else {
         el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
         drawCsvTable(null);
+        if (state.splitCompare) wrapCompareWithRaw(text, isTsv ? 'tsv' : 'csv', { csvScroll: true });
       }
     };
     renderView();
@@ -10446,8 +10909,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const rawBtn = document.createElement('button');
     rawBtn.textContent = state.jsonRaw ? '🌳 ツリー表示' : '📝 Raw表示';
     if (state.jsonRaw) rawBtn.classList.add('active');
-    rawBtn.onclick = () => { closeSubbarMoreMenu(); state.jsonRaw = !state.jsonRaw; renderJsonView(text, isJsonl); };
+    rawBtn.onclick = () => { closeSubbarMoreMenu(); state.jsonRaw = !state.jsonRaw; if (state.jsonRaw) state.splitCompare = false; renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(rawBtn);
+
+    const cmpBtn = document.createElement('button');
+    cmpBtn.textContent = '⚖️ 比較表示';
+    if (state.splitCompare && !state.jsonRaw) cmpBtn.classList.add('active');
+    cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) state.jsonRaw = false; renderJsonView(text, isJsonl); };
+    addSubbarMenuBtn(cmpBtn);
 
     if (state.jsonRaw) {
       if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
@@ -10469,6 +10938,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       wrap.appendChild(buildJsonNode(null, data, 0));
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(wrap);
+      if (state.splitCompare) wrapCompareWithRaw(text, 'json');
     } catch (err) {
       el.contentArea.innerHTML = `<div class="json-container"><p style="color:#dc2626;">JSONパースエラー: ${escapeHtml(err.message)}</p><pre>${escapeHtml(text)}</pre></div>`;
     }
@@ -10540,7 +11010,131 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     dockerfile: 'dockerfile', makefile: 'makefile'
   };
 
-  function renderCodeView(text, ext, resetControls = true) {
+  function getMarpSlideStartLines(rawText) {
+    const lines = rawText.split(/\r?\n/);
+    let i = 0;
+    if (lines[0]?.trim() === '---') {
+      for (let j = 1; j < lines.length; j++) {
+        if (lines[j].trim() === '---') { i = j + 1; break; }
+      }
+    }
+    const starts = [];
+    let curStart = i;
+    let hasContent = false;
+    let inCode = false;
+    for (; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (/^```/.test(t)) inCode = !inCode;
+      if (!inCode && /^---\s*$/.test(t)) {
+        if (hasContent) starts.push(curStart);
+        curStart = i + 1;
+        hasContent = false;
+      } else if (t.length > 0) {
+        hasContent = true;
+      }
+    }
+    if (hasContent) starts.push(curStart);
+    return starts;
+  }
+
+  function wrapCompareWithRaw(rawText, ext, options = {}) {
+    if (!state.splitCompare) return;
+    const split = document.createElement('div');
+    split.className = 'compare-split';
+
+    const leftPane = document.createElement('div');
+    leftPane.className = 'compare-pane compare-pane-left';
+    while (el.contentArea.firstChild) {
+      leftPane.appendChild(el.contentArea.firstChild);
+    }
+
+    const resizer = document.createElement('div');
+    resizer.className = 'compare-resizer';
+    resizer.title = 'ドラッグして左右の幅を調整';
+
+    const rightPane = document.createElement('div');
+    rightPane.className = 'compare-pane compare-pane-right';
+
+    try {
+      const savedRatio = Number(localStorage.getItem('mv_compare_ratio'));
+      if (savedRatio >= 20 && savedRatio <= 80) {
+        leftPane.style.flex = `0 0 ${savedRatio}%`;
+        rightPane.style.flex = '1 1 0';
+      }
+    } catch (_) {}
+
+    split.append(leftPane, resizer, rightPane);
+    el.contentArea.appendChild(split);
+
+    renderCodeView(rawText, ext, false, rightPane);
+
+    let dragging = false;
+    resizer.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      resizer.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+      resizer.setPointerCapture(e.pointerId);
+    });
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => updatePresentationSlideScale()).observe(leftPane);
+    }
+    resizer.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = split.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = Math.max(20, Math.min(80, ((e.clientX - rect.left) / rect.width) * 100));
+      leftPane.style.flex = `0 0 ${pct.toFixed(2)}%`;
+      rightPane.style.flex = '1 1 0';
+      updatePresentationSlideScale();
+    });
+    const endResize = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      resizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      try { resizer.releasePointerCapture(e.pointerId); } catch (_) {}
+      const rect = split.getBoundingClientRect();
+      if (rect.width > 0) {
+        const pct = Math.max(20, Math.min(80, (leftPane.getBoundingClientRect().width / rect.width) * 100));
+        try { localStorage.setItem('mv_compare_ratio', pct.toFixed(1)); } catch (_) {}
+      }
+    };
+    resizer.addEventListener('pointerup', endResize);
+    resizer.addEventListener('pointercancel', endResize);
+
+    if (options.marpSlideIndex !== undefined && options.marpSlideIndex >= 0) {
+      const starts = getMarpSlideStartLines(rawText);
+      const targetLine = starts[options.marpSlideIndex];
+      if (typeof targetLine === 'number') {
+        requestAnimationFrame(() => {
+          const rows = rightPane.querySelectorAll('.code-table tr');
+          const row = rows[targetLine];
+          if (row) {
+            rightPane.scrollTop = Math.max(0, row.offsetTop - 16);
+          }
+        });
+      }
+    } else {
+      const leftScrollEl = options.csvScroll ? leftPane.querySelector('#csvTableWrap') : leftPane;
+      if (leftScrollEl) {
+        let syncLock = null;
+        const syncScroll = (from, to, tag) => {
+          if (syncLock && syncLock !== tag) return;
+          const fromMax = from.scrollHeight - from.clientHeight;
+          const toMax = to.scrollHeight - to.clientHeight;
+          if (fromMax <= 0 || toMax <= 0) return;
+          syncLock = tag;
+          to.scrollTop = (from.scrollTop / fromMax) * toMax;
+          requestAnimationFrame(() => { if (syncLock === tag) syncLock = null; });
+        };
+        leftScrollEl.addEventListener('scroll', () => syncScroll(leftScrollEl, rightPane, 'L'), { passive: true });
+        rightPane.addEventListener('scroll', () => syncScroll(rightPane, leftScrollEl, 'R'), { passive: true });
+      }
+    }
+  }
+
+  function renderCodeView(text, ext, resetControls = true, targetEl = el.contentArea) {
     let wrapLines = false;
     let htmlPreview = false;
     const isHtml = (ext === 'html' || ext === 'htm');
@@ -10788,7 +11382,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         `<tr><td class="ln">${idx + 1}</td><td class="lc">${lineHtml || ' '}</td></tr>`
       ).join('');
 
-      el.contentArea.innerHTML = `
+      targetEl.innerHTML = `
         <div class="code-viewer ${wrapLines ? 'wrap' : ''}">
           <div class="code-viewer-wrap">
             <table class="code-table"><tbody>${rowsHtml}</tbody></table>

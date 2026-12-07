@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <defs>
+    <linearGradient id="baseBg2" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#03091e"/>
+      <stop offset="50%" stop-color="#07164a"/>
+      <stop offset="100%" stop-color="#0a2472"/>
+    </linearGradient>
+    <radialGradient id="glowTop2" cx="0.75" cy="0.15" r="0.55">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.5"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#03091e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassCard2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="glassBorder2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="arrArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="arrLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="60%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <filter id="softGlow2" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="dotGrid2" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#60a5fa" opacity="0.18"/>
+    </pattern>
+  </defs>
+
+  <rect width="600" height="840" fill="url(#baseBg2)"/>
+  <rect width="600" height="840" fill="url(#dotGrid2)"/>
+  <rect width="600" height="840" fill="url(#glowTop2)"/>
+
+  <!-- Header Label -->
+  <text x="54" y="64" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">FY2026 Q3 PERFORMANCE MONITOR</text>
+  <line x1="54" y1="78" x2="546" y2="78" stroke="#3b82f6" stroke-opacity="0.35" stroke-width="1"/>
+
+  <!-- Top Dual KPI Cards -->
+  <g transform="translate(54, 102)">
+    <rect width="234" height="128" rx="12" fill="url(#glassCard2)" stroke="url(#glassBorder2)" stroke-width="1.2"/>
+    <text x="20" y="34" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700">ARR GROWTH</text>
+    <text x="20" y="76" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="32" font-weight="800">1.42B <tspan font-size="14" fill="#38bdf8">JPY</tspan></text>
+    <text x="20" y="106" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">+28.0% YoY / 104.4% Plan</text>
+  </g>
+
+  <g transform="translate(312, 102)">
+    <rect width="234" height="128" rx="12" fill="url(#glassCard2)" stroke="url(#glassBorder2)" stroke-width="1.2"/>
+    <text x="20" y="34" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700">NET RETENTION (NRR)</text>
+    <text x="20" y="76" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="32" font-weight="800">114.0%</text>
+    <text x="20" y="106" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">Record High (+4.0pt vs Target)</text>
+  </g>
+
+  <!-- Middle Card: Quarterly ARR Trajectory -->
+  <g transform="translate(54, 254)">
+    <rect width="492" height="270" rx="14" fill="url(#glassCard2)" stroke="url(#glassBorder2)" stroke-width="1.3"/>
+    <text x="24" y="36" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">QUARTERLY ARR PROGRESSION (Q1 - Q4 TARGET)</text>
+
+    <!-- Grid lines -->
+    <line x1="24" y1="80" x2="468" y2="80" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+    <line x1="24" y1="128" x2="468" y2="128" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+    <line x1="24" y1="176" x2="468" y2="176" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+    <line x1="24" y1="224" x2="468" y2="224" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1"/>
+
+    <!-- Bars -->
+    <rect x="58" y="156" width="52" height="68" rx="6" fill="#1e3a8a" stroke="#3b82f6" stroke-width="1"/>
+    <rect x="164" y="132" width="52" height="92" rx="6" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1"/>
+    <rect x="270" y="102" width="52" height="122" rx="6" fill="#0ea5e9" stroke="#38bdf8" stroke-width="1.2"/>
+    <rect x="376" y="72" width="52" height="152" rx="6" fill="#0f296e" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+    <!-- Trend Curve -->
+    <path d="M 84 152 L 190 128 L 296 98 L 402 68 L 402 224 L 84 224 Z" fill="url(#arrArea)" opacity="0.35"/>
+    <polyline points="84,152 190,128 296,98 402,68" fill="none" stroke="url(#arrLine)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#softGlow2)"/>
+    <circle cx="84" cy="152" r="5" fill="#60a5fa" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="190" cy="128" r="5" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="296" cy="98" r="6" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5" filter="url(#softGlow2)"/>
+    <circle cx="402" cy="68" r="5.5" fill="#34d399" stroke="#ffffff" stroke-width="2"/>
+
+    <text x="84" y="248" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="12">Q1 (1.18B)</text>
+    <text x="190" y="248" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="12">Q2 (1.29B)</text>
+    <text x="296" y="248" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700">Q3 (1.42B)</text>
+    <text x="402" y="248" text-anchor="middle" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700">Q4E (1.58B)</text>
+  </g>
+
+  <!-- Bottom Card: Segment Mix & Health -->
+  <g transform="translate(54, 548)">
+    <rect width="492" height="232" rx="14" fill="url(#glassCard2)" stroke="url(#glassBorder2)" stroke-width="1.2"/>
+    <text x="24" y="36" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">REVENUE MIX &amp; HEALTH INDICATORS</text>
+
+    <!-- Progress Bars -->
+    <text x="24" y="74" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="600">Enterprise Expansion</text>
+    <text x="468" y="74" text-anchor="end" fill="#38bdf8" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700">68% Share</text>
+    <rect x="24" y="86" width="444" height="10" rx="5" fill="#1e3a8a"/>
+    <rect x="24" y="86" width="302" height="10" rx="5" fill="#38bdf8"/>
+
+    <text x="24" y="132" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="600">Mid-Market Core</text>
+    <text x="468" y="132" text-anchor="end" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700">24% Share</text>
+    <rect x="24" y="144" width="444" height="10" rx="5" fill="#1e3a8a"/>
+    <rect x="24" y="144" width="107" height="10" rx="5" fill="#34d399"/>
+
+    <text x="24" y="190" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="600">Monthly Churn Rate</text>
+    <text x="468" y="190" text-anchor="end" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700">0.8% (Target &lt; 1.2%)</text>
+    <rect x="24" y="202" width="444" height="10" rx="5" fill="#1e3a8a"/>
+    <rect x="24" y="202" width="54" height="10" rx="5" fill="#10b981"/>
+  </g>
+</svg>

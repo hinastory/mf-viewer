@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <defs>
+    <linearGradient id="baseBg4" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#03091e"/>
+      <stop offset="50%" stop-color="#07164a"/>
+      <stop offset="100%" stop-color="#0a2472"/>
+    </linearGradient>
+    <radialGradient id="glowCenter4" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#03091e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassCard4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="glassBorder4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.14"/>
+    </linearGradient>
+    <filter id="softGlow4" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="dotGrid4" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#60a5fa" opacity="0.18"/>
+    </pattern>
+  </defs>
+
+  <rect width="600" height="840" fill="url(#baseBg4)"/>
+  <rect width="600" height="840" fill="url(#dotGrid4)"/>
+  <rect width="600" height="840" fill="url(#glowCenter4)"/>
+
+  <!-- Header -->
+  <text x="54" y="64" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">AI WORKFLOW ARCHITECTURE</text>
+  <line x1="54" y1="78" x2="546" y2="78" stroke="#3b82f6" stroke-opacity="0.35" stroke-width="1"/>
+
+  <!-- Top Input Sources -->
+  <g transform="translate(54, 104)">
+    <rect width="234" height="106" rx="12" fill="url(#glassCard4)" stroke="url(#glassBorder4)" stroke-width="1.2"/>
+    <text x="20" y="34" fill="#38bdf8" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="700">INPUT CHANNEL</text>
+    <text x="20" y="62" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700">Customer Inquiries</text>
+    <text x="20" y="86" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="12">Email / Ticket / Chat</text>
+  </g>
+  <g transform="translate(312, 104)">
+    <rect width="234" height="106" rx="12" fill="url(#glassCard4)" stroke="url(#glassBorder4)" stroke-width="1.2"/>
+    <text x="20" y="34" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="700">KNOWLEDGE BASE</text>
+    <text x="20" y="62" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700">Internal Manuals</text>
+    <text x="20" y="86" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="12">Markdown / CSV Logs</text>
+  </g>
+
+  <!-- Converging Beams -->
+  <path d="M 171 210 C 171 255, 300 255, 300 295" fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.7"/>
+  <path d="M 429 210 C 429 255, 300 255, 300 295" fill="none" stroke="#34d399" stroke-width="2" opacity="0.7"/>
+
+  <!-- Central AI Orchestration Hub -->
+  <g transform="translate(54, 295)">
+    <rect width="492" height="214" rx="16" fill="url(#glassCard4)" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1.5"/>
+    <circle cx="105" cy="107" r="56" fill="#0f296e" stroke="#38bdf8" stroke-width="2" filter="url(#softGlow4)"/>
+    <circle cx="105" cy="107" r="40" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="10 6"/>
+    <polygon points="105,79 113,99 133,107 113,115 105,135 97,115 77,107 97,99" fill="#38bdf8"/>
+
+    <text x="188" y="54" fill="#38bdf8" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">SECURE AI ORCHESTRATOR</text>
+    <text x="188" y="84" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="19" font-weight="800">PII Masking &amp; RAG</text>
+    <rect x="188" y="102" width="276" height="32" rx="6" fill="#0f296e" stroke="#3b82f6" stroke-width="1"/>
+    <text x="202" y="123" fill="#dbeafe" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600">1. Auto-Classify &amp; Retrieve Source</text>
+    <rect x="188" y="144" width="276" height="32" rx="6" fill="#0f296e" stroke="#34d399" stroke-width="1"/>
+    <text x="202" y="165" fill="#d1fae5" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600">2. Draft Reply + Grounded Citations</text>
+  </g>
+
+  <!-- Downward Beam -->
+  <line x1="300" y1="509" x2="300" y2="558" stroke="#34d399" stroke-width="2.5"/>
+  <polygon points="300,568 292,554 308,554" fill="#34d399"/>
+
+  <!-- Bottom Human-in-the-Loop Output Card -->
+  <g transform="translate(54, 570)">
+    <rect width="492" height="210" rx="14" fill="url(#glassCard4)" stroke="#34d399" stroke-opacity="0.55" stroke-width="1.4"/>
+    <text x="24" y="38" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">HUMAN-IN-THE-LOOP APPROVAL</text>
+    <text x="24" y="78" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="28" font-weight="800">18 min <tspan fill="#64748b" font-size="20">→</tspan> <tspan fill="#34d399">4 min</tspan></text>
+    <text x="24" y="104" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="13">Average Handling Time per Inquiry (-78%)</text>
+
+    <!-- Progress Comparison -->
+    <text x="24" y="142" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="12">As-Is (Manual Search &amp; Draft)</text>
+    <rect x="24" y="150" width="444" height="8" rx="4" fill="#1e3a8a"/>
+    <rect x="24" y="150" width="410" height="8" rx="4" fill="#64748b"/>
+
+    <text x="24" y="178" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700">To-Be (AI Draft + Human Review)</text>
+    <rect x="24" y="186" width="444" height="8" rx="4" fill="#1e3a8a"/>
+    <rect x="24" y="186" width="98" height="8" rx="4" fill="#34d399" filter="url(#softGlow4)"/>
+  </g>
+</svg>

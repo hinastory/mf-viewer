@@ -1,4 +1,4 @@
-# Multi-Format Viewer 開発・引き継ぎガイド (`DEVELOPMENT.md`)
+# MF Viewer 開発・引き継ぎガイド (`DEVELOPMENT.md`)
 
 本書は、次期開発セッションや他の開発者が迷わず改修・ビルド・リリースを進められるよう、リポジトリ構成、開発ルール、検証手順、および実装上の注意点をまとめたドキュメントです。
 
@@ -10,7 +10,7 @@
 | :--- | :--- |
 | `viewer.html` | ビルド成果物（単一ファイル・配布対象）。**直接編集しないこと** |
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
-| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_presentation.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `workbook/datapackage.json`） |
+| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `slides/`, `workbook/datapackage.json`） |
 | `dev/build_viewer.py` | **ソース本体（正本）**。HTML / CSS / JS テンプレートと `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト |
 | `dev/libs/` | `viewer.html` にインライン埋め込みするオフライン用ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`） |
 | `dev/spec.md` | 技術仕様書（アーキテクチャ、ストレージ設計、フォーマット別レンダリング仕様） |
@@ -29,8 +29,8 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * 機能追加やリリース区切りでは `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.6"`）を更新し、`README.md` と `dev/spec.md` を実態に合わせて更新してからコミットする。
-   * ビルド時に `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` がヘッダー右上に自動埋め込みされる。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.8"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 
 ---
 
@@ -68,22 +68,26 @@ print("node --check passed")
 * **リロード復元・左ペイン・メニュー**:
   * 前回フォルダの自動復元時に、一瞬だけドラッグ＆ドロップ案内画面がチラつかないこと（`<head>` 内同期スクリプトによる `mv-restoring` / `mv-restoring-file-view` 制御）。
   * 左ペイン各フォルダ内で「ファイルが上・サブフォルダが下」に並ぶこと。
-  * 右上 `⋯` メニューのテーマ切替（ダークモード時も Markdown リンクが視認しやすいこと）および「📖 ご利用ガイド」のフォルダ選択・誤フォルダ時エラー・キャッシュ再オープンが動作すること。
+  * 右上 `⋯` メニューのテーマ切替（ダークモード時も Markdown リンクが視認しやすいこと）、「📖 ご利用ガイド」のフォルダ選択・誤フォルダ時エラー・キャッシュ再オープン、および「ℹ️ MF Viewerについて」モーダル（バージョン表記・`OK` / `Copy` / `Esc` で閉じる動作）が機能すること。
   * 参照切れの「最近開いた項目」をクリック時に履歴から自動削除されること。
 * **通常 Markdown（`01_guide.md`）**:
   * ファイル情報バッジ（変更日時・行数・容量）の表示と、50 KB 以上のファイル読み込み時のスピナー表示。
   * アウトラインの階層ツリー折りたたみ、最下部スクロール時の末尾見出しハイライト、外部リンクアイコン表示、および別ファイル遷移後のブラウザバック時に元のスクロール位置へ戻ること。
   * `Space` / `↓` / `Backspace` / `↑` / `Shift+Space` での滑らかなスクロール。
   * 下スクロール時の右下「↑ 先頭へ戻る」ボタンの表示・クリック復帰。
-* **Marp スライド（`02_presentation.md`）**:
-  * 1枚表示のページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）。
+* **Marp スライド（`02_slide.md`・`slides/*/slide.md`）**:
+  * 上部にプレゼンタイトル、下部に1枚表示ページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）が配置され、ページ送り時にチラつきがないこと。
+  * カスタム `@theme`（`samples/slides/themes/organization.css`）が自動読み込み・適用されること。
   * キーボード（`Space` / `→` / `↓` / `←` / `↑` / `Backspace` / `Home` / `End`）とマウスホイール上下（しきい値 `100px`・クールダウン `450ms`）のページ送り。
   * アウトラインに先頭番号の重複がないこと。
   * 右下の吹き出しボタンからモードレスの発表者ノートポップアップが開閉し、スライド移動に追従すること。
   * 一覧グリッド表示（`🗂️ 一覧表示`）の余白・ヘッダー／フッター配置崩れがないこと。
+* **比較表示（`⚖️ 比較表示`）**:
+  * Markdown / Marp / Mermaid / CSV / JSON / SVG で左にプレビュー・右にRaw表示が並び、境界線ドラッグで比率調整できること。
+  * スライド比較時に左ペインを狭めても最小幅 `480px` で比例縮小＋横スクロールになり崩れないこと。
 * **プレゼン表示（Markdown / Marp）**:
-  * サブバー `⋯` →「📽️ プレゼン表示」で上部バー・左ペイン・サブバーが隠れ、アウトラインは折りたたみ状態で `›` ボタンから引き出せること。
-  * コンテンツ上のカーソルがレーザーポインタ化し、左下の戻るアイコンまたは `Esc` キーで「📄 ファイル表示」モードへ移行すること。リロード後もプレゼン表示が維持されること。
+  * サブバー `⋯` →「📽️ プレゼン表示」でブラウザ全画面表示になり、スライドが `960×540` 比率のまま画面サイズに比例拡大されること。アウトラインは折りたたみ状態で `›` ボタンから引き出せること。
+  * コンテンツ上のカーソルがレーザーポインタ化し、左下の戻るアイコンまたは `Esc` キーで「📄 ファイル表示」モードへ移行すること。
 * **ペイン間フォーカス・ファイル表示モード**:
   * 左ペインでファイル選択中に `→` / `Space` で右ペインへ移動し、`Esc` で左ペインへ戻ること。
   * サブバー右端 `⋯` →「📄 ファイル表示」で上部バー・左ペインが隠れ、その状態では `Esc` に反応しないこと。
@@ -96,4 +100,4 @@ print("node --check passed")
 * **Marp ページネーションのセレクタ**: キーボード・ホイールハンドラは `.slide-controls .slide-first-btn` / `.slide-prev-btn` / `.slide-next-btn` / `.slide-last-btn` をクラス名で参照しています。`:first-child` / `:last-child` に戻さないこと。
 * **Raw文字列テンプレート（`html_template = r"""..."""`）**: `build_viewer.py` 内では Python の raw triple-quoted string を使用しています。JS内の正規表現やバックスラッシュ（特に MathJax 設定や `\\n`）はそのまま記述できますが、`"""` をテンプレート内に書かないよう注意してください。
 * **`file-view-mode` の高さ計算**: `body.file-view-mode` 時は `header.topbar`（`52px`）が非表示になるため、CSV・画像・PanZoom・コード・PDF・HTMLプレビューの `calc(100vh - ...)` を個別に上書きしています。新しいフルハイト要素を追加する場合は `body.file-view-mode` 側の高さ調整も合わせて定義してください。
-* **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
+* **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_compare_ratio`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。

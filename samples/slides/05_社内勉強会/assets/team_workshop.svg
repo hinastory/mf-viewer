@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eef2f9"/>
+    </linearGradient>
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#001a8c"/>
+      <stop offset="100%" stop-color="#0028b8"/>
+    </linearGradient>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="114%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      .sans { font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
+    </style>
+  </defs>
+
+  <!-- Background Panel -->
+  <rect x="0" y="0" width="600" height="840" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- Header Banner -->
+  <rect x="36" y="26" width="528" height="80" rx="12" fill="url(#headerGrad)" filter="url(#shadow)"/>
+  <text x="64" y="58" class="sans" font-size="13.5" font-weight="600" fill="#93c5fd">KNOWLEDGE ARCHITECTURE</text>
+  <text x="64" y="88" class="sans" font-size="22" font-weight="700" fill="#ffffff">テキスト標準ナレッジ基盤</text>
+
+  <!-- Card 1: 設計・仕様 -->
+  <rect x="36" y="126" width="528" height="96" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="36" y="126" width="8" height="96" rx="4" fill="#0028b8"/>
+  <rect x="64" y="143" width="112" height="25" rx="12.5" fill="#dbeafe"/>
+  <text x="120" y="160" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0028b8">01_設計・仕様</text>
+  <text x="192" y="162" class="sans" font-size="18" font-weight="700" fill="#0f172a">Markdown + Mermaid</text>
+  <text x="64" y="196" class="sans" font-size="14.5" fill="#475569">仕様書・構成図をテキストで管理し差分比較を容易化</text>
+
+  <!-- Card 2: 定例・意思決定 -->
+  <rect x="36" y="238" width="528" height="96" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="36" y="238" width="8" height="96" rx="4" fill="#2563eb"/>
+  <rect x="64" y="255" width="112" height="25" rx="12.5" fill="#dbeafe"/>
+  <text x="120" y="272" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#1e40af">02_定例・議事</text>
+  <text x="192" y="274" class="sans" font-size="18" font-weight="700" fill="#0f172a">YYYY-MM-DD_議事録.md</text>
+  <text x="64" y="308" class="sans" font-size="14.5" fill="#475569">決定事項・宿題・担当を冒頭3行に構造化して記録</text>
+
+  <!-- Card 3: データ・指標 -->
+  <rect x="36" y="350" width="528" height="96" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="36" y="350" width="8" height="96" rx="4" fill="#0ea5e9"/>
+  <rect x="64" y="367" width="112" height="25" rx="12.5" fill="#e0f2fe"/>
+  <text x="120" y="384" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0369a1">03_KPI・集計</text>
+  <text x="192" y="386" class="sans" font-size="18" font-weight="700" fill="#0f172a">CSV / Data Package</text>
+  <text x="64" y="420" class="sans" font-size="14.5" fill="#475569">表計算に頼らず機械可読なオープン形式で蓄積</text>
+
+  <!-- Card 4: 共有・発表 -->
+  <rect x="36" y="462" width="528" height="96" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="36" y="462" width="8" height="96" rx="4" fill="#10b981"/>
+  <rect x="64" y="479" width="112" height="25" rx="12.5" fill="#d1fae5"/>
+  <text x="120" y="496" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#047857">04_共有・発表</text>
+  <text x="192" y="498" class="sans" font-size="18" font-weight="700" fill="#0f172a">Marp スライド (MD)</text>
+  <text x="64" y="532" class="sans" font-size="14.5" fill="#475569">共通テーマを適用し、誰でも即座に資料を更新可能</text>
+
+  <!-- Connector Arrow -->
+  <path d="M 300 570 L 300 598" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="292,594 308,594 300,606" fill="#2563eb"/>
+
+  <!-- Bottom Summary Box (leaves space at bottom for slide pagination) -->
+  <rect x="36" y="614" width="528" height="106" rx="12" fill="#001a8c" filter="url(#shadow)"/>
+  <text x="300" y="650" text-anchor="middle" class="sans" font-size="14.5" font-weight="600" fill="#93c5fd">UNIFIED VIEWER &amp; AI COLLABORATION</text>
+  <text x="300" y="682" text-anchor="middle" class="sans" font-size="21" font-weight="700" fill="#ffffff">MF Viewer で一覧閲覧 ＋ AIで即要約</text>
+  <text x="300" y="706" text-anchor="middle" class="sans" font-size="13.5" fill="#dbeafe">コピー運用を廃止し、単一ソース（Single Source of Truth）を実現</text>
+</svg>
