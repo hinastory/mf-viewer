@@ -120,6 +120,32 @@ footer: "© XXX Systems Inc. 2026"
 
 <!-- _header: II. 提案アーキテクチャと業務変革イメージ -->
 
+## 3要素の重なりが生む「定着・高精度・低コスト」
+
+```mermaid
+%%{init: {'theme': 'base', 'venn': {'width': 560, 'height': 420, 'padding': 8}}}%%
+venn-beta
+    set Doc["正本テキスト"] :12
+    set AI["AI下書き共創"] :12
+    set Viewer["ローカル閲覧"] :12
+    union Doc,AI["高精度検索"] :4
+    union AI,Viewer["即プレビュー"] :4
+    union Doc,Viewer["安全共有"] :4
+    union Doc,AI,Viewer["共創基盤"] :2
+    style Doc fill:#dbeafe,stroke:#0028b8
+    style AI fill:#e0e7ff,stroke:#2563eb
+    style Viewer fill:#d1fae5,stroke:#059669
+    style Doc,AI,Viewer fill:#fef3c7,stroke:#d97706
+```
+
+* **3要素のスイートスポット**: テキスト正本化・AI共創・ローカルHTML閲覧が重なる中心領域で、現場の定着と情報セキュリティを両立
+
+<!-- 発表者ノート: 3つの仕組みをベン図で整理したスライドです。それぞれ単独でも効果がありますが、3つが重なる中心に「安全・低コストで定着する次世代ナレッジ共創基盤」が成立します。 -->
+
+---
+
+<!-- _header: II. 提案アーキテクチャと業務変革イメージ -->
+
 ## 業務変革イメージ：提案書作成の Before / After
 
 AIが過去資産から構成案と図解を組み立て、**人間は「顧客への価値訴求」に集中** します。

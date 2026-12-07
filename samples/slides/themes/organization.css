@@ -39,6 +39,16 @@
   padding-top: 56px;
 }
 
+/* 本文スライドの縦バランス統一（見出しを上に残し、本文ブロックを余白の中央に配置） */
+.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section) .marp-inner > h2 + *,
+.marp-slide.theme-organization.class-summary .marp-inner > h3 + * {
+  margin-top: auto;
+}
+
+.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section) .marp-inner > :last-child:not(h2):not(h3) {
+  margin-bottom: auto;
+}
+
 .marp-slide.theme-organization .marp-inner h1 {
   color: #0028b8;
   font-size: 1.65em;
@@ -230,7 +240,7 @@
 .marp-slide.theme-organization.class-cols-2 .marp-inner > ul > li,
 .marp-slide.theme-organization.class-cols-3 .marp-inner > ul > li {
   background: #eef2f9;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: 4px;
   font-size: 0.86em;
   line-height: 1.5;
@@ -268,6 +278,11 @@
   border: none;
   border-bottom: 1px dotted #cbd5e1;
   padding: 8px 10px;
+}
+
+.marp-slide.theme-organization.class-focus-table .marp-inner th,
+.marp-slide.theme-organization.class-focus-table .marp-inner td {
+  padding: 12px 12px;
 }
 
 .marp-slide.theme-organization.class-focus-table .marp-inner th:last-child {
@@ -349,6 +364,55 @@
 
 .marp-slide.theme-organization .mermaid-wrap g.data-points g.data-point text {
   font-weight: 600 !important;
+}
+
+/* Radar Chart のコーポレートスタイル統一 */
+.marp-slide.theme-organization .mermaid-wrap .radarTitle {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  fill: #0028b8 !important;
+}
+
+.marp-slide.theme-organization .mermaid-wrap .radarAxisLabel {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  fill: #0f172a !important;
+}
+
+.marp-slide.theme-organization .mermaid-wrap .radarLegendText {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  fill: #1e293b !important;
+}
+
+/* Venn Diagram のコーポレートスタイル統一 */
+.marp-slide.theme-organization .marp-inner .mermaid-wrap svg:has(.venn-sets) {
+  max-height: 325px;
+}
+
+.marp-slide.theme-organization .mermaid-wrap .venn-title {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  fill: #0028b8 !important;
+}
+
+.marp-slide.theme-organization .mermaid-wrap .venn-circle text {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  fill: #0f172a !important;
+}
+
+.marp-slide.theme-organization .mermaid-wrap .venn-intersection text {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  fill: #0f172a !important;
+}
+
+.marp-slide.theme-organization .mermaid-wrap .venn-text-node,
+.marp-slide.theme-organization .mermaid-wrap .venn-text-node-fo {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
 }
 
 /* Flowchart / State / Class ノード統一 */

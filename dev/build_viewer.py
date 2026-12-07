@@ -1,7 +1,7 @@
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "0.8"
+APP_VERSION = "0.9"
 version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"
 
 dev_dir = Path(__file__).resolve().parent
@@ -1679,12 +1679,176 @@ html_template = r"""<!DOCTYPE html>
   body.presentation-mode .pres-exit-btn {
     display: inline-flex;
   }
-  body.presentation-mode .pres-exit-btn:hover {
+  body.presentation-mode .pres-exit-btn:hover,
+  body.presentation-mode .pres-exit-btn.open {
     opacity: 0.95;
     border-color: var(--accent);
     color: var(--accent);
     background: var(--accent-soft);
     transform: translateY(-1px);
+  }
+  .pres-exit-menu {
+    position: fixed;
+    left: 16px;
+    bottom: 62px;
+    z-index: 9850;
+    min-width: 184px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.28);
+    padding: 6px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    cursor: default;
+  }
+  .pres-exit-menu.open {
+    display: flex;
+  }
+  .pres-tool-btn {
+    position: fixed;
+    left: 62px;
+    bottom: 16px;
+    z-index: 9800;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    opacity: 0.28;
+    display: none;
+    transition: opacity 0.18s ease, transform 0.15s ease, border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  body.presentation-mode .pres-tool-btn {
+    display: inline-flex;
+  }
+  body.presentation-mode .pres-tool-btn:hover,
+  body.presentation-mode .pres-tool-btn.open {
+    opacity: 0.95;
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+  }
+  .pres-tool-color-dot {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid var(--surface);
+    display: none;
+  }
+  .pres-tool-color-dot.visible {
+    display: block;
+  }
+  .pres-tool-menu {
+    position: fixed;
+    left: 62px;
+    bottom: 62px;
+    z-index: 9850;
+    min-width: 224px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.28);
+    padding: 8px;
+    display: none;
+    flex-direction: column;
+    gap: 3px;
+    cursor: default;
+  }
+  .pres-tool-menu.open {
+    display: flex;
+  }
+  .pres-tool-menu .dropdown-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .pres-color-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    flex-wrap: wrap;
+  }
+  .pres-color-swatch {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .pres-color-swatch:hover {
+    transform: scale(1.12);
+  }
+  .pres-color-swatch.active {
+    transform: scale(1.15);
+    border-color: var(--text);
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  }
+  .pres-hl-canvas,
+  .pres-draw-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: none;
+  }
+  .pres-hl-canvas {
+    z-index: 49;
+    mix-blend-mode: multiply;
+  }
+  .pres-draw-canvas {
+    z-index: 50;
+  }
+  body.presentation-mode .pres-hl-canvas,
+  body.presentation-mode .pres-draw-canvas {
+    display: block;
+  }
+  .pres-hl-canvas-fixed,
+  .pres-draw-canvas-fixed {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    display: none;
+  }
+  .pres-hl-canvas-fixed {
+    z-index: 9699;
+    mix-blend-mode: multiply;
+  }
+  .pres-draw-canvas-fixed {
+    z-index: 9700;
+  }
+  body.presentation-mode.pres-has-fixed-canvas .pres-hl-canvas-fixed,
+  body.presentation-mode.pres-has-fixed-canvas .pres-draw-canvas-fixed {
+    display: block;
+  }
+  body.presentation-mode.pres-drawing-active .pres-draw-canvas,
+  body.presentation-mode.pres-has-fixed-canvas.pres-drawing-active .pres-draw-canvas-fixed {
+    pointer-events: auto;
+    touch-action: none;
+  }
+  body.presentation-mode.pres-drawing-active .marp-slide,
+  body.presentation-mode.pres-drawing-active .md-body {
+    user-select: none;
+  }
+  body.presentation-mode.pres-tool-eraser .content-scroll {
+    cursor: cell;
   }
   .pres-laser-dot {
     position: fixed;
@@ -1709,6 +1873,32 @@ html_template = r"""<!DOCTYPE html>
   }
   .pres-laser-dot.clicking {
     box-shadow: 0 0 12px 5px rgba(239, 68, 68, 0.95), 0 0 32px 12px rgba(239, 68, 68, 0.65);
+  }
+  .pres-laser-dot.pres-pointer-pen {
+    width: 11px;
+    height: 11px;
+    margin-left: -5.5px;
+    margin-top: -5.5px;
+    border-radius: 50%;
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.55), 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+  .pres-laser-dot.pres-pointer-pen.clicking {
+    box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.75), 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  .pres-laser-dot.pres-pointer-highlighter {
+    width: 7px;
+    height: 22px;
+    margin-left: -3.5px;
+    margin-top: -11px;
+    border-radius: 2px;
+    background: rgba(255, 255, 0, 0.92);
+    border: 1px solid rgba(15, 23, 42, 0.45);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  }
+  .pres-laser-dot.pres-pointer-highlighter.clicking {
+    background: #ffff00;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3);
   }
   .marp-notes-fab {
     position: fixed;
@@ -2106,9 +2296,37 @@ html_template = r"""<!DOCTYPE html>
     <button class="scroll-top-btn" id="scrollTopBtn" title="先頭へ戻る" aria-label="先頭へ戻る">↑</button>
   </main>
 </div>
-<button type="button" class="pres-exit-btn" id="presExitBtn" title="プレゼン表示を終了 (Esc)" aria-label="プレゼン表示を終了">
+<button type="button" class="pres-exit-btn" id="presExitBtn" title="プレゼン表示メニュー" aria-label="プレゼン表示メニュー">
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
 </button>
+<div class="pres-exit-menu" id="presExitMenu" role="menu" aria-label="プレゼン表示メニュー">
+  <button type="button" class="dropdown-item" id="presExitConfirmBtn">🚪 プレゼンを終了</button>
+</div>
+<button type="button" class="pres-tool-btn" id="presToolBtn" title="ペン・ポインタツール" aria-label="ペン・ポインタツール">
+  <span id="presToolIcon" style="display:inline-flex;align-items:center;justify-content:center;"></span>
+  <span class="pres-tool-color-dot" id="presToolColorDot"></span>
+</button>
+<div class="pres-tool-menu" id="presToolMenu" role="menu" aria-label="プレゼンツール">
+  <button type="button" class="dropdown-item active" data-pres-tool="laser">🔴 レーザーポインタ</button>
+  <button type="button" class="dropdown-item" data-pres-tool="pen">✏️ ペン</button>
+  <button type="button" class="dropdown-item" data-pres-tool="highlighter">🖍️ 蛍光ペン</button>
+  <button type="button" class="dropdown-item" data-pres-tool="eraser">🧹 消しゴム</button>
+  <div class="dropdown-divider"></div>
+  <div class="dropdown-section-label">カラーパレット</div>
+  <div class="pres-color-row" id="presColorRow">
+    <button type="button" class="pres-color-swatch active" data-pres-color="#ef4444" style="background:#ef4444;" title="赤" aria-label="赤"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#2563eb" style="background:#2563eb;" title="青" aria-label="青"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#10b981" style="background:#10b981;" title="緑" aria-label="緑"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#eab308" style="background:#eab308;" title="黄" aria-label="黄"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#f97316" style="background:#f97316;" title="オレンジ" aria-label="オレンジ"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#0f172a" style="background:#0f172a;" title="黒" aria-label="黒"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#ffffff" style="background:#ffffff;" title="白" aria-label="白"></button>
+  </div>
+  <div class="dropdown-divider"></div>
+  <button type="button" class="dropdown-item" id="presClearDrawBtn">🗑️ この画面の描画を消去</button>
+</div>
+<canvas class="pres-hl-canvas-fixed" id="presFixedHlCanvas"></canvas>
+<canvas class="pres-draw-canvas-fixed" id="presFixedCanvas"></canvas>
 <button type="button" class="marp-notes-fab" id="marpNotesBtn" title="発表者ノートを表示" aria-label="発表者ノートを表示">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
   <span class="marp-notes-badge" id="marpNotesBadge"></span>
@@ -2171,6 +2389,9 @@ html_template = r"""<!DOCTYPE html>
     fileViewMode: false,
     presentationMode: false,
     presShowOutline: false,
+    presTool: 'laser',
+    presColor: '#ef4444',
+    presAnnotations: new Map(),
     marpNotesOpen: false
   };
 
@@ -2215,6 +2436,16 @@ html_template = r"""<!DOCTYPE html>
     contentArea: document.getElementById('contentArea'),
     scrollTopBtn: document.getElementById('scrollTopBtn'),
     presExitBtn: document.getElementById('presExitBtn'),
+    presExitMenu: document.getElementById('presExitMenu'),
+    presExitConfirmBtn: document.getElementById('presExitConfirmBtn'),
+    presToolBtn: document.getElementById('presToolBtn'),
+    presToolIcon: document.getElementById('presToolIcon'),
+    presToolColorDot: document.getElementById('presToolColorDot'),
+    presToolMenu: document.getElementById('presToolMenu'),
+    presColorRow: document.getElementById('presColorRow'),
+    presClearDrawBtn: document.getElementById('presClearDrawBtn'),
+    presFixedHlCanvas: document.getElementById('presFixedHlCanvas'),
+    presFixedCanvas: document.getElementById('presFixedCanvas'),
     presLaserDot: document.getElementById('presLaserDot'),
     marpNotesBtn: document.getElementById('marpNotesBtn'),
     marpNotesBadge: document.getElementById('marpNotesBadge'),
@@ -2622,6 +2853,289 @@ html_template = r"""<!DOCTYPE html>
   document.addEventListener('fullscreenchange', onFullscreenChange);
   document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
+  const PRES_TOOL_ICONS = {
+    laser: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="#ef4444" stroke="#ef4444"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>',
+    pen: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    highlighter: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>',
+    eraser: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>'
+  };
+
+  function closePresToolMenu() {
+    if (el.presToolMenu) el.presToolMenu.classList.remove('open');
+    if (el.presToolBtn) el.presToolBtn.classList.remove('open');
+  }
+  function closePresExitMenu() {
+    if (el.presExitMenu) el.presExitMenu.classList.remove('open');
+    if (el.presExitBtn) el.presExitBtn.classList.remove('open');
+  }
+
+  function applyPresToolState() {
+    const t = state.presTool;
+    const isDrawing = state.presentationMode && t !== 'laser';
+    document.body.classList.toggle('pres-drawing-active', isDrawing);
+    document.body.classList.toggle('pres-tool-pen', state.presentationMode && t === 'pen');
+    document.body.classList.toggle('pres-tool-highlighter', state.presentationMode && t === 'highlighter');
+    document.body.classList.toggle('pres-tool-eraser', state.presentationMode && t === 'eraser');
+    if (t === 'eraser') hidePresLaser();
+    if (el.presLaserDot) {
+      el.presLaserDot.classList.toggle('pres-pointer-pen', t === 'pen');
+      el.presLaserDot.classList.toggle('pres-pointer-highlighter', t === 'highlighter');
+      el.presLaserDot.style.background = t === 'pen' ? state.presColor : '';
+    }
+    if (el.presToolIcon) el.presToolIcon.innerHTML = PRES_TOOL_ICONS[t] || PRES_TOOL_ICONS.laser;
+    if (el.presToolColorDot) {
+      const showDot = t === 'pen' || t === 'highlighter';
+      el.presToolColorDot.classList.toggle('visible', showDot);
+      el.presToolColorDot.style.background = t === 'highlighter' ? '#ffff00' : state.presColor;
+    }
+    if (el.presToolMenu) {
+      el.presToolMenu.querySelectorAll('[data-pres-tool]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.presTool === t);
+      });
+    }
+    if (el.presColorRow) {
+      el.presColorRow.querySelectorAll('[data-pres-color]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.presColor === state.presColor);
+      });
+    }
+  }
+
+  function getPresAnnotationKey() {
+    if (state.activeMarpSlides && !state.slideGrid) {
+      return `${state.activePath || ''}::slide-${state.slideIndex}`;
+    }
+    return `${state.activePath || ''}::doc`;
+  }
+
+  function drawStrokeListOnCanvas(canvas, strokes) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!strokes || !strokes.length) return;
+    for (const s of strokes) {
+      if (!s.points || !s.points.length) continue;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = s.color;
+      ctx.fillStyle = s.color;
+      ctx.lineWidth = s.width;
+      ctx.globalAlpha = s.tool === 'highlighter' ? 0.88 : 1;
+      if (s.points.length === 1) {
+        ctx.beginPath();
+        ctx.arc(s.points[0].x, s.points[0].y, s.width / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(s.points[0].x, s.points[0].y);
+        for (let i = 1; i < s.points.length; i++) {
+          ctx.lineTo(s.points[i].x, s.points[i].y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function redrawPresCanvas(canvas, key) {
+    if (!canvas) return;
+    const strokes = state.presAnnotations.get(key) || [];
+    const hlCanvas = canvas.previousElementSibling && (canvas.previousElementSibling.classList.contains('pres-hl-canvas') || canvas.previousElementSibling.id === 'presFixedHlCanvas')
+      ? canvas.previousElementSibling
+      : null;
+    if (hlCanvas) {
+      drawStrokeListOnCanvas(hlCanvas, strokes.filter(s => s.tool === 'highlighter'));
+      drawStrokeListOnCanvas(canvas, strokes.filter(s => s.tool !== 'highlighter'));
+    } else {
+      drawStrokeListOnCanvas(canvas, strokes);
+    }
+  }
+
+  function distToSegmentSq(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    if (dx === 0 && dy === 0) return (px - x1) * (px - x1) + (py - y1) * (py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
+    const nx = x1 + t * dx;
+    const ny = y1 + t * dy;
+    return (px - nx) * (px - nx) + (py - ny) * (py - ny);
+  }
+
+  function erasePresAtPoint(canvas, key, x, y, radius = 22) {
+    const strokes = state.presAnnotations.get(key);
+    if (!strokes || !strokes.length) return;
+    let changed = false;
+    const kept = strokes.filter(s => {
+      const thr = radius + (s.width || 6) / 2;
+      const thrSq = thr * thr;
+      const pts = s.points;
+      if (!pts || !pts.length) return false;
+      if (pts.length === 1) {
+        if ((x - pts[0].x) ** 2 + (y - pts[0].y) ** 2 <= thrSq) { changed = true; return false; }
+        return true;
+      }
+      for (let i = 0; i < pts.length - 1; i++) {
+        if (distToSegmentSq(x, y, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y) <= thrSq) {
+          changed = true;
+          return false;
+        }
+      }
+      return true;
+    });
+    if (changed) {
+      if (kept.length) state.presAnnotations.set(key, kept);
+      else state.presAnnotations.delete(key);
+      redrawPresCanvas(canvas, key);
+    }
+  }
+
+  function bindPresCanvasEvents(canvas) {
+    if (!canvas || canvas.dataset.presBound === '1') return;
+    canvas.dataset.presBound = '1';
+    let activeStroke = null;
+    let activeKey = '';
+    let erasing = false;
+    const getPt = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+        y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height
+      };
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!state.presentationMode || state.presTool === 'laser' || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closePresToolMenu();
+      activeKey = getPresAnnotationKey();
+      const pt = getPt(e);
+      canvas.setPointerCapture(e.pointerId);
+      if (state.presTool === 'eraser') {
+        erasing = true;
+        erasePresAtPoint(canvas, activeKey, pt.x, pt.y);
+        return;
+      }
+      const isHl = state.presTool === 'highlighter';
+      activeStroke = {
+        tool: state.presTool,
+        color: isHl ? '#ffff00' : state.presColor,
+        width: isHl ? 28 : 5,
+        points: [pt]
+      };
+      const list = state.presAnnotations.get(activeKey) || [];
+      list.push(activeStroke);
+      state.presAnnotations.set(activeKey, list);
+      redrawPresCanvas(canvas, activeKey);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!activeStroke && !erasing) return;
+      const pt = getPt(e);
+      if (erasing) {
+        erasePresAtPoint(canvas, activeKey, pt.x, pt.y);
+        return;
+      }
+      const prev = activeStroke.points[activeStroke.points.length - 1];
+      if ((pt.x - prev.x) ** 2 + (pt.y - prev.y) ** 2 >= 4) {
+        activeStroke.points.push(pt);
+        redrawPresCanvas(canvas, activeKey);
+      }
+    });
+    const endDraw = (e) => {
+      activeStroke = null;
+      erasing = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    canvas.addEventListener('pointerup', endDraw);
+    canvas.addEventListener('pointercancel', endDraw);
+  }
+
+  function syncPresCanvas() {
+    const slideEl = document.querySelector('.slide-stage .marp-slide');
+    if (slideEl && state.activeMarpSlides && !state.slideGrid) {
+      document.body.classList.remove('pres-has-fixed-canvas');
+      let hlCanvas = slideEl.querySelector('.pres-hl-canvas');
+      if (!hlCanvas) {
+        hlCanvas = document.createElement('canvas');
+        hlCanvas.className = 'pres-hl-canvas';
+        hlCanvas.width = 1920;
+        hlCanvas.height = 1080;
+        slideEl.appendChild(hlCanvas);
+      }
+      let canvas = slideEl.querySelector('.pres-draw-canvas');
+      if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.className = 'pres-draw-canvas';
+        canvas.width = 1920;
+        canvas.height = 1080;
+        slideEl.appendChild(canvas);
+        bindPresCanvasEvents(canvas);
+      }
+      redrawPresCanvas(canvas, getPresAnnotationKey());
+    } else if (state.presentationMode && el.presFixedCanvas) {
+      document.body.classList.add('pres-has-fixed-canvas');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.round(window.innerWidth * dpr);
+      const h = Math.round(window.innerHeight * dpr);
+      if (el.presFixedHlCanvas && (el.presFixedHlCanvas.width !== w || el.presFixedHlCanvas.height !== h)) {
+        el.presFixedHlCanvas.width = w;
+        el.presFixedHlCanvas.height = h;
+      }
+      if (el.presFixedCanvas.width !== w || el.presFixedCanvas.height !== h) {
+        el.presFixedCanvas.width = w;
+        el.presFixedCanvas.height = h;
+      }
+      bindPresCanvasEvents(el.presFixedCanvas);
+      redrawPresCanvas(el.presFixedCanvas, getPresAnnotationKey());
+    } else {
+      document.body.classList.remove('pres-has-fixed-canvas');
+    }
+  }
+
+  applyPresToolState();
+
+  if (el.presToolBtn && el.presToolMenu) {
+    el.presToolBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closePresExitMenu();
+      const isOpen = el.presToolMenu.classList.toggle('open');
+      el.presToolBtn.classList.toggle('open', isOpen);
+    });
+    el.presToolMenu.addEventListener('click', (e) => e.stopPropagation());
+    el.presToolMenu.querySelectorAll('[data-pres-tool]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.presTool = btn.dataset.presTool;
+        applyPresToolState();
+        closePresToolMenu();
+      });
+    });
+    if (el.presColorRow) {
+      el.presColorRow.querySelectorAll('[data-pres-color]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.presColor = btn.dataset.presColor;
+          if (state.presTool !== 'pen') {
+            state.presTool = 'pen';
+          }
+          applyPresToolState();
+          closePresToolMenu();
+        });
+      });
+    }
+    if (el.presClearDrawBtn) {
+      el.presClearDrawBtn.addEventListener('click', () => {
+        state.presAnnotations.delete(getPresAnnotationKey());
+        syncPresCanvas();
+        closePresToolMenu();
+      });
+    }
+    window.addEventListener('click', (e) => {
+      if (!el.presToolMenu.contains(e.target) && !el.presToolBtn.contains(e.target)) {
+        closePresToolMenu();
+      }
+    });
+  }
+
   function enterPresentationMode() {
     if (!state.activePath) return;
     state.presentationMode = true;
@@ -2629,9 +3143,11 @@ html_template = r"""<!DOCTYPE html>
     try { localStorage.setItem('mv_presentation_mode', 'true'); } catch (_) {}
     requestPresentationFullscreen();
     applyPresentationMode();
+    applyPresToolState();
     applyOutlineState();
     updateScrollTopBtn();
     updatePresentationSlideScale();
+    syncPresCanvas();
     requestAnimationFrame(updatePresentationSlideScale);
     if (el.contentArea) el.contentArea.focus({ preventScroll: true });
   }
@@ -2640,23 +3156,43 @@ html_template = r"""<!DOCTYPE html>
     if (!state.presentationMode) return;
     state.presentationMode = false;
     state.fileViewMode = true;
+    state.presTool = 'laser';
+    state.presAnnotations.clear();
+    closePresToolMenu();
+    closePresExitMenu();
     try {
       localStorage.setItem('mv_presentation_mode', 'false');
       localStorage.setItem('mv_file_view_mode', 'true');
     } catch (_) {}
     exitPresentationFullscreen();
     applyPresentationMode();
+    applyPresToolState();
     applyFileViewMode();
     applyOutlineState();
     updateScrollTopBtn();
     updatePresentationSlideScale();
+    syncPresCanvas();
   }
 
-  if (el.presExitBtn) {
+  if (el.presExitBtn && el.presExitMenu) {
     el.presExitBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      exitPresentationMode();
+      closePresToolMenu();
+      const isOpen = el.presExitMenu.classList.toggle('open');
+      el.presExitBtn.classList.toggle('open', isOpen);
+    });
+    el.presExitMenu.addEventListener('click', (e) => e.stopPropagation());
+    if (el.presExitConfirmBtn) {
+      el.presExitConfirmBtn.addEventListener('click', () => {
+        closePresExitMenu();
+        exitPresentationMode();
+      });
+    }
+    window.addEventListener('click', (e) => {
+      if (!el.presExitMenu.contains(e.target) && !el.presExitBtn.contains(e.target)) {
+        closePresExitMenu();
+      }
     });
   }
 
@@ -2705,15 +3241,20 @@ html_template = r"""<!DOCTYPE html>
     });
   }
 
-  window.addEventListener('mousemove', (e) => {
-    if (!state.presentationMode || !el.presLaserDot) return;
-    if (e.target && e.target.closest && e.target.closest('#outlineDock, #presExitBtn, #marpNotesBtn, #marpNotesPopup, .modal-backdrop')) {
+  const updatePresPointerPos = (e) => {
+    if (!state.presentationMode || !el.presLaserDot || state.presTool === 'eraser') {
+      hidePresLaser();
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('#outlineDock, #presExitBtn, #presExitMenu, #presToolBtn, #presToolMenu, #marpNotesBtn, #marpNotesPopup, .modal-backdrop')) {
       hidePresLaser();
       return;
     }
     el.presLaserDot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
     el.presLaserDot.classList.add('visible');
-  }, { passive: true });
+  };
+  window.addEventListener('pointermove', updatePresPointerPos, { passive: true });
+  window.addEventListener('mousemove', updatePresPointerPos, { passive: true });
   window.addEventListener('mousedown', () => {
     if (state.presentationMode && el.presLaserDot && el.presLaserDot.classList.contains('visible')) {
       el.presLaserDot.classList.add('clicking');
@@ -3077,6 +3618,12 @@ html_template = r"""<!DOCTYPE html>
       closeSubbarMoreMenu();
       if (csvColMenuEl) csvColMenuEl.classList.remove('visible');
       if (hadOpenUi) return;
+      if ((el.presToolMenu && el.presToolMenu.classList.contains('open')) || (el.presExitMenu && el.presExitMenu.classList.contains('open'))) {
+        e.preventDefault();
+        closePresToolMenu();
+        closePresExitMenu();
+        return;
+      }
       if (state.presentationMode) {
         e.preventDefault();
         exitPresentationMode();
@@ -4087,7 +4634,10 @@ html_template = r"""<!DOCTYPE html>
     state.csvFindApi = null;
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
-    if (!preserve) state.splitCompare = false;
+    if (!preserve) {
+      state.splitCompare = false;
+      state.presAnnotations.clear();
+    }
     if (!preserve) hideMarpNotesUI();
     clearFindHighlights();
     if (state.presentationMode && info.ext !== 'md' && info.ext !== 'markdown') {
@@ -4946,6 +5496,7 @@ html_template = r"""<!DOCTYPE html>
       el.contentArea.innerHTML = `<div class="md-body">${html}</div>`;
       await finalizeDiagramsAndMath(el.contentArea);
       buildMarkdownOutline();
+      syncPresCanvas();
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md');
       return;
     }
@@ -5037,6 +5588,7 @@ html_template = r"""<!DOCTYPE html>
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(stage);
       updatePresentationSlideScale();
+      syncPresCanvas();
       if (canReuseSingleSlideUi) {
         const outlineSec = el.outlineList && el.outlineList.querySelector('.outline-section');
         if (outlineSec) {

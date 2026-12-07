@@ -122,6 +122,30 @@ flowchart LR
 
 ---
 
+<!-- _header: II. セグメント別実績と未達要因の構造分析 -->
+
+## KPI達成バランス比較（計画比 %）
+
+```mermaid
+%%{init: {'theme': 'base', 'radar': {'width': 440, 'height': 320, 'marginTop': 82, 'marginBottom': 42, 'marginLeft': 120, 'marginRight': 160}, 'themeVariables': {'fontSize': '20px', 'cScale0': '#94a3b8', 'cScale1': '#0028b8', 'cScale2': '#10b981'}}}%%
+radar-beta
+    title 四半期KPIバランス推移（計画値=100）
+    axis L["リード獲得"], C["初回接触"], D["商談化率"], A["受注単価"], N["継続率(NRR)"]
+    curve q2["Q2 実績"]{93, 98, 92, 98, 101}
+    curve q3["Q3 実績"]{103, 95, 89, 108, 104}
+    curve q4["Q4 目標"]{108, 105, 108, 110, 105}
+    max 120
+    min 60
+    graticule polygon
+    showLegend true
+```
+
+* **強みと課題のコントラスト**: 「受注単価（108）」「継続率（104）」が突出する一方、「商談化率（89）」のみが凹型に未達
+
+<!-- 発表者ノート: レーダーチャートで俯瞰すると、Q3は単価と継続率が大きく伸びた反面、商談化率だけが89と凹んでいることが一目で分かります。Q4はここを108まで引き上げてバランスを整えます。 -->
+
+---
+
 <!-- _class: section -->
 
 ## III. Q4 重点アクションプランと通期見通し
