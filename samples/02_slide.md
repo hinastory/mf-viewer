@@ -98,13 +98,13 @@ theme: organization
 ```mermaid
 %%{init: {'theme': 'base', 'venn': {'width': 560, 'height': 420, 'padding': 8}}}%%
 venn-beta
-    set Doc["人間の読みやすさ"] :12
-    set AI["AIの扱いやすさ"] :12
-    set Expr["豊かな表現力"] :12
-    union Doc,AI["即座に修正・レビュー"] :4
-    union AI,Expr["図解・数式を自動生成"] :4
-    union Doc,Expr["一貫した美しい資料"] :4
-    union Doc,AI,Expr["AI共創スライド"] :2
+    set Doc["人が読める"] :12
+    set AI["AI親和性"] :12
+    set Expr["豊かな表現"] :12
+    union Doc,AI["即修正"] :4
+    union AI,Expr["自動図解"] :4
+    union Doc,Expr["統一美"] :4
+    union Doc,AI,Expr["AI共創"] :2
     style Doc fill:#dbeafe,stroke:#0028b8
     style AI fill:#e0e7ff,stroke:#2563eb
     style Expr fill:#d1fae5,stroke:#059669
