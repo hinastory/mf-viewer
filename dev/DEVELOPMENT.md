@@ -31,6 +31,9 @@
 4. **ドキュメント・バージョニング**
    * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
+5. **バージョン管理（`jj` 推奨・なければ `git`）**
+   * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
+   * `jj` がインストールされていない環境や利用できない場合は、従来通り `git` を使用して問題ない。
 
 ---
 
