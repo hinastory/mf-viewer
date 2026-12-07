@@ -515,7 +515,7 @@
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto 1fr 1fr auto;
   gap: 8px 14px;
-  align-items: center;
+  align-items: stretch;
 }
 
 .marp-slide.theme-organization.class-mermaid-grid .marp-inner > h2 {
@@ -531,15 +531,15 @@
 .marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap {
   margin: 0;
   padding: 6px 8px;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
 }
 
 .marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg {
-  max-height: 148px;
+  display: block;
+  width: 100%;
+  height: 142px;
+  max-height: 142px;
 }
