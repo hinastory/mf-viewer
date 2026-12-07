@@ -231,6 +231,58 @@ $$
 
 ---
 
+<!-- _class: mermaid-grid -->
+<!-- _header: 3. 実践ワークフローと表現力 -->
+
+## 多彩なビジネス図解もすべてテキストで記述可能
+
+```mermaid
+gantt
+    title 導入スケジュール (Gantt)
+    dateFormat YYYY-MM-DD
+    axisFormat %m/%d
+    section PoC
+    テンプレ整備 :done, a1, 2027-01-05, 14d
+    先行検証     :active, a2, after a1, 20d
+    section 展開
+    全社運用     :a3, after a2, 25d
+```
+
+```mermaid
+timeline
+    title 変革ロードマップ (Timeline)
+    1月 : 企画部PoC : 雛形確定
+    2月 : 部門展開 : AI下書き定着
+    3月 : 全社標準化 : 工数半減
+```
+
+```mermaid
+kanban
+  todo[未着手]
+    t1[議事録テンプレ]
+  doing[進行中]
+    t2[KPIスライド刷新]
+  done[完了]
+    t3[提案書Marp化]
+```
+
+```mermaid
+journey
+    title 体験ジャーニー (Journey)
+    section 下書き
+      メモ入力: 5: 担当
+      AI構成生成: 5: AI
+    section 仕上げ
+      即プレビュー: 5: Viewer
+      発表・共有: 5: 担当
+```
+
+> ガントチャート・タイムライン・かんばん・ジャーニー図まで、すべて数行のテキストで描画
+
+<!-- 発表者ノート: スライド内でまだ使っていなかった Gantt・Timeline・Kanban・User Journey の4種類を1枚にまとめたショーケースです。すべてテキストのまま生成・修正できます。 -->
+
+---
+
 <!-- _header: まとめと次のステップ -->
 
 ## まずは次の 1 本を、テキストで書いてみる
@@ -241,6 +293,6 @@ $$
 * **ビジネススライド実例（`slides/`）**: [01_企画提案書](./slides/01_企画提案書/slide.md) / [02_四半期KPIレビュー](./slides/02_四半期KPIレビュー/slide.md) / [03_プロジェクト進捗報告](./slides/03_プロジェクト進捗報告/slide.md) / [04_DX業務改善提案](./slides/04_DX業務改善提案/slide.md) / [05_社内勉強会](./slides/05_社内勉強会/slide.md)
 * **関連資料・公式リンク**: [ご利用ガイド](./01_guide.md) / [KPIデータ例](./04_metrics.csv) / [Marp 公式サイト](https://marp.app/) / [Mermaid 公式サイト](https://mermaid.js.org/)
 
-> 本スライド自体も、テキストとテーマだけで構築した 13枚の実例です
+> 本スライド自体も、テキストとテーマだけで構築した 14枚の実例です
 
 <!-- 発表者ノート: 最後はまとめと関連リンクです。内部ジャンプ・相対リンク・外部リンクもすべて Markdown の標準記法でそのまま動作します。 -->

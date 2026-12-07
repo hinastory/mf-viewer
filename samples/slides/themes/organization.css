@@ -40,12 +40,12 @@
 }
 
 /* 本文スライドの縦バランス統一（見出しを上に残し、本文ブロックを余白の中央に配置） */
-.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section) .marp-inner > h2 + *,
+.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid) .marp-inner > h2 + *,
 .marp-slide.theme-organization.class-summary .marp-inner > h3 + * {
   margin-top: auto;
 }
 
-.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section) .marp-inner > :last-child:not(h2):not(h3) {
+.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid) .marp-inner > :last-child:not(h2):not(h3) {
   margin-bottom: auto;
 }
 
@@ -507,4 +507,39 @@
 .marp-slide.theme-organization .marp-inner p > img {
   display: block;
   margin: 4px auto;
+}
+
+/* 4図解グリッド (mermaid-grid) */
+.marp-slide.theme-organization.class-mermaid-grid .marp-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr 1fr auto;
+  gap: 8px 14px;
+  align-items: center;
+}
+
+.marp-slide.theme-organization.class-mermaid-grid .marp-inner > h2 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.marp-slide.theme-organization.class-mermaid-grid .marp-inner > blockquote {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+}
+
+.marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap {
+  margin: 0;
+  padding: 6px 8px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg {
+  max-height: 148px;
 }
