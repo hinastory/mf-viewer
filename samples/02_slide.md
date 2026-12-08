@@ -35,6 +35,7 @@ footer: "MF Viewer Sample — Why Marp in the AI Era"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## 0. Marp とは何か
 
@@ -86,6 +87,7 @@ theme: organization
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## 1. 従来スライドツールの限界
 
@@ -128,6 +130,7 @@ theme: organization
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## 2. Marp が最適解である理由
 
@@ -182,6 +185,7 @@ xychart-beta
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## 3. 実践ワークフローと表現力
 
@@ -404,6 +408,7 @@ radar-beta
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## 4. なぜ MF Viewer なのか
 
