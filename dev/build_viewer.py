@@ -1641,6 +1641,7 @@ html_template = r"""<!DOCTYPE html>
   .csv-col-item input[type="checkbox"] { margin: 0; flex-shrink: 0; accent-color: var(--accent); }
   .csv-col-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
   #subbarMoreMenu .dropdown-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  #subbarMoreTopItems .dropdown-item:not(.has-check),
   #subbarMoreFormatItems .dropdown-item:not(.has-check) { padding-left: 34px; }
   body.file-view-mode header.topbar { display: none; }
   body.file-view-mode aside.sidebar,
@@ -2879,6 +2880,7 @@ html_template = r"""<!DOCTYPE html>
           <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
           <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu">
             <button class="dropdown-item" id="fileViewModeBtn" role="menuitemcheckbox" aria-checked="false" title="メニューバーとフォルダペインを隠してファイル表示に集中します"><span id="fileViewModeCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>📄 ファイル表示</span></button>
+            <div id="subbarMoreTopItems"></div>
             <button class="dropdown-item has-check" id="vcsHistoryBtn" role="menuitemcheckbox" aria-checked="false" style="display:none;" title="Git / jj 履歴・差分パネルを開閉します"><span id="vcsHistoryCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>🕒 履歴表示</span></button>
             <div id="subbarMoreFormatItems"></div>
           </div>
@@ -3087,6 +3089,7 @@ html_template = r"""<!DOCTYPE html>
     subbarMoreDropdown: document.getElementById('subbarMoreDropdown'),
     subbarMoreBtn: document.getElementById('subbarMoreBtn'),
     subbarMoreMenu: document.getElementById('subbarMoreMenu'),
+    subbarMoreTopItems: document.getElementById('subbarMoreTopItems'),
     subbarMoreFormatItems: document.getElementById('subbarMoreFormatItems'),
     subbarMoreDivider: document.getElementById('subbarMoreDivider'),
     fileViewModeBtn: document.getElementById('fileViewModeBtn'),
@@ -3510,6 +3513,7 @@ html_template = r"""<!DOCTYPE html>
   }
 
   function clearSubbarMenu() {
+    if (el.subbarMoreTopItems) el.subbarMoreTopItems.innerHTML = '';
     if (el.subbarMoreFormatItems) el.subbarMoreFormatItems.innerHTML = '';
     if (el.subbarMoreDropdown) el.subbarMoreDropdown.style.display = 'inline-block';
   }
@@ -3520,11 +3524,12 @@ html_template = r"""<!DOCTYPE html>
   function closeSubbarMoreMenu() {
     if (el.subbarMoreMenu) el.subbarMoreMenu.classList.remove('visible');
   }
-  function addSubbarMenuBtn(btn, prepend = false) {
-    if (!el.subbarMoreFormatItems || !el.subbarMoreDropdown) return;
+  function addSubbarMenuBtn(btn, prepend = false, slot = 'format') {
+    const container = slot === 'top' ? el.subbarMoreTopItems : el.subbarMoreFormatItems;
+    if (!container || !el.subbarMoreDropdown) return;
     btn.classList.add('dropdown-item');
-    if (prepend) el.subbarMoreFormatItems.prepend(btn);
-    else el.subbarMoreFormatItems.appendChild(btn);
+    if (prepend) container.prepend(btn);
+    else container.appendChild(btn);
     el.subbarMoreDropdown.style.display = 'inline-block';
   }
 
@@ -5592,14 +5597,14 @@ html_template = r"""<!DOCTYPE html>
       let showCode = false;
       const drawSvg = () => {
         resetSubbarAll();
-        const btn = document.createElement('button');
-        btn.textContent = showCode ? '🖼️ 画像表示' : '📝 XMLソース';
-        btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; if (showCode) state.splitCompare = false; drawSvg(); };
-        addSubbarMenuBtn(btn);
         const cmpBtn = document.createElement('button');
         setCompareMenuBtnState(cmpBtn, state.splitCompare && !showCode);
         cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) showCode = false; drawSvg(); };
         addSubbarMenuBtn(cmpBtn);
+        const btn = document.createElement('button');
+        btn.textContent = showCode ? '🖼️ 画像表示' : '📝 XMLソース';
+        btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; if (showCode) state.splitCompare = false; drawSvg(); };
+        addSubbarMenuBtn(btn);
         setFindEnabled(showCode || state.splitCompare);
         if (showCode) {
           updateFileMeta(info.file.size, text, null);
@@ -6338,16 +6343,6 @@ html_template = r"""<!DOCTYPE html>
     }
 
     if (!canReuseSingleSlideUi) {
-      const rawToggleBtn = document.createElement('button');
-      setMenuCheckBtnState(rawToggleBtn, '📝 Raw表示', state.mdShowRaw);
-      rawToggleBtn.onclick = () => {
-        closeSubbarMoreMenu();
-        state.mdShowRaw = !state.mdShowRaw;
-        if (state.mdShowRaw) state.splitCompare = false;
-        renderMarkdownFile(rawText, filePath);
-      };
-      addSubbarMenuBtn(rawToggleBtn);
-
       const compareBtn = document.createElement('button');
       setCompareMenuBtnState(compareBtn, state.splitCompare && !state.mdShowRaw);
       compareBtn.onclick = () => {
@@ -6357,6 +6352,16 @@ html_template = r"""<!DOCTYPE html>
         renderMarkdownFile(rawText, filePath);
       };
       addSubbarMenuBtn(compareBtn);
+
+      const rawToggleBtn = document.createElement('button');
+      setMenuCheckBtnState(rawToggleBtn, '📝 Raw表示', state.mdShowRaw);
+      rawToggleBtn.onclick = () => {
+        closeSubbarMoreMenu();
+        state.mdShowRaw = !state.mdShowRaw;
+        if (state.mdShowRaw) state.splitCompare = false;
+        renderMarkdownFile(rawText, filePath);
+      };
+      addSubbarMenuBtn(rawToggleBtn);
 
       const presBtn = document.createElement('button');
       presBtn.textContent = '📽️ プレゼン表示';
@@ -6421,7 +6426,7 @@ html_template = r"""<!DOCTYPE html>
       const gridBtn = document.createElement('button');
       setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
       gridBtn.onclick = () => { closeSubbarMoreMenu(); state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
-      addSubbarMenuBtn(gridBtn);
+      addSubbarMenuBtn(gridBtn, false, 'top');
     }
 
     if (state.slideGrid) {
@@ -6747,16 +6752,6 @@ html_template = r"""<!DOCTYPE html>
   async function renderMermaidStandalone(text) {
     const fileSize = state.files.get(state.activePath)?.file?.size || 0;
     resetSubbarAll();
-    const rawBtn = document.createElement('button');
-    setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.mmdShowRaw);
-    rawBtn.onclick = () => {
-      closeSubbarMoreMenu();
-      state.mmdShowRaw = !state.mmdShowRaw;
-      if (state.mmdShowRaw) state.splitCompare = false;
-      renderMermaidStandalone(text);
-    };
-    addSubbarMenuBtn(rawBtn);
-
     const cmpBtn = document.createElement('button');
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.mmdShowRaw);
     cmpBtn.onclick = () => {
@@ -6766,6 +6761,16 @@ html_template = r"""<!DOCTYPE html>
       renderMermaidStandalone(text);
     };
     addSubbarMenuBtn(cmpBtn);
+
+    const rawBtn = document.createElement('button');
+    setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.mmdShowRaw);
+    rawBtn.onclick = () => {
+      closeSubbarMoreMenu();
+      state.mmdShowRaw = !state.mmdShowRaw;
+      if (state.mmdShowRaw) state.splitCompare = false;
+      renderMermaidStandalone(text);
+    };
+    addSubbarMenuBtn(rawBtn);
 
     if (state.mmdShowRaw) {
       setFindEnabled(true);
@@ -6824,16 +6829,6 @@ html_template = r"""<!DOCTYPE html>
 
     const renderView = () => {
       resetSubbarAll();
-      const rawBtn = document.createElement('button');
-      setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.csvShowRaw);
-      rawBtn.onclick = () => {
-        closeSubbarMoreMenu();
-        state.csvShowRaw = !state.csvShowRaw;
-        if (state.csvShowRaw) state.splitCompare = false;
-        renderView();
-      };
-      addSubbarMenuBtn(rawBtn);
-
       const cmpBtn = document.createElement('button');
       setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.csvShowRaw);
       cmpBtn.onclick = () => {
@@ -6843,6 +6838,16 @@ html_template = r"""<!DOCTYPE html>
         renderView();
       };
       addSubbarMenuBtn(cmpBtn);
+
+      const rawBtn = document.createElement('button');
+      setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.csvShowRaw);
+      rawBtn.onclick = () => {
+        closeSubbarMoreMenu();
+        state.csvShowRaw = !state.csvShowRaw;
+        if (state.csvShowRaw) state.splitCompare = false;
+        renderView();
+      };
+      addSubbarMenuBtn(rawBtn);
 
       if (!state.csvShowRaw) {
         const hdrBtn = document.createElement('button');
@@ -7389,15 +7394,15 @@ html_template = r"""<!DOCTYPE html>
   // --- JSON Tree Viewer ---
   function renderJsonView(text, isJsonl) {
     resetSubbarAll();
-    const rawBtn = document.createElement('button');
-    setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.jsonRaw);
-    rawBtn.onclick = () => { closeSubbarMoreMenu(); state.jsonRaw = !state.jsonRaw; if (state.jsonRaw) state.splitCompare = false; renderJsonView(text, isJsonl); };
-    addSubbarMenuBtn(rawBtn);
-
     const cmpBtn = document.createElement('button');
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.jsonRaw);
     cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) state.jsonRaw = false; renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(cmpBtn);
+
+    const rawBtn = document.createElement('button');
+    setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.jsonRaw);
+    rawBtn.onclick = () => { closeSubbarMoreMenu(); state.jsonRaw = !state.jsonRaw; if (state.jsonRaw) state.splitCompare = false; renderJsonView(text, isJsonl); };
+    addSubbarMenuBtn(rawBtn);
 
     if (state.jsonRaw) {
       if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
