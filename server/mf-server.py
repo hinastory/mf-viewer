@@ -13,7 +13,7 @@ from typing import Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 SKIP_DIRS = {".git", ".jj", "node_modules", "__pycache__", ".venv", ".mypy_cache", ".pytest_cache"}
-VCS_ALLOWED_EXACT = {".git/HEAD", ".git/packed-refs", ".git/refs", ".git/objects", ".jj"}
+VCS_ALLOWED_EXACT = {".git", ".git/HEAD", ".git/packed-refs", ".git/refs", ".git/objects", ".jj"}
 VCS_ALLOWED_PREFIXES = (".git/refs/", ".git/objects/")
 
 
