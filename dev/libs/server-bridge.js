@@ -26,39 +26,45 @@
     return new Uint8Array(await res.arrayBuffer());
   }
 
-  // Cache for workspace tree & file contents keyed by path + size:mtime
-  let treeCache = null;
-  let treeFetchedAt = 0;
-  const fileBufferCache = new Map(); // path -> { stamp, bytes }
-  const vcsCache = new Map(); // relPath -> { stamp, bytes }
-
-  async function fetchTree(force = false) {
-    const now = Date.now();
-    if (!force && treeCache && (now - treeFetchedAt) < 1200) {
-      return treeCache;
-    }
-    treeCache = await apiJson('/api/tree');
-    treeFetchedAt = Date.now();
-    return treeCache;
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function makeLazyWorkspaceFile(relPath, size, lastModified) {
-    const name = relPath.split('/').pop() || relPath;
+  // Cache for workspace tree & file contents keyed by path + size:mtime
+  const treeCacheBySub = new Map(); // sub -> { fetchedAt, data }
+  const fileBufferCache = new Map(); // fullRelPath -> { stamp, bytes }
+  const vcsCache = new Map(); // relPath -> { stamp, bytes }
+
+  async function fetchTree(sub = '', force = false) {
+    const key = sub || '';
+    const prev = treeCacheBySub.get(key);
+    const now = Date.now();
+    if (!force && prev && (now - prev.fetchedAt) < 1200) {
+      return prev.data;
+    }
+    const qs = key ? `?sub=${encodeURIComponent(key)}` : '';
+    const data = await apiJson(`/api/tree${qs}`);
+    treeCacheBySub.set(key, { fetchedAt: Date.now(), data });
+    return data;
+  }
+
+  function makeLazyWorkspaceFile(fullRelPath, size, lastModified) {
+    const name = fullRelPath.split('/').pop() || fullRelPath;
     const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
     const stamp = `${size}:${lastModified}`;
 
     const loadFull = async () => {
-      const cached = fileBufferCache.get(relPath);
+      const cached = fileBufferCache.get(fullRelPath);
       if (cached && cached.stamp === stamp) return cached.bytes;
-      const bytes = await apiBytes(`/api/file?path=${encodeURIComponent(relPath)}`);
-      fileBufferCache.set(relPath, { stamp, bytes });
+      const bytes = await apiBytes(`/api/file?path=${encodeURIComponent(fullRelPath)}`);
+      fileBufferCache.set(fullRelPath, { stamp, bytes });
       return bytes;
     };
 
     const loadHead = async (endByte) => {
-      const cached = fileBufferCache.get(relPath);
+      const cached = fileBufferCache.get(fullRelPath);
       if (cached && cached.stamp === stamp) return cached.bytes.subarray(0, endByte);
-      return await apiBytes(`/api/file?path=${encodeURIComponent(relPath)}&head=${endByte}`);
+      return await apiBytes(`/api/file?path=${encodeURIComponent(fullRelPath)}&head=${endByte}`);
     };
 
     return {
@@ -98,6 +104,17 @@
       },
       _ext: ext
     };
+  }
+
+  async function resolveAsRealOrLazyFile(fullRelPath, size, lastModified) {
+    const name = fullRelPath.split('/').pop() || fullRelPath;
+    const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+    if (IMG_EXTS.has(ext) || ext === 'pdf') {
+      const lazy = makeLazyWorkspaceFile(fullRelPath, size, lastModified);
+      const buf = await lazy.arrayBuffer();
+      return new File([buf], name, { lastModified });
+    }
+    return makeLazyWorkspaceFile(fullRelPath, size, lastModified);
   }
 
   function createVcsDirHandle(relDir) {
@@ -154,7 +171,7 @@
     };
   }
 
-  function buildDirTree(files) {
+  function buildDirTree(files, subPrefix = '') {
     const root = { dirs: new Map(), files: [] };
     for (const f of files) {
       const parts = f.path.split('/').filter(Boolean);
@@ -165,7 +182,8 @@
         if (!node.dirs.has(d)) node.dirs.set(d, { dirs: new Map(), files: [] });
         node = node.dirs.get(d);
       }
-      node.files.push({ name: fname, relPath: f.path, size: f.size, lastModified: f.lastModified });
+      const fullRelPath = subPrefix ? `${subPrefix}/${f.path}` : f.path;
+      node.files.push({ name: fname, relPath: fullRelPath, size: f.size, lastModified: f.lastModified });
     }
     return root;
   }
@@ -192,17 +210,11 @@
       async *values() {
         const node = await nodePromise();
         for (const f of node.files) {
-          const ext = f.name.includes('.') ? f.name.split('.').pop().toLowerCase() : '';
           yield {
             kind: 'file',
             name: f.name,
             async getFile() {
-              if (IMG_EXTS.has(ext)) {
-                const lazy = makeLazyWorkspaceFile(f.relPath, f.size, f.lastModified);
-                const buf = await lazy.arrayBuffer();
-                return new File([buf], f.name, { lastModified: f.lastModified });
-              }
-              return makeLazyWorkspaceFile(f.relPath, f.size, f.lastModified);
+              return await resolveAsRealOrLazyFile(f.relPath, f.size, f.lastModified);
             }
           };
         }
@@ -213,14 +225,272 @@
     };
   }
 
+  function injectServerStyles() {
+    if (document.getElementById('mfServerBridgeStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'mfServerBridgeStyles';
+    style.textContent = `
+      .mf-server-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-left: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+      .mf-srv-picker-card {
+        width: min(560px, 92vw);
+        max-height: 78vh;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .mf-srv-crumb-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 6px 8px;
+        border-radius: 7px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        font-size: 12px;
+      }
+      .mf-srv-crumb-btn {
+        border: none;
+        background: transparent;
+        color: var(--accent);
+        font-weight: 600;
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+      .mf-srv-crumb-btn:hover { background: var(--accent-soft); }
+      .mf-srv-list {
+        flex: 1;
+        min-height: 180px;
+        max-height: 46vh;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .mf-srv-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        padding: 7px 10px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text);
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .mf-srv-row:hover { background: var(--surface); }
+      .mf-srv-row.is-file-disabled { opacity: 0.55; cursor: default; }
+      .mf-srv-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function applyServerNameBadge(serverName) {
+    if (!serverName) return;
+    document.title = `MF Viewer (${serverName})`;
+    const brand = document.querySelector('header.topbar .brand');
+    if (!brand) return;
+    let badge = document.getElementById('mfServerNameBadge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'mfServerNameBadge';
+      badge.className = 'mf-server-badge';
+      badge.title = 'リモートサーバーモード';
+      brand.appendChild(badge);
+    }
+    badge.textContent = `🌐 ${serverName}`;
+  }
+
+  function ensurePickerModal() {
+    let backdrop = document.getElementById('mfServerPickerModal');
+    if (backdrop) return backdrop;
+    backdrop = document.createElement('div');
+    backdrop.id = 'mfServerPickerModal';
+    backdrop.className = 'modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML = `
+      <div class="modal-card mf-srv-picker-card">
+        <h3 id="mfSrvPickerTitle" style="margin:0;font-size:15px;"></h3>
+        <div class="mf-srv-crumb-bar" id="mfSrvCrumbBar"></div>
+        <div class="mf-srv-list" id="mfSrvList"></div>
+        <div class="mf-srv-actions">
+          <button type="button" id="mfSrvCancelBtn">キャンセル</button>
+          <button type="button" class="primary" id="mfSrvSelectFolderBtn" style="display:none;">📁 このフォルダを開く</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) backdrop.classList.remove('visible');
+    });
+    document.getElementById('mfSrvCancelBtn').addEventListener('click', () => {
+      backdrop.classList.remove('visible');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && backdrop.classList.contains('visible')) {
+        backdrop.classList.remove('visible');
+      }
+    });
+    return backdrop;
+  }
+
+  async function openServerPicker(mode, rootName) {
+    const backdrop = ensurePickerModal();
+    const titleEl = document.getElementById('mfSrvPickerTitle');
+    const crumbEl = document.getElementById('mfSrvCrumbBar');
+    const listEl = document.getElementById('mfSrvList');
+    const selectFolderBtn = document.getElementById('mfSrvSelectFolderBtn');
+
+    titleEl.textContent = mode === 'folder'
+      ? `📁 サーバー上のフォルダを開く（${rootName} 配下）`
+      : `📄 サーバー上のファイルを開く（${rootName} 配下）`;
+    selectFolderBtn.style.display = mode === 'folder' ? 'inline-block' : 'none';
+
+    let currentDir = '';
+    const loadDir = async (dir) => {
+      currentDir = dir || '';
+      listEl.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--text-muted);">読み込み中...</div>';
+      const data = await apiJson(`/api/browse?dir=${encodeURIComponent(currentDir)}`);
+
+      const parts = currentDir ? currentDir.split('/').filter(Boolean) : [];
+      let crumbsHtml = `<button type="button" class="mf-srv-crumb-btn" data-dir="">🏠 ${escapeHtml(data.rootName)}</button>`;
+      let acc = '';
+      for (const p of parts) {
+        acc = acc ? `${acc}/${p}` : p;
+        crumbsHtml += `<span>/</span><button type="button" class="mf-srv-crumb-btn" data-dir="${escapeHtml(acc)}">${escapeHtml(p)}</button>`;
+      }
+      crumbEl.innerHTML = crumbsHtml;
+      crumbEl.querySelectorAll('.mf-srv-crumb-btn').forEach(btn => {
+        btn.addEventListener('click', () => loadDir(btn.dataset.dir || ''));
+      });
+
+      let rowsHtml = '';
+      if (currentDir) {
+        const parentDir = parts.slice(0, -1).join('/');
+        rowsHtml += `<button type="button" class="mf-srv-row" data-nav-dir="${escapeHtml(parentDir)}"><span>⬆️ ..（上のフォルダへ）</span><span></span></button>`;
+      }
+      for (const d of (data.dirs || [])) {
+        rowsHtml += `<button type="button" class="mf-srv-row" data-nav-dir="${escapeHtml(d.path)}"><span>📁 ${escapeHtml(d.name)}</span><span style="font-size:11px;color:var(--text-muted);">フォルダ</span></button>`;
+      }
+      for (const f of (data.files || [])) {
+        if (mode === 'file') {
+          rowsHtml += `<button type="button" class="mf-srv-row" data-pick-file="${escapeHtml(f.path)}" data-file-size="${f.size}" data-file-mtime="${f.lastModified}"><span>📄 ${escapeHtml(f.name)}</span><span style="font-size:11px;color:var(--text-muted);">${f.size.toLocaleString()} B</span></button>`;
+        } else {
+          rowsHtml += `<div class="mf-srv-row is-file-disabled"><span>📄 ${escapeHtml(f.name)}</span><span style="font-size:11px;color:var(--text-muted);">${f.size.toLocaleString()} B</span></div>`;
+        }
+      }
+      if (!rowsHtml) {
+        rowsHtml = '<div style="padding:12px;font-size:12px;color:var(--text-muted);">空のフォルダです</div>';
+      }
+      listEl.innerHTML = rowsHtml;
+
+      listEl.querySelectorAll('[data-nav-dir]').forEach(btn => {
+        btn.addEventListener('click', () => loadDir(btn.dataset.navDir || ''));
+      });
+      listEl.querySelectorAll('[data-pick-file]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const fpath = btn.dataset.pickFile;
+          const size = Number(btn.dataset.fileSize || 0);
+          const mtime = Number(btn.dataset.fileMtime || 0);
+          const fileObj = await resolveAsRealOrLazyFile(fpath, size, mtime);
+          backdrop.classList.remove('visible');
+          window.dispatchEvent(new CustomEvent('mf:mount-files', {
+            detail: { entries: [{ rel: fpath.split('/').pop() || fpath, file: fileObj }] }
+          }));
+        });
+      });
+    };
+
+    selectFolderBtn.onclick = async () => {
+      const sub = currentDir;
+      const initial = await fetchTree(sub, true);
+      const handle = createWorkspaceDirHandle(
+        initial.rootName || rootName,
+        async () => {
+          const t = await fetchTree(sub, false);
+          return buildDirTree(t.files || [], sub);
+        },
+        sub === ''
+      );
+      backdrop.classList.remove('visible');
+      window.dispatchEvent(new CustomEvent('mf:mount-dir-handle', {
+        detail: { dirHandle: handle, preferPath: null }
+      }));
+    };
+
+    backdrop.classList.add('visible');
+    await loadDir('');
+  }
+
+  function hookFileMenuPickers(rootName) {
+    const closeMenu = () => {
+      const menu = document.getElementById('fileDropdownMenu');
+      if (menu) menu.classList.remove('open');
+    };
+    const openFolderBtn = document.getElementById('openFolderBtn');
+    const openFilesBtn = document.getElementById('openFilesBtn');
+    if (openFolderBtn && !openFolderBtn.dataset.mfSrvHooked) {
+      openFolderBtn.dataset.mfSrvHooked = '1';
+      openFolderBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeMenu();
+        openServerPicker('folder', rootName);
+      }, true);
+    }
+    if (openFilesBtn && !openFilesBtn.dataset.mfSrvHooked) {
+      openFilesBtn.dataset.mfSrvHooked = '1';
+      openFilesBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeMenu();
+        openServerPicker('file', rootName);
+      }, true);
+    }
+  }
+
   async function mountRemoteWorkspace() {
     try {
-      const initial = await fetchTree(true);
+      injectServerStyles();
+      const [health, initial] = await Promise.all([
+        apiJson('/api/health'),
+        fetchTree('', true)
+      ]);
+      applyServerNameBadge(health.serverName || '');
+      hookFileMenuPickers(health.rootName || initial.rootName || 'workspace');
       const rootHandle = createWorkspaceDirHandle(
         initial.rootName || 'workspace',
         async () => {
-          const t = await fetchTree(false);
-          return buildDirTree(t.files || []);
+          const t = await fetchTree('', false);
+          return buildDirTree(t.files || [], '');
         },
         true
       );

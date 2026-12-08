@@ -8908,6 +8908,14 @@ html_template = r"""<!DOCTYPE html>
     const dh = e && e.detail && e.detail.dirHandle;
     if (dh) loadFromDirHandle(dh, e.detail.preferPath || null, !!e.detail.preserveViewState);
   });
+
+  window.addEventListener('mf:mount-files', (e) => {
+    const entries = e && e.detail && e.detail.entries;
+    if (entries && entries.length) {
+      el.sidebar.classList.add('collapsed');
+      loadFileEntries(entries, false);
+    }
+  });
 })();
 </script>
 </body>

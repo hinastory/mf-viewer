@@ -2753,7 +2753,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.1.20261208203201</div>
+    <div class="about-meta">Version 0.9.1.20261209004044</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -9868,7 +9868,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.1.20261208203201\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.1.20261209004044\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14746,6 +14746,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   window.addEventListener('mf:mount-dir-handle', (e) => {
     const dh = e && e.detail && e.detail.dirHandle;
     if (dh) loadFromDirHandle(dh, e.detail.preferPath || null, !!e.detail.preserveViewState);
+  });
+
+  window.addEventListener('mf:mount-files', (e) => {
+    const entries = e && e.detail && e.detail.entries;
+    if (entries && entries.length) {
+      el.sidebar.classList.add('collapsed');
+      loadFileEntries(entries, false);
+    }
   });
 })();
 </script>

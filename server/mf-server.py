@@ -34,7 +34,7 @@ def resolve_safe_path(root_real: Path, rel_path: str) -> Optional[Path]:
     return candidate
 
 
-def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: str):
+def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: str, server_name: str):
     class MfServeHandler(BaseHTTPRequestHandler):
         server_version = "MFViewerServe/1.0"
 
@@ -146,14 +146,52 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
                 return
 
             if route == "/api/health":
-                self._send_json({"ok": True, "mode": "mf-serve", "rootName": root_real.name})
+                self._send_json({"ok": True, "mode": "mf-serve", "rootName": root_real.name, "serverName": server_name})
+                return
+
+            if route == "/api/browse":
+                sub = (qs.get("dir") or [""])[0].strip("/")
+                target_dir = resolve_safe_path(root_real, sub) if sub else root_real
+                if not target_dir or not target_dir.is_dir():
+                    self.send_error(HTTPStatus.NOT_FOUND, "Directory not found")
+                    return
+                dirs = []
+                files = []
+                for ent in sorted(target_dir.iterdir(), key=lambda p: p.name.lower()):
+                    if ent.name in SKIP_DIRS or ent.name.startswith(".git") or ent.name == ".jj":
+                        continue
+                    if ent.is_symlink():
+                        try:
+                            Path(os.path.realpath(ent)).relative_to(root_real)
+                        except ValueError:
+                            continue
+                    rel_p = ent.relative_to(root_real).as_posix()
+                    if ent.is_dir():
+                        dirs.append({"name": ent.name, "path": rel_p})
+                    elif ent.is_file():
+                        try:
+                            st = ent.stat()
+                            files.append({"name": ent.name, "path": rel_p, "size": st.st_size, "lastModified": int(st.st_mtime * 1000)})
+                        except OSError:
+                            pass
+                self._send_json({
+                    "rootName": root_real.name,
+                    "dir": "" if target_dir == root_real else target_dir.relative_to(root_real).as_posix(),
+                    "dirs": dirs,
+                    "files": files
+                })
                 return
 
             if route == "/api/tree":
+                sub = (qs.get("sub") or [""])[0].strip("/")
+                base_dir = resolve_safe_path(root_real, sub) if sub else root_real
+                if not base_dir or not base_dir.is_dir():
+                    self.send_error(HTTPStatus.NOT_FOUND, "Directory not found")
+                    return
                 files = []
-                for dirpath, dirnames, filenames in os.walk(root_real, followlinks=False):
+                for dirpath, dirnames, filenames in os.walk(base_dir, followlinks=False):
                     dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".git"))
-                    rel_dir = Path(dirpath).relative_to(root_real)
+                    rel_dir = Path(dirpath).relative_to(base_dir)
                     for fname in sorted(filenames):
                         fpath = Path(dirpath) / fname
                         if fpath.is_symlink():
@@ -167,7 +205,8 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
                             continue
                         rel_posix = (rel_dir / fname).as_posix() if str(rel_dir) != "." else fname
                         files.append({"path": rel_posix, "size": st.st_size, "lastModified": int(st.st_mtime * 1000)})
-                self._send_json({"rootName": root_real.name, "files": files})
+                dir_name = root_real.name if not sub else base_dir.name
+                self._send_json({"rootName": dir_name, "sub": sub, "files": files})
                 return
 
             if route == "/api/file":
@@ -242,6 +281,7 @@ def main():
     script_dir = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="MF Viewer 読み取り専用リモートブリッジサーバー")
     parser.add_argument("root", nargs="?", default=".", help="公開するフォルダ（デフォルト: .）")
+    parser.add_argument("--name", required=True, help="メニューバーに表示するサーバー名（必須）")
     parser.add_argument("--port", type=int, default=8765, help="待受ポート（0で自動、デフォルト: 8765）")
     parser.add_argument("--viewer", type=Path, default=script_dir.parent / "viewer.html")
     parser.add_argument("--bridge", type=Path, default=script_dir.parent / "dev" / "libs" / "server-bridge.js")
@@ -249,9 +289,9 @@ def main():
 
     root_real = Path(os.path.realpath(args.root))
     token = secrets.token_urlsafe(24)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(root_real, args.viewer.resolve(), args.bridge.resolve(), token))
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(root_real, args.viewer.resolve(), args.bridge.resolve(), token, args.name))
     port = server.server_port
-    print(f"MF Viewer Server (Read-Only): http://127.0.0.1:{port}/?token={token}")
+    print(f"MF Viewer Server [{args.name}] (Read-Only): http://127.0.0.1:{port}/?token={token}")
     print(f"Token: {token}")
     print(f"Root : {root_real}")
     try:
