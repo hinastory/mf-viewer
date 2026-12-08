@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MF Viewer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%232563eb%22/%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22/%3E%3Cline%20x1%3D%2238%22%20y1%3D%2238%22%20x2%3D%2250%22%20y2%3D%2250%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<script>try{if(localStorage.getItem('mv_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mv_last_dir_name')){document.documentElement.classList.add('mv-restoring');if(localStorage.getItem('mv_file_view_mode')==='true'||localStorage.getItem('mv_presentation_mode')==='true')document.documentElement.classList.add('mv-restoring-file-view');}}catch(_){}</script>
+<style>
+<!-- __INLINE_STYLES__ -->
+</style>
+</head>
+<body>
+
+<div class="drop-overlay" id="dropOverlay">ここにファイルまたはフォルダをドロップして開く</div>
+
+<div class="modal-backdrop" id="openFileModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 class="modal-title">📄 ファイルを開く</h3>
+    <div class="modal-dropzone" id="modalDropzone">
+      ここにファイルをドラッグ＆ドロップしてください<br>
+      <span style="font-size:12px;">（Markdown・Marp・Mermaid・CSV・JSON・画像・コード等）</span>
+    </div>
+    <div class="modal-actions">
+      <button id="modalCancelBtn">キャンセル</button>
+      <button class="primary" id="modalSelectBtn">ファイルを選択</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="cellDetailModal" role="dialog" aria-modal="true">
+  <div class="modal-card cell-modal-card">
+    <h3 class="modal-title" id="cellModalTitle">📋 セルの内容</h3>
+    <div class="cell-modal-body" id="cellModalBody"></div>
+    <div class="modal-actions">
+      <button id="cellModalCancelBtn">キャンセル</button>
+      <button class="primary" id="cellModalCopyBtn">📋 コピー</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="guidePromptModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 class="modal-title">📖 ご利用ガイドを開く</h3>
+    <p style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);">
+      ガイドを開くために <code>viewer.html</code> が含まれているフォルダ（<code>multi-viewer</code> 等）を指定してください。
+    </p>
+    <div class="modal-actions">
+      <button id="guidePromptCancelBtn">キャンセル</button>
+      <button class="primary" id="guidePromptOpenBtn">📁 開く</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="guideErrorModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 class="modal-title">⚠️ フォルダが一致しません</h3>
+    <p id="guideErrorMsg" style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);"></p>
+    <div class="modal-actions">
+      <button class="primary" id="guideErrorCloseBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+  <div class="modal-card about-modal-card">
+    <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
+    <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
+    <div class="about-meta">Version __APP_VERSION__</div>
+    <div class="about-meta about-copyright">Copyright © hinastory</div>
+    <div class="about-actions">
+      <button type="button" id="aboutOkBtn">OK</button>
+      <button type="button" id="aboutCopyBtn">Copy</button>
+    </div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>
+    <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
+    <span>MF Viewer</span>
+  </div>
+  <div class="topbar-center">
+    <div class="dropdown" id="fileMenuDropdown">
+      <button class="topbar-menu-btn" id="fileMenuBtn">📁 ファイル ▾</button>
+      <div class="dropdown-menu" id="fileDropdownMenu">
+        <button class="dropdown-item" id="openFolderBtn">📁 フォルダを開く</button>
+        <button class="dropdown-item" id="openFilesBtn">📄 ファイルを開く</button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item" id="autoReloadBtn" role="menuitemcheckbox" aria-checked="true" title="フォルダ・ファイルの自動更新（2.5秒ごと）を切り替えます"><span class="auto-reload-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">✓</span><span>⚡ 自動更新</span></button>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-label">★ お気に入り</div>
+        <div id="favItemsContainer"></div>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-label">最近開いた項目（最大10件）</div>
+        <div id="recentItemsContainer"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toolbar-actions">
+    <div class="dropdown" id="topbarMoreDropdown">
+      <button id="topbarMoreBtn" class="subbar-more-btn" title="表示設定・ご利用ガイド" aria-label="設定メニュー">⋯</button>
+      <div class="dropdown-menu dropdown-menu-right" id="topbarMoreMenu">
+        <button class="dropdown-item" id="themeToggleBtn">🌙 ダークモード</button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
+        <button class="dropdown-item" id="openAboutBtn">ℹ️ MF Viewerについて</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="folderInput" webkitdirectory multiple hidden>
+  <input type="file" id="filesInput" multiple  hidden>
+</header>
+
+<div class="workspace">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-inner">
+      <div class="sidebar-header">
+        <input type="text" class="search-input" id="fileFilterInput" placeholder="ファイル名で絞り込み...">
+        <div class="sidebar-tree-bar">
+          <span class="sidebar-folder-name" id="sidebarFolderName" title=""></span>
+          <div class="sidebar-tree-actions">
+            <button id="favFolderBtn" class="fav-btn" title="このフォルダをお気に入りに追加" aria-label="お気に入り" disabled>★</button>
+            <button id="expandAllBtn" title="すべて展開" aria-label="すべて展開">⊞</button>
+            <button id="collapseAllBtn" title="すべて閉じる" aria-label="すべて閉じる">⊟</button>
+          </div>
+        </div>
+      </div>
+      <div class="file-list" id="fileList" tabindex="0"></div>
+    </div>
+  </aside>
+  <div class="sidebar-resizer" id="sidebarResizer" title="ドラッグして幅を調整"></div>
+
+  <main class="viewer-main">
+    <div class="subbar" id="subbar" style="display:none;">
+      <div class="subbar-left">
+        <span class="current-path" id="currentPath"></span>
+        <span class="badge" id="currentTypeBadge"></span>
+        <span class="file-meta-info" id="currentFileMeta"></span>
+      </div>
+      <div class="subbar-center">
+        <div class="find-bar" id="findBar" role="search">
+          <span style="font-size:12px;color:var(--text-muted);">🔍</span>
+          <input type="text" class="find-input" id="findInput" placeholder="ドキュメント内を検索 (Ctrl+F)">
+          <span class="find-count" id="findCount">0 / 0</span>
+          <button id="findCaseBtn" title="大文字/小文字を区別">Aa</button>
+          <button id="findPrevBtn" title="前の一致 (Shift+Enter)">▲</button>
+          <button id="findNextBtn" title="次の一致 (Enter)">▼</button>
+          <button id="findClearBtn" title="検索をクリア (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="subbar-right">
+        <button type="button" class="perm-regrant-btn" id="permRegrantBtn" style="display:none;" title="フォルダ・ファイルの読み取り権限が切れています。クリックして再許可すると自動更新を再開します">🔒 自動更新を再開</button>
+        <div class="subbar-inline" id="subbarControls"></div>
+        <div class="dropdown" id="subbarMoreDropdown" style="display:inline-block;">
+          <button id="subbarMoreBtn" class="subbar-mode-btn" title="表示モード切替メニュー" aria-label="表示モード">表示モード ▾</button>
+          <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu">
+            <button class="dropdown-item" id="fileViewModeBtn" role="menuitemcheckbox" aria-checked="false" title="メニューバーとフォルダペインを隠してファイル表示に集中します"><span id="fileViewModeCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>📄 ファイル表示</span></button>
+            <div id="subbarMoreTopItems"></div>
+            <button class="dropdown-item has-check" id="vcsHistoryBtn" role="menuitemcheckbox" aria-checked="false" style="display:none;" title="Git / jj 履歴・差分パネルを開閉します"><span id="vcsHistoryCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>🕒 履歴表示</span></button>
+            <div id="subbarMoreFormatItems"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="vcs-past-banner" id="vcsPastBanner">
+      <div class="vcs-past-banner-text" id="vcsPastBannerText"></div>
+      <button type="button" class="vcs-back-latest-btn" id="vcsBackLatestBtn">最新に戻る</button>
+    </div>
+    <div class="viewer-body">
+      <aside class="outline-dock hidden" id="outlineDock">
+        <div class="outline-pane">
+          <div class="outline-pane-inner">
+            <div class="outline-header">
+              <span>📑 ナビゲーション</span>
+            </div>
+            <div class="outline-list" id="outlineList"></div>
+          </div>
+        </div>
+        <div class="outline-resizer" id="outlineResizer" title="ドラッグして幅を調整"></div>
+        <button class="outline-edge-toggle" id="outlineEdgeToggle" title="アウトラインを閉じる" aria-label="アウトライン開閉">‹</button>
+      </aside>
+      <div class="content-scroll" id="contentArea" tabindex="-1">
+        <div class="empty-state">
+          <div id="restoreBanner" style="display:none;margin-bottom:20px;padding:14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent);"></div>
+          <h2>ローカルファイルをそのまま閲覧</h2>
+          <p>
+            <strong>Markdown・Marpスライド・Mermaid図・数式・CSV・JSON・画像(PNG/SVG)</strong> を、<br>
+            外部サーバーへ一切送信せずブラウザ内だけでレンダリングします。
+          </p>
+          <p>
+            上の「📁 フォルダを開く」から作業フォルダを選ぶか、<br>
+            見たいファイルをこの画面にドラッグ＆ドロップしてください。
+          </p>
+        </div>
+      </div>
+      <aside class="vcs-dock hidden" id="vcsDock" aria-label="バージョン履歴パネル">
+        <div class="vcs-resizer" id="vcsResizer" title="ドラッグして幅を調整"></div>
+        <div class="vcs-header">
+          <div class="vcs-header-title">
+            <span>🕒 履歴</span>
+            <button type="button" class="vcs-ref-picker-btn" id="vcsRefPickerBtn" title="ブランチ・タグを切り替え">
+              <span id="vcsDockBadge"></span>
+              <span aria-hidden="true">▾</span>
+            </button>
+          </div>
+          <button type="button" class="vcs-close-btn" id="vcsDockCloseBtn" title="履歴パネルを閉じる" aria-label="閉じる">✕</button>
+        </div>
+        <div class="vcs-ref-popover hidden" id="vcsRefPopover" role="dialog" aria-label="ブランチ・タグ選択">
+          <input type="text" class="vcs-ref-search" id="vcsRefSearchInput" placeholder="ブランチ・タグを絞り込み..." style="display:none;">
+          <div class="vcs-ref-list" id="vcsRefList"></div>
+        </div>
+        <div class="vcs-scope-tabs">
+          <button type="button" class="vcs-scope-tab active" id="vcsScopeFileBtn">📄 このファイル</button>
+          <button type="button" class="vcs-scope-tab" id="vcsScopeRepoBtn">📁 全体</button>
+        </div>
+        <div class="vcs-body" id="vcsDockBody"></div>
+      </aside>
+    </div>
+    <button class="scroll-top-btn" id="scrollTopBtn" title="先頭へ戻る" aria-label="先頭へ戻る">↑</button>
+  </main>
+</div>
+<button type="button" class="pres-exit-btn" id="presExitBtn" title="プレゼン表示メニュー" aria-label="プレゼン表示メニュー">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+</button>
+<div class="pres-exit-menu" id="presExitMenu" role="menu" aria-label="プレゼン表示メニュー">
+  <button type="button" class="dropdown-item" id="presExitConfirmBtn">🚪 プレゼンを終了</button>
+</div>
+<button type="button" class="pres-tool-btn" id="presToolBtn" title="ペン・ポインタツール" aria-label="ペン・ポインタツール">
+  <span id="presToolIcon" style="display:inline-flex;align-items:center;justify-content:center;"></span>
+  <span class="pres-tool-color-dot" id="presToolColorDot"></span>
+</button>
+<div class="pres-tool-menu" id="presToolMenu" role="menu" aria-label="プレゼンツール">
+  <button type="button" class="dropdown-item active" data-pres-tool="laser">🔴 レーザーポインタ</button>
+  <button type="button" class="dropdown-item" data-pres-tool="pen">✏️ ペン</button>
+  <button type="button" class="dropdown-item" data-pres-tool="highlighter">🖍️ 蛍光ペン</button>
+  <button type="button" class="dropdown-item" data-pres-tool="eraser">🧹 消しゴム</button>
+  <div class="dropdown-divider"></div>
+  <div class="dropdown-section-label">カラーパレット</div>
+  <div class="pres-color-row" id="presColorRow">
+    <button type="button" class="pres-color-swatch active" data-pres-color="#ef4444" style="background:#ef4444;" title="赤" aria-label="赤"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#2563eb" style="background:#2563eb;" title="青" aria-label="青"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#10b981" style="background:#10b981;" title="緑" aria-label="緑"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#eab308" style="background:#eab308;" title="黄" aria-label="黄"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#f97316" style="background:#f97316;" title="オレンジ" aria-label="オレンジ"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#0f172a" style="background:#0f172a;" title="黒" aria-label="黒"></button>
+    <button type="button" class="pres-color-swatch" data-pres-color="#ffffff" style="background:#ffffff;" title="白" aria-label="白"></button>
+  </div>
+  <div class="dropdown-divider"></div>
+  <button type="button" class="dropdown-item" id="presClearDrawBtn">🗑️ この画面の描画を消去</button>
+</div>
+<canvas class="pres-hl-canvas-fixed" id="presFixedHlCanvas"></canvas>
+<canvas class="pres-draw-canvas-fixed" id="presFixedCanvas"></canvas>
+<button type="button" class="marp-notes-fab" id="marpNotesBtn" title="発表者ノートを表示" aria-label="発表者ノートを表示">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  <span class="marp-notes-badge" id="marpNotesBadge"></span>
+</button>
+<div class="marp-notes-popup" id="marpNotesPopup" role="region" aria-label="発表者ノート">
+  <div class="marp-notes-popup-header">
+    <span class="marp-notes-popup-title" id="marpNotesPopupTitle">💬 発表者ノート</span>
+    <button type="button" class="marp-notes-close-btn" id="marpNotesCloseBtn" title="閉じる" aria-label="発表者ノートを閉じる">✕</button>
+  </div>
+  <div class="marp-notes-popup-body" id="marpNotesPopupBody"></div>
+</div>
+<div class="pres-laser-dot" id="presLaserDot" aria-hidden="true"></div>
+
+<!-- __INLINE_LIBS__ -->
+<script>
+<!-- __APP_SCRIPT__ -->
+</script>
+</body>
+</html>
