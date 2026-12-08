@@ -6311,6 +6311,9 @@ html_template = r"""<!DOCTYPE html>
       state.activeMarpSlides &&
       state.activeMarpSlides.filePath === filePath &&
       state.activeMarpSlides.rawText === rawText &&
+      el.contentArea &&
+      el.contentArea.querySelector('.slide-stage') &&
+      !el.contentArea.querySelector('.slide-deck-grid') &&
       el.outlineDock &&
       !el.outlineDock.classList.contains('hidden')
     );
