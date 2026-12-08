@@ -1634,7 +1634,20 @@ html_template = r"""<!DOCTYPE html>
   .dropdown-menu-right { left: auto; right: 0; min-width: 210px; }
   .subbar-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .subbar-more-btn { font-size: 16px; font-weight: 700; padding: 4px 10px; line-height: 1.2; }
-  .subbar-mode-btn { font-size: 12.5px; font-weight: 600; padding: 4px 10px; line-height: 1.3; white-space: nowrap; }
+  button.subbar-mode-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 10px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  button.subbar-mode-btn:hover {
+    background: var(--surface-2);
+    border-color: transparent;
+  }
   .csv-col-menu { min-width: 220px; max-width: 300px; }
   .csv-col-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
   .csv-col-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 12.5px; cursor: pointer; user-select: none; }

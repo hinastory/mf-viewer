@@ -1619,7 +1619,20 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   .dropdown-menu-right { left: auto; right: 0; min-width: 210px; }
   .subbar-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .subbar-more-btn { font-size: 16px; font-weight: 700; padding: 4px 10px; line-height: 1.2; }
-  .subbar-mode-btn { font-size: 12.5px; font-weight: 600; padding: 4px 10px; line-height: 1.3; white-space: nowrap; }
+  button.subbar-mode-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 10px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  button.subbar-mode-btn:hover {
+    background: var(--surface-2);
+    border-color: transparent;
+  }
   .csv-col-menu { min-width: 220px; max-width: 300px; }
   .csv-col-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
   .csv-col-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 12.5px; cursor: pointer; user-select: none; }
@@ -2775,7 +2788,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.1.20261209064846</div>
+    <div class="about-meta">Version 0.9.1.20261209065018</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -9979,7 +9992,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.1.20261209064846\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.1.20261209065018\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
