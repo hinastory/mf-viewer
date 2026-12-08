@@ -65,7 +65,7 @@ theme: organization
 ---
 
 <!-- _class: summary -->
-<!-- _header: エグゼクティブサマリー -->
+<!-- _header: 0. Marp とは何か -->
 
 ## なぜ Marp を使うべきか
 
