@@ -1,4 +1,5 @@
 from datetime import datetime
+import json
 from pathlib import Path
 
 APP_VERSION = "0.9.3"
@@ -30,7 +31,12 @@ hljs_css = (libs_dir / "hljs-dark.min.css").read_text(encoding="utf-8")
 
 template_html = (src_dir / "template.html").read_text(encoding="utf-8")
 styles_css = (src_dir / "styles.css").read_text(encoding="utf-8")
-app_js = escape_inline_script((src_dir / "app.js").read_text(encoding="utf-8"))
+third_party_licenses = (repo_dir / "THIRD_PARTY_LICENSES.md").read_text(encoding="utf-8")
+app_js_raw = (src_dir / "app.js").read_text(encoding="utf-8").replace(
+    "__THIRD_PARTY_LICENSES_JSON__",
+    json.dumps(third_party_licenses, ensure_ascii=False),
+)
+app_js = escape_inline_script(app_js_raw)
 
 styles_block = styles_css.replace("/* __HLJS_CSS__ */\n", hljs_css)
 if styles_block == styles_css:

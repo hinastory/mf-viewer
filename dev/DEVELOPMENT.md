@@ -11,6 +11,7 @@
 | `viewer.html` | ビルド成果物（単一ファイル・配布対象）。**直接編集しないこと** |
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
 | `COPYRIGHT.md` | 著作権表示・社内利用限定ライセンス（配布対象） |
+| `THIRD_PARTY_LICENSES.md` | 使用サードパーティ OSS のライセンス一覧・著作権表示（配布対象・ビルド時に `viewer.html` へ埋め込み） |
 | `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `slides/`, `workbook/datapackage.json`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`styles.css`（スタイルシート）、`app.js`（アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
@@ -75,7 +76,7 @@ print("node --check passed")
 * **リロード復元・左ペイン・メニュー**:
   * 前回フォルダの自動復元時に、一瞬だけドラッグ＆ドロップ案内画面がチラつかないこと（`<head>` 内同期スクリプトによる `mv-restoring` / `mv-restoring-file-view` 制御）。
   * 左ペイン各フォルダ内で「ファイルが上・サブフォルダが下」に並ぶこと。
-  * 右上 `⋯` メニューのテーマ切替（ダークモード時も Markdown リンクが視認しやすいこと）、「📖 ご利用ガイド」のフォルダ選択・誤フォルダ時エラー・キャッシュ再オープン、および「ℹ️ MF Viewerについて」モーダル（バージョン表記・`OK` / `Copy` / `Esc` で閉じる動作）が機能すること。
+  * 右上 `⋯` メニューのテーマ切替（ダークモード時も Markdown リンクが視認しやすいこと）、「📖 ご利用ガイド」のフォルダ選択・誤フォルダ時エラー・キャッシュ再オープン、および「ℹ️ MF Viewerについて」モーダル（バージョン表記・`OK` / `Copy` / `Esc` で閉じる動作、「📜 オープンソースライセンス」ボタンから `#licensesModal` が開き OSS 一覧表示・コピー・閉じる／背景クリック／`Esc` が動作すること）が機能すること。
   * 参照切れの「最近開いた項目」をクリック時に履歴から自動削除されること。
 * **通常 Markdown（`01_guide.md`）**:
   * ファイル情報バッジ（変更日時・行数・容量）の表示と、50 KB 以上のファイル読み込み時のスピナー表示。

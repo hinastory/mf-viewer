@@ -1669,6 +1669,85 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     font-size: 13.5px;
     font-weight: 600;
   }
+  .about-license-btn {
+    margin-top: 14px;
+    width: 100%;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 12.5px;
+    padding: 7px 12px;
+  }
+  .licenses-modal-card {
+    max-width: 780px;
+    max-height: 85vh;
+  }
+  .licenses-modal-body {
+    overflow: auto;
+    max-height: calc(85vh - 130px);
+    padding: 14px 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    user-select: text;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .licenses-modal-body h1 {
+    font-size: 18px;
+    margin: 0 0 10px;
+  }
+  .licenses-modal-body h2 {
+    font-size: 15px;
+    margin: 18px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .licenses-modal-body h3 {
+    font-size: 13.5px;
+    margin: 14px 0 6px;
+  }
+  .licenses-modal-body p,
+  .licenses-modal-body ul {
+    margin: 6px 0;
+  }
+  .licenses-modal-body ul {
+    padding-left: 20px;
+  }
+  .licenses-modal-body blockquote {
+    margin: 10px 0;
+    padding: 6px 12px;
+    border-left: 3px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
+  .licenses-modal-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 12px;
+  }
+  .licenses-modal-body th,
+  .licenses-modal-body td {
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .licenses-modal-body th {
+    background: var(--surface-2);
+    font-weight: 600;
+  }
+  .licenses-modal-body code {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    background: var(--surface-2);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .licenses-modal-body a {
+    color: var(--accent);
+    text-decoration: underline;
+    word-break: break-all;
+  }
 
   /* File Dropdown Menu */
   .dropdown {
@@ -2874,11 +2953,23 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.3.20261209081023</div>
+    <div class="about-meta">Version 0.9.3.20261209082544</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
+    <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
       <button type="button" id="aboutCopyBtn">Copy</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="licensesModal" role="dialog" aria-modal="true" aria-labelledby="licensesModalTitle">
+  <div class="modal-card licenses-modal-card">
+    <h3 class="modal-title" id="licensesModalTitle">📜 オープンソースライセンス</h3>
+    <div class="licenses-modal-body" id="licensesModalBody"></div>
+    <div class="modal-actions">
+      <button type="button" id="licensesCopyBtn">📋 コピー</button>
+      <button type="button" class="primary" id="licensesCloseBtn">閉じる</button>
     </div>
   </div>
 </div>
@@ -9113,6 +9204,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     aboutModal: document.getElementById('aboutModal'),
     aboutOkBtn: document.getElementById('aboutOkBtn'),
     aboutCopyBtn: document.getElementById('aboutCopyBtn'),
+    aboutLicensesBtn: document.getElementById('aboutLicensesBtn'),
+    licensesModal: document.getElementById('licensesModal'),
+    licensesModalBody: document.getElementById('licensesModalBody'),
+    licensesCopyBtn: document.getElementById('licensesCopyBtn'),
+    licensesCloseBtn: document.getElementById('licensesCloseBtn'),
     vcsHistoryBtn: document.getElementById('vcsHistoryBtn'),
     vcsHistoryCheck: document.getElementById('vcsHistoryCheck'),
     vcsDock: document.getElementById('vcsDock'),
@@ -10136,6 +10232,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
+  const THIRD_PARTY_LICENSES_MD = "# Third-Party Licenses\n\nMF Viewer (`viewer.html`) には、オフライン動作を実現するために以下のサードパーティ製オープンソースソフトウェア（OSS）がバンドルされています。各ライブラリの著作権およびライセンスはそれぞれの著作者に帰属します。\n\n## バンドルライブラリ一覧\n\n| ライブラリ | バージョン | 用途 | ライセンス | 配布元 |\n| :--- | :--- | :--- | :--- | :--- |\n| **marked** | 15.0.12 | Markdown パース・HTML 変換 | MIT | https://github.com/markedjs/marked |\n| **Papa Parse** | 5.7.1 | CSV / TSV パース | MIT | https://github.com/mholt/PapaParse |\n| **Highlight.js** | 11.12.0 | コードブロックのシンタックスハイライト | BSD-3-Clause | https://github.com/highlightjs/highlight.js |\n| **GitHub Syntax Dark (Primer)** | 2021-05-15 | Highlight.js 用ダークテーマ CSS | MIT | https://github.com/primer/github-syntax-dark |\n| **Mermaid** | 11.17.2 | フローチャート・シーケンス図等の描画 | MIT | https://github.com/mermaid-js/mermaid |\n| **MathJax** | 3.2.2 | LaTeX 数式の SVG レンダリング | Apache-2.0 | https://github.com/mathjax/MathJax |\n\n> ※ `dev/libs/git-reader.js` および `dev/libs/server-bridge.js` は MF Viewer 本体の独自コードであり、サードパーティ OSS ではありません。\n\n---\n\n## 各ライブラリの著作権表示・ライセンス情報\n\n### 1. marked (v15.0.12)\n- **Copyright**: Copyright (c) 2011-2025, Christopher Jeffrey\n- **License**: MIT License (https://opensource.org/licenses/MIT)\n- **Repository**: https://github.com/markedjs/marked\n\n### 2. Papa Parse (v5.7.1)\n- **Copyright**: Copyright (c) 2015 Matthew Holt\n- **License**: MIT License (https://opensource.org/licenses/MIT)\n- **Repository**: https://github.com/mholt/PapaParse\n\n### 3. Highlight.js (v11.12.0)\n- **Copyright**: Copyright (c) 2006-2026 Josh Goebel <hello@joshgoebel.com> and other contributors\n- **License**: BSD 3-Clause License (https://opensource.org/licenses/BSD-3-Clause)\n- **Repository**: https://github.com/highlightjs/highlight.js\n\n### 4. GitHub Syntax Dark / Highlight.js GitHub Dark Theme\n- **Author / Maintainer**: github.com / @Hirse (Updated: 2021-05-15)\n- **License**: MIT License (https://opensource.org/licenses/MIT)\n- **Repository**: https://github.com/primer/github-syntax-dark\n\n### 5. Mermaid (v11.17.2)\n- **Copyright**: Copyright (c) 2014 - 2022 Knut Sveidqvist\n- **License**: MIT License (https://opensource.org/licenses/MIT)\n- **Repository**: https://github.com/mermaid-js/mermaid\n\n### 6. MathJax (v3.2.2)\n- **Copyright**: Copyright (c) 2009-2022 The MathJax Consortium (bundles `speech-rule-engine` v4.0.6, Apache-2.0)\n- **License**: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)\n- **Repository**: https://github.com/mathjax/MathJax\n";
   function openAboutModal() {
     if (el.aboutCopyBtn) el.aboutCopyBtn.textContent = 'Copy';
     if (el.aboutModal) el.aboutModal.classList.add('visible');
@@ -10143,11 +10240,41 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   function closeAboutModal() {
     if (el.aboutModal) el.aboutModal.classList.remove('visible');
   }
+  function openLicensesModal() {
+    if (!el.licensesModal || !el.licensesModalBody) return;
+    if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+      el.licensesModalBody.innerHTML = marked.parse(THIRD_PARTY_LICENSES_MD, { gfm: true, breaks: false });
+      el.licensesModalBody.querySelectorAll('a[href]').forEach((a) => {
+        const href = a.getAttribute('href') || '';
+        if (/^https?:\/\//i.test(href)) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+          a.classList.add('ext-link');
+        }
+      });
+    } else {
+      const pre = document.createElement('pre');
+      pre.textContent = THIRD_PARTY_LICENSES_MD;
+      el.licensesModalBody.replaceChildren(pre);
+    }
+    if (el.licensesCopyBtn) el.licensesCopyBtn.textContent = '📋 コピー';
+    el.licensesModalBody.scrollTop = 0;
+    el.licensesModal.classList.add('visible');
+  }
+  function closeLicensesModal() {
+    if (el.licensesModal) el.licensesModal.classList.remove('visible');
+  }
   if (el.openAboutBtn) {
     el.openAboutBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       closeTopbarMoreMenu();
       openAboutModal();
+    });
+  }
+  if (el.aboutLicensesBtn) {
+    el.aboutLicensesBtn.addEventListener('click', () => {
+      closeAboutModal();
+      openLicensesModal();
     });
   }
   if (el.aboutOkBtn) el.aboutOkBtn.addEventListener('click', closeAboutModal);
@@ -10158,11 +10285,28 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.3.20261209081023\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.3.20261209082544\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
         setTimeout(() => { el.aboutCopyBtn.textContent = 'Copy'; }, 1500);
+      } catch (_) {}
+    });
+  }
+  if (el.licensesCloseBtn) el.licensesCloseBtn.addEventListener('click', closeLicensesModal);
+  if (el.licensesModal) {
+    el.licensesModal.addEventListener('click', (e) => {
+      if (e.target === el.licensesModal) closeLicensesModal();
+    });
+  }
+  if (el.licensesCopyBtn) {
+    el.licensesCopyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(THIRD_PARTY_LICENSES_MD);
+        el.licensesCopyBtn.textContent = '✅ コピー済み';
+        setTimeout(() => {
+          if (el.licensesCopyBtn) el.licensesCopyBtn.textContent = '📋 コピー';
+        }, 1500);
       } catch (_) {}
     });
   }
@@ -10475,6 +10619,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) ||
         (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
+        (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
         el.fileDropdownMenu.classList.contains('visible') ||
         (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
         (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
@@ -10484,6 +10629,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) closeGuidePromptModal();
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
+      if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
       closeFileDropdown();
       closeTopbarMoreMenu();
       closeSubbarMoreMenu();

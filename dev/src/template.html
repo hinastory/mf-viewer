@@ -68,9 +68,21 @@
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
     <div class="about-meta">Version __APP_VERSION__</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
+    <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
       <button type="button" id="aboutCopyBtn">Copy</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="licensesModal" role="dialog" aria-modal="true" aria-labelledby="licensesModalTitle">
+  <div class="modal-card licenses-modal-card">
+    <h3 class="modal-title" id="licensesModalTitle">📜 オープンソースライセンス</h3>
+    <div class="licenses-modal-body" id="licensesModalBody"></div>
+    <div class="modal-actions">
+      <button type="button" id="licensesCopyBtn">📋 コピー</button>
+      <button type="button" class="primary" id="licensesCloseBtn">閉じる</button>
     </div>
   </div>
 </div>

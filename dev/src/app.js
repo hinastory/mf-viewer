@@ -182,6 +182,11 @@
     aboutModal: document.getElementById('aboutModal'),
     aboutOkBtn: document.getElementById('aboutOkBtn'),
     aboutCopyBtn: document.getElementById('aboutCopyBtn'),
+    aboutLicensesBtn: document.getElementById('aboutLicensesBtn'),
+    licensesModal: document.getElementById('licensesModal'),
+    licensesModalBody: document.getElementById('licensesModalBody'),
+    licensesCopyBtn: document.getElementById('licensesCopyBtn'),
+    licensesCloseBtn: document.getElementById('licensesCloseBtn'),
     vcsHistoryBtn: document.getElementById('vcsHistoryBtn'),
     vcsHistoryCheck: document.getElementById('vcsHistoryCheck'),
     vcsDock: document.getElementById('vcsDock'),
@@ -1205,6 +1210,7 @@
     });
   }
 
+  const THIRD_PARTY_LICENSES_MD = __THIRD_PARTY_LICENSES_JSON__;
   function openAboutModal() {
     if (el.aboutCopyBtn) el.aboutCopyBtn.textContent = 'Copy';
     if (el.aboutModal) el.aboutModal.classList.add('visible');
@@ -1212,11 +1218,41 @@
   function closeAboutModal() {
     if (el.aboutModal) el.aboutModal.classList.remove('visible');
   }
+  function openLicensesModal() {
+    if (!el.licensesModal || !el.licensesModalBody) return;
+    if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+      el.licensesModalBody.innerHTML = marked.parse(THIRD_PARTY_LICENSES_MD, { gfm: true, breaks: false });
+      el.licensesModalBody.querySelectorAll('a[href]').forEach((a) => {
+        const href = a.getAttribute('href') || '';
+        if (/^https?:\/\//i.test(href)) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+          a.classList.add('ext-link');
+        }
+      });
+    } else {
+      const pre = document.createElement('pre');
+      pre.textContent = THIRD_PARTY_LICENSES_MD;
+      el.licensesModalBody.replaceChildren(pre);
+    }
+    if (el.licensesCopyBtn) el.licensesCopyBtn.textContent = '📋 コピー';
+    el.licensesModalBody.scrollTop = 0;
+    el.licensesModal.classList.add('visible');
+  }
+  function closeLicensesModal() {
+    if (el.licensesModal) el.licensesModal.classList.remove('visible');
+  }
   if (el.openAboutBtn) {
     el.openAboutBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       closeTopbarMoreMenu();
       openAboutModal();
+    });
+  }
+  if (el.aboutLicensesBtn) {
+    el.aboutLicensesBtn.addEventListener('click', () => {
+      closeAboutModal();
+      openLicensesModal();
     });
   }
   if (el.aboutOkBtn) el.aboutOkBtn.addEventListener('click', closeAboutModal);
@@ -1232,6 +1268,23 @@
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
         setTimeout(() => { el.aboutCopyBtn.textContent = 'Copy'; }, 1500);
+      } catch (_) {}
+    });
+  }
+  if (el.licensesCloseBtn) el.licensesCloseBtn.addEventListener('click', closeLicensesModal);
+  if (el.licensesModal) {
+    el.licensesModal.addEventListener('click', (e) => {
+      if (e.target === el.licensesModal) closeLicensesModal();
+    });
+  }
+  if (el.licensesCopyBtn) {
+    el.licensesCopyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(THIRD_PARTY_LICENSES_MD);
+        el.licensesCopyBtn.textContent = '✅ コピー済み';
+        setTimeout(() => {
+          if (el.licensesCopyBtn) el.licensesCopyBtn.textContent = '📋 コピー';
+        }, 1500);
       } catch (_) {}
     });
   }
@@ -1544,6 +1597,7 @@
         (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) ||
         (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
+        (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
         el.fileDropdownMenu.classList.contains('visible') ||
         (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
         (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
@@ -1553,6 +1607,7 @@
       if (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) closeGuidePromptModal();
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
+      if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
       closeFileDropdown();
       closeTopbarMoreMenu();
       closeSubbarMoreMenu();

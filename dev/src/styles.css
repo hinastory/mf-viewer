@@ -1652,6 +1652,85 @@
     font-size: 13.5px;
     font-weight: 600;
   }
+  .about-license-btn {
+    margin-top: 14px;
+    width: 100%;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 12.5px;
+    padding: 7px 12px;
+  }
+  .licenses-modal-card {
+    max-width: 780px;
+    max-height: 85vh;
+  }
+  .licenses-modal-body {
+    overflow: auto;
+    max-height: calc(85vh - 130px);
+    padding: 14px 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    user-select: text;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .licenses-modal-body h1 {
+    font-size: 18px;
+    margin: 0 0 10px;
+  }
+  .licenses-modal-body h2 {
+    font-size: 15px;
+    margin: 18px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .licenses-modal-body h3 {
+    font-size: 13.5px;
+    margin: 14px 0 6px;
+  }
+  .licenses-modal-body p,
+  .licenses-modal-body ul {
+    margin: 6px 0;
+  }
+  .licenses-modal-body ul {
+    padding-left: 20px;
+  }
+  .licenses-modal-body blockquote {
+    margin: 10px 0;
+    padding: 6px 12px;
+    border-left: 3px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
+  .licenses-modal-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 12px;
+  }
+  .licenses-modal-body th,
+  .licenses-modal-body td {
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .licenses-modal-body th {
+    background: var(--surface-2);
+    font-weight: 600;
+  }
+  .licenses-modal-body code {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    background: var(--surface-2);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .licenses-modal-body a {
+    color: var(--accent);
+    text-decoration: underline;
+    word-break: break-all;
+  }
 
   /* File Dropdown Menu */
   .dropdown {
