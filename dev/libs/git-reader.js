@@ -205,6 +205,21 @@
       }
     }
 
+    async function readdirEntries(relPath) {
+      try {
+        const clean = String(relPath).replace(/^\/+/, '').replace(/\/+$/, '');
+        const parts = clean ? clean.split('/').filter(Boolean) : [];
+        const dir = await resolveDir(parts);
+        const entries = [];
+        for await (const entry of dir.values()) {
+          entries.push({ name: entry.name, kind: entry.kind });
+        }
+        return entries;
+      } catch (_) {
+        return [];
+      }
+    }
+
     async function statFile(relPath) {
       try {
         const fh = await getFileHandle(relPath);
@@ -224,7 +239,7 @@
       }
     }
 
-    return { readBytes, readText, readdir, statFile, hasDir, clearDirCache: () => { dirCache.clear(); dirCache.set('', rootDirHandle); } };
+    return { readBytes, readText, readdir, readdirEntries, statFile, hasDir, clearDirCache: () => { dirCache.clear(); dirCache.set('', rootDirHandle); } };
   }
 
   const OBJ_TYPE_NAMES = { 1: 'commit', 2: 'tree', 3: 'blob', 4: 'tag' };
@@ -478,6 +493,89 @@
       return { branch: '', oid: null, isDetached: false, refPath: null };
     }
 
+    async function peelToCommitOid(oid, depth = 0) {
+      if (!oid || depth > 4) return oid;
+      try {
+        const obj = await readObject(oid);
+        if (obj.type === 'commit') return oid;
+        if (obj.type === 'tag') {
+          const text = textDecoder.decode(obj.bytes);
+          const m = text.match(/^object ([0-9a-f]{40})/m);
+          if (m) return await peelToCommitOid(m[1].toLowerCase(), depth + 1);
+        }
+      } catch (_) {}
+      return oid;
+    }
+
+    async function listRefs() {
+      const branchMap = new Map();
+      const tagMap = new Map();
+
+      const packed = await fs.readText('.git/packed-refs');
+      if (packed) {
+        let lastTagName = null;
+        for (const line of packed.split(/\r?\n/)) {
+          if (!line || line.startsWith('#')) continue;
+          if (line.startsWith('^') && lastTagName && /^[0-9a-f]{40}$/i.test(line.slice(1, 41))) {
+            const existing = tagMap.get(lastTagName);
+            if (existing) existing.targetOid = line.slice(1, 41).toLowerCase();
+            lastTagName = null;
+            continue;
+          }
+          lastTagName = null;
+          const sp = line.indexOf(' ');
+          if (sp === 40) {
+            const oid = line.slice(0, 40).toLowerCase();
+            const fullRef = line.slice(41).trim();
+            if (fullRef.startsWith('refs/heads/')) {
+              const name = fullRef.slice('refs/heads/'.length);
+              branchMap.set(name, { name, refPath: fullRef, oid, targetOid: oid });
+            } else if (fullRef.startsWith('refs/tags/')) {
+              const name = fullRef.slice('refs/tags/'.length);
+              tagMap.set(name, { name, refPath: fullRef, oid, targetOid: oid });
+              lastTagName = name;
+            }
+          }
+        }
+      }
+
+      async function walkRefDir(dirRel, prefix, targetMap, fullPrefix) {
+        const entries = await fs.readdirEntries(dirRel);
+        for (const ent of entries) {
+          const name = prefix ? `${prefix}/${ent.name}` : ent.name;
+          const childRel = `${dirRel}/${ent.name}`;
+          if (ent.kind === 'directory') {
+            await walkRefDir(childRel, name, targetMap, fullPrefix);
+          } else {
+            const oid = await resolveRef(`${fullPrefix}${name}`);
+            if (oid) {
+              targetMap.set(name, { name, refPath: `${fullPrefix}${name}`, oid, targetOid: null });
+            }
+          }
+        }
+      }
+
+      await walkRefDir('.git/refs/heads', '', branchMap, 'refs/heads/');
+      await walkRefDir('.git/refs/tags', '', tagMap, 'refs/tags/');
+
+      const branches = Array.from(branchMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+      const tags = Array.from(tagMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+      for (const t of tags) {
+        if (!t.targetOid) t.targetOid = await peelToCommitOid(t.oid);
+      }
+
+      const oidToRefs = new Map();
+      const addRef = (oid, item) => {
+        if (!oid) return;
+        if (!oidToRefs.has(oid)) oidToRefs.set(oid, []);
+        oidToRefs.get(oid).push(item);
+      };
+      for (const b of branches) addRef(b.oid, { type: 'branch', name: b.name });
+      for (const t of tags) addRef(t.targetOid || t.oid, { type: 'tag', name: t.name });
+
+      return { branches, tags, oidToRefs };
+    }
+
     async function readCommit(oid) {
       if (commitCache.has(oid)) return commitCache.get(oid);
       const obj = await readObject(oid);
@@ -554,11 +652,15 @@
       return changes;
     }
 
-    async function getLog({ limit = 50, path = null, maxScan = 300 } = {}) {
-      const head = await getHeadInfo();
-      if (!head.oid) return [];
+    async function getLog({ limit = 50, path = null, maxScan = 300, startOid = null } = {}) {
+      let rootOid = startOid;
+      if (!rootOid) {
+        const head = await getHeadInfo();
+        rootOid = head.oid;
+      }
+      if (!rootOid) return [];
       const visited = new Set();
-      const queue = [head.oid];
+      const queue = [rootOid];
       const commits = [];
 
       // Breadth/timestamp priority walk along first-parent primarily for speed
@@ -625,6 +727,7 @@
 
     return {
       getHeadInfo,
+      listRefs,
       getLog,
       readCommit,
       readFileAtCommit,

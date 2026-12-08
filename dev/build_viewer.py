@@ -2222,6 +2222,7 @@ html_template = r"""<!DOCTYPE html>
   }
   .vcs-back-latest-btn:hover { opacity: 0.9; }
   .vcs-dock {
+    position: relative;
     width: 340px;
     max-width: 44vw;
     background: var(--surface);
@@ -2232,6 +2233,112 @@ html_template = r"""<!DOCTYPE html>
     min-height: 0;
   }
   .vcs-dock.hidden { display: none; }
+  .vcs-ref-picker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: var(--accent-soft);
+    color: var(--accent);
+    cursor: pointer;
+    max-width: 170px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .vcs-ref-picker-btn:hover:not(:disabled) { border-color: var(--accent); }
+  .vcs-ref-picker-btn:disabled { cursor: default; opacity: 0.85; }
+  .vcs-ref-picker-btn > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vcs-ref-popover {
+    position: absolute;
+    top: 44px;
+    left: 10px;
+    right: 10px;
+    z-index: 40;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 320px;
+  }
+  .vcs-ref-popover.hidden { display: none; }
+  .vcs-ref-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+  }
+  .vcs-ref-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .vcs-ref-section {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    padding: 6px 6px 2px;
+  }
+  .vcs-ref-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 5px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .vcs-ref-item:hover { background: var(--bg); }
+  .vcs-ref-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .vcs-ref-item > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vcs-ref-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    font-size: 11.5px;
+  }
+  .vcs-ref-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+  }
+  .vcs-ref-pill.is-tag {
+    background: rgba(245, 158, 11, 0.16);
+    color: #d97706;
+  }
   .vcs-header {
     padding: 10px 12px;
     border-bottom: 1px solid var(--border);
@@ -2705,8 +2812,18 @@ html_template = r"""<!DOCTYPE html>
       </div>
       <aside class="vcs-dock hidden" id="vcsDock" aria-label="バージョン履歴パネル">
         <div class="vcs-header">
-          <div class="vcs-header-title"><span>🕒 履歴</span><span class="vcs-badge" id="vcsDockBadge"></span></div>
+          <div class="vcs-header-title">
+            <span>🕒 履歴</span>
+            <button type="button" class="vcs-ref-picker-btn" id="vcsRefPickerBtn" title="ブランチ・タグを切り替え">
+              <span id="vcsDockBadge"></span>
+              <span aria-hidden="true">▾</span>
+            </button>
+          </div>
           <button type="button" class="vcs-close-btn" id="vcsDockCloseBtn" title="履歴パネルを閉じる" aria-label="閉じる">✕</button>
+        </div>
+        <div class="vcs-ref-popover hidden" id="vcsRefPopover" role="dialog" aria-label="ブランチ・タグ選択">
+          <input type="text" class="vcs-ref-search" id="vcsRefSearchInput" placeholder="ブランチ・タグを絞り込み..." style="display:none;">
+          <div class="vcs-ref-list" id="vcsRefList"></div>
         </div>
         <div class="vcs-scope-tabs">
           <button type="button" class="vcs-scope-tab active" id="vcsScopeFileBtn">📄 このファイル</button>
@@ -2820,7 +2937,10 @@ html_template = r"""<!DOCTYPE html>
     vcsScope: 'file',
     vcsMode: null,
     vcsDiffMode: 'split',
-    vcsExpandedCommit: null
+    vcsExpandedCommit: null,
+    vcsSelectedRef: null,
+    vcsRefsCache: null,
+    vcsRefPopoverOpen: false
   };
 
   const el = {
@@ -2914,7 +3034,11 @@ html_template = r"""<!DOCTYPE html>
     vcsHistoryBtn: document.getElementById('vcsHistoryBtn'),
     vcsHistoryBadge: document.getElementById('vcsHistoryBadge'),
     vcsDock: document.getElementById('vcsDock'),
+    vcsRefPickerBtn: document.getElementById('vcsRefPickerBtn'),
     vcsDockBadge: document.getElementById('vcsDockBadge'),
+    vcsRefPopover: document.getElementById('vcsRefPopover'),
+    vcsRefSearchInput: document.getElementById('vcsRefSearchInput'),
+    vcsRefList: document.getElementById('vcsRefList'),
     vcsDockCloseBtn: document.getElementById('vcsDockCloseBtn'),
     vcsScopeFileBtn: document.getElementById('vcsScopeFileBtn'),
     vcsScopeRepoBtn: document.getElementById('vcsScopeRepoBtn'),
@@ -7783,6 +7907,10 @@ html_template = r"""<!DOCTYPE html>
     state.vcsOpen = false;
     state.vcsMode = null;
     state.vcsExpandedCommit = null;
+    state.vcsSelectedRef = null;
+    state.vcsRefsCache = null;
+    state.vcsRefPopoverOpen = false;
+    if (el.vcsRefPopover) el.vcsRefPopover.classList.add('hidden');
     if (el.vcsHistoryBtn) el.vcsHistoryBtn.style.display = 'none';
     if (el.vcsDock) el.vcsDock.classList.add('hidden');
     updateVcsBanner();
@@ -7809,7 +7937,16 @@ html_template = r"""<!DOCTYPE html>
       label = 'jj (非colocate)';
     }
     if (el.vcsHistoryBadge) el.vcsHistoryBadge.textContent = label;
-    if (el.vcsDockBadge) el.vcsDockBadge.textContent = label;
+    if (el.vcsDockBadge) {
+      if (state.vcsSelectedRef) {
+        el.vcsDockBadge.textContent = `${state.vcsSelectedRef.type === 'tag' ? '🏷️' : '🌿'} ${state.vcsSelectedRef.name}`;
+      } else {
+        el.vcsDockBadge.textContent = label;
+      }
+    }
+    if (el.vcsRefPickerBtn) {
+      el.vcsRefPickerBtn.disabled = !state.vcs.hasGit;
+    }
   }
 
   function updateVcsBanner() {
@@ -7862,6 +7999,9 @@ html_template = r"""<!DOCTYPE html>
       state.vcs.refStat = await readVcsRefStat(state.vcs);
       state.vcsMode = null;
       state.vcsExpandedCommit = null;
+      state.vcsSelectedRef = null;
+      state.vcsRefsCache = null;
+      state.vcsRefPopoverOpen = false;
       updateVcsButtons();
       updateVcsBanner();
       if (state.vcsOpen) renderVcsDock();
@@ -7881,6 +8021,7 @@ html_template = r"""<!DOCTYPE html>
         state.vcs.reader.invalidateCache();
         state.vcs.headInfo = await state.vcs.reader.getHeadInfo();
         state.vcs.refStat = await readVcsRefStat(state.vcs);
+        state.vcsRefsCache = null;
         updateVcsButtons();
       }
       if (state.vcsOpen && (repoChanged || activeFileUpdated)) {
@@ -8084,12 +8225,14 @@ html_template = r"""<!DOCTYPE html>
     });
   }
 
-  function renderCommitCardHtml(commit, { path = null, isPastActive = false, showFiles = false } = {}) {
+  function renderCommitCardHtml(commit, { path = null, isPastActive = false, showFiles = false, refsMap = null } = {}) {
     const parsed = window.MfGitReader.parseCommitMessage(commit.message);
     const jjSummaryHtml = parsed.logSections.length
       ? `<div class="vcs-jj-summary">${parsed.logSections.map(s => `<div class="vcs-jj-row"><span class="vcs-jj-label">${escapeHtml(s.label)}</span><span>${escapeHtml(s.text)}</span></div>`).join('')}</div>`
       : '';
     const statusPill = commit.fileStatus ? `<span class="vcs-status-pill">${escapeHtml(commit.fileStatus)}</span>` : '';
+    const refList = refsMap ? (refsMap.get(commit.oid) || []) : [];
+    const refPillsHtml = refList.map(r => `<span class="vcs-ref-pill ${r.type === 'tag' ? 'is-tag' : ''}">${r.type === 'tag' ? '🏷️' : '🌿'} ${escapeHtml(r.name)}</span>`).join('');
     const actionsHtml = path
       ? `<div class="vcs-commit-actions">
           <button type="button" class="vcs-action-btn" data-vcs-action="view" data-oid="${escapeHtml(commit.oid)}">👁️ この時点を表示</button>
@@ -8105,6 +8248,7 @@ html_template = r"""<!DOCTYPE html>
         <div class="vcs-commit-meta">
           <span class="vcs-oid">${escapeHtml(commit.shortOid)}</span>
           ${statusPill}
+          ${refPillsHtml}
           <span>${escapeHtml(formatVcsDate(commit.timestamp))}</span>
           <span>${escapeHtml(commit.author)}</span>
         </div>
@@ -8136,20 +8280,46 @@ html_template = r"""<!DOCTYPE html>
 
     el.vcsDockBody.innerHTML = `<div class="vcs-notice">履歴を読み込み中...</div>`;
     try {
+      if (!state.vcsRefsCache) {
+        state.vcsRefsCache = await state.vcs.reader.listRefs();
+      }
+      const refsMap = state.vcsRefsCache?.oidToRefs || null;
+      const selectedRef = state.vcsSelectedRef;
+      const startOid = selectedRef ? selectedRef.oid : null;
+      const refBannerHtml = selectedRef
+        ? `<div class="vcs-ref-banner">
+            <span>${selectedRef.type === 'tag' ? '🏷️' : '🌿'} <strong>${escapeHtml(selectedRef.name)}</strong> を参照中</span>
+            <button type="button" class="vcs-action-btn" id="vcsBackHeadBtn">HEADに戻る</button>
+          </div>`
+        : '';
+
+      const bindBackHeadBtn = () => {
+        const b = document.getElementById('vcsBackHeadBtn');
+        if (b) {
+          b.onclick = () => {
+            state.vcsSelectedRef = null;
+            state.vcsExpandedCommit = null;
+            updateVcsButtons();
+            renderVcsDock();
+          };
+        }
+      };
+
       if (state.vcsScope === 'file') {
         const path = state.activePath;
         if (!path) {
-          el.vcsDockBody.innerHTML = `<div class="vcs-notice">ファイルを選択すると履歴を表示します。</div>`;
+          el.vcsDockBody.innerHTML = refBannerHtml + `<div class="vcs-notice">ファイルを選択すると履歴を表示します。</div>`;
+          bindBackHeadBtn();
           return;
         }
         const [headInfo, commits] = await Promise.all([
           state.vcs.reader.getHeadInfo(),
-          state.vcs.reader.getLog({ limit: 30, path })
+          state.vcs.reader.getLog({ limit: 30, path, startOid })
         ]);
         let dirtyHtml = '';
         let headBytes = null;
         const currentInfo = state.files.get(path);
-        if (headInfo?.oid && currentInfo) {
+        if (!selectedRef && headInfo?.oid && currentInfo) {
           const [headObj, workBuf] = await Promise.all([
             state.vcs.reader.readFileAtCommit(headInfo.oid, path),
             currentInfo.file.arrayBuffer()
@@ -8169,11 +8339,13 @@ html_template = r"""<!DOCTYPE html>
           }
         }
         if (!commits.length && !dirtyHtml) {
-          el.vcsDockBody.innerHTML = `<div class="vcs-notice"><code>${escapeHtml(path)}</code> のコミット履歴はまだありません。</div>`;
+          el.vcsDockBody.innerHTML = refBannerHtml + `<div class="vcs-notice"><code>${escapeHtml(path)}</code> のコミット履歴はまだありません。</div>`;
+          bindBackHeadBtn();
           return;
         }
         const activePastOid = state.vcsMode?.type === 'past' ? state.vcsMode.commit.oid : null;
-        el.vcsDockBody.innerHTML = dirtyHtml + commits.map(c => renderCommitCardHtml(c, { path, isPastActive: c.oid === activePastOid })).join('');
+        el.vcsDockBody.innerHTML = refBannerHtml + dirtyHtml + commits.map(c => renderCommitCardHtml(c, { path, isPastActive: c.oid === activePastOid, refsMap })).join('');
+        bindBackHeadBtn();
 
         const diffHeadBtn = document.getElementById('vcsDiffHeadBtn');
         if (diffHeadBtn && currentInfo) {
@@ -8229,12 +8401,14 @@ html_template = r"""<!DOCTYPE html>
           });
         });
       } else {
-        const commits = await state.vcs.reader.getLog({ limit: 30 });
+        const commits = await state.vcs.reader.getLog({ limit: 30, startOid });
         if (!commits.length) {
-          el.vcsDockBody.innerHTML = `<div class="vcs-notice">コミット履歴がありません。</div>`;
+          el.vcsDockBody.innerHTML = refBannerHtml + `<div class="vcs-notice">コミット履歴がありません。</div>`;
+          bindBackHeadBtn();
           return;
         }
-        el.vcsDockBody.innerHTML = commits.map(c => renderCommitCardHtml(c, { showFiles: state.vcsExpandedCommit === c.oid })).join('');
+        el.vcsDockBody.innerHTML = refBannerHtml + commits.map(c => renderCommitCardHtml(c, { showFiles: state.vcsExpandedCommit === c.oid, refsMap })).join('');
+        bindBackHeadBtn();
         const commitMap = new Map(commits.map(c => [c.oid, c]));
         el.vcsDockBody.querySelectorAll('[data-vcs-action="toggle-files"]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -8296,9 +8470,107 @@ html_template = r"""<!DOCTYPE html>
     }
   }
 
+  function closeRefPopover() {
+    state.vcsRefPopoverOpen = false;
+    if (el.vcsRefPopover) el.vcsRefPopover.classList.add('hidden');
+  }
+
+  async function renderRefPopover(filterText = '') {
+    if (!el.vcsRefList || !state.vcs || !state.vcs.hasGit) return;
+    if (!state.vcsRefsCache) {
+      el.vcsRefList.innerHTML = `<div class="vcs-notice">ブランチ・タグを読み込み中...</div>`;
+      state.vcsRefsCache = await state.vcs.reader.listRefs();
+    }
+    const { branches, tags } = state.vcsRefsCache;
+    const total = branches.length + tags.length;
+    if (el.vcsRefSearchInput) {
+      el.vcsRefSearchInput.style.display = total > 8 ? 'block' : 'none';
+    }
+    const q = filterText.trim().toLowerCase();
+    const headName = state.vcs.headInfo?.branch || 'HEAD';
+    const isHeadSelected = !state.vcsSelectedRef;
+
+    let html = `
+      <button type="button" class="vcs-ref-item ${isHeadSelected ? 'active' : ''}" data-ref-type="head">
+        <span>🏠 HEAD (${escapeHtml(headName)})</span>
+        <span class="vcs-oid">${escapeHtml((state.vcs.headInfo?.oid || '').slice(0, 7))}</span>
+      </button>
+    `;
+
+    const filteredBranches = branches.filter(b => !q || b.name.toLowerCase().includes(q));
+    if (filteredBranches.length) {
+      html += `<div class="vcs-ref-section">ブランチ (${filteredBranches.length})</div>`;
+      html += filteredBranches.map(b => {
+        const active = state.vcsSelectedRef?.type === 'branch' && state.vcsSelectedRef.name === b.name;
+        return `<button type="button" class="vcs-ref-item ${active ? 'active' : ''}" data-ref-type="branch" data-ref-name="${escapeHtml(b.name)}" data-ref-oid="${escapeHtml(b.oid)}"><span>🌿 ${escapeHtml(b.name)}</span><span class="vcs-oid">${escapeHtml(b.oid.slice(0, 7))}</span></button>`;
+      }).join('');
+    }
+
+    const filteredTags = tags.filter(t => !q || t.name.toLowerCase().includes(q));
+    if (filteredTags.length) {
+      html += `<div class="vcs-ref-section">タグ (${filteredTags.length})</div>`;
+      html += filteredTags.map(t => {
+        const active = state.vcsSelectedRef?.type === 'tag' && state.vcsSelectedRef.name === t.name;
+        const targetOid = t.targetOid || t.oid;
+        return `<button type="button" class="vcs-ref-item ${active ? 'active' : ''}" data-ref-type="tag" data-ref-name="${escapeHtml(t.name)}" data-ref-oid="${escapeHtml(targetOid)}"><span>🏷️ ${escapeHtml(t.name)}</span><span class="vcs-oid">${escapeHtml(targetOid.slice(0, 7))}</span></button>`;
+      }).join('');
+    }
+
+    if (!filteredBranches.length && !filteredTags.length && q) {
+      html += `<div class="vcs-notice">一致するブランチ・タグがありません。</div>`;
+    }
+
+    el.vcsRefList.innerHTML = html;
+    el.vcsRefList.querySelectorAll('.vcs-ref-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.refType;
+        if (type === 'head') {
+          state.vcsSelectedRef = null;
+        } else {
+          state.vcsSelectedRef = { type, name: btn.dataset.refName, oid: btn.dataset.refOid };
+        }
+        state.vcsExpandedCommit = null;
+        closeRefPopover();
+        updateVcsButtons();
+        renderVcsDock();
+      });
+    });
+  }
+
+  if (el.vcsRefPickerBtn) {
+    el.vcsRefPickerBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!state.vcs || !state.vcs.hasGit) return;
+      state.vcsRefPopoverOpen = !state.vcsRefPopoverOpen;
+      if (el.vcsRefPopover) el.vcsRefPopover.classList.toggle('hidden', !state.vcsRefPopoverOpen);
+      if (state.vcsRefPopoverOpen) {
+        if (el.vcsRefSearchInput) el.vcsRefSearchInput.value = '';
+        await renderRefPopover('');
+        if (el.vcsRefSearchInput && el.vcsRefSearchInput.style.display !== 'none') {
+          el.vcsRefSearchInput.focus();
+        }
+      }
+    });
+  }
+  if (el.vcsRefSearchInput) {
+    el.vcsRefSearchInput.addEventListener('input', () => {
+      renderRefPopover(el.vcsRefSearchInput.value);
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (!state.vcsRefPopoverOpen) return;
+    if (el.vcsRefPopover && el.vcsRefPopover.contains(e.target)) return;
+    if (el.vcsRefPickerBtn && el.vcsRefPickerBtn.contains(e.target)) return;
+    closeRefPopover();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.vcsRefPopoverOpen) closeRefPopover();
+  });
+
   if (el.vcsHistoryBtn) {
     el.vcsHistoryBtn.addEventListener('click', () => {
       state.vcsOpen = !state.vcsOpen;
+      if (!state.vcsOpen) closeRefPopover();
       updateVcsButtons();
       if (state.vcsOpen) renderVcsDock();
     });
@@ -8306,6 +8578,7 @@ html_template = r"""<!DOCTYPE html>
   if (el.vcsDockCloseBtn) {
     el.vcsDockCloseBtn.addEventListener('click', () => {
       state.vcsOpen = false;
+      closeRefPopover();
       updateVcsButtons();
     });
   }

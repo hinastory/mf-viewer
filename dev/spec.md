@@ -130,9 +130,9 @@ flowchart TB
 
 ### 4.8 Git / jj 履歴・差分ビューア (`dev/libs/git-reader.js`, `renderVcsDock`, `renderVcsDiffContent`)
 
-* **分離ライブラリ (`dev/libs/git-reader.js`)**: `window.MfGitReader`（`openRepo`, `computeLineDiff`, `parseCommitMessage`）として本体から独立させ、外部ライブラリへの差し替えが容易な構成としています。`DecompressionStream('deflate')` を用いて `.git/objects`（loose / packfile v2・`OFS_DELTA` / `REF_DELTA`）と `.git/HEAD` / `refs` / `packed-refs` を完全オフラインで読み取ります。
-* **UI・jj colocate 対応**: フォルダ選択時に `.git` / `.jj` を検出するとサブバー右側に `🕒 履歴` ボタンとバッジ（`jj+git · <branch>` / `git · <branch>`）を表示し、右ドック `#vcsDock` で「📄 このファイル」「📁 全体」の切り替え、未コミット変更（`HEAD` との差分）、コミット一覧（`## 会話ログ要約` の構造化バッジ表示）、`👁️ この時点を表示`（仮想 `File` オブジェクト経由で既存レンダラへ渡す）、および `⚖️ 差分`（Split / Unified 切替・コンテキスト折りたたみ・画像並置比較）を提供します。
-* **自動更新連携**: `checkAutoReload()` で `.git/HEAD` およびアクティブ ref の更新を検知すると `invalidateCache()` のうえ履歴パネルを自動再描画します。
+* **分離ライブラリ (`dev/libs/git-reader.js`)**: `window.MfGitReader`（`openRepo`, `computeLineDiff`, `parseCommitMessage`）として本体から独立させ、外部ライブラリへの差し替えが容易な構成としています。`DecompressionStream('deflate')` を用いて `.git/objects`（loose / packfile v2・`OFS_DELTA` / `REF_DELTA`）と `.git/HEAD` / `refs` / `packed-refs`（ブランチ・タグ一覧と注釈付きタグの peel を含む）を完全オフラインで読み取ります。
+* **UI・jj colocate・ブランチ／タグ切り替え対応**: フォルダ選択時に `.git` / `.jj` を検出するとサブバー右側に `🕒 履歴` ボタンとバッジ（`jj+git · main` 等）を表示し、右ドック `#vcsDock` で「📄 このファイル」「📁 全体」の切り替え、未コミット変更（`HEAD` との差分）、コミット一覧（`## 会話ログ要約` の構造化バッジや対象ブランチ／タグのピル表示）、`👁️ この時点を表示`（仮想 `File` オブジェクト経由で既存レンダラへ渡す）、および `⚖️ 差分`（Split / Unified 切替・コンテキスト折りたたみ・画像並置比較）を提供します。パネルヘッダーのバッジ（`▾`）から `HEAD` を維持したまま他ブランチ・タグをポップオーバーで参照切り替えできます。
+* **自動更新連携**: `checkAutoReload()` で `.git/HEAD` および参照先 ref の更新を検知すると `invalidateCache()` のうえ履歴パネルを自動再描画します。
 
 ## 5. 補足・今後の構想（ローカルサーバー連携）
 
