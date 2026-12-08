@@ -548,8 +548,8 @@
 }
 
 .marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="gantt"] {
-  transform: scale(1.15);
-  transform-origin: center 42%;
+  transform: scale(1.16);
+  transform-origin: center 10%;
 }
 
 .marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="timeline"] {

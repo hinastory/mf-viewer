@@ -293,7 +293,7 @@ $$
 ## Mermaid で描ける多彩なビジネス図解
 
 ```mermaid
-%%{init: {'theme': 'base', 'gantt': {'fontSize': 14, 'sectionFontSize': 15, 'titleTopMargin': 12, 'barHeight': 20, 'barGap': 5, 'topPadding': 34, 'leftPadding': 62, 'rightPadding': 20, 'numberSectionStyles': 2}, 'themeVariables': {'fontSize': '15px'}}}%%
+%%{init: {'theme': 'default', 'gantt': {'fontSize': 14, 'sectionFontSize': 14, 'titleTopMargin': 16, 'barHeight': 22, 'barGap': 5, 'leftPadding': 65, 'rightPadding': 20}}}%%
 gantt
     title 導入スケジュール (Gantt)
     dateFormat YYYY-MM-DD
