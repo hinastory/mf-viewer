@@ -2198,7 +2198,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.20261208082708</div>
+    <div class="about-meta">Version 0.9.20261208134200</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -8393,7 +8393,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.20261208082708\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.20261208134200\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -8518,7 +8518,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const collected = await collectDirHandleFiles(state.dirHandle);
         const nextMap = new Map();
         for (const { rel, file } of collected) {
-          const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '');
+          const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
           const ext = getExt(norm);
           if (!SUPPORTED_EXTS.has(ext)) continue;
           nextMap.set(norm, { file, ext });
@@ -8903,7 +8903,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     for (const { rel, file, handle } of entries) {
-      const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '');
+      const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
       const ext = getExt(norm);
       if (!SUPPORTED_EXTS.has(ext)) continue;
       const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
@@ -9095,8 +9095,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function resolveAssetUrl(rawUrl, baseFilePath) {
     if (!rawUrl || /^(https?:|data:|blob:)/i.test(rawUrl)) return rawUrl;
-    const clean = decodeURIComponent(rawUrl.split('#')[0].split('?')[0]).replace(/\\/g, '/');
-    const baseParts = baseFilePath.split('/').slice(0, -1);
+    const clean = decodeURIComponent(rawUrl.split('#')[0].split('?')[0]).replace(/\\/g, '/').normalize('NFC');
+    const baseParts = String(baseFilePath || '').normalize('NFC').split('/').slice(0, -1);
     for (const seg of clean.split('/')) {
       if (!seg || seg === '.') continue;
       if (seg === '..') baseParts.pop();
@@ -9105,8 +9105,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const resolved = baseParts.join('/');
     if (state.blobUrls.has(resolved)) return state.blobUrls.get(resolved);
     // Fallback: match by suffix / basename
+    const cleanSuffix = clean.replace(/^\.\//, '');
     for (const [k, v] of state.blobUrls.entries()) {
-      if (k === clean || k.endsWith('/' + clean)) return v;
+      if (k === cleanSuffix || k.endsWith('/' + cleanSuffix)) return v;
     }
     return rawUrl;
   }

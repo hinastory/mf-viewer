@@ -3545,7 +3545,7 @@ html_template = r"""<!DOCTYPE html>
         const collected = await collectDirHandleFiles(state.dirHandle);
         const nextMap = new Map();
         for (const { rel, file } of collected) {
-          const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '');
+          const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
           const ext = getExt(norm);
           if (!SUPPORTED_EXTS.has(ext)) continue;
           nextMap.set(norm, { file, ext });
@@ -3930,7 +3930,7 @@ html_template = r"""<!DOCTYPE html>
 
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     for (const { rel, file, handle } of entries) {
-      const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '');
+      const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
       const ext = getExt(norm);
       if (!SUPPORTED_EXTS.has(ext)) continue;
       const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
@@ -4122,8 +4122,8 @@ html_template = r"""<!DOCTYPE html>
 
   function resolveAssetUrl(rawUrl, baseFilePath) {
     if (!rawUrl || /^(https?:|data:|blob:)/i.test(rawUrl)) return rawUrl;
-    const clean = decodeURIComponent(rawUrl.split('#')[0].split('?')[0]).replace(/\\/g, '/');
-    const baseParts = baseFilePath.split('/').slice(0, -1);
+    const clean = decodeURIComponent(rawUrl.split('#')[0].split('?')[0]).replace(/\\/g, '/').normalize('NFC');
+    const baseParts = String(baseFilePath || '').normalize('NFC').split('/').slice(0, -1);
     for (const seg of clean.split('/')) {
       if (!seg || seg === '.') continue;
       if (seg === '..') baseParts.pop();
@@ -4132,8 +4132,9 @@ html_template = r"""<!DOCTYPE html>
     const resolved = baseParts.join('/');
     if (state.blobUrls.has(resolved)) return state.blobUrls.get(resolved);
     // Fallback: match by suffix / basename
+    const cleanSuffix = clean.replace(/^\.\//, '');
     for (const [k, v] of state.blobUrls.entries()) {
-      if (k === clean || k.endsWith('/' + clean)) return v;
+      if (k === cleanSuffix || k.endsWith('/' + cleanSuffix)) return v;
     }
     return rawUrl;
   }
