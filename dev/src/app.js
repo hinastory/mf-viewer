@@ -1,10 +1,33 @@
 (() => {
   mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
 
-  const savedSplitCompare = (() => { try { return localStorage.getItem('mv_split_compare') === 'true'; } catch (_) { return false; } })();
-  const savedShowRaw = (() => { try { return localStorage.getItem('mv_show_raw') === 'true'; } catch (_) { return false; } })();
-  const savedSlideGrid = (() => { try { return localStorage.getItem('mv_slide_grid') === 'true'; } catch (_) { return false; } })();
-  const savedCodeWrap = (() => { try { return localStorage.getItem('mv_code_wrap') === 'true'; } catch (_) { return false; } })();
+  const storage = {
+    get(key, fallback = null) {
+      try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (_) { return fallback; }
+    },
+    getBool(key, fallback = false) {
+      const v = this.get(key, null);
+      return v === null ? fallback : v === 'true';
+    },
+    getNum(key, fallback = NaN) {
+      const v = this.get(key, null);
+      return v === null ? fallback : Number(v);
+    },
+    getJson(key, fallback = null) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
+    },
+    set(key, val) {
+      try { localStorage.setItem(key, String(val)); } catch (_) {}
+    },
+    setJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+  };
+
+  const savedSplitCompare = storage.getBool('mv_split_compare');
+  const savedShowRaw = storage.getBool('mv_show_raw');
+  const savedSlideGrid = storage.getBool('mv_slide_grid');
+  const savedCodeWrap = storage.getBool('mv_code_wrap');
 
   const state = {
     files: new Map(), // relativePath -> { file, ext, url? }
@@ -56,7 +79,7 @@
     presAnnotations: new Map(),
     marpNotesOpen: false,
     vcs: null,
-    vcsOpen: (() => { try { return localStorage.getItem('mv_vcs_open') === 'true'; } catch (_) { return false; } })(),
+    vcsOpen: storage.getBool('mv_vcs_open'),
     vcsScope: 'file',
     vcsMode: null,
     vcsDiffMode: 'split',
@@ -183,16 +206,14 @@
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
     el.themeToggleBtn.textContent = isDark ? '☀️ ライトモード' : '🌙 ダークモード';
   }
-  try {
-    const savedTheme = localStorage.getItem('mv_theme');
-    if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
-  } catch (_) {}
+  const savedTheme = storage.get('mv_theme');
+  if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
 
   el.themeToggleBtn.addEventListener('click', () => {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const nextTheme = isDark ? 'light' : 'dark';
     applyTheme(nextTheme);
-    try { localStorage.setItem('mv_theme', nextTheme); } catch (_) {}
+    storage.set('mv_theme', nextTheme);
     closeTopbarMoreMenu();
   });
 
@@ -573,9 +594,29 @@
     setMenuCheckBtnState(btn, '⚖️ 比較表示', isActive);
   }
 
+  function addCompareAndRawMenuItems({ isRaw, onRedraw }) {
+    const cmpBtn = document.createElement('button');
+    setCompareMenuBtnState(cmpBtn, state.splitCompare && !isRaw);
+    cmpBtn.onclick = (e) => {
+      e.stopPropagation();
+      setSplitCompare(!state.splitCompare);
+      onRedraw();
+    };
+    addSubbarMenuBtn(cmpBtn);
+
+    const rawBtn = document.createElement('button');
+    setMenuCheckBtnState(rawBtn, '📝 Raw表示', isRaw);
+    rawBtn.onclick = (e) => {
+      e.stopPropagation();
+      setShowRaw(!isRaw);
+      onRedraw();
+    };
+    addSubbarMenuBtn(rawBtn);
+  }
+
   function setSplitCompare(val) {
     state.splitCompare = !!val;
-    try { localStorage.setItem('mv_split_compare', String(state.splitCompare)); } catch (_) {}
+    storage.set('mv_split_compare', state.splitCompare);
     if (state.splitCompare) setShowRaw(false);
   }
 
@@ -586,18 +627,18 @@
     state.mmdShowRaw = v;
     state.csvShowRaw = v;
     state.jsonRaw = v;
-    try { localStorage.setItem('mv_show_raw', String(v)); } catch (_) {}
+    storage.set('mv_show_raw', v);
     if (v) setSplitCompare(false);
   }
 
   function setSlideGrid(val) {
     state.slideGrid = !!val;
-    try { localStorage.setItem('mv_slide_grid', String(state.slideGrid)); } catch (_) {}
+    storage.set('mv_slide_grid', state.slideGrid);
   }
 
   function setCodeWrap(val) {
     state.codeWrapLines = !!val;
-    try { localStorage.setItem('mv_code_wrap', String(state.codeWrapLines)); } catch (_) {}
+    storage.set('mv_code_wrap', state.codeWrapLines);
   }
 
   function applyFileViewMode() {
@@ -2636,14 +2677,7 @@
       const drawSvg = () => {
         const showCode = !!state.showRawPref;
         resetSubbarAll();
-        const cmpBtn = document.createElement('button');
-        setCompareMenuBtnState(cmpBtn, state.splitCompare && !showCode);
-        cmpBtn.onclick = (e) => { e.stopPropagation(); setSplitCompare(!state.splitCompare); drawSvg(); };
-        addSubbarMenuBtn(cmpBtn);
-        const btn = document.createElement('button');
-        setMenuCheckBtnState(btn, '📝 Raw表示', showCode);
-        btn.onclick = (e) => { e.stopPropagation(); setShowRaw(!showCode); drawSvg(); };
-        addSubbarMenuBtn(btn);
+        addCompareAndRawMenuItems({ isRaw: showCode, onRedraw: drawSvg });
         setFindEnabled(showCode || state.splitCompare);
         if (showCode) {
           updateFileMeta(info.file.size, text, null);
@@ -3382,23 +3416,10 @@
     }
 
     if (!canReuseSingleSlideUi) {
-      const compareBtn = document.createElement('button');
-      setCompareMenuBtnState(compareBtn, state.splitCompare && !state.mdShowRaw);
-      compareBtn.onclick = (e) => {
-        e.stopPropagation();
-        setSplitCompare(!state.splitCompare);
-        renderMarkdownFile(rawText, filePath);
-      };
-      addSubbarMenuBtn(compareBtn);
-
-      const rawToggleBtn = document.createElement('button');
-      setMenuCheckBtnState(rawToggleBtn, '📝 Raw表示', state.mdShowRaw);
-      rawToggleBtn.onclick = (e) => {
-        e.stopPropagation();
-        setShowRaw(!state.mdShowRaw);
-        renderMarkdownFile(rawText, filePath);
-      };
-      addSubbarMenuBtn(rawToggleBtn);
+      addCompareAndRawMenuItems({
+        isRaw: state.mdShowRaw,
+        onRedraw: () => renderMarkdownFile(rawText, filePath)
+      });
 
       const presBtn = document.createElement('button');
       presBtn.textContent = '📽️ プレゼン表示';
@@ -3789,23 +3810,10 @@
   async function renderMermaidStandalone(text) {
     const fileSize = state.files.get(state.activePath)?.file?.size || 0;
     resetSubbarAll();
-    const cmpBtn = document.createElement('button');
-    setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.mmdShowRaw);
-    cmpBtn.onclick = (e) => {
-      e.stopPropagation();
-      setSplitCompare(!state.splitCompare);
-      renderMermaidStandalone(text);
-    };
-    addSubbarMenuBtn(cmpBtn);
-
-    const rawBtn = document.createElement('button');
-    setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.mmdShowRaw);
-    rawBtn.onclick = (e) => {
-      e.stopPropagation();
-      setShowRaw(!state.mmdShowRaw);
-      renderMermaidStandalone(text);
-    };
-    addSubbarMenuBtn(rawBtn);
+    addCompareAndRawMenuItems({
+      isRaw: state.mmdShowRaw,
+      onRedraw: () => renderMermaidStandalone(text)
+    });
 
     if (state.mmdShowRaw) {
       setFindEnabled(true);
@@ -3864,23 +3872,10 @@
 
     const renderView = () => {
       resetSubbarAll();
-      const cmpBtn = document.createElement('button');
-      setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.csvShowRaw);
-      cmpBtn.onclick = (e) => {
-        e.stopPropagation();
-        setSplitCompare(!state.splitCompare);
-        renderView();
-      };
-      addSubbarMenuBtn(cmpBtn);
-
-      const rawBtn = document.createElement('button');
-      setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.csvShowRaw);
-      rawBtn.onclick = (e) => {
-        e.stopPropagation();
-        setShowRaw(!state.csvShowRaw);
-        renderView();
-      };
-      addSubbarMenuBtn(rawBtn);
+      addCompareAndRawMenuItems({
+        isRaw: state.csvShowRaw,
+        onRedraw: renderView
+      });
 
       if (!state.csvShowRaw) {
         const hdrBtn = document.createElement('button');
@@ -4426,15 +4421,10 @@
   // --- JSON Tree Viewer ---
   function renderJsonView(text, isJsonl) {
     resetSubbarAll();
-    const cmpBtn = document.createElement('button');
-    setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.jsonRaw);
-    cmpBtn.onclick = (e) => { e.stopPropagation(); setSplitCompare(!state.splitCompare); renderJsonView(text, isJsonl); };
-    addSubbarMenuBtn(cmpBtn);
-
-    const rawBtn = document.createElement('button');
-    setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.jsonRaw);
-    rawBtn.onclick = (e) => { e.stopPropagation(); setShowRaw(!state.jsonRaw); renderJsonView(text, isJsonl); };
-    addSubbarMenuBtn(rawBtn);
+    addCompareAndRawMenuItems({
+      isRaw: state.jsonRaw,
+      onRedraw: () => renderJsonView(text, isJsonl)
+    });
 
     if (state.jsonRaw) {
       if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
@@ -5060,87 +5050,71 @@
     }
   });
 
-  // --- Sidebar Width Resize & Persistence ---
-  (() => {
-    let currentSidebarW = 280;
-    try {
-      const savedW = Number(localStorage.getItem('mv_sidebar_width'));
-      if (savedW && savedW >= 160 && savedW <= 800) {
-        currentSidebarW = savedW;
-        el.sidebar.style.setProperty('--sidebar-w', `${savedW}px`);
-      }
-    } catch (_) {}
-
+  // --- Pane Width Resize & Persistence ---
+  function initPaneResizer({ resizer, target, cssVar, storageKey, defaultW, minW, maxSavedW, resizingClassTarget = null, computeWidth }) {
+    if (!resizer || !target) return;
+    let currentW = defaultW;
+    const savedW = storage.getNum(storageKey);
+    if (savedW && savedW >= minW && savedW <= maxSavedW) {
+      currentW = savedW;
+      target.style.setProperty(cssVar, `${savedW}px`);
+    }
     let isResizing = false;
-    el.sidebarResizer.addEventListener('mousedown', (e) => {
+    resizer.addEventListener('mousedown', (e) => {
       e.preventDefault();
       isResizing = true;
-      el.sidebar.classList.add('resizing');
-      el.sidebarResizer.classList.add('dragging');
+      if (resizingClassTarget) resizingClassTarget.classList.add('resizing');
+      resizer.classList.add('dragging');
       document.body.style.cursor = 'col-resize';
       document.body.style.userSelect = 'none';
     });
-
     window.addEventListener('mousemove', (e) => {
       if (!isResizing) return;
-      const maxW = Math.max(240, window.innerWidth - 280);
-      const newW = Math.round(Math.max(160, Math.min(maxW, e.clientX)));
-      currentSidebarW = newW;
-      el.sidebar.style.setProperty('--sidebar-w', `${newW}px`);
+      const newW = Math.round(computeWidth(e, target));
+      currentW = newW;
+      target.style.setProperty(cssVar, `${newW}px`);
     });
-
     window.addEventListener('mouseup', () => {
       if (!isResizing) return;
       isResizing = false;
-      el.sidebar.classList.remove('resizing');
-      el.sidebarResizer.classList.remove('dragging');
+      if (resizingClassTarget) resizingClassTarget.classList.remove('resizing');
+      resizer.classList.remove('dragging');
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
-      try { localStorage.setItem('mv_sidebar_width', String(currentSidebarW)); } catch (_) {}
+      storage.set(storageKey, currentW);
     });
-  })();
+  }
 
-  // --- Outline Width Resize & Persistence ---
-  (() => {
-    let currentOutlineW = 240;
-    try {
-      const savedW = Number(localStorage.getItem('mv_outline_width'));
-      if (savedW && savedW >= 150 && savedW <= 560) {
-        currentOutlineW = savedW;
-        el.outlineDock.style.setProperty('--outline-w', `${savedW}px`);
-      }
-    } catch (_) {}
+  initPaneResizer({
+    resizer: el.sidebarResizer,
+    target: el.sidebar,
+    cssVar: '--sidebar-w',
+    storageKey: 'mv_sidebar_width',
+    defaultW: 280,
+    minW: 160,
+    maxSavedW: 800,
+    resizingClassTarget: el.sidebar,
+    computeWidth: (e) => {
+      const maxW = Math.max(240, window.innerWidth - 280);
+      return Math.max(160, Math.min(maxW, e.clientX));
+    }
+  });
 
-    let isResizingOutline = false;
-    if (!el.outlineResizer) return;
-    el.outlineResizer.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      isResizingOutline = true;
-      el.outlineDock.classList.add('resizing');
-      el.outlineResizer.classList.add('dragging');
-      document.body.style.cursor = 'col-resize';
-      document.body.style.userSelect = 'none';
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!isResizingOutline) return;
-      const dockLeft = el.outlineDock.getBoundingClientRect().left;
+  initPaneResizer({
+    resizer: el.outlineResizer,
+    target: el.outlineDock,
+    cssVar: '--outline-w',
+    storageKey: 'mv_outline_width',
+    defaultW: 240,
+    minW: 150,
+    maxSavedW: 560,
+    resizingClassTarget: el.outlineDock,
+    computeWidth: (e, dock) => {
+      const dockLeft = dock.getBoundingClientRect().left;
       const maxW = Math.max(200, Math.min(560, window.innerWidth - dockLeft - 240));
-      const newW = Math.round(Math.max(150, Math.min(maxW, e.clientX - dockLeft)));
-      currentOutlineW = newW;
-      el.outlineDock.style.setProperty('--outline-w', `${newW}px`);
-    });
-
-    window.addEventListener('mouseup', () => {
-      if (!isResizingOutline) return;
-      isResizingOutline = false;
-      el.outlineDock.classList.remove('resizing');
-      el.outlineResizer.classList.remove('dragging');
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      try { localStorage.setItem('mv_outline_width', String(currentOutlineW)); } catch (_) {}
-    });
-  })();
+      return Math.max(150, Math.min(maxW, e.clientX - dockLeft));
+    }
+  });
 
   // --- VCS History & Diff Integration ---
   function resetVcsState() {
@@ -6023,44 +5997,20 @@
   }
 
   // --- VCS Dock Width Resize & Persistence ---
-  (() => {
-    let currentVcsW = 340;
-    try {
-      const savedW = Number(localStorage.getItem('mv_vcs_width'));
-      if (savedW && savedW >= 240 && savedW <= 720 && el.vcsDock) {
-        currentVcsW = savedW;
-        el.vcsDock.style.setProperty('--vcs-w', `${savedW}px`);
-      }
-    } catch (_) {}
-
-    let isResizingVcs = false;
-    if (!el.vcsResizer || !el.vcsDock) return;
-    el.vcsResizer.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      isResizingVcs = true;
-      el.vcsResizer.classList.add('dragging');
-      document.body.style.cursor = 'col-resize';
-      document.body.style.userSelect = 'none';
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!isResizingVcs) return;
-      const dockRight = el.vcsDock.getBoundingClientRect().right;
+  initPaneResizer({
+    resizer: el.vcsResizer,
+    target: el.vcsDock,
+    cssVar: '--vcs-w',
+    storageKey: 'mv_vcs_width',
+    defaultW: 340,
+    minW: 240,
+    maxSavedW: 720,
+    computeWidth: (e, dock) => {
+      const dockRight = dock.getBoundingClientRect().right;
       const maxW = Math.max(260, Math.min(720, window.innerWidth - 260));
-      const newW = Math.round(Math.max(240, Math.min(maxW, dockRight - e.clientX)));
-      currentVcsW = newW;
-      el.vcsDock.style.setProperty('--vcs-w', `${newW}px`);
-    });
-
-    window.addEventListener('mouseup', () => {
-      if (!isResizingVcs) return;
-      isResizingVcs = false;
-      el.vcsResizer.classList.remove('dragging');
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      try { localStorage.setItem('mv_vcs_width', String(currentVcsW)); } catch (_) {}
-    });
-  })();
+      return Math.max(240, Math.min(maxW, dockRight - e.clientX));
+    }
+  });
 
   window.addEventListener('mf:mount-dir-handle', (e) => {
     const dh = e && e.detail && e.detail.dirHandle;
