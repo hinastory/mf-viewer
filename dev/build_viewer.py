@@ -8382,7 +8382,7 @@ html_template = r"""<!DOCTYPE html>
         }
         const [headInfo, commits] = await Promise.all([
           state.vcs.reader.getHeadInfo(),
-          state.vcs.reader.getLog({ limit: 30, path, startOid })
+          state.vcs.reader.getLog({ limit: 200, maxScan: 1000, path, startOid })
         ]);
         let dirtyHtml = '';
         let headBytes = null;
@@ -8523,29 +8523,60 @@ html_template = r"""<!DOCTYPE html>
               closeAllDiffMenus();
               if (existing) return;
 
+              const idx = commits.findIndex(c => c.oid === commit.oid);
+              const maxPrev = idx >= 0 ? Math.max(0, commits.length - 1 - idx) : 0;
+              const maxNext = idx >= 0 ? Math.max(0, idx) : 0;
+              const defaultDir = maxPrev > 0 ? 'prev' : (maxNext > 0 ? 'next' : 'prev');
+
               const menu = document.createElement('div');
               menu.className = 'vcs-diff-menu';
               menu.innerHTML = `
                 ${currentInfo ? `<button type="button" class="vcs-diff-menu-item" data-diff-choice="work">📄 最新との差分</button><div class="vcs-diff-menu-divider"></div>` : ''}
-                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="1">1つ前との差分</button>
-                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="2">2つ前との差分</button>
-                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="3">3つ前との差分</button>
+                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="1">${maxPrev === 0 ? '1つ前との差分 (新規)' : '1つ前との差分'}</button>
+                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="2" ${maxPrev < 2 ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>2つ前との差分</button>
+                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="3" ${maxPrev < 3 ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>3つ前との差分</button>
                 <div class="vcs-diff-menu-divider"></div>
                 <div class="vcs-diff-custom-row">
-                  <input type="number" class="vcs-diff-custom-input" min="1" value="1" aria-label="相対コミット数">
+                  <input type="number" class="vcs-diff-custom-input" min="1" max="${Math.max(1, maxPrev, maxNext)}" value="1" aria-label="相対コミット数">
                   <span>つ</span>
                   <select class="vcs-diff-dir-select" aria-label="方向">
-                    <option value="prev">前</option>
-                    <option value="next">後</option>
+                    <option value="prev" ${defaultDir === 'prev' ? 'selected' : ''} ${maxPrev === 0 ? 'disabled' : ''}>前</option>
+                    <option value="next" ${defaultDir === 'next' ? 'selected' : ''} ${maxNext === 0 ? 'disabled' : ''}>後</option>
                   </select>
                   <button type="button" class="vcs-action-btn" data-diff-choice="custom">表示</button>
                 </div>
               `;
               wrap.appendChild(menu);
 
+              const customInput = menu.querySelector('.vcs-diff-custom-input');
+              const dirSelect = menu.querySelector('.vcs-diff-dir-select');
+              const customBtn = menu.querySelector('[data-diff-choice="custom"]');
+
+              const getCurMax = () => (dirSelect?.value === 'next' ? maxNext : maxPrev);
+              const syncCustomBounds = () => {
+                const maxVal = getCurMax();
+                if (!customInput || !customBtn) return;
+                if (maxVal <= 0) {
+                  customInput.min = '0';
+                  customInput.max = '0';
+                  customInput.value = '0';
+                  customInput.disabled = true;
+                  customBtn.disabled = true;
+                } else {
+                  customInput.disabled = false;
+                  customBtn.disabled = false;
+                  customInput.min = '1';
+                  customInput.max = String(maxVal);
+                  const cur = Math.floor(Number(customInput.value) || 1);
+                  customInput.value = String(Math.max(1, Math.min(maxVal, cur)));
+                }
+              };
+              syncCustomBounds();
+
               menu.querySelectorAll('[data-diff-choice]').forEach(item => {
                 item.addEventListener('click', async (ev) => {
                   ev.stopPropagation();
+                  if (item.disabled) return;
                   const choice = item.dataset.diffChoice;
                   if (choice === 'work' && currentInfo) {
                     closeAllDiffMenus();
@@ -8566,27 +8597,36 @@ html_template = r"""<!DOCTYPE html>
                     closeAllDiffMenus();
                     await runRelativeDiff(commit, steps, 'prev');
                   } else if (choice === 'custom') {
-                    const inp = menu.querySelector('.vcs-diff-custom-input');
-                    const sel = menu.querySelector('.vcs-diff-dir-select');
-                    const steps = Math.max(1, Math.floor(Number(inp?.value || 1)));
-                    const dir = sel?.value === 'next' ? 'next' : 'prev';
+                    const maxVal = getCurMax();
+                    if (maxVal <= 0) return;
+                    const steps = Math.max(1, Math.min(maxVal, Math.floor(Number(customInput?.value || 1))));
+                    const dir = dirSelect?.value === 'next' ? 'next' : 'prev';
                     closeAllDiffMenus();
                     await runRelativeDiff(commit, steps, dir);
                   }
                 });
               });
 
-              const customInput = menu.querySelector('.vcs-diff-custom-input');
-              const dirSelect = menu.querySelector('.vcs-diff-dir-select');
               if (dirSelect) {
                 dirSelect.addEventListener('click', (ev) => ev.stopPropagation());
+                dirSelect.addEventListener('change', () => syncCustomBounds());
               }
               if (customInput) {
                 customInput.addEventListener('click', (ev) => ev.stopPropagation());
+                customInput.addEventListener('input', () => {
+                  const maxVal = getCurMax();
+                  if (maxVal <= 0 || customInput.value === '') return;
+                  const v = Math.floor(Number(customInput.value));
+                  if (!Number.isFinite(v) || v < 1) customInput.value = '1';
+                  else if (v > maxVal) customInput.value = String(maxVal);
+                });
+                customInput.addEventListener('change', () => syncCustomBounds());
                 customInput.addEventListener('keydown', async (ev) => {
                   if (ev.key === 'Enter') {
                     ev.preventDefault();
-                    const steps = Math.max(1, Math.floor(Number(customInput.value || 1)));
+                    const maxVal = getCurMax();
+                    if (maxVal <= 0) return;
+                    const steps = Math.max(1, Math.min(maxVal, Math.floor(Number(customInput.value || 1))));
                     const dir = dirSelect?.value === 'next' ? 'next' : 'prev';
                     closeAllDiffMenus();
                     await runRelativeDiff(commit, steps, dir);
