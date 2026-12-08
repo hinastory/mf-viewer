@@ -1698,6 +1698,16 @@
   .csv-col-item:hover { background: var(--surface-2); }
   .csv-col-item input[type="checkbox"] { margin: 0; flex-shrink: 0; accent-color: var(--accent); }
   .csv-col-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  #subbarMoreTopItems,
+  #subbarMoreFormatItems {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  #subbarMoreTopItems:empty,
+  #subbarMoreFormatItems:empty {
+    display: none;
+  }
   #subbarMoreMenu .dropdown-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   #subbarMoreTopItems .dropdown-item:not(.has-check),
   #subbarMoreFormatItems .dropdown-item:not(.has-check) { padding-left: 34px; }
