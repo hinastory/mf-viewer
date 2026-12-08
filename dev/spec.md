@@ -144,7 +144,7 @@ flowchart TB
 多段 SSH＋リモートコンテナ環境など `File System Access API` で直接開けない環境向けに、`viewer.html` 本体にサーバー通信コードを一切含めない配信時注入アーキテクチャを採用しています。
 
 * **疎結合な配信時注入構成**:
-  * `dev/build_viewer.py`（`viewer.html`）側には汎用的な `mf:mount-dir-handle` / `mf:mount-files` カスタムイベント受け口のみを配置し、単体利用（`file://`）時は従来通り完全オフラインで動作します。
+  * `viewer.html`（`dev/src/`）側には汎用的な `mf:mount-dir-handle` / `mf:mount-files` カスタムイベント受け口のみを配置し、単体利用（`file://`）時は従来通り完全オフラインで動作します。
   * `server/mf-server.py`（Python 3.7+ 標準ライブラリ `ThreadingHTTPServer` のみ、`--name` 必須）が `viewer.html` を配信する際だけ末尾の `</body>` 直前に `<script src="/mf-server-bridge.js?token=..."></script>` を注入します。
   * `dev/libs/server-bridge.js` は `--name` をメニューバーの `MF Viewer` 横に表示し、「📁 フォルダを開く」「📄 ファイルを開く」をインターセプトして `/api/browse` によるルートディレクトリ配下限定ピッカーを表示します。また `/api/tree`・`/api/file`（`?head=` による先頭 4 KB 遅延読み込み対応）・`/api/vcs/*` をラップした仮想 `DirHandle` を生成するため、既存のレンダラ・自動更新・`git-reader.js` がそのまま動作します。
 * **セキュリティ設計**:

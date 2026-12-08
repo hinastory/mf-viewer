@@ -11,7 +11,8 @@
 | `viewer.html` | ビルド成果物（単一ファイル・配布対象）。**直接編集しないこと** |
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
 | `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `slides/`, `workbook/datapackage.json`） |
-| `dev/build_viewer.py` | **ソース本体（正本）**。HTML / CSS / JS テンプレートと `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト |
+| `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`styles.css`（スタイルシート）、`app.js`（アプリケーションロジック） |
+| `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
 | `dev/libs/` | `viewer.html` にインライン埋め込みするオフライン用ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`, `git-reader.js`）およびサーバー配信時注入用の `server-bridge.js` |
 | `server/mf-server.py` | リモートコンテナ等向けの読み取り専用 HTTP ブリッジサーバー（Python 3 標準ライブラリのみ、配信時のみ `server-bridge.js` を注入） |
 | `dev/spec.md` | 技術仕様書（アーキテクチャ、ストレージ設計、フォーマット別レンダリング仕様） |
@@ -24,7 +25,7 @@
 ## 2. 開発ルール
 
 1. **`viewer.html` を直接編集しない**
-   * HTML / CSS / JavaScript の変更は必ず `dev/build_viewer.py` に対して行い、`python3 dev/build_viewer.py` で `viewer.html` を再生成する。
+   * HTML / CSS / JavaScript の変更は必ず `dev/src/`（`template.html` / `styles.css` / `app.js`）または `dev/build_viewer.py` に対して行い、`python3 dev/build_viewer.py` で `viewer.html` を再生成する。
 2. **完全オフライン・単一HTML制約を守る**
    * 外部CDNや外部フォントへの参照を追加しない。新規ライブラリが必要な場合は `dev/libs/` に配置し、`dev/build_viewer.py` の `load_lib()` 経由で埋め込む（`</script>` エスケープ処理を維持すること）。
 3. **既存ショートカット・操作系の互換性を維持する**
@@ -50,9 +51,10 @@ python3 dev/build_viewer.py
 
 ### 3.2 JavaScript 構文チェック（必須）
 
-`viewer.html` 内の最後の `<script>` ブロック（アプリケーション本体）を抽出して `node --check` で構文エラーがないことを必ず確認します。
+編集中の `dev/src/app.js` 単体および、ビルド後の `viewer.html` 内の最後の `<script>` ブロック（アプリケーション本体）を抽出して `node --check` で構文エラーがないことを必ず確認します。
 
 ```bash
+node --check dev/src/app.js
 python3 -c '
 import re, subprocess, tempfile
 html = open("viewer.html", encoding="utf-8").read()
@@ -104,6 +106,6 @@ print("node --check passed")
 ## 4. 引き継ぎ・実装上の注意点
 
 * **Marp ページネーションのセレクタ**: キーボード・ホイールハンドラは `.slide-controls .slide-first-btn` / `.slide-prev-btn` / `.slide-next-btn` / `.slide-last-btn` をクラス名で参照しています。`:first-child` / `:last-child` に戻さないこと。
-* **Raw文字列テンプレート（`html_template = r"""..."""`）**: `build_viewer.py` 内では Python の raw triple-quoted string を使用しています。JS内の正規表現やバックスラッシュ（特に MathJax 設定や `\\n`）はそのまま記述できますが、`"""` をテンプレート内に書かないよう注意してください。
+* **ソース分割とプレースホルダー（`dev/src/`）**: HTML（`template.html`）・CSS（`styles.css`）・JS（`app.js`）は分離されており、`build_viewer.py` が `<!-- __INLINE_STYLES__ -->`、`/* __HLJS_CSS__ */`、`<!-- __INLINE_LIBS__ -->`、`<!-- __APP_SCRIPT__ -->`、`__APP_VERSION__` を置換して単一ファイルを生成します。ライブラリ埋め込み時の `</script>` エスケープ処理は `build_viewer.py` 側で維持されています。
 * **`file-view-mode` の高さ計算**: `body.file-view-mode` 時は `header.topbar`（`52px`）が非表示になるため、CSV・画像・PanZoom・コード・PDF・HTMLプレビューの `calc(100vh - ...)` を個別に上書きしています。新しいフルハイト要素を追加する場合は `body.file-view-mode` 側の高さ調整も合わせて定義してください。
 * **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_favorite_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_split_compare`, `mv_show_raw`, `mv_slide_grid`, `mv_code_wrap`, `mv_compare_ratio`, `mv_vcs_width`, `mv_vcs_open`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
