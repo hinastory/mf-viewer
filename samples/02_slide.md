@@ -7,6 +7,7 @@ footer: "MF Viewer Sample — Why Marp in the AI Era"
 ---
 
 <!-- _class: cover -->
+<!-- _paginate: false -->
 
 # なぜ、AI時代に Marp を使うべきなのか
 
