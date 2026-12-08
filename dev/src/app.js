@@ -27,6 +27,7 @@
   const savedSplitCompare = storage.getBool('mv_split_compare');
   const savedShowRaw = storage.getBool('mv_show_raw');
   const savedSlideGrid = storage.getBool('mv_slide_grid');
+  const savedMiniPreview = storage.getBool('mv_mini_preview');
   const savedCodeWrap = storage.getBool('mv_code_wrap');
 
   const state = {
@@ -52,6 +53,7 @@
     mmdShowRaw: savedShowRaw,
     slideIndex: 0,
     slideGrid: savedSlideGrid,
+    marpMiniPreview: savedMiniPreview,
     csvEncoding: 'utf-8',
     csvHasHeader: true,
     csvShowRaw: savedShowRaw,
@@ -634,6 +636,11 @@
   function setSlideGrid(val) {
     state.slideGrid = !!val;
     storage.set('mv_slide_grid', state.slideGrid);
+  }
+
+  function setMarpMiniPreview(val) {
+    state.marpMiniPreview = !!val;
+    storage.set('mv_mini_preview', state.marpMiniPreview);
   }
 
   function setCodeWrap(val) {
@@ -3288,17 +3295,47 @@
     return fallback || `スライド ${idx + 1}`;
   }
 
-  function buildMarpOutline(slidesRaw, rawText, filePath, gridEl = null) {
+  function updateMarpOutlineThumbScales() {
+    if (!el.outlineList) return;
+    el.outlineList.querySelectorAll('.outline-slide-thumb-wrap').forEach(wrap => {
+      const w = wrap.clientWidth;
+      const stage = wrap.firstElementChild;
+      if (!stage || w <= 0) return;
+      stage.style.transform = `scale(${w / 960})`;
+    });
+  }
+
+  function buildMarpOutline(slidesRaw, rawText, filePath, gridEl = null, meta = {}) {
     clearOutline();
     if (slidesRaw.length) {
       const secBody = createOutlineSection('outline', '📑 アウトライン', slidesRaw.length);
+      const useThumb = !!state.marpMiniPreview;
       const items = [];
       slidesRaw.forEach((sRaw, idx) => {
         const title = extractSlideTitle(sRaw, idx);
         const item = document.createElement('div');
-        item.className = 'outline-item' + (!state.slideGrid && idx === state.slideIndex ? ' active' : '');
+        item.className = 'outline-item' + (useThumb ? ' has-thumb' : '') + (!state.slideGrid && idx === state.slideIndex ? ' active' : '');
         item.title = `${idx + 1}. ${title}`;
-        item.innerHTML = `<span class="outline-slide-num is-page">${idx + 1}</span><span class="outline-item-text">${escapeHtml(title)}</span>`;
+        if (useThumb) {
+          const row = document.createElement('div');
+          row.className = 'outline-slide-thumb-row';
+          const numSpan = document.createElement('span');
+          numSpan.className = 'outline-slide-num is-page';
+          numSpan.textContent = String(idx + 1);
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'outline-slide-thumb-wrap';
+          const thumbStage = document.createElement('div');
+          thumbStage.className = 'outline-slide-thumb-stage';
+          thumbStage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
+          thumbWrap.appendChild(thumbStage);
+          row.append(numSpan, thumbWrap);
+          const titleEl = document.createElement('div');
+          titleEl.className = 'outline-thumb-title';
+          titleEl.textContent = title;
+          item.append(row, titleEl);
+        } else {
+          item.innerHTML = `<span class="outline-slide-num is-page">${idx + 1}</span><span class="outline-item-text">${escapeHtml(title)}</span>`;
+        }
         item.onclick = () => {
           if (state.slideGrid && gridEl && gridEl.children[idx]) {
             gridEl.children[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3312,6 +3349,15 @@
         secBody.appendChild(item);
         items.push(item);
       });
+      if (useThumb) {
+        if (window.ResizeObserver && el.outlineList && !el.outlineList._thumbResizeBound) {
+          el.outlineList._thumbResizeBound = true;
+          new ResizeObserver(updateMarpOutlineThumbScales).observe(el.outlineList);
+        }
+        updateMarpOutlineThumbScales();
+        requestAnimationFrame(updateMarpOutlineThumbScales);
+        finalizeDiagramsAndMath(secBody).catch(() => {});
+      }
       if (!state.slideGrid && items[state.slideIndex]) {
         items[state.slideIndex].scrollIntoView({ block: 'nearest' });
       }
@@ -3393,6 +3439,7 @@
       el.contentArea.querySelector('.slide-stage') &&
       !el.contentArea.querySelector('.slide-deck-grid') &&
       !!el.contentArea.querySelector('.compare-split') === !!state.splitCompare &&
+      !!(el.outlineList && el.outlineList.querySelector('.outline-slide-thumb-wrap')) === !!state.marpMiniPreview &&
       el.outlineDock &&
       !el.outlineDock.classList.contains('hidden')
     );
@@ -3486,6 +3533,11 @@
       setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
       gridBtn.onclick = (e) => { e.stopPropagation(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
       addSubbarMenuBtn(gridBtn, false, 'top');
+
+      const miniBtn = document.createElement('button');
+      setMenuCheckBtnState(miniBtn, '🖼️ ミニプレビュー', state.marpMiniPreview);
+      miniBtn.onclick = (e) => { e.stopPropagation(); setMarpMiniPreview(!state.marpMiniPreview); renderMarkdownFile(rawText, filePath); };
+      addSubbarMenuBtn(miniBtn, false, 'top');
     }
 
     if (state.slideGrid) {
@@ -3499,7 +3551,7 @@
       });
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(grid);
-      buildMarpOutline(slidesRaw, rawText, filePath, grid);
+      buildMarpOutline(slidesRaw, rawText, filePath, grid, meta);
       await finalizeDiagramsAndMath(grid);
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: -1 });
     } else {
@@ -3569,7 +3621,7 @@
           if (items[state.slideIndex]) items[state.slideIndex].scrollIntoView({ block: 'nearest' });
         }
       } else {
-        buildMarpOutline(slidesRaw, rawText, filePath, null);
+        buildMarpOutline(slidesRaw, rawText, filePath, null, meta);
       }
       await finalizeDiagramsAndMath(slideEl);
       if (state.splitCompare) {
