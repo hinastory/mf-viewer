@@ -3544,10 +3544,21 @@ html_template = r"""<!DOCTYPE html>
     el.currentPath.title = state.activeSlideTitle ? `${p} (${state.activeSlideTitle})` : p;
   }
 
+  function setCompareMenuBtnState(btn, isActive) {
+    if (!btn) return;
+    btn.setAttribute('role', 'menuitemcheckbox');
+    btn.setAttribute('aria-checked', String(!!isActive));
+    btn.classList.toggle('active', !!isActive);
+    btn.innerHTML = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">${isActive ? '✓' : ''}</span><span>⚖️ 比較表示</span>`;
+  }
+
   function applyFileViewMode() {
     const active = !!(state.fileViewMode && state.activePath);
     document.body.classList.toggle('file-view-mode', active);
-    if (el.fileViewModeBtn) el.fileViewModeBtn.setAttribute('aria-checked', String(state.fileViewMode));
+    if (el.fileViewModeBtn) {
+      el.fileViewModeBtn.setAttribute('aria-checked', String(state.fileViewMode));
+      el.fileViewModeBtn.classList.toggle('active', !!state.fileViewMode);
+    }
     if (el.fileViewModeCheck) el.fileViewModeCheck.textContent = state.fileViewMode ? '✓' : '';
     updateCurrentPathDisplay();
   }
@@ -5584,8 +5595,7 @@ html_template = r"""<!DOCTYPE html>
         btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; if (showCode) state.splitCompare = false; drawSvg(); };
         addSubbarMenuBtn(btn);
         const cmpBtn = document.createElement('button');
-        cmpBtn.textContent = '⚖️ 比較表示';
-        if (state.splitCompare && !showCode) cmpBtn.classList.add('active');
+        setCompareMenuBtnState(cmpBtn, state.splitCompare && !showCode);
         cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) showCode = false; drawSvg(); };
         addSubbarMenuBtn(cmpBtn);
         setFindEnabled(showCode || state.splitCompare);
@@ -6335,8 +6345,7 @@ html_template = r"""<!DOCTYPE html>
       addSubbarMenuBtn(rawToggleBtn);
 
       const compareBtn = document.createElement('button');
-      compareBtn.textContent = '⚖️ 比較表示';
-      if (state.splitCompare && !state.mdShowRaw) compareBtn.classList.add('active');
+      setCompareMenuBtnState(compareBtn, state.splitCompare && !state.mdShowRaw);
       compareBtn.onclick = () => {
         closeSubbarMoreMenu();
         state.splitCompare = !state.splitCompare;
@@ -6746,8 +6755,7 @@ html_template = r"""<!DOCTYPE html>
     addSubbarMenuBtn(rawBtn);
 
     const cmpBtn = document.createElement('button');
-    cmpBtn.textContent = '⚖️ 比較表示';
-    if (state.splitCompare && !state.mmdShowRaw) cmpBtn.classList.add('active');
+    setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.mmdShowRaw);
     cmpBtn.onclick = () => {
       closeSubbarMoreMenu();
       state.splitCompare = !state.splitCompare;
@@ -6825,8 +6833,7 @@ html_template = r"""<!DOCTYPE html>
       addSubbarMenuBtn(rawBtn);
 
       const cmpBtn = document.createElement('button');
-      cmpBtn.textContent = '⚖️ 比較表示';
-      if (state.splitCompare && !state.csvShowRaw) cmpBtn.classList.add('active');
+      setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.csvShowRaw);
       cmpBtn.onclick = () => {
         closeSubbarMoreMenu();
         state.splitCompare = !state.splitCompare;
@@ -7387,8 +7394,7 @@ html_template = r"""<!DOCTYPE html>
     addSubbarMenuBtn(rawBtn);
 
     const cmpBtn = document.createElement('button');
-    cmpBtn.textContent = '⚖️ 比較表示';
-    if (state.splitCompare && !state.jsonRaw) cmpBtn.classList.add('active');
+    setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.jsonRaw);
     cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) state.jsonRaw = false; renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(cmpBtn);
 

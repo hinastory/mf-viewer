@@ -2773,7 +2773,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.1.20261209005520</div>
+    <div class="about-meta">Version 0.9.1.20261209061649</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -9383,10 +9383,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.currentPath.title = state.activeSlideTitle ? `${p} (${state.activeSlideTitle})` : p;
   }
 
+  function setCompareMenuBtnState(btn, isActive) {
+    if (!btn) return;
+    btn.setAttribute('role', 'menuitemcheckbox');
+    btn.setAttribute('aria-checked', String(!!isActive));
+    btn.classList.toggle('active', !!isActive);
+    btn.innerHTML = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">${isActive ? '✓' : ''}</span><span>⚖️ 比較表示</span>`;
+  }
+
   function applyFileViewMode() {
     const active = !!(state.fileViewMode && state.activePath);
     document.body.classList.toggle('file-view-mode', active);
-    if (el.fileViewModeBtn) el.fileViewModeBtn.setAttribute('aria-checked', String(state.fileViewMode));
+    if (el.fileViewModeBtn) {
+      el.fileViewModeBtn.setAttribute('aria-checked', String(state.fileViewMode));
+      el.fileViewModeBtn.classList.toggle('active', !!state.fileViewMode);
+    }
     if (el.fileViewModeCheck) el.fileViewModeCheck.textContent = state.fileViewMode ? '✓' : '';
     updateCurrentPathDisplay();
   }
@@ -9960,7 +9971,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.1.20261209005520\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.1.20261209061649\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -11423,8 +11434,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; if (showCode) state.splitCompare = false; drawSvg(); };
         addSubbarMenuBtn(btn);
         const cmpBtn = document.createElement('button');
-        cmpBtn.textContent = '⚖️ 比較表示';
-        if (state.splitCompare && !showCode) cmpBtn.classList.add('active');
+        setCompareMenuBtnState(cmpBtn, state.splitCompare && !showCode);
         cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) showCode = false; drawSvg(); };
         addSubbarMenuBtn(cmpBtn);
         setFindEnabled(showCode || state.splitCompare);
@@ -12174,8 +12184,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       addSubbarMenuBtn(rawToggleBtn);
 
       const compareBtn = document.createElement('button');
-      compareBtn.textContent = '⚖️ 比較表示';
-      if (state.splitCompare && !state.mdShowRaw) compareBtn.classList.add('active');
+      setCompareMenuBtnState(compareBtn, state.splitCompare && !state.mdShowRaw);
       compareBtn.onclick = () => {
         closeSubbarMoreMenu();
         state.splitCompare = !state.splitCompare;
@@ -12585,8 +12594,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     addSubbarMenuBtn(rawBtn);
 
     const cmpBtn = document.createElement('button');
-    cmpBtn.textContent = '⚖️ 比較表示';
-    if (state.splitCompare && !state.mmdShowRaw) cmpBtn.classList.add('active');
+    setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.mmdShowRaw);
     cmpBtn.onclick = () => {
       closeSubbarMoreMenu();
       state.splitCompare = !state.splitCompare;
@@ -12664,8 +12672,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       addSubbarMenuBtn(rawBtn);
 
       const cmpBtn = document.createElement('button');
-      cmpBtn.textContent = '⚖️ 比較表示';
-      if (state.splitCompare && !state.csvShowRaw) cmpBtn.classList.add('active');
+      setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.csvShowRaw);
       cmpBtn.onclick = () => {
         closeSubbarMoreMenu();
         state.splitCompare = !state.splitCompare;
@@ -13226,8 +13233,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     addSubbarMenuBtn(rawBtn);
 
     const cmpBtn = document.createElement('button');
-    cmpBtn.textContent = '⚖️ 比較表示';
-    if (state.splitCompare && !state.jsonRaw) cmpBtn.classList.add('active');
+    setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.jsonRaw);
     cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) state.jsonRaw = false; renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(cmpBtn);
 
