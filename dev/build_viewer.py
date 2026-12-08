@@ -1634,6 +1634,7 @@ html_template = r"""<!DOCTYPE html>
   .dropdown-menu-right { left: auto; right: 0; min-width: 210px; }
   .subbar-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .subbar-more-btn { font-size: 16px; font-weight: 700; padding: 4px 10px; line-height: 1.2; }
+  .subbar-mode-btn { font-size: 12.5px; font-weight: 600; padding: 4px 10px; line-height: 1.3; white-space: nowrap; }
   .csv-col-menu { min-width: 220px; max-width: 300px; }
   .csv-col-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
   .csv-col-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 12.5px; cursor: pointer; user-select: none; }
@@ -2877,7 +2878,7 @@ html_template = r"""<!DOCTYPE html>
         <button type="button" class="perm-regrant-btn" id="permRegrantBtn" style="display:none;" title="フォルダ・ファイルの読み取り権限が切れています。クリックして再許可すると自動更新を再開します">🔒 自動更新を再開</button>
         <div class="subbar-inline" id="subbarControls"></div>
         <div class="dropdown" id="subbarMoreDropdown" style="display:inline-block;">
-          <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
+          <button id="subbarMoreBtn" class="subbar-mode-btn" title="表示モード切替メニュー" aria-label="表示モード">表示モード ▾</button>
           <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu">
             <button class="dropdown-item" id="fileViewModeBtn" role="menuitemcheckbox" aria-checked="false" title="メニューバーとフォルダペインを隠してファイル表示に集中します"><span id="fileViewModeCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>📄 ファイル表示</span></button>
             <div id="subbarMoreTopItems"></div>
