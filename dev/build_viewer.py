@@ -5602,7 +5602,7 @@ html_template = r"""<!DOCTYPE html>
         cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) showCode = false; drawSvg(); };
         addSubbarMenuBtn(cmpBtn);
         const btn = document.createElement('button');
-        btn.textContent = showCode ? '🖼️ 画像表示' : '📝 XMLソース';
+        setMenuCheckBtnState(btn, '📝 Raw表示', showCode);
         btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; if (showCode) state.splitCompare = false; drawSvg(); };
         addSubbarMenuBtn(btn);
         setFindEnabled(showCode || state.splitCompare);
