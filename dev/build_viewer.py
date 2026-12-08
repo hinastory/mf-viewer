@@ -6891,8 +6891,7 @@ html_template = r"""<!DOCTYPE html>
 
       if (!state.csvShowRaw) {
         const hdrBtn = document.createElement('button');
-        hdrBtn.textContent = state.csvHasHeader ? '1行目: ヘッダー ON' : '1行目: ヘッダー OFF';
-        hdrBtn.className = state.csvHasHeader ? 'active' : '';
+        setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
         hdrBtn.onclick = (e) => {
           e.stopPropagation();
           state.csvHasHeader = !state.csvHasHeader;
