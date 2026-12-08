@@ -362,6 +362,135 @@
     return backdrop;
   }
 
+  let activeServerName = '';
+  let activeRootName = 'workspace';
+
+  function recentStorageKey() {
+    return `mv_srv_recent_${activeServerName || 'default'}`;
+  }
+
+  function getServerRecentItems() {
+    try {
+      const raw = localStorage.getItem(recentStorageKey());
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveServerRecentItems(list) {
+    try { localStorage.setItem(recentStorageKey(), JSON.stringify(list)); } catch (_) {}
+  }
+
+  function recordServerRecentItem(item) {
+    let list = getServerRecentItems().filter(x => x.key !== item.key);
+    list.unshift({
+      key: item.key,
+      type: item.type,
+      name: item.name,
+      path: item.path || '',
+      ext: item.ext || '',
+      size: item.size || 0,
+      lastModified: item.lastModified || 0
+    });
+    list = list.slice(0, 10);
+    saveServerRecentItems(list);
+    renderServerRecentMenu();
+  }
+
+  function removeServerRecentItem(key) {
+    const list = getServerRecentItems().filter(x => x.key !== key);
+    saveServerRecentItems(list);
+    renderServerRecentMenu();
+  }
+
+  async function openServerFolderSub(subPath, displayName, preferFile = null, record = true) {
+    const sub = (subPath || '').replace(/^\/+|\/+$/g, '');
+    const initial = await fetchTree(sub, true);
+    const folderName = displayName || initial.rootName || activeRootName;
+    const handle = createWorkspaceDirHandle(
+      folderName,
+      async () => {
+        const t = await fetchTree(sub, false);
+        return buildDirTree(t.files || [], sub);
+      },
+      sub === ''
+    );
+    if (record) {
+      recordServerRecentItem({
+        key: `srv-dir:${sub}`,
+        type: 'folder',
+        name: folderName,
+        path: sub
+      });
+    }
+    window.dispatchEvent(new CustomEvent('mf:mount-dir-handle', {
+      detail: { dirHandle: handle, preferPath: preferFile }
+    }));
+  }
+
+  async function openServerSingleFile(fpath, size, lastModified, record = true) {
+    const fname = fpath.split('/').pop() || fpath;
+    const ext = fname.includes('.') ? fname.split('.').pop().toLowerCase() : '';
+    const fileObj = await resolveAsRealOrLazyFile(fpath, size, lastModified);
+    if (record) {
+      recordServerRecentItem({
+        key: `srv-file:${fpath}`,
+        type: 'file',
+        name: fname,
+        path: fpath,
+        ext,
+        size,
+        lastModified
+      });
+    }
+    window.dispatchEvent(new CustomEvent('mf:mount-files', {
+      detail: { entries: [{ rel: fname, file: fileObj }] }
+    }));
+  }
+
+  function renderServerRecentMenu() {
+    const container = document.getElementById('recentItemsContainer');
+    if (!container) return;
+    const list = getServerRecentItems();
+    container.innerHTML = '';
+    if (!list.length) {
+      container.innerHTML = '<div class="dropdown-empty">履歴はまだありません</div>';
+      return;
+    }
+    for (const item of list) {
+      const btn = document.createElement('button');
+      btn.className = 'dropdown-item';
+      btn.title = item.path ? `${activeRootName}/${item.path}` : activeRootName;
+      const icon = item.type === 'folder' ? '📁' : '📄';
+      const kind = item.type === 'folder' ? 'フォルダ' : (item.ext || 'file').toUpperCase();
+      btn.innerHTML = `<span>${icon}</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">${escapeHtml(kind)}</span><span class="recent-del" title="履歴から削除" aria-label="履歴から削除">✕</span>`;
+      const delBtn = btn.querySelector('.recent-del');
+      if (delBtn) {
+        delBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeServerRecentItem(item.key);
+        };
+      }
+      btn.onclick = async () => {
+        const menu = document.getElementById('fileDropdownMenu');
+        if (menu) menu.classList.remove('visible');
+        try {
+          if (item.type === 'folder') {
+            await openServerFolderSub(item.path, item.name, null, true);
+          } else {
+            await openServerSingleFile(item.path, item.size || 0, item.lastModified || 0, true);
+          }
+        } catch (err) {
+          console.warn('Failed to reopen server recent item:', err);
+          removeServerRecentItem(item.key);
+        }
+      };
+      container.appendChild(btn);
+    }
+  }
+
   async function openServerPicker(mode, rootName) {
     const backdrop = ensurePickerModal();
     const titleEl = document.getElementById('mfSrvPickerTitle');
@@ -420,30 +549,17 @@
           const fpath = btn.dataset.pickFile;
           const size = Number(btn.dataset.fileSize || 0);
           const mtime = Number(btn.dataset.fileMtime || 0);
-          const fileObj = await resolveAsRealOrLazyFile(fpath, size, mtime);
           backdrop.classList.remove('visible');
-          window.dispatchEvent(new CustomEvent('mf:mount-files', {
-            detail: { entries: [{ rel: fpath.split('/').pop() || fpath, file: fileObj }] }
-          }));
+          await openServerSingleFile(fpath, size, mtime, true);
         });
       });
     };
 
     selectFolderBtn.onclick = async () => {
       const sub = currentDir;
-      const initial = await fetchTree(sub, true);
-      const handle = createWorkspaceDirHandle(
-        initial.rootName || rootName,
-        async () => {
-          const t = await fetchTree(sub, false);
-          return buildDirTree(t.files || [], sub);
-        },
-        sub === ''
-      );
+      const folderName = sub ? (sub.split('/').pop() || sub) : rootName;
       backdrop.classList.remove('visible');
-      window.dispatchEvent(new CustomEvent('mf:mount-dir-handle', {
-        detail: { dirHandle: handle, preferPath: null }
-      }));
+      await openServerFolderSub(sub, folderName, null, true);
     };
 
     backdrop.classList.add('visible');
@@ -453,8 +569,15 @@
   function hookFileMenuPickers(rootName) {
     const closeMenu = () => {
       const menu = document.getElementById('fileDropdownMenu');
-      if (menu) menu.classList.remove('open');
+      if (menu) menu.classList.remove('visible');
     };
+    const fileMenuBtn = document.getElementById('fileMenuBtn');
+    if (fileMenuBtn && !fileMenuBtn.dataset.mfSrvHooked) {
+      fileMenuBtn.dataset.mfSrvHooked = '1';
+      fileMenuBtn.addEventListener('click', () => {
+        renderServerRecentMenu();
+      });
+    }
     const openFolderBtn = document.getElementById('openFolderBtn');
     const openFilesBtn = document.getElementById('openFilesBtn');
     if (openFolderBtn && !openFolderBtn.dataset.mfSrvHooked) {
@@ -480,25 +603,14 @@
   async function mountRemoteWorkspace() {
     try {
       injectServerStyles();
-      const [health, initial] = await Promise.all([
-        apiJson('/api/health'),
-        fetchTree('', true)
-      ]);
-      applyServerNameBadge(health.serverName || '');
-      hookFileMenuPickers(health.rootName || initial.rootName || 'workspace');
-      const rootHandle = createWorkspaceDirHandle(
-        initial.rootName || 'workspace',
-        async () => {
-          const t = await fetchTree('', false);
-          return buildDirTree(t.files || [], '');
-        },
-        true
-      );
+      const health = await apiJson('/api/health');
+      activeServerName = health.serverName || '';
+      activeRootName = health.rootName || 'workspace';
+      applyServerNameBadge(activeServerName);
+      hookFileMenuPickers(activeRootName);
       let preferFile = null;
       try { preferFile = localStorage.getItem('mv_last_file'); } catch (_) {}
-      window.dispatchEvent(new CustomEvent('mf:mount-dir-handle', {
-        detail: { dirHandle: rootHandle, preferPath: preferFile }
-      }));
+      await openServerFolderSub('', activeRootName, preferFile, true);
     } catch (err) {
       console.error('MF Server Bridge error:', err);
     }
