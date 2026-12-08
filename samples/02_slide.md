@@ -234,7 +234,7 @@ $$
 <!-- _class: mermaid-grid -->
 <!-- _header: 3. 実践ワークフローと表現力 -->
 
-## 多彩なビジネス図解もすべてテキストで記述可能
+## Mermaid で描ける多彩なビジネス図解
 
 ```mermaid
 gantt
@@ -277,7 +277,7 @@ journey
       発表・共有: 5: 担当
 ```
 
-> ガントチャート・タイムライン・かんばん・ジャーニー図まで、すべて数行のテキストで描画
+> ガント・タイムライン・かんばん・ジャーニー図まで、Mermaid 記法の数行テキストで描画
 
 <!-- 発表者ノート: スライド内でまだ使っていなかった Gantt・Timeline・Kanban・User Journey の4種類を1枚にまとめたショーケースです。すべてテキストのまま生成・修正できます。 -->
 
@@ -286,7 +286,7 @@ journey
 <!-- _class: mermaid-grid -->
 <!-- _header: 3. 実践ワークフローと表現力 -->
 
-## 定量チャート（棒・折れ線・円・レーダー）もテキストで描画
+## Mermaid の定量チャート（棒・折れ線・円・レーダー）
 
 ```mermaid
 %%{init: {'theme': 'base', 'xyChart': {'width': 520, 'height': 240, 'titleFontSize': 20, 'yAxis': {'titlePadding': 10, 'labelPadding': 6, 'titleFontSize': 14, 'labelFontSize': 14}, 'xAxis': {'labelPadding': 6, 'labelFontSize': 14}}, 'themeVariables': {'fontSize': '16px', 'xyChart': {'backgroundColor': 'transparent', 'titleColor': '#0028b8', 'xAxisLabelColor': '#1e293b', 'yAxisLabelColor': '#1e293b', 'plotColorPalette': '#0028b8'}}}}%%
@@ -328,7 +328,7 @@ radar-beta
     showLegend true
 ```
 
-> 数値データからグラフを直接生成できるため、画像貼り替えなしで最新数値を維持
+> Mermaid に数値データを書くだけで描画でき、画像貼り替えなしで最新数値を維持
 
 <!-- 発表者ノート: ビジネス資料で頻出の棒グラフ・折れ線グラフ・円グラフ・レーダーチャートも、すべて数値テキストのまま記述・更新できます。 -->
 
