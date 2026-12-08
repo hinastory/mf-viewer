@@ -27,7 +27,7 @@
   const savedSplitCompare = storage.getBool('mv_split_compare');
   const savedShowRaw = storage.getBool('mv_show_raw');
   const savedSlideGrid = storage.getBool('mv_slide_grid');
-  const savedMiniPreview = storage.getBool('mv_mini_preview');
+  const savedMiniPreview = storage.getBool('mv_mini_preview', true);
   const savedCodeWrap = storage.getBool('mv_code_wrap');
 
   const state = {

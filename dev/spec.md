@@ -67,7 +67,7 @@ flowchart TB
 | **`localStorage`** | `mv_split_compare` | 「⚖️ 比較表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_show_raw` | 「📝 Raw表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_slide_grid` | Marp「🗂️ 一覧表示」モードの ON/OFF（`'true'` / `'false'`） |
-| **`localStorage`** | `mv_mini_preview` | Marpアウトライン「🖼️ ミニプレビュー」表示の ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_mini_preview` | Marpアウトライン「🖼️ ミニプレビュー」表示の ON/OFF（`'true'` / `'false'`、初期値 ON） |
 | **`localStorage`** | `mv_code_wrap` | 「↩️ 折り返し」の ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_compare_ratio` | 「⚖️ 比較表示」時の左ペイン幅比率（`20`〜`80`%） |
 | **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`（ガイドフォルダキャッシュ）、および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
