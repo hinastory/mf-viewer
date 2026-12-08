@@ -54,7 +54,7 @@
 
 .marp-slide.theme-organization:not(.class-toc):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > blockquote:last-child {
   margin-top: 12px;
-  margin-bottom: 0;
+  margin-bottom: 18px;
 }
 
 .marp-slide.theme-organization .marp-inner h1 {
