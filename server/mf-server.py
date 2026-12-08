@@ -127,7 +127,8 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
                     return
                 html = viewer_path.read_text(encoding="utf-8")
                 tag = f'<script src="/mf-server-bridge.js?token={token}"></script>\n</body>'
-                html = html.replace("</body>", tag, 1) if "</body>" in html else html + "\n" + tag
+                idx = html.rfind("</body>")
+                html = (html[:idx] + tag + html[idx + 7:]) if idx != -1 else (html + "\n" + tag)
                 cookie_hdr = [("Set-Cookie", f"mf_token={token}; HttpOnly; SameSite=Strict; Path=/")]
                 self._send_bytes(html.encode("utf-8"), "text/html; charset=utf-8", cookie_hdr)
                 return
