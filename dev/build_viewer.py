@@ -2879,7 +2879,7 @@ html_template = r"""<!DOCTYPE html>
           <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
           <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu">
             <button class="dropdown-item" id="fileViewModeBtn" role="menuitemcheckbox" aria-checked="false" title="メニューバーとフォルダペインを隠してファイル表示に集中します"><span id="fileViewModeCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>📄 ファイル表示</span></button>
-            <button class="dropdown-item has-check" id="vcsHistoryBtn" role="menuitemcheckbox" aria-checked="false" style="display:none;" title="Git / jj 履歴・差分パネルを開閉します"><span id="vcsHistoryCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>🕒 履歴表示</span><span class="vcs-badge" id="vcsHistoryBadge" style="margin-left:auto;"></span></button>
+            <button class="dropdown-item has-check" id="vcsHistoryBtn" role="menuitemcheckbox" aria-checked="false" style="display:none;" title="Git / jj 履歴・差分パネルを開閉します"><span id="vcsHistoryCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>🕒 履歴表示</span></button>
             <div id="subbarMoreFormatItems"></div>
           </div>
         </div>
@@ -3142,7 +3142,6 @@ html_template = r"""<!DOCTYPE html>
     aboutCopyBtn: document.getElementById('aboutCopyBtn'),
     vcsHistoryBtn: document.getElementById('vcsHistoryBtn'),
     vcsHistoryCheck: document.getElementById('vcsHistoryCheck'),
-    vcsHistoryBadge: document.getElementById('vcsHistoryBadge'),
     vcsDock: document.getElementById('vcsDock'),
     vcsResizer: document.getElementById('vcsResizer'),
     vcsRefPickerBtn: document.getElementById('vcsRefPickerBtn'),
@@ -8140,7 +8139,6 @@ html_template = r"""<!DOCTYPE html>
     } else if (state.vcs.hasJj) {
       label = 'jj (非colocate)';
     }
-    if (el.vcsHistoryBadge) el.vcsHistoryBadge.textContent = label;
     if (el.vcsDockBadge) {
       if (state.vcsSelectedRef) {
         el.vcsDockBadge.textContent = `${state.vcsSelectedRef.type === 'tag' ? '🏷️' : '🌿'} ${state.vcsSelectedRef.name}`;
