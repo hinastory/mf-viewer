@@ -8386,16 +8386,17 @@ html_template = r"""<!DOCTYPE html>
         ]);
         let dirtyHtml = '';
         let headBytes = null;
+        let isHeadDirty = false;
         const currentInfo = state.files.get(path);
-        if (!selectedRef && headInfo?.oid && currentInfo) {
+        if (headInfo?.oid && currentInfo) {
           const [headObj, workBuf] = await Promise.all([
             state.vcs.reader.readFileAtCommit(headInfo.oid, path),
             currentInfo.file.arrayBuffer()
           ]);
           headBytes = headObj ? headObj.bytes : null;
           const workBytes = new Uint8Array(workBuf);
-          const isDirty = headBytes ? !bytesEqual(headBytes, workBytes) : true;
-          if (isDirty) {
+          isHeadDirty = headBytes ? !bytesEqual(headBytes, workBytes) : true;
+          if (!selectedRef && isHeadDirty) {
             dirtyHtml = `
               <div class="vcs-dirty-card">
                 <div class="vcs-dirty-title">✏️ 未コミットの変更があります</div>
@@ -8527,11 +8528,12 @@ html_template = r"""<!DOCTYPE html>
               const maxPrev = idx >= 0 ? Math.max(0, commits.length - 1 - idx) : 0;
               const maxNext = idx >= 0 ? Math.max(0, idx) : 0;
               const defaultDir = maxPrev > 0 ? 'prev' : (maxNext > 0 ? 'next' : 'prev');
+              const isSameAsLatest = !isHeadDirty && ((!selectedRef && idx === 0) || (headInfo?.oid && commit.oid === headInfo.oid));
 
               const menu = document.createElement('div');
               menu.className = 'vcs-diff-menu';
               menu.innerHTML = `
-                ${currentInfo ? `<button type="button" class="vcs-diff-menu-item" data-diff-choice="work">📄 最新との差分</button><div class="vcs-diff-menu-divider"></div>` : ''}
+                ${currentInfo ? `<button type="button" class="vcs-diff-menu-item" data-diff-choice="work" ${isSameAsLatest ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>📄 最新との差分</button><div class="vcs-diff-menu-divider"></div>` : ''}
                 <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="1">${maxPrev === 0 ? '1つ前との差分 (新規)' : '1つ前との差分'}</button>
                 <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="2" ${maxPrev < 2 ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>2つ前との差分</button>
                 <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="3" ${maxPrev < 3 ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>3つ前との差分</button>
