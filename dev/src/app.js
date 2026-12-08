@@ -3545,15 +3545,32 @@
       const grid = document.createElement('div');
       grid.className = 'slide-deck-grid';
       slidesRaw.forEach((sRaw, idx) => {
-        const card = buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath);
+        const card = document.createElement('div');
+        card.className = 'slide-grid-card';
+        const stage = document.createElement('div');
+        stage.className = 'slide-grid-stage';
+        stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
+        card.appendChild(stage);
         card.onclick = () => { state.slideIndex = idx; setSlideGrid(false); renderMarkdownFile(rawText, filePath); };
         grid.appendChild(card);
       });
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(grid);
+      const updateGridScales = () => {
+        grid.querySelectorAll('.slide-grid-card').forEach(c => {
+          const w = c.clientWidth;
+          const st = c.firstElementChild;
+          if (st && w > 0) st.style.transform = `scale(${w / 960})`;
+        });
+      };
+      if (window.ResizeObserver) {
+        new ResizeObserver(updateGridScales).observe(grid);
+      }
       buildMarpOutline(slidesRaw, rawText, filePath, grid, meta);
       await finalizeDiagramsAndMath(grid);
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: -1 });
+      updateGridScales();
+      requestAnimationFrame(updateGridScales);
     } else {
       if (state.slideIndex >= slidesRaw.length) state.slideIndex = Math.max(0, slidesRaw.length - 1);
       const stage = document.createElement('div');

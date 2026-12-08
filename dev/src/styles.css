@@ -1033,6 +1033,40 @@
     width: 100%;
     max-width: 1400px;
   }
+  .slide-grid-card {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    background: #ffffff;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .slide-grid-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+  .slide-grid-stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 960px;
+    height: 540px;
+    transform-origin: top left;
+    pointer-events: none;
+    user-select: none;
+  }
+  .slide-grid-stage .marp-slide {
+    width: 960px;
+    height: 540px;
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
   .marp-slide-frame {
     flex-shrink: 0;
     position: relative;
@@ -1053,11 +1087,6 @@
     display: flex;
     flex-direction: row;
   }
-  .slide-deck-grid .marp-slide {
-    cursor: pointer;
-    transition: transform 0.15s;
-  }
-  .slide-deck-grid .marp-slide:hover { transform: translateY(-2px); border-color: var(--accent); }
   .marp-slide.theme-dark, .marp-slide.class-invert {
     background: #0f172a;
     color: #f8fafc;
@@ -1083,21 +1112,6 @@
     font-size: 20px;
     line-height: 1.5;
   }
-  .slide-deck-grid .marp-inner {
-    padding: 32px 34px;
-    font-size: 13px;
-  }
-  .slide-deck-grid .marp-inner img {
-    max-height: 220px;
-  }
-  .slide-deck-grid .marp-header,
-  .slide-deck-grid .marp-footer {
-    left: 21px;
-    right: 21px;
-    font-size: 9.5px;
-  }
-  .slide-deck-grid .marp-header { top: 9px; }
-  .slide-deck-grid .marp-footer { bottom: 9px; }
   .marp-inner h1 { font-size: 1.85em; margin: 0 0 0.45em 0; line-height: 1.2; }
   .marp-inner h2 { font-size: 1.35em; margin: 0 0 0.4em 0; color: #2563eb; }
   .marp-slide.class-invert .marp-inner h2 { color: #60a5fa; }
