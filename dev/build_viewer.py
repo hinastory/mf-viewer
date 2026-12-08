@@ -4140,7 +4140,6 @@ html_template = r"""<!DOCTYPE html>
       state.fileViewMode = !state.fileViewMode;
       try { localStorage.setItem('mv_file_view_mode', String(state.fileViewMode)); } catch (_) {}
       applyFileViewMode();
-      closeSubbarMoreMenu();
     });
   }
 
@@ -5646,11 +5645,11 @@ html_template = r"""<!DOCTYPE html>
         resetSubbarAll();
         const cmpBtn = document.createElement('button');
         setCompareMenuBtnState(cmpBtn, state.splitCompare && !showCode);
-        cmpBtn.onclick = () => { closeSubbarMoreMenu(); setSplitCompare(!state.splitCompare); drawSvg(); };
+        cmpBtn.onclick = (e) => { e.stopPropagation(); setSplitCompare(!state.splitCompare); drawSvg(); };
         addSubbarMenuBtn(cmpBtn);
         const btn = document.createElement('button');
         setMenuCheckBtnState(btn, '📝 Raw表示', showCode);
-        btn.onclick = () => { closeSubbarMoreMenu(); setShowRaw(!showCode); drawSvg(); };
+        btn.onclick = (e) => { e.stopPropagation(); setShowRaw(!showCode); drawSvg(); };
         addSubbarMenuBtn(btn);
         setFindEnabled(showCode || state.splitCompare);
         if (showCode) {
@@ -6392,8 +6391,8 @@ html_template = r"""<!DOCTYPE html>
     if (!canReuseSingleSlideUi) {
       const compareBtn = document.createElement('button');
       setCompareMenuBtnState(compareBtn, state.splitCompare && !state.mdShowRaw);
-      compareBtn.onclick = () => {
-        closeSubbarMoreMenu();
+      compareBtn.onclick = (e) => {
+        e.stopPropagation();
         setSplitCompare(!state.splitCompare);
         renderMarkdownFile(rawText, filePath);
       };
@@ -6401,8 +6400,8 @@ html_template = r"""<!DOCTYPE html>
 
       const rawToggleBtn = document.createElement('button');
       setMenuCheckBtnState(rawToggleBtn, '📝 Raw表示', state.mdShowRaw);
-      rawToggleBtn.onclick = () => {
-        closeSubbarMoreMenu();
+      rawToggleBtn.onclick = (e) => {
+        e.stopPropagation();
         setShowRaw(!state.mdShowRaw);
         renderMarkdownFile(rawText, filePath);
       };
@@ -6470,7 +6469,7 @@ html_template = r"""<!DOCTYPE html>
     if (!canReuseSingleSlideUi) {
       const gridBtn = document.createElement('button');
       setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
-      gridBtn.onclick = () => { closeSubbarMoreMenu(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
+      gridBtn.onclick = (e) => { e.stopPropagation(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
       addSubbarMenuBtn(gridBtn, false, 'top');
     }
 
@@ -6799,8 +6798,8 @@ html_template = r"""<!DOCTYPE html>
     resetSubbarAll();
     const cmpBtn = document.createElement('button');
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.mmdShowRaw);
-    cmpBtn.onclick = () => {
-      closeSubbarMoreMenu();
+    cmpBtn.onclick = (e) => {
+      e.stopPropagation();
       setSplitCompare(!state.splitCompare);
       renderMermaidStandalone(text);
     };
@@ -6808,8 +6807,8 @@ html_template = r"""<!DOCTYPE html>
 
     const rawBtn = document.createElement('button');
     setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.mmdShowRaw);
-    rawBtn.onclick = () => {
-      closeSubbarMoreMenu();
+    rawBtn.onclick = (e) => {
+      e.stopPropagation();
       setShowRaw(!state.mmdShowRaw);
       renderMermaidStandalone(text);
     };
@@ -6874,8 +6873,8 @@ html_template = r"""<!DOCTYPE html>
       resetSubbarAll();
       const cmpBtn = document.createElement('button');
       setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.csvShowRaw);
-      cmpBtn.onclick = () => {
-        closeSubbarMoreMenu();
+      cmpBtn.onclick = (e) => {
+        e.stopPropagation();
         setSplitCompare(!state.splitCompare);
         renderView();
       };
@@ -6883,8 +6882,8 @@ html_template = r"""<!DOCTYPE html>
 
       const rawBtn = document.createElement('button');
       setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.csvShowRaw);
-      rawBtn.onclick = () => {
-        closeSubbarMoreMenu();
+      rawBtn.onclick = (e) => {
+        e.stopPropagation();
         setShowRaw(!state.csvShowRaw);
         renderView();
       };
@@ -7372,7 +7371,7 @@ html_template = r"""<!DOCTYPE html>
       resetSubbarAll();
       const srcBtn = document.createElement('button');
       srcBtn.textContent = showJsonSource ? '📊 シート表示' : '🧩 JSONソース';
-      srcBtn.onclick = () => { closeSubbarMoreMenu(); showJsonSource = !showJsonSource; draw(); };
+      srcBtn.onclick = (e) => { e.stopPropagation(); showJsonSource = !showJsonSource; draw(); };
 
       if (showJsonSource) {
         state.jsonRaw = false;
@@ -7437,12 +7436,12 @@ html_template = r"""<!DOCTYPE html>
     resetSubbarAll();
     const cmpBtn = document.createElement('button');
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.jsonRaw);
-    cmpBtn.onclick = () => { closeSubbarMoreMenu(); setSplitCompare(!state.splitCompare); renderJsonView(text, isJsonl); };
+    cmpBtn.onclick = (e) => { e.stopPropagation(); setSplitCompare(!state.splitCompare); renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(cmpBtn);
 
     const rawBtn = document.createElement('button');
     setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.jsonRaw);
-    rawBtn.onclick = () => { closeSubbarMoreMenu(); setShowRaw(!state.jsonRaw); renderJsonView(text, isJsonl); };
+    rawBtn.onclick = (e) => { e.stopPropagation(); setShowRaw(!state.jsonRaw); renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(rawBtn);
 
     if (state.jsonRaw) {
@@ -7697,7 +7696,7 @@ html_template = r"""<!DOCTYPE html>
         const prevBtn = document.createElement('button');
         prevBtn.textContent = htmlPreview ? '📝 ソース表示' : '🌐 HTMLプレビュー';
         prevBtn.className = htmlPreview ? 'active' : '';
-        prevBtn.onclick = () => { closeSubbarMoreMenu(); htmlPreview = !htmlPreview; draw(); };
+        prevBtn.onclick = (e) => { e.stopPropagation(); htmlPreview = !htmlPreview; draw(); };
         addSubbarMenuBtn(prevBtn);
       }
 
@@ -8990,8 +8989,8 @@ html_template = r"""<!DOCTYPE html>
   });
 
   if (el.vcsHistoryBtn) {
-    el.vcsHistoryBtn.addEventListener('click', () => {
-      closeSubbarMoreMenu();
+    el.vcsHistoryBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       state.vcsOpen = !state.vcsOpen;
       try { localStorage.setItem('mv_vcs_open', String(state.vcsOpen)); } catch (_) {}
       if (!state.vcsOpen) closeRefPopover();
