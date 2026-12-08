@@ -41,14 +41,20 @@
   padding-top: 56px;
 }
 
-/* 本文スライドの縦バランス統一（見出しを上に残し、本文ブロックを余白の中央に配置） */
+/* 本文スライドの縦バランス統一（見出しを上に残し、本文ブロックを余白の中央に配置、結論帯は下部固定） */
 .marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > h2 + *,
 .marp-slide.theme-organization.class-summary .marp-inner > h3 + * {
   margin-top: auto;
 }
 
-.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > :last-child:not(h2):not(h3) {
+.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > :last-child:not(h2):not(h3):not(blockquote),
+.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > :has(+ blockquote:last-child) {
   margin-bottom: auto;
+}
+
+.marp-slide.theme-organization:not(.class-toc):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > blockquote:last-child {
+  margin-top: 12px;
+  margin-bottom: 0;
 }
 
 .marp-slide.theme-organization .marp-inner h1 {
