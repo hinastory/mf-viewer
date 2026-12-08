@@ -2788,7 +2788,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.1.20261209065018</div>
+    <div class="about-meta">Version 0.9.1.20261209065530</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -8847,12 +8847,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 (() => {
   mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
 
+  const savedSplitCompare = (() => { try { return localStorage.getItem('mv_split_compare') === 'true'; } catch (_) { return false; } })();
+  const savedShowRaw = (() => { try { return localStorage.getItem('mv_show_raw') === 'true'; } catch (_) { return false; } })();
+  const savedSlideGrid = (() => { try { return localStorage.getItem('mv_slide_grid') === 'true'; } catch (_) { return false; } })();
+  const savedCodeWrap = (() => { try { return localStorage.getItem('mv_code_wrap') === 'true'; } catch (_) { return false; } })();
+
   const state = {
     files: new Map(), // relativePath -> { file, ext, url? }
     blobUrls: new Map(), // normalizedPath -> blobUrl
     activePath: null,
     activeSlideTitle: '',
-    splitCompare: false,
+    splitCompare: savedSplitCompare && !savedShowRaw,
     openSeq: 0,
     dirHandle: null,
     fileHandles: new Map(),
@@ -8863,15 +8868,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     selectedTreePath: null,
     visibleTreeItems: [],
     mdMode: 'auto', // 'auto' | 'doc' | 'slide'
-    mdShowRaw: false,
+    showRawPref: savedShowRaw,
+    mdShowRaw: savedShowRaw,
     mdShowOutline: true,
     outlineScrollHandler: null,
-    mmdShowRaw: false,
+    mmdShowRaw: savedShowRaw,
     slideIndex: 0,
-    slideGrid: false,
+    slideGrid: savedSlideGrid,
     csvEncoding: 'utf-8',
     csvHasHeader: true,
-    csvShowRaw: false,
+    csvShowRaw: savedShowRaw,
+    codeWrapLines: savedCodeWrap,
     csvPage: 0,
     csvPageSize: 100,
     csvSortCol: null,
@@ -9410,6 +9417,33 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function setCompareMenuBtnState(btn, isActive) {
     setMenuCheckBtnState(btn, '⚖️ 比較表示', isActive);
+  }
+
+  function setSplitCompare(val) {
+    state.splitCompare = !!val;
+    try { localStorage.setItem('mv_split_compare', String(state.splitCompare)); } catch (_) {}
+    if (state.splitCompare) setShowRaw(false);
+  }
+
+  function setShowRaw(val) {
+    const v = !!val;
+    state.showRawPref = v;
+    state.mdShowRaw = v;
+    state.mmdShowRaw = v;
+    state.csvShowRaw = v;
+    state.jsonRaw = v;
+    try { localStorage.setItem('mv_show_raw', String(v)); } catch (_) {}
+    if (v) setSplitCompare(false);
+  }
+
+  function setSlideGrid(val) {
+    state.slideGrid = !!val;
+    try { localStorage.setItem('mv_slide_grid', String(state.slideGrid)); } catch (_) {}
+  }
+
+  function setCodeWrap(val) {
+    state.codeWrapLines = !!val;
+    try { localStorage.setItem('mv_code_wrap', String(state.codeWrapLines)); } catch (_) {}
   }
 
   function applyFileViewMode() {
@@ -9992,7 +10026,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.1.20261209065018\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.1.20261209065530\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -11367,18 +11401,18 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     if (!preserve) {
       state.mdMode = 'auto';
-      state.mdShowRaw = false;
-      state.mmdShowRaw = false;
+      state.mdShowRaw = !!state.showRawPref;
+      state.mmdShowRaw = !!state.showRawPref;
       state.slideIndex = typeof options.restoreSlideIndex === 'number' ? options.restoreSlideIndex : 0;
-      state.slideGrid = typeof options.restoreSlideGrid === 'boolean' ? options.restoreSlideGrid : false;
+      state.slideGrid = typeof options.restoreSlideGrid === 'boolean' ? options.restoreSlideGrid : !!state.slideGrid;
       state.csvPage = 0;
       state.csvSortCol = null;
       state.csvSearch = '';
       state.csvSearchCols = null;
       state.csvColWidths = null;
       state.csvHasHeader = true;
-      state.csvShowRaw = false;
-      state.jsonRaw = false;
+      state.csvShowRaw = !!state.showRawPref;
+      state.jsonRaw = !!state.showRawPref;
       state.findQuery = '';
       if (el.findInput) el.findInput.value = '';
     }
@@ -11400,7 +11434,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
     if (!preserve) {
-      state.splitCompare = false;
       state.presAnnotations.clear();
     }
     if (!preserve) hideMarpNotesUI();
@@ -11447,16 +11480,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (seq !== state.openSeq) return;
       updateFileMeta(info.file.size, text);
       const url = state.blobUrls.get(path) || URL.createObjectURL(info.file);
-      let showCode = false;
       const drawSvg = () => {
+        const showCode = !!state.showRawPref;
         resetSubbarAll();
         const cmpBtn = document.createElement('button');
         setCompareMenuBtnState(cmpBtn, state.splitCompare && !showCode);
-        cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) showCode = false; drawSvg(); };
+        cmpBtn.onclick = () => { closeSubbarMoreMenu(); setSplitCompare(!state.splitCompare); drawSvg(); };
         addSubbarMenuBtn(cmpBtn);
         const btn = document.createElement('button');
         setMenuCheckBtnState(btn, '📝 Raw表示', showCode);
-        btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; if (showCode) state.splitCompare = false; drawSvg(); };
+        btn.onclick = () => { closeSubbarMoreMenu(); setShowRaw(!showCode); drawSvg(); };
         addSubbarMenuBtn(btn);
         setFindEnabled(showCode || state.splitCompare);
         if (showCode) {
@@ -12200,8 +12233,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       setCompareMenuBtnState(compareBtn, state.splitCompare && !state.mdShowRaw);
       compareBtn.onclick = () => {
         closeSubbarMoreMenu();
-        state.splitCompare = !state.splitCompare;
-        if (state.splitCompare) state.mdShowRaw = false;
+        setSplitCompare(!state.splitCompare);
         renderMarkdownFile(rawText, filePath);
       };
       addSubbarMenuBtn(compareBtn);
@@ -12210,8 +12242,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       setMenuCheckBtnState(rawToggleBtn, '📝 Raw表示', state.mdShowRaw);
       rawToggleBtn.onclick = () => {
         closeSubbarMoreMenu();
-        state.mdShowRaw = !state.mdShowRaw;
-        if (state.mdShowRaw) state.splitCompare = false;
+        setShowRaw(!state.mdShowRaw);
         renderMarkdownFile(rawText, filePath);
       };
       addSubbarMenuBtn(rawToggleBtn);
@@ -12222,9 +12253,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         closeSubbarMoreMenu();
         requestPresentationFullscreen();
         if (state.mdShowRaw || state.slideGrid || state.splitCompare) {
-          state.mdShowRaw = false;
-          state.slideGrid = false;
-          state.splitCompare = false;
+          setShowRaw(false);
+          setSlideGrid(false);
+          setSplitCompare(false);
           await renderMarkdownFile(rawText, filePath);
         }
         enterPresentationMode();
@@ -12278,7 +12309,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!canReuseSingleSlideUi) {
       const gridBtn = document.createElement('button');
       setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
-      gridBtn.onclick = () => { closeSubbarMoreMenu(); state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
+      gridBtn.onclick = () => { closeSubbarMoreMenu(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
       addSubbarMenuBtn(gridBtn, false, 'top');
     }
 
@@ -12288,7 +12319,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       grid.className = 'slide-deck-grid';
       slidesRaw.forEach((sRaw, idx) => {
         const card = buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath);
-        card.onclick = () => { state.slideIndex = idx; state.slideGrid = false; renderMarkdownFile(rawText, filePath); };
+        card.onclick = () => { state.slideIndex = idx; setSlideGrid(false); renderMarkdownFile(rawText, filePath); };
         grid.appendChild(card);
       });
       el.contentArea.innerHTML = '';
@@ -12609,8 +12640,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.mmdShowRaw);
     cmpBtn.onclick = () => {
       closeSubbarMoreMenu();
-      state.splitCompare = !state.splitCompare;
-      if (state.splitCompare) state.mmdShowRaw = false;
+      setSplitCompare(!state.splitCompare);
       renderMermaidStandalone(text);
     };
     addSubbarMenuBtn(cmpBtn);
@@ -12619,8 +12649,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.mmdShowRaw);
     rawBtn.onclick = () => {
       closeSubbarMoreMenu();
-      state.mmdShowRaw = !state.mmdShowRaw;
-      if (state.mmdShowRaw) state.splitCompare = false;
+      setShowRaw(!state.mmdShowRaw);
       renderMermaidStandalone(text);
     };
     addSubbarMenuBtn(rawBtn);
@@ -12686,8 +12715,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.csvShowRaw);
       cmpBtn.onclick = () => {
         closeSubbarMoreMenu();
-        state.splitCompare = !state.splitCompare;
-        if (state.splitCompare) state.csvShowRaw = false;
+        setSplitCompare(!state.splitCompare);
         renderView();
       };
       addSubbarMenuBtn(cmpBtn);
@@ -12696,8 +12724,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.csvShowRaw);
       rawBtn.onclick = () => {
         closeSubbarMoreMenu();
-        state.csvShowRaw = !state.csvShowRaw;
-        if (state.csvShowRaw) state.splitCompare = false;
+        setShowRaw(!state.csvShowRaw);
         renderView();
       };
       addSubbarMenuBtn(rawBtn);
@@ -13249,12 +13276,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     resetSubbarAll();
     const cmpBtn = document.createElement('button');
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.jsonRaw);
-    cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) state.jsonRaw = false; renderJsonView(text, isJsonl); };
+    cmpBtn.onclick = () => { closeSubbarMoreMenu(); setSplitCompare(!state.splitCompare); renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(cmpBtn);
 
     const rawBtn = document.createElement('button');
     setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.jsonRaw);
-    rawBtn.onclick = () => { closeSubbarMoreMenu(); state.jsonRaw = !state.jsonRaw; if (state.jsonRaw) state.splitCompare = false; renderJsonView(text, isJsonl); };
+    rawBtn.onclick = () => { closeSubbarMoreMenu(); setShowRaw(!state.jsonRaw); renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(rawBtn);
 
     if (state.jsonRaw) {
@@ -13474,7 +13501,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function renderCodeView(text, ext, resetControls = true, targetEl = el.contentArea) {
-    let wrapLines = false;
+    let wrapLines = !!state.codeWrapLines;
     let htmlPreview = false;
     const isHtml = (ext === 'html' || ext === 'htm');
     const lang = extToLang[ext] || 'plaintext';
@@ -13495,7 +13522,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       const wrapBtn = document.createElement('button');
       setMenuCheckBtnState(wrapBtn, '↩️ 折り返し', wrapLines);
-      wrapBtn.onclick = (e) => { e.stopPropagation(); wrapLines = !wrapLines; draw(); };
+      wrapBtn.onclick = (e) => { e.stopPropagation(); setCodeWrap(!wrapLines); wrapLines = state.codeWrapLines; draw(); };
 
       if (!resetControls && el.subbarMoreMenu) {
         el.subbarMoreMenu.querySelectorAll('.code-sub-btn').forEach(b => b.remove());

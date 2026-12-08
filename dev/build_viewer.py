@@ -3008,12 +3008,17 @@ html_template = r"""<!DOCTYPE html>
 (() => {
   mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
 
+  const savedSplitCompare = (() => { try { return localStorage.getItem('mv_split_compare') === 'true'; } catch (_) { return false; } })();
+  const savedShowRaw = (() => { try { return localStorage.getItem('mv_show_raw') === 'true'; } catch (_) { return false; } })();
+  const savedSlideGrid = (() => { try { return localStorage.getItem('mv_slide_grid') === 'true'; } catch (_) { return false; } })();
+  const savedCodeWrap = (() => { try { return localStorage.getItem('mv_code_wrap') === 'true'; } catch (_) { return false; } })();
+
   const state = {
     files: new Map(), // relativePath -> { file, ext, url? }
     blobUrls: new Map(), // normalizedPath -> blobUrl
     activePath: null,
     activeSlideTitle: '',
-    splitCompare: false,
+    splitCompare: savedSplitCompare && !savedShowRaw,
     openSeq: 0,
     dirHandle: null,
     fileHandles: new Map(),
@@ -3024,15 +3029,17 @@ html_template = r"""<!DOCTYPE html>
     selectedTreePath: null,
     visibleTreeItems: [],
     mdMode: 'auto', // 'auto' | 'doc' | 'slide'
-    mdShowRaw: false,
+    showRawPref: savedShowRaw,
+    mdShowRaw: savedShowRaw,
     mdShowOutline: true,
     outlineScrollHandler: null,
-    mmdShowRaw: false,
+    mmdShowRaw: savedShowRaw,
     slideIndex: 0,
-    slideGrid: false,
+    slideGrid: savedSlideGrid,
     csvEncoding: 'utf-8',
     csvHasHeader: true,
-    csvShowRaw: false,
+    csvShowRaw: savedShowRaw,
+    codeWrapLines: savedCodeWrap,
     csvPage: 0,
     csvPageSize: 100,
     csvSortCol: null,
@@ -3571,6 +3578,33 @@ html_template = r"""<!DOCTYPE html>
 
   function setCompareMenuBtnState(btn, isActive) {
     setMenuCheckBtnState(btn, '⚖️ 比較表示', isActive);
+  }
+
+  function setSplitCompare(val) {
+    state.splitCompare = !!val;
+    try { localStorage.setItem('mv_split_compare', String(state.splitCompare)); } catch (_) {}
+    if (state.splitCompare) setShowRaw(false);
+  }
+
+  function setShowRaw(val) {
+    const v = !!val;
+    state.showRawPref = v;
+    state.mdShowRaw = v;
+    state.mmdShowRaw = v;
+    state.csvShowRaw = v;
+    state.jsonRaw = v;
+    try { localStorage.setItem('mv_show_raw', String(v)); } catch (_) {}
+    if (v) setSplitCompare(false);
+  }
+
+  function setSlideGrid(val) {
+    state.slideGrid = !!val;
+    try { localStorage.setItem('mv_slide_grid', String(state.slideGrid)); } catch (_) {}
+  }
+
+  function setCodeWrap(val) {
+    state.codeWrapLines = !!val;
+    try { localStorage.setItem('mv_code_wrap', String(state.codeWrapLines)); } catch (_) {}
   }
 
   function applyFileViewMode() {
@@ -5528,18 +5562,18 @@ html_template = r"""<!DOCTYPE html>
 
     if (!preserve) {
       state.mdMode = 'auto';
-      state.mdShowRaw = false;
-      state.mmdShowRaw = false;
+      state.mdShowRaw = !!state.showRawPref;
+      state.mmdShowRaw = !!state.showRawPref;
       state.slideIndex = typeof options.restoreSlideIndex === 'number' ? options.restoreSlideIndex : 0;
-      state.slideGrid = typeof options.restoreSlideGrid === 'boolean' ? options.restoreSlideGrid : false;
+      state.slideGrid = typeof options.restoreSlideGrid === 'boolean' ? options.restoreSlideGrid : !!state.slideGrid;
       state.csvPage = 0;
       state.csvSortCol = null;
       state.csvSearch = '';
       state.csvSearchCols = null;
       state.csvColWidths = null;
       state.csvHasHeader = true;
-      state.csvShowRaw = false;
-      state.jsonRaw = false;
+      state.csvShowRaw = !!state.showRawPref;
+      state.jsonRaw = !!state.showRawPref;
       state.findQuery = '';
       if (el.findInput) el.findInput.value = '';
     }
@@ -5561,7 +5595,6 @@ html_template = r"""<!DOCTYPE html>
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
     if (!preserve) {
-      state.splitCompare = false;
       state.presAnnotations.clear();
     }
     if (!preserve) hideMarpNotesUI();
@@ -5608,16 +5641,16 @@ html_template = r"""<!DOCTYPE html>
       if (seq !== state.openSeq) return;
       updateFileMeta(info.file.size, text);
       const url = state.blobUrls.get(path) || URL.createObjectURL(info.file);
-      let showCode = false;
       const drawSvg = () => {
+        const showCode = !!state.showRawPref;
         resetSubbarAll();
         const cmpBtn = document.createElement('button');
         setCompareMenuBtnState(cmpBtn, state.splitCompare && !showCode);
-        cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) showCode = false; drawSvg(); };
+        cmpBtn.onclick = () => { closeSubbarMoreMenu(); setSplitCompare(!state.splitCompare); drawSvg(); };
         addSubbarMenuBtn(cmpBtn);
         const btn = document.createElement('button');
         setMenuCheckBtnState(btn, '📝 Raw表示', showCode);
-        btn.onclick = () => { closeSubbarMoreMenu(); showCode = !showCode; if (showCode) state.splitCompare = false; drawSvg(); };
+        btn.onclick = () => { closeSubbarMoreMenu(); setShowRaw(!showCode); drawSvg(); };
         addSubbarMenuBtn(btn);
         setFindEnabled(showCode || state.splitCompare);
         if (showCode) {
@@ -6361,8 +6394,7 @@ html_template = r"""<!DOCTYPE html>
       setCompareMenuBtnState(compareBtn, state.splitCompare && !state.mdShowRaw);
       compareBtn.onclick = () => {
         closeSubbarMoreMenu();
-        state.splitCompare = !state.splitCompare;
-        if (state.splitCompare) state.mdShowRaw = false;
+        setSplitCompare(!state.splitCompare);
         renderMarkdownFile(rawText, filePath);
       };
       addSubbarMenuBtn(compareBtn);
@@ -6371,8 +6403,7 @@ html_template = r"""<!DOCTYPE html>
       setMenuCheckBtnState(rawToggleBtn, '📝 Raw表示', state.mdShowRaw);
       rawToggleBtn.onclick = () => {
         closeSubbarMoreMenu();
-        state.mdShowRaw = !state.mdShowRaw;
-        if (state.mdShowRaw) state.splitCompare = false;
+        setShowRaw(!state.mdShowRaw);
         renderMarkdownFile(rawText, filePath);
       };
       addSubbarMenuBtn(rawToggleBtn);
@@ -6383,9 +6414,9 @@ html_template = r"""<!DOCTYPE html>
         closeSubbarMoreMenu();
         requestPresentationFullscreen();
         if (state.mdShowRaw || state.slideGrid || state.splitCompare) {
-          state.mdShowRaw = false;
-          state.slideGrid = false;
-          state.splitCompare = false;
+          setShowRaw(false);
+          setSlideGrid(false);
+          setSplitCompare(false);
           await renderMarkdownFile(rawText, filePath);
         }
         enterPresentationMode();
@@ -6439,7 +6470,7 @@ html_template = r"""<!DOCTYPE html>
     if (!canReuseSingleSlideUi) {
       const gridBtn = document.createElement('button');
       setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
-      gridBtn.onclick = () => { closeSubbarMoreMenu(); state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
+      gridBtn.onclick = () => { closeSubbarMoreMenu(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
       addSubbarMenuBtn(gridBtn, false, 'top');
     }
 
@@ -6449,7 +6480,7 @@ html_template = r"""<!DOCTYPE html>
       grid.className = 'slide-deck-grid';
       slidesRaw.forEach((sRaw, idx) => {
         const card = buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath);
-        card.onclick = () => { state.slideIndex = idx; state.slideGrid = false; renderMarkdownFile(rawText, filePath); };
+        card.onclick = () => { state.slideIndex = idx; setSlideGrid(false); renderMarkdownFile(rawText, filePath); };
         grid.appendChild(card);
       });
       el.contentArea.innerHTML = '';
@@ -6770,8 +6801,7 @@ html_template = r"""<!DOCTYPE html>
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.mmdShowRaw);
     cmpBtn.onclick = () => {
       closeSubbarMoreMenu();
-      state.splitCompare = !state.splitCompare;
-      if (state.splitCompare) state.mmdShowRaw = false;
+      setSplitCompare(!state.splitCompare);
       renderMermaidStandalone(text);
     };
     addSubbarMenuBtn(cmpBtn);
@@ -6780,8 +6810,7 @@ html_template = r"""<!DOCTYPE html>
     setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.mmdShowRaw);
     rawBtn.onclick = () => {
       closeSubbarMoreMenu();
-      state.mmdShowRaw = !state.mmdShowRaw;
-      if (state.mmdShowRaw) state.splitCompare = false;
+      setShowRaw(!state.mmdShowRaw);
       renderMermaidStandalone(text);
     };
     addSubbarMenuBtn(rawBtn);
@@ -6847,8 +6876,7 @@ html_template = r"""<!DOCTYPE html>
       setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.csvShowRaw);
       cmpBtn.onclick = () => {
         closeSubbarMoreMenu();
-        state.splitCompare = !state.splitCompare;
-        if (state.splitCompare) state.csvShowRaw = false;
+        setSplitCompare(!state.splitCompare);
         renderView();
       };
       addSubbarMenuBtn(cmpBtn);
@@ -6857,8 +6885,7 @@ html_template = r"""<!DOCTYPE html>
       setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.csvShowRaw);
       rawBtn.onclick = () => {
         closeSubbarMoreMenu();
-        state.csvShowRaw = !state.csvShowRaw;
-        if (state.csvShowRaw) state.splitCompare = false;
+        setShowRaw(!state.csvShowRaw);
         renderView();
       };
       addSubbarMenuBtn(rawBtn);
@@ -7410,12 +7437,12 @@ html_template = r"""<!DOCTYPE html>
     resetSubbarAll();
     const cmpBtn = document.createElement('button');
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !state.jsonRaw);
-    cmpBtn.onclick = () => { closeSubbarMoreMenu(); state.splitCompare = !state.splitCompare; if (state.splitCompare) state.jsonRaw = false; renderJsonView(text, isJsonl); };
+    cmpBtn.onclick = () => { closeSubbarMoreMenu(); setSplitCompare(!state.splitCompare); renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(cmpBtn);
 
     const rawBtn = document.createElement('button');
     setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.jsonRaw);
-    rawBtn.onclick = () => { closeSubbarMoreMenu(); state.jsonRaw = !state.jsonRaw; if (state.jsonRaw) state.splitCompare = false; renderJsonView(text, isJsonl); };
+    rawBtn.onclick = () => { closeSubbarMoreMenu(); setShowRaw(!state.jsonRaw); renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(rawBtn);
 
     if (state.jsonRaw) {
@@ -7635,7 +7662,7 @@ html_template = r"""<!DOCTYPE html>
   }
 
   function renderCodeView(text, ext, resetControls = true, targetEl = el.contentArea) {
-    let wrapLines = false;
+    let wrapLines = !!state.codeWrapLines;
     let htmlPreview = false;
     const isHtml = (ext === 'html' || ext === 'htm');
     const lang = extToLang[ext] || 'plaintext';
@@ -7656,7 +7683,7 @@ html_template = r"""<!DOCTYPE html>
 
       const wrapBtn = document.createElement('button');
       setMenuCheckBtnState(wrapBtn, '↩️ 折り返し', wrapLines);
-      wrapBtn.onclick = (e) => { e.stopPropagation(); wrapLines = !wrapLines; draw(); };
+      wrapBtn.onclick = (e) => { e.stopPropagation(); setCodeWrap(!wrapLines); wrapLines = state.codeWrapLines; draw(); };
 
       if (!resetControls && el.subbarMoreMenu) {
         el.subbarMoreMenu.querySelectorAll('.code-sub-btn').forEach(b => b.remove());
