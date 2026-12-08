@@ -128,6 +128,12 @@ flowchart TB
 * **対象と周期**: `File System Access API` 経由のディレクトリハンドル（`state.dirHandle`）および単体ファイルハンドル（`state.fileHandles`）に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時に `lastModified` / `size` の差分を検査します。
 * **状態維持再描画**: 追加・削除時は左ペインの折りたたみ状態・スクロール位置を保ってツリーを再構築し、開いているファイル（または Markdown 参照画像）が更新された場合は `openFile(path, { preserveViewState: true })` で表示モード・スクロール位置を維持したまま再描画します。
 
+### 4.8 Git / jj 履歴・差分ビューア (`dev/libs/git-reader.js`, `renderVcsDock`, `renderVcsDiffContent`)
+
+* **分離ライブラリ (`dev/libs/git-reader.js`)**: `window.MfGitReader`（`openRepo`, `computeLineDiff`, `parseCommitMessage`）として本体から独立させ、外部ライブラリへの差し替えが容易な構成としています。`DecompressionStream('deflate')` を用いて `.git/objects`（loose / packfile v2・`OFS_DELTA` / `REF_DELTA`）と `.git/HEAD` / `refs` / `packed-refs` を完全オフラインで読み取ります。
+* **UI・jj colocate 対応**: フォルダ選択時に `.git` / `.jj` を検出するとサブバー右側に `🕒 履歴` ボタンとバッジ（`jj+git · <branch>` / `git · <branch>`）を表示し、右ドック `#vcsDock` で「📄 このファイル」「📁 全体」の切り替え、未コミット変更（`HEAD` との差分）、コミット一覧（`## 会話ログ要約` の構造化バッジ表示）、`👁️ この時点を表示`（仮想 `File` オブジェクト経由で既存レンダラへ渡す）、および `⚖️ 差分`（Split / Unified 切替・コンテキスト折りたたみ・画像並置比較）を提供します。
+* **自動更新連携**: `checkAutoReload()` で `.git/HEAD` およびアクティブ ref の更新を検知すると `invalidateCache()` のうえ履歴パネルを自動再描画します。
+
 ## 5. 補足・今後の構想（ローカルサーバー連携）
 
 将来的に Git 履歴表示やフォルダ読み取り許可の簡略化を行う場合の設計構想を以下に記す（現行の単一 HTML 版の互換性・配布性は維持する）。

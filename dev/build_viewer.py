@@ -19,6 +19,7 @@ papa_js = load_lib("papaparse.min.js")
 mermaid_js = load_lib("mermaid.min.js")
 mathjax_js = load_lib("tex-svg.js")
 hljs_js = load_lib("highlight.min.js")
+git_reader_js = load_lib("git-reader.js")
 hljs_css = (libs_dir / "hljs-dark.min.css").read_text(encoding="utf-8")
 
 html_template = r"""<!DOCTYPE html>
@@ -2154,6 +2155,371 @@ html_template = r"""<!DOCTYPE html>
     border-color: var(--border);
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   }
+  /* --- VCS History & Diff Viewer --- */
+  .vcs-history-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .vcs-history-btn:hover { background: var(--bg); border-color: var(--accent); }
+  .vcs-history-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .vcs-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vcs-past-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 16px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+    color: var(--text);
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .vcs-past-banner.visible { display: flex; }
+  .vcs-past-banner-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .vcs-back-latest-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .vcs-back-latest-btn:hover { opacity: 0.9; }
+  .vcs-dock {
+    width: 340px;
+    max-width: 44vw;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    min-height: 0;
+  }
+  .vcs-dock.hidden { display: none; }
+  .vcs-header {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .vcs-header-title {
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .vcs-close-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 15px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  .vcs-close-btn:hover { background: var(--bg); color: var(--text); }
+  .vcs-scope-tabs {
+    display: flex;
+    padding: 6px 10px;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .vcs-scope-tab {
+    flex: 1;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .vcs-scope-tab.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .vcs-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .vcs-notice {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .vcs-dirty-card {
+    padding: 10px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .vcs-dirty-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .vcs-commit-card {
+    padding: 10px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .vcs-commit-card.active-past {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .vcs-commit-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .vcs-commit-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .vcs-oid {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 10.5px;
+  }
+  .vcs-status-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .vcs-jj-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--border);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .vcs-jj-row { display: flex; gap: 5px; align-items: flex-start; }
+  .vcs-jj-label {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    margin-top: 1px;
+  }
+  .vcs-commit-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  .vcs-action-btn {
+    padding: 4px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .vcs-action-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .vcs-repo-files {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .vcs-repo-file-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    padding: 3px 5px;
+    border-radius: 4px;
+  }
+  .vcs-repo-file-row:hover { background: var(--surface); }
+  .vcs-repo-file-path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--text);
+    flex: 1;
+    min-width: 0;
+  }
+  .vcs-repo-file-path:hover { color: var(--accent); text-decoration: underline; }
+  .vcs-diff-wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .vcs-diff-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .vcs-diff-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+  }
+  .vcs-stat-add { color: #16a34a; }
+  .vcs-stat-del { color: #dc2626; }
+  .vcs-diff-mode-group { display: flex; gap: 4px; }
+  .vcs-diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    table-layout: fixed;
+  }
+  .vcs-diff-table td {
+    padding: 1px 8px;
+    vertical-align: top;
+    white-space: pre-wrap;
+    word-break: break-all;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.08);
+  }
+  .vcs-diff-ln {
+    width: 44px;
+    text-align: right;
+    color: var(--text-muted);
+    user-select: none;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .vcs-diff-add { background: rgba(34, 197, 94, 0.14); }
+  .vcs-diff-del { background: rgba(239, 68, 68, 0.14); }
+  .vcs-diff-empty { background: rgba(128, 128, 128, 0.06); }
+  .vcs-diff-fold-row td {
+    background: var(--bg);
+    text-align: center;
+    padding: 4px 8px;
+    color: var(--text-muted);
+  }
+  .vcs-diff-fold-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .vcs-diff-fold-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .vcs-diff-img-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+  .vcs-diff-img-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+  }
+  .vcs-diff-img-card img {
+    max-width: 100%;
+    max-height: 60vh;
+    object-fit: contain;
+    border-radius: 4px;
+  }
+  body.presentation-mode .vcs-history-btn,
+  body.presentation-mode .vcs-dock,
+  body.presentation-mode .vcs-past-banner { display: none !important; }
 </style>
 </head>
 <body>
@@ -2294,6 +2660,7 @@ html_template = r"""<!DOCTYPE html>
       </div>
       <div class="subbar-right">
         <button type="button" class="perm-regrant-btn" id="permRegrantBtn" style="display:none;" title="フォルダ・ファイルの読み取り権限が切れています。クリックして再許可すると自動更新を再開します">🔒 自動更新を再開</button>
+        <button type="button" class="vcs-history-btn" id="vcsHistoryBtn" style="display:none;" title="Git / jj 履歴・差分パネルを開く">🕒 履歴 <span class="vcs-badge" id="vcsHistoryBadge"></span></button>
         <div class="subbar-inline" id="subbarControls"></div>
         <div class="dropdown" id="subbarMoreDropdown" style="display:inline-block;">
           <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
@@ -2304,6 +2671,10 @@ html_template = r"""<!DOCTYPE html>
           </div>
         </div>
       </div>
+    </div>
+    <div class="vcs-past-banner" id="vcsPastBanner">
+      <div class="vcs-past-banner-text" id="vcsPastBannerText"></div>
+      <button type="button" class="vcs-back-latest-btn" id="vcsBackLatestBtn">最新に戻る</button>
     </div>
     <div class="viewer-body">
       <aside class="outline-dock hidden" id="outlineDock">
@@ -2332,6 +2703,17 @@ html_template = r"""<!DOCTYPE html>
           </p>
         </div>
       </div>
+      <aside class="vcs-dock hidden" id="vcsDock" aria-label="バージョン履歴パネル">
+        <div class="vcs-header">
+          <div class="vcs-header-title"><span>🕒 履歴</span><span class="vcs-badge" id="vcsDockBadge"></span></div>
+          <button type="button" class="vcs-close-btn" id="vcsDockCloseBtn" title="履歴パネルを閉じる" aria-label="閉じる">✕</button>
+        </div>
+        <div class="vcs-scope-tabs">
+          <button type="button" class="vcs-scope-tab active" id="vcsScopeFileBtn">📄 このファイル</button>
+          <button type="button" class="vcs-scope-tab" id="vcsScopeRepoBtn">📁 全体</button>
+        </div>
+        <div class="vcs-body" id="vcsDockBody"></div>
+      </aside>
     </div>
     <button class="scroll-top-btn" id="scrollTopBtn" title="先頭へ戻る" aria-label="先頭へ戻る">↑</button>
   </main>
@@ -2381,7 +2763,7 @@ html_template = r"""<!DOCTYPE html>
 <div class="pres-laser-dot" id="presLaserDot" aria-hidden="true"></div>
 
 <script>
-""" + hljs_js + "\n</script>\n<script>\n" + marked_js + "\n</script>\n<script>\n" + papa_js + "\n</script>\n<script>\n" + mermaid_js + "\n</script>\n<script>\nwindow.MathJax = { tex: { inlineMath: [['$', '$'], ['\\\\(', '\\\\)']], displayMath: [['$$', '$$'], ['\\\\[', '\\\\]']] }, svg: { fontCache: 'none' }, startup: { typeset: false } };\n" + mathjax_js + "\n</script>\n" + r"""
+""" + hljs_js + "\n</script>\n<script>\n" + marked_js + "\n</script>\n<script>\n" + papa_js + "\n</script>\n<script>\n" + mermaid_js + "\n</script>\n<script>\nwindow.MathJax = { tex: { inlineMath: [['$', '$'], ['\\\\(', '\\\\)']], displayMath: [['$$', '$$'], ['\\\\[', '\\\\]']] }, svg: { fontCache: 'none' }, startup: { typeset: false } };\n" + mathjax_js + "\n</script>\n<script>\n" + git_reader_js + "\n</script>\n" + r"""
 <script>
 (() => {
   mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
@@ -2432,7 +2814,13 @@ html_template = r"""<!DOCTYPE html>
     presTool: 'laser',
     presColor: '#ef4444',
     presAnnotations: new Map(),
-    marpNotesOpen: false
+    marpNotesOpen: false,
+    vcs: null,
+    vcsOpen: false,
+    vcsScope: 'file',
+    vcsMode: null,
+    vcsDiffMode: 'split',
+    vcsExpandedCommit: null
   };
 
   const el = {
@@ -2522,7 +2910,18 @@ html_template = r"""<!DOCTYPE html>
     openAboutBtn: document.getElementById('openAboutBtn'),
     aboutModal: document.getElementById('aboutModal'),
     aboutOkBtn: document.getElementById('aboutOkBtn'),
-    aboutCopyBtn: document.getElementById('aboutCopyBtn')
+    aboutCopyBtn: document.getElementById('aboutCopyBtn'),
+    vcsHistoryBtn: document.getElementById('vcsHistoryBtn'),
+    vcsHistoryBadge: document.getElementById('vcsHistoryBadge'),
+    vcsDock: document.getElementById('vcsDock'),
+    vcsDockBadge: document.getElementById('vcsDockBadge'),
+    vcsDockCloseBtn: document.getElementById('vcsDockCloseBtn'),
+    vcsScopeFileBtn: document.getElementById('vcsScopeFileBtn'),
+    vcsScopeRepoBtn: document.getElementById('vcsScopeRepoBtn'),
+    vcsDockBody: document.getElementById('vcsDockBody'),
+    vcsPastBanner: document.getElementById('vcsPastBanner'),
+    vcsPastBannerText: document.getElementById('vcsPastBannerText'),
+    vcsBackLatestBtn: document.getElementById('vcsBackLatestBtn')
   };
 
   const GUIDE_HANDLE_KEY = 'guideDir';
@@ -2603,7 +3002,7 @@ html_template = r"""<!DOCTYPE html>
         if (entry.kind === 'file') {
           const f = await entry.getFile();
           collected.push({ rel, file: f });
-        } else if (entry.kind === 'directory' && !entry.name.startsWith('.git') && entry.name !== 'node_modules') {
+        } else if (entry.kind === 'directory' && !entry.name.startsWith('.git') && entry.name !== '.jj' && entry.name !== 'node_modules') {
           await walk(entry, rel);
         }
       }
@@ -2617,6 +3016,7 @@ html_template = r"""<!DOCTYPE html>
     state.dirHandle = dirHandle;
     state.rootFolderName = dirHandle.name || '';
     el.sidebar.classList.remove('collapsed');
+    await initVcsForDirHandle(dirHandle);
     await loadFileEntries(collected, false, preferPath, { keepDirHandle: true, preserveViewState });
   }
 
@@ -3603,10 +4003,13 @@ html_template = r"""<!DOCTYPE html>
             const activeInfo = state.files.get(state.activePath);
             const activeIsMd = activeInfo && (activeInfo.ext === 'md' || activeInfo.ext === 'markdown');
             if (updatedPaths.includes(state.activePath) || (activeIsMd && (imgUpdated || cssUpdated))) {
-              await openFile(state.activePath, { preserveViewState: true });
+              if (!state.vcsMode) {
+                await openFile(state.activePath, { preserveViewState: true });
+              }
             }
           }
         }
+        await checkVcsAutoReload(updatedPaths.includes(state.activePath));
       } else if (state.fileHandles.size > 0) {
         let activeUpdated = false;
         let needsPerm = false;
@@ -3864,7 +4267,7 @@ html_template = r"""<!DOCTYPE html>
       if (entry.isFile) {
         const f = await new Promise(res => entry.file(res));
         collected.push({ rel: prefix ? `${prefix}/${entry.name}` : entry.name, file: f });
-      } else if (entry.isDirectory && !entry.name.startsWith('.git') && entry.name !== 'node_modules') {
+      } else if (entry.isDirectory && !entry.name.startsWith('.git') && entry.name !== '.jj' && entry.name !== 'node_modules') {
         const reader = entry.createReader();
         const readAll = async () => {
           const batch = await new Promise(res => reader.readEntries(res));
@@ -3924,6 +4327,7 @@ html_template = r"""<!DOCTYPE html>
       state.fileHandles.clear();
       if (!options.keepDirHandle) {
         state.dirHandle = null;
+        resetVcsState();
       }
     }
     let firstViewable = null;
@@ -4737,6 +5141,7 @@ html_template = r"""<!DOCTYPE html>
   }
 
   async function openFile(path, options = {}) {
+    const isVirtual = !!options.virtualFile;
     const preserve = !!options.preserveViewState;
     const prevContentScroll = preserve ? el.contentArea.scrollTop : 0;
     const prevCsvWrap = preserve ? document.getElementById('csvTableWrap') : null;
@@ -4751,15 +5156,24 @@ html_template = r"""<!DOCTYPE html>
     };
 
     const seq = ++state.openSeq;
-    if (!preserve && !options.skipHistory && !options.replaceHistory) {
+    if (!preserve && !isVirtual && !options.skipHistory && !options.replaceHistory) {
       saveScrollStateToHistory();
     }
     state.activePath = path;
     state.selectedTreePath = path;
-    try { localStorage.setItem('mv_last_file', path); } catch (_) {}
-    if (!preserve && !options.skipHistory) {
-      updateViewerHistory(path, options.anchor || '', !!options.replaceHistory);
+    if (!isVirtual) {
+      try { localStorage.setItem('mv_last_file', path); } catch (_) {}
+      if (!preserve && !options.skipHistory) {
+        updateViewerHistory(path, options.anchor || '', !!options.replaceHistory);
+      }
     }
+    if (!options.preserveVcsMode && !isVirtual) {
+      state.vcsMode = null;
+    } else if (options.vcsMode) {
+      state.vcsMode = options.vcsMode;
+    }
+    updateVcsBanner();
+
     if (!preserve) {
       state.mdMode = 'auto';
       state.mdShowRaw = false;
@@ -4781,8 +5195,16 @@ html_template = r"""<!DOCTYPE html>
     renderFileList();
     if (flScroll !== null) el.fileList.scrollTop = flScroll;
 
-    const info = state.files.get(path);
+    let info = state.files.get(path);
+    if (isVirtual) {
+      const ext = getExt(path);
+      const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(options.virtualFile) : false;
+      info = { file: options.virtualFile, ext, isMarp };
+    }
     if (!info) return;
+    if (state.vcsOpen && !isVirtual && !preserve) {
+      renderVcsDock();
+    }
     state.csvFindApi = null;
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
@@ -4825,7 +5247,7 @@ html_template = r"""<!DOCTYPE html>
 
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
       setFindEnabled(false);
-      const url = state.blobUrls.get(path) || URL.createObjectURL(info.file);
+      const url = (!isVirtual && state.blobUrls.get(path)) || URL.createObjectURL(info.file);
       renderImagePanZoom(url, path, info.file.size, null);
       return;
     }
@@ -7354,6 +7776,562 @@ html_template = r"""<!DOCTYPE html>
       try { localStorage.setItem('mv_outline_width', String(currentOutlineW)); } catch (_) {}
     });
   })();
+
+  // --- VCS History & Diff Integration ---
+  function resetVcsState() {
+    state.vcs = null;
+    state.vcsOpen = false;
+    state.vcsMode = null;
+    state.vcsExpandedCommit = null;
+    if (el.vcsHistoryBtn) el.vcsHistoryBtn.style.display = 'none';
+    if (el.vcsDock) el.vcsDock.classList.add('hidden');
+    updateVcsBanner();
+  }
+
+  function updateVcsButtons() {
+    if (!el.vcsHistoryBtn || !el.vcsDock) return;
+    if (!state.vcs || (!state.vcs.hasGit && !state.vcs.hasJj)) {
+      el.vcsHistoryBtn.style.display = 'none';
+      el.vcsDock.classList.add('hidden');
+      return;
+    }
+    el.vcsHistoryBtn.style.display = 'inline-flex';
+    el.vcsHistoryBtn.classList.toggle('active', state.vcsOpen);
+    el.vcsDock.classList.toggle('hidden', !state.vcsOpen);
+    let label = '';
+    if (state.vcs.hasJj && state.vcs.hasGit) {
+      const br = state.vcs.headInfo?.branch ? ` · ${state.vcs.headInfo.branch}` : '';
+      label = `jj+git${br}`;
+    } else if (state.vcs.hasGit) {
+      const br = state.vcs.headInfo?.branch ? ` · ${state.vcs.headInfo.branch}` : '';
+      label = `git${br}`;
+    } else if (state.vcs.hasJj) {
+      label = 'jj (非colocate)';
+    }
+    if (el.vcsHistoryBadge) el.vcsHistoryBadge.textContent = label;
+    if (el.vcsDockBadge) el.vcsDockBadge.textContent = label;
+  }
+
+  function updateVcsBanner() {
+    if (!el.vcsPastBanner || !el.vcsPastBannerText) return;
+    if (!state.vcsMode) {
+      el.vcsPastBanner.classList.remove('visible');
+      el.vcsPastBannerText.textContent = '';
+      return;
+    }
+    el.vcsPastBanner.classList.add('visible');
+    if (state.vcsMode.type === 'past') {
+      const c = state.vcsMode.commit;
+      const parsed = window.MfGitReader.parseCommitMessage(c.message);
+      el.vcsPastBannerText.textContent = `🕒 過去バージョン閲覧中: ${c.shortOid} (${formatVcsDate(c.timestamp)}) — ${parsed.title}`;
+    } else if (state.vcsMode.type === 'diff') {
+      el.vcsPastBannerText.textContent = `⚖️ 差分表示中: ${state.vcsMode.path} (${state.vcsMode.oldLabel} → ${state.vcsMode.newLabel})`;
+    }
+  }
+
+  function formatVcsDate(ts) {
+    if (!ts) return '';
+    const d = new Date(ts * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  async function readVcsRefStat(vcs) {
+    if (!vcs || !vcs.hasGit || !vcs.fs) return null;
+    const headStat = await vcs.fs.statFile('.git/HEAD');
+    const refStat = vcs.headInfo?.refPath ? await vcs.fs.statFile(vcs.headInfo.refPath) : null;
+    return {
+      head: headStat ? `${headStat.lastModified}:${headStat.size}` : '',
+      ref: refStat ? `${refStat.lastModified}:${refStat.size}` : ''
+    };
+  }
+
+  async function initVcsForDirHandle(dirHandle) {
+    if (!window.MfGitReader || !dirHandle) {
+      resetVcsState();
+      return;
+    }
+    try {
+      const repo = await window.MfGitReader.openRepo(dirHandle);
+      if (!repo.hasGit && !repo.hasJj) {
+        resetVcsState();
+        return;
+      }
+      const headInfo = repo.hasGit ? await repo.reader.getHeadInfo() : null;
+      state.vcs = { ...repo, headInfo, refStat: null };
+      state.vcs.refStat = await readVcsRefStat(state.vcs);
+      state.vcsMode = null;
+      state.vcsExpandedCommit = null;
+      updateVcsButtons();
+      updateVcsBanner();
+      if (state.vcsOpen) renderVcsDock();
+    } catch (err) {
+      console.warn('VCS init warning:', err);
+      resetVcsState();
+    }
+  }
+
+  async function checkVcsAutoReload(activeFileUpdated) {
+    if (!state.vcs || !state.vcs.hasGit) return;
+    try {
+      const nextStat = await readVcsRefStat(state.vcs);
+      const prev = state.vcs.refStat;
+      const repoChanged = !prev || prev.head !== nextStat?.head || prev.ref !== nextStat?.ref;
+      if (repoChanged) {
+        state.vcs.reader.invalidateCache();
+        state.vcs.headInfo = await state.vcs.reader.getHeadInfo();
+        state.vcs.refStat = await readVcsRefStat(state.vcs);
+        updateVcsButtons();
+      }
+      if (state.vcsOpen && (repoChanged || activeFileUpdated)) {
+        await renderVcsDock();
+      }
+    } catch (err) {
+      console.warn('VCS auto reload warning:', err);
+    }
+  }
+
+  function bytesEqual(a, b) {
+    if (!a || !b || a.byteLength !== b.byteLength) return false;
+    for (let i = 0; i < a.byteLength; i++) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
+
+  async function openPastVersion(commit, path) {
+    if (!state.vcs || !state.vcs.reader) return;
+    const fileObj = await state.vcs.reader.readFileAtCommit(commit.oid, path);
+    if (!fileObj) {
+      alert(`${commit.shortOid} の時点では ${path} は存在しませんでした。`);
+      return;
+    }
+    const name = path.split('/').pop() || path;
+    const virtualFile = new File([fileObj.bytes], name, { lastModified: (commit.timestamp || 0) * 1000 });
+    await openFile(path, {
+      virtualFile,
+      preserveVcsMode: true,
+      vcsMode: { type: 'past', commit, path }
+    });
+    if (state.vcsOpen) renderVcsDock();
+  }
+
+  async function openVcsDiff({ oldBytes, newBytes, oldLabel, newLabel, path, commit = null, isDirty = false }) {
+    state.vcsMode = { type: 'diff', oldBytes, newBytes, oldLabel, newLabel, path, commit, isDirty };
+    updateVcsBanner();
+    clearOutline();
+    resetSubbarAll();
+    setFindEnabled(false);
+    el.subbar.style.display = 'flex';
+    el.currentTypeBadge.textContent = 'DIFF';
+    await renderVcsDiffContent();
+    if (state.vcsOpen) renderVcsDock();
+  }
+
+  async function renderVcsDiffContent() {
+    const m = state.vcsMode;
+    if (!m || m.type !== 'diff') return;
+    const ext = getExt(m.path);
+    const isBinaryImage = IMG_EXTS.has(ext) && ext !== 'svg';
+
+    if (isBinaryImage) {
+      const oldUrl = m.oldBytes ? URL.createObjectURL(new Blob([m.oldBytes])) : '';
+      const newUrl = m.newBytes ? URL.createObjectURL(new Blob([m.newBytes])) : '';
+      el.contentArea.innerHTML = `
+        <div class="vcs-diff-wrap">
+          <div class="vcs-diff-toolbar">
+            <div><strong>${escapeHtml(m.path)}</strong> — 画像差分 (${escapeHtml(m.oldLabel)} → ${escapeHtml(m.newLabel)})</div>
+            <button type="button" class="vcs-action-btn" id="vcsDiffBackBtn">最新に戻る</button>
+          </div>
+          <div class="vcs-diff-img-grid">
+            <div class="vcs-diff-img-card">
+              <div style="font-size:12px;font-weight:700;">Before (${escapeHtml(m.oldLabel)})</div>
+              ${oldUrl ? `<img src="${oldUrl}" alt="before">` : '<div class="vcs-notice">ファイルなし</div>'}
+            </div>
+            <div class="vcs-diff-img-card">
+              <div style="font-size:12px;font-weight:700;">After (${escapeHtml(m.newLabel)})</div>
+              ${newUrl ? `<img src="${newUrl}" alt="after">` : '<div class="vcs-notice">ファイル削除</div>'}
+            </div>
+          </div>
+        </div>
+      `;
+      const backBtn = document.getElementById('vcsDiffBackBtn');
+      if (backBtn) backBtn.onclick = () => openFile(m.path);
+      return;
+    }
+
+    const dec = new TextDecoder('utf-8', { fatal: false });
+    const oldText = m.oldBytes ? dec.decode(m.oldBytes) : '';
+    const newText = m.newBytes ? dec.decode(m.newBytes) : '';
+    const ops = window.MfGitReader.computeLineDiff(oldText, newText);
+    const addedCount = ops.reduce((n, o) => n + (o.type === 'add' ? 1 : 0), 0);
+    const deletedCount = ops.reduce((n, o) => n + (o.type === 'del' ? 1 : 0), 0);
+
+    const ctx = 3;
+    const keep = new Uint8Array(ops.length);
+    for (let i = 0; i < ops.length; i++) {
+      if (ops[i].type !== 'eq') {
+        const from = Math.max(0, i - ctx);
+        const to = Math.min(ops.length - 1, i + ctx);
+        for (let k = from; k <= to; k++) keep[k] = 1;
+      }
+    }
+
+    const mode = state.vcsDiffMode || 'split';
+    let rowsHtml = '';
+    let i = 0;
+    while (i < ops.length) {
+      if (!keep[i]) {
+        let j = i;
+        while (j < ops.length && !keep[j]) j++;
+        const hiddenCount = j - i;
+        if (hiddenCount > 2) {
+          const colSpan = mode === 'split' ? 4 : 3;
+          rowsHtml += `<tr class="vcs-diff-fold-row" data-fold-start="${i}" data-fold-end="${j}"><td colspan="${colSpan}"><button type="button" class="vcs-diff-fold-btn" data-fold-start="${i}" data-fold-end="${j}">⋯ ${hiddenCount} 行を省略（クリックで展開） ⋯</button></td></tr>`;
+          i = j;
+          continue;
+        }
+      }
+      if (mode === 'unified') {
+        const op = ops[i];
+        const cls = op.type === 'add' ? 'vcs-diff-add' : (op.type === 'del' ? 'vcs-diff-del' : '');
+        const prefix = op.type === 'add' ? '+' : (op.type === 'del' ? '-' : ' ');
+        rowsHtml += `<tr class="${cls}"><td class="vcs-diff-ln">${op.oldLine ?? ''}</td><td class="vcs-diff-ln">${op.newLine ?? ''}</td><td>${escapeHtml(prefix + op.text)}</td></tr>`;
+        i++;
+      } else {
+        const op = ops[i];
+        if (op.type === 'eq') {
+          rowsHtml += `<tr><td class="vcs-diff-ln">${op.oldLine}</td><td>${escapeHtml(op.text)}</td><td class="vcs-diff-ln">${op.newLine}</td><td>${escapeHtml(op.text)}</td></tr>`;
+          i++;
+        } else {
+          const dels = [];
+          const adds = [];
+          while (i < ops.length && ops[i].type === 'del') { dels.push(ops[i]); i++; }
+          while (i < ops.length && ops[i].type === 'add') { adds.push(ops[i]); i++; }
+          const maxLen = Math.max(dels.length, adds.length);
+          for (let k = 0; k < maxLen; k++) {
+            const d = dels[k];
+            const a = adds[k];
+            rowsHtml += `<tr>`;
+            if (d) {
+              rowsHtml += `<td class="vcs-diff-ln vcs-diff-del">${d.oldLine}</td><td class="vcs-diff-del">${escapeHtml(d.text)}</td>`;
+            } else {
+              rowsHtml += `<td class="vcs-diff-ln vcs-diff-empty"></td><td class="vcs-diff-empty"></td>`;
+            }
+            if (a) {
+              rowsHtml += `<td class="vcs-diff-ln vcs-diff-add">${a.newLine}</td><td class="vcs-diff-add">${escapeHtml(a.text)}</td>`;
+            } else {
+              rowsHtml += `<td class="vcs-diff-ln vcs-diff-empty"></td><td class="vcs-diff-empty"></td>`;
+            }
+            rowsHtml += `</tr>`;
+          }
+        }
+      }
+    }
+
+    if (!rowsHtml) {
+      const colSpan = mode === 'split' ? 4 : 3;
+      rowsHtml = `<tr><td colspan="${colSpan}" style="padding:16px;text-align:center;color:var(--text-muted);">差分はありません。</td></tr>`;
+    }
+
+    el.contentArea.innerHTML = `
+      <div class="vcs-diff-wrap">
+        <div class="vcs-diff-toolbar">
+          <div><strong>${escapeHtml(m.path)}</strong> <span style="color:var(--text-muted);">(${escapeHtml(m.oldLabel)} → ${escapeHtml(m.newLabel)})</span></div>
+          <div class="vcs-diff-stats">
+            <span class="vcs-stat-add">+${addedCount}</span>
+            <span class="vcs-stat-del">-${deletedCount}</span>
+          </div>
+          <div class="vcs-diff-mode-group">
+            <button type="button" class="vcs-action-btn ${mode === 'split' ? 'active' : ''}" id="vcsDiffSplitBtn" style="${mode === 'split' ? 'border-color:var(--accent);color:var(--accent);' : ''}">Split</button>
+            <button type="button" class="vcs-action-btn ${mode === 'unified' ? 'active' : ''}" id="vcsDiffUnifiedBtn" style="${mode === 'unified' ? 'border-color:var(--accent);color:var(--accent);' : ''}">Unified</button>
+            <button type="button" class="vcs-action-btn" id="vcsDiffBackBtn">最新に戻る</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="vcs-diff-table">
+            ${mode === 'split' ? '<colgroup><col style="width:44px;"><col><col style="width:44px;"><col></colgroup>' : '<colgroup><col style="width:44px;"><col style="width:44px;"><col></colgroup>'}
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    const splitBtn = document.getElementById('vcsDiffSplitBtn');
+    const unifiedBtn = document.getElementById('vcsDiffUnifiedBtn');
+    const backBtn = document.getElementById('vcsDiffBackBtn');
+    if (splitBtn) splitBtn.onclick = () => { state.vcsDiffMode = 'split'; renderVcsDiffContent(); };
+    if (unifiedBtn) unifiedBtn.onclick = () => { state.vcsDiffMode = 'unified'; renderVcsDiffContent(); };
+    if (backBtn) backBtn.onclick = () => openFile(m.path);
+    el.contentArea.querySelectorAll('.vcs-diff-fold-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = Number(btn.dataset.foldStart);
+        const e = Number(btn.dataset.foldEnd);
+        const row = btn.closest('tr');
+        if (!row) return;
+        const frag = document.createDocumentFragment();
+        for (let idx = s; idx < e; idx++) {
+          const op = ops[idx];
+          const tr = document.createElement('tr');
+          if (mode === 'unified') {
+            tr.innerHTML = `<td class="vcs-diff-ln">${op.oldLine ?? ''}</td><td class="vcs-diff-ln">${op.newLine ?? ''}</td><td>${escapeHtml(' ' + op.text)}</td>`;
+          } else {
+            tr.innerHTML = `<td class="vcs-diff-ln">${op.oldLine}</td><td>${escapeHtml(op.text)}</td><td class="vcs-diff-ln">${op.newLine}</td><td>${escapeHtml(op.text)}</td>`;
+          }
+          frag.appendChild(tr);
+        }
+        row.replaceWith(frag);
+      });
+    });
+  }
+
+  function renderCommitCardHtml(commit, { path = null, isPastActive = false, showFiles = false } = {}) {
+    const parsed = window.MfGitReader.parseCommitMessage(commit.message);
+    const jjSummaryHtml = parsed.logSections.length
+      ? `<div class="vcs-jj-summary">${parsed.logSections.map(s => `<div class="vcs-jj-row"><span class="vcs-jj-label">${escapeHtml(s.label)}</span><span>${escapeHtml(s.text)}</span></div>`).join('')}</div>`
+      : '';
+    const statusPill = commit.fileStatus ? `<span class="vcs-status-pill">${escapeHtml(commit.fileStatus)}</span>` : '';
+    const actionsHtml = path
+      ? `<div class="vcs-commit-actions">
+          <button type="button" class="vcs-action-btn" data-vcs-action="view" data-oid="${escapeHtml(commit.oid)}">👁️ この時点を表示</button>
+          <button type="button" class="vcs-action-btn" data-vcs-action="diff-parent" data-oid="${escapeHtml(commit.oid)}">⚖️ 親との差分</button>
+          <button type="button" class="vcs-action-btn" data-vcs-action="diff-work" data-oid="${escapeHtml(commit.oid)}">⚖️ 最新との差分</button>
+        </div>`
+      : `<div class="vcs-commit-actions">
+          <button type="button" class="vcs-action-btn" data-vcs-action="toggle-files" data-oid="${escapeHtml(commit.oid)}">${showFiles ? '▲ 変更ファイルを閉じる' : '📂 変更ファイルを見る'}</button>
+        </div>`;
+    return `
+      <div class="vcs-commit-card ${isPastActive ? 'active-past' : ''}" data-oid="${escapeHtml(commit.oid)}">
+        <div class="vcs-commit-title">${escapeHtml(parsed.title)}</div>
+        <div class="vcs-commit-meta">
+          <span class="vcs-oid">${escapeHtml(commit.shortOid)}</span>
+          ${statusPill}
+          <span>${escapeHtml(formatVcsDate(commit.timestamp))}</span>
+          <span>${escapeHtml(commit.author)}</span>
+        </div>
+        ${jjSummaryHtml}
+        ${actionsHtml}
+        ${showFiles ? `<div class="vcs-repo-files" id="vcsRepoFiles_${escapeHtml(commit.shortOid)}"><div class="vcs-notice">変更ファイルを読み込み中...</div></div>` : ''}
+      </div>
+    `;
+  }
+
+  async function renderVcsDock() {
+    if (!el.vcsDockBody || !state.vcs) return;
+    el.vcsScopeFileBtn?.classList.toggle('active', state.vcsScope === 'file');
+    el.vcsScopeRepoBtn?.classList.toggle('active', state.vcsScope === 'repo');
+
+    if (!state.vcs.hasGit && state.vcs.hasJj) {
+      el.vcsDockBody.innerHTML = `
+        <div class="vcs-notice">
+          <strong>.jj</strong> ディレクトリを検出しましたが、<strong>.git</strong> が見つかりません（非 colocate モード）。<br>
+          フェーズ1では <code>jj git init --colocate</code> されたリポジトリの履歴・差分表示に対応しています。
+        </div>
+      `;
+      return;
+    }
+    if (!state.vcs.hasGit) {
+      el.vcsDockBody.innerHTML = `<div class="vcs-notice">Gitリポジトリが見つかりません。</div>`;
+      return;
+    }
+
+    el.vcsDockBody.innerHTML = `<div class="vcs-notice">履歴を読み込み中...</div>`;
+    try {
+      if (state.vcsScope === 'file') {
+        const path = state.activePath;
+        if (!path) {
+          el.vcsDockBody.innerHTML = `<div class="vcs-notice">ファイルを選択すると履歴を表示します。</div>`;
+          return;
+        }
+        const [headInfo, commits] = await Promise.all([
+          state.vcs.reader.getHeadInfo(),
+          state.vcs.reader.getLog({ limit: 30, path })
+        ]);
+        let dirtyHtml = '';
+        let headBytes = null;
+        const currentInfo = state.files.get(path);
+        if (headInfo?.oid && currentInfo) {
+          const [headObj, workBuf] = await Promise.all([
+            state.vcs.reader.readFileAtCommit(headInfo.oid, path),
+            currentInfo.file.arrayBuffer()
+          ]);
+          headBytes = headObj ? headObj.bytes : null;
+          const workBytes = new Uint8Array(workBuf);
+          const isDirty = headBytes ? !bytesEqual(headBytes, workBytes) : true;
+          if (isDirty) {
+            dirtyHtml = `
+              <div class="vcs-dirty-card">
+                <div class="vcs-dirty-title">✏️ 未コミットの変更があります</div>
+                <div class="vcs-commit-actions">
+                  <button type="button" class="vcs-action-btn" id="vcsDiffHeadBtn">⚖️ HEADとの差分を見る</button>
+                </div>
+              </div>
+            `;
+          }
+        }
+        if (!commits.length && !dirtyHtml) {
+          el.vcsDockBody.innerHTML = `<div class="vcs-notice"><code>${escapeHtml(path)}</code> のコミット履歴はまだありません。</div>`;
+          return;
+        }
+        const activePastOid = state.vcsMode?.type === 'past' ? state.vcsMode.commit.oid : null;
+        el.vcsDockBody.innerHTML = dirtyHtml + commits.map(c => renderCommitCardHtml(c, { path, isPastActive: c.oid === activePastOid })).join('');
+
+        const diffHeadBtn = document.getElementById('vcsDiffHeadBtn');
+        if (diffHeadBtn && currentInfo) {
+          diffHeadBtn.onclick = async () => {
+            const workBuf = await currentInfo.file.arrayBuffer();
+            await openVcsDiff({
+              oldBytes: headBytes,
+              newBytes: new Uint8Array(workBuf),
+              oldLabel: `HEAD (${headInfo.oid.slice(0, 7)})`,
+              newLabel: '作業ツリー (最新)',
+              path,
+              isDirty: true
+            });
+          };
+        }
+
+        const commitMap = new Map(commits.map(c => [c.oid, c]));
+        el.vcsDockBody.querySelectorAll('[data-vcs-action]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const action = btn.dataset.vcsAction;
+            const commit = commitMap.get(btn.dataset.oid);
+            if (!commit) return;
+            if (action === 'view') {
+              await openPastVersion(commit, path);
+            } else if (action === 'diff-parent') {
+              const parentOid = commit.parents[0] || null;
+              const [oldObj, newObj] = await Promise.all([
+                parentOid ? state.vcs.reader.readFileAtCommit(parentOid, path) : Promise.resolve(null),
+                state.vcs.reader.readFileAtCommit(commit.oid, path)
+              ]);
+              await openVcsDiff({
+                oldBytes: oldObj ? oldObj.bytes : null,
+                newBytes: newObj ? newObj.bytes : null,
+                oldLabel: parentOid ? parentOid.slice(0, 7) : 'なし (新規)',
+                newLabel: commit.shortOid,
+                path,
+                commit
+              });
+            } else if (action === 'diff-work' && currentInfo) {
+              const [oldObj, workBuf] = await Promise.all([
+                state.vcs.reader.readFileAtCommit(commit.oid, path),
+                currentInfo.file.arrayBuffer()
+              ]);
+              await openVcsDiff({
+                oldBytes: oldObj ? oldObj.bytes : null,
+                newBytes: new Uint8Array(workBuf),
+                oldLabel: commit.shortOid,
+                newLabel: '作業ツリー (最新)',
+                path,
+                commit
+              });
+            }
+          });
+        });
+      } else {
+        const commits = await state.vcs.reader.getLog({ limit: 30 });
+        if (!commits.length) {
+          el.vcsDockBody.innerHTML = `<div class="vcs-notice">コミット履歴がありません。</div>`;
+          return;
+        }
+        el.vcsDockBody.innerHTML = commits.map(c => renderCommitCardHtml(c, { showFiles: state.vcsExpandedCommit === c.oid })).join('');
+        const commitMap = new Map(commits.map(c => [c.oid, c]));
+        el.vcsDockBody.querySelectorAll('[data-vcs-action="toggle-files"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const oid = btn.dataset.oid;
+            state.vcsExpandedCommit = state.vcsExpandedCommit === oid ? null : oid;
+            renderVcsDock();
+          });
+        });
+        if (state.vcsExpandedCommit && commitMap.has(state.vcsExpandedCommit)) {
+          const c = commitMap.get(state.vcsExpandedCommit);
+          const container = document.getElementById(`vcsRepoFiles_${c.shortOid}`);
+          if (container) {
+            const changed = await state.vcs.reader.getCommitChangedFiles(c.oid, c.parents[0] || null);
+            if (!changed.length) {
+              container.innerHTML = `<div class="vcs-notice">変更ファイルはありません。</div>`;
+            } else {
+              container.innerHTML = changed.map(f => `
+                <div class="vcs-repo-file-row">
+                  <span class="vcs-status-pill">${escapeHtml(f.status)}</span>
+                  <span class="vcs-repo-file-path" data-repo-path="${escapeHtml(f.path)}" title="${escapeHtml(f.path)}">${escapeHtml(f.path)}</span>
+                  ${f.status !== 'D' ? `<button type="button" class="vcs-action-btn" data-repo-view="${escapeHtml(f.path)}" title="この時点を表示">👁️</button>` : ''}
+                  <button type="button" class="vcs-action-btn" data-repo-diff="${escapeHtml(f.path)}" title="親との差分">⚖️</button>
+                </div>
+              `).join('');
+              container.querySelectorAll('[data-repo-path]').forEach(span => {
+                span.addEventListener('click', () => {
+                  const p = span.dataset.repoPath;
+                  if (state.files.has(p)) openFile(p);
+                });
+              });
+              container.querySelectorAll('[data-repo-view]').forEach(b => {
+                b.addEventListener('click', () => openPastVersion(c, b.dataset.repoView));
+              });
+              container.querySelectorAll('[data-repo-diff]').forEach(b => {
+                b.addEventListener('click', async () => {
+                  const p = b.dataset.repoDiff;
+                  const parentOid = c.parents[0] || null;
+                  const [oldObj, newObj] = await Promise.all([
+                    parentOid ? state.vcs.reader.readFileAtCommit(parentOid, p) : Promise.resolve(null),
+                    state.vcs.reader.readFileAtCommit(c.oid, p)
+                  ]);
+                  await openVcsDiff({
+                    oldBytes: oldObj ? oldObj.bytes : null,
+                    newBytes: newObj ? newObj.bytes : null,
+                    oldLabel: parentOid ? parentOid.slice(0, 7) : 'なし (新規)',
+                    newLabel: c.shortOid,
+                    path: p,
+                    commit: c
+                  });
+                });
+              });
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('VCS dock render warning:', err);
+      el.vcsDockBody.innerHTML = `<div class="vcs-notice">履歴の読み込みに失敗しました: ${escapeHtml(err.message || String(err))}</div>`;
+    }
+  }
+
+  if (el.vcsHistoryBtn) {
+    el.vcsHistoryBtn.addEventListener('click', () => {
+      state.vcsOpen = !state.vcsOpen;
+      updateVcsButtons();
+      if (state.vcsOpen) renderVcsDock();
+    });
+  }
+  if (el.vcsDockCloseBtn) {
+    el.vcsDockCloseBtn.addEventListener('click', () => {
+      state.vcsOpen = false;
+      updateVcsButtons();
+    });
+  }
+  if (el.vcsScopeFileBtn) {
+    el.vcsScopeFileBtn.addEventListener('click', () => {
+      state.vcsScope = 'file';
+      renderVcsDock();
+    });
+  }
+  if (el.vcsScopeRepoBtn) {
+    el.vcsScopeRepoBtn.addEventListener('click', () => {
+      state.vcsScope = 'repo';
+      renderVcsDock();
+    });
+  }
+  if (el.vcsBackLatestBtn) {
+    el.vcsBackLatestBtn.addEventListener('click', () => {
+      const target = state.vcsMode?.path || state.activePath;
+      if (target && state.files.has(target)) {
+        openFile(target);
+      } else {
+        state.vcsMode = null;
+        updateVcsBanner();
+      }
+    });
+  }
 })();
 </script>
 </body>
