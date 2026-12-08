@@ -2324,6 +2324,65 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     background: rgba(245, 158, 11, 0.16);
     color: #d97706;
   }
+  .vcs-diff-menu-wrap {
+    position: relative;
+    display: inline-block;
+  }
+  .vcs-diff-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 45;
+    min-width: 196px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .vcs-diff-menu-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 5px 9px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .vcs-diff-menu-item:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .vcs-diff-menu-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 3px 4px;
+  }
+  .vcs-diff-custom-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .vcs-diff-custom-input {
+    width: 52px;
+    padding: 3px 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 11.5px;
+    text-align: right;
+  }
   .vcs-header {
     padding: 10px 12px;
     border-bottom: 1px solid var(--border);
@@ -2670,7 +2729,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.20261208190736</div>
+    <div class="about-meta">Version 0.9.20261208193113</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -9783,7 +9842,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.20261208190736\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.20261208193113\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14075,8 +14134,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const actionsHtml = path
       ? `<div class="vcs-commit-actions">
           <button type="button" class="vcs-action-btn" data-vcs-action="view" data-oid="${escapeHtml(commit.oid)}">👁️ この時点を表示</button>
-          <button type="button" class="vcs-action-btn" data-vcs-action="diff-parent" data-oid="${escapeHtml(commit.oid)}">⚖️ 親との差分</button>
-          <button type="button" class="vcs-action-btn" data-vcs-action="diff-work" data-oid="${escapeHtml(commit.oid)}">⚖️ 最新との差分</button>
+          <div class="vcs-diff-menu-wrap">
+            <button type="button" class="vcs-action-btn" data-vcs-action="diff-menu" data-oid="${escapeHtml(commit.oid)}">⚖️ 差分表示 ▾</button>
+          </div>
         </div>`
       : `<div class="vcs-commit-actions">
           <button type="button" class="vcs-action-btn" data-vcs-action="toggle-files" data-oid="${escapeHtml(commit.oid)}">${showFiles ? '▲ 変更ファイルを閉じる' : '📂 変更ファイルを見る'}</button>
@@ -14201,41 +14261,122 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           };
         }
 
+        const closeAllDiffMenus = () => {
+          el.vcsDockBody.querySelectorAll('.vcs-diff-menu').forEach(m => m.remove());
+        };
+        if (!window._vcsDiffMenuDocBound) {
+          window._vcsDiffMenuDocBound = true;
+          document.addEventListener('click', (e) => {
+            if (e.target && e.target.closest && e.target.closest('.vcs-diff-menu-wrap')) return;
+            el.vcsDockBody?.querySelectorAll('.vcs-diff-menu').forEach(m => m.remove());
+          });
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') el.vcsDockBody?.querySelectorAll('.vcs-diff-menu').forEach(m => m.remove());
+          });
+        }
+
+        const runRelativeDiff = async (commit, steps) => {
+          const n = Math.max(1, Math.floor(Number(steps) || 1));
+          let list = commits;
+          let idx = list.findIndex(c => c.oid === commit.oid);
+          if (idx >= 0 && idx + n >= list.length) {
+            list = await state.vcs.reader.getLog({ limit: idx + n + 5, path, startOid });
+            idx = list.findIndex(c => c.oid === commit.oid);
+          }
+          const targetCommit = (idx >= 0 && idx + n < list.length) ? list[idx + n] : null;
+          const [oldObj, newObj] = await Promise.all([
+            targetCommit ? state.vcs.reader.readFileAtCommit(targetCommit.oid, path) : Promise.resolve(null),
+            state.vcs.reader.readFileAtCommit(commit.oid, path)
+          ]);
+          const oldLabel = targetCommit
+            ? `${n}つ前 (${targetCommit.shortOid})`
+            : (n === 1 ? 'なし (新規)' : `${n}つ前 (新規作成前)`);
+          await openVcsDiff({
+            oldBytes: oldObj ? oldObj.bytes : null,
+            newBytes: newObj ? newObj.bytes : null,
+            oldLabel,
+            newLabel: commit.shortOid,
+            path,
+            commit
+          });
+        };
+
         const commitMap = new Map(commits.map(c => [c.oid, c]));
         el.vcsDockBody.querySelectorAll('[data-vcs-action]').forEach(btn => {
-          btn.addEventListener('click', async () => {
+          btn.addEventListener('click', async (e) => {
             const action = btn.dataset.vcsAction;
             const commit = commitMap.get(btn.dataset.oid);
             if (!commit) return;
             if (action === 'view') {
+              closeAllDiffMenus();
               await openPastVersion(commit, path);
-            } else if (action === 'diff-parent') {
-              const parentOid = commit.parents[0] || null;
-              const [oldObj, newObj] = await Promise.all([
-                parentOid ? state.vcs.reader.readFileAtCommit(parentOid, path) : Promise.resolve(null),
-                state.vcs.reader.readFileAtCommit(commit.oid, path)
-              ]);
-              await openVcsDiff({
-                oldBytes: oldObj ? oldObj.bytes : null,
-                newBytes: newObj ? newObj.bytes : null,
-                oldLabel: parentOid ? parentOid.slice(0, 7) : 'なし (新規)',
-                newLabel: commit.shortOid,
-                path,
-                commit
+            } else if (action === 'diff-menu') {
+              e.stopPropagation();
+              const wrap = btn.closest('.vcs-diff-menu-wrap');
+              if (!wrap) return;
+              const existing = wrap.querySelector('.vcs-diff-menu');
+              closeAllDiffMenus();
+              if (existing) return;
+
+              const menu = document.createElement('div');
+              menu.className = 'vcs-diff-menu';
+              menu.innerHTML = `
+                ${currentInfo ? `<button type="button" class="vcs-diff-menu-item" data-diff-choice="work">📄 最新との差分</button><div class="vcs-diff-menu-divider"></div>` : ''}
+                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="1">1つ前との差分</button>
+                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="2">2つ前との差分</button>
+                <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="3">3つ前との差分</button>
+                <div class="vcs-diff-menu-divider"></div>
+                <div class="vcs-diff-custom-row">
+                  <input type="number" class="vcs-diff-custom-input" min="1" value="4" aria-label="何個前との差分か">
+                  <span>つ前</span>
+                  <button type="button" class="vcs-action-btn" data-diff-choice="custom">表示</button>
+                </div>
+              `;
+              wrap.appendChild(menu);
+
+              menu.querySelectorAll('[data-diff-choice]').forEach(item => {
+                item.addEventListener('click', async (ev) => {
+                  ev.stopPropagation();
+                  const choice = item.dataset.diffChoice;
+                  if (choice === 'work' && currentInfo) {
+                    closeAllDiffMenus();
+                    const [oldObj, workBuf] = await Promise.all([
+                      state.vcs.reader.readFileAtCommit(commit.oid, path),
+                      currentInfo.file.arrayBuffer()
+                    ]);
+                    await openVcsDiff({
+                      oldBytes: oldObj ? oldObj.bytes : null,
+                      newBytes: new Uint8Array(workBuf),
+                      oldLabel: commit.shortOid,
+                      newLabel: '作業ツリー (最新)',
+                      path,
+                      commit
+                    });
+                  } else if (choice === 'rel') {
+                    const steps = Number(item.dataset.steps || 1);
+                    closeAllDiffMenus();
+                    await runRelativeDiff(commit, steps);
+                  } else if (choice === 'custom') {
+                    const inp = menu.querySelector('.vcs-diff-custom-input');
+                    const steps = Math.max(1, Math.floor(Number(inp?.value || 1)));
+                    closeAllDiffMenus();
+                    await runRelativeDiff(commit, steps);
+                  }
+                });
               });
-            } else if (action === 'diff-work' && currentInfo) {
-              const [oldObj, workBuf] = await Promise.all([
-                state.vcs.reader.readFileAtCommit(commit.oid, path),
-                currentInfo.file.arrayBuffer()
-              ]);
-              await openVcsDiff({
-                oldBytes: oldObj ? oldObj.bytes : null,
-                newBytes: new Uint8Array(workBuf),
-                oldLabel: commit.shortOid,
-                newLabel: '作業ツリー (最新)',
-                path,
-                commit
-              });
+
+              const customInput = menu.querySelector('.vcs-diff-custom-input');
+              if (customInput) {
+                customInput.addEventListener('click', (ev) => ev.stopPropagation());
+                customInput.addEventListener('keydown', async (ev) => {
+                  if (ev.key === 'Enter') {
+                    ev.preventDefault();
+                    const steps = Math.max(1, Math.floor(Number(customInput.value || 1)));
+                    closeAllDiffMenus();
+                    await runRelativeDiff(commit, steps);
+                  }
+                });
+              }
             }
           });
         });
