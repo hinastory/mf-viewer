@@ -13,8 +13,6 @@ MF Viewer (`viewer.html`) には、オフライン動作を実現するために
 | **Mermaid** | 11.17.2 | フローチャート・シーケンス図等の描画 | MIT | https://github.com/mermaid-js/mermaid |
 | **MathJax** | 3.2.2 | LaTeX 数式の SVG レンダリング | Apache-2.0 | https://github.com/mathjax/MathJax |
 
-> ※ `dev/libs/git-reader.js` および `dev/libs/server-bridge.js` は MF Viewer 本体の独自コードであり、サードパーティ OSS ではありません。
-
 ---
 
 ## 各ライブラリの著作権表示・ライセンス情報

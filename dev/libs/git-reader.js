@@ -1,5 +1,6 @@
 /*!
  * MF Viewer - Lightweight Read-Only Git Reader (Zero-Dependency)
+ * MF Viewer proprietary code (not third-party OSS). Copyright (c) hinastory.
  * Supports loose objects and packfile v2 (including OFS_DELTA / REF_DELTA)
  * using browser-native DecompressionStream('deflate').
  * Designed to be swappable with isomorphic-git or another backend.

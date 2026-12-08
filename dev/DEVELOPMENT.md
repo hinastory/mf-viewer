@@ -15,7 +15,7 @@
 | `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `slides/`, `workbook/datapackage.json`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`styles.css`（スタイルシート）、`app.js`（アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
-| `dev/libs/` | `viewer.html` にインライン埋め込みするオフライン用ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`, `git-reader.js`）およびサーバー配信時注入用の `server-bridge.js` |
+| `dev/libs/` | `viewer.html` にインライン埋め込みするオフライン用サードパーティ OSS ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`）および、MF Viewer 本体の独自コード（サードパーティ OSS ではない）である `git-reader.js`・サーバー配信時注入用の `server-bridge.js` |
 | `server/mf-server.py` | リモートコンテナ等向けの読み取り専用 HTTP ブリッジサーバー（Python 3 標準ライブラリのみ、配信時のみ `server-bridge.js` を注入） |
 | `dev/spec.md` | 技術仕様書（アーキテクチャ、ストレージ設計、フォーマット別レンダリング仕様） |
 | `dev/DEVELOPMENT.md` | 本ドキュメント（開発ルール・ビルド手順・引き継ぎ事項） |
