@@ -293,10 +293,12 @@ $$
 ## Mermaid で描ける多彩なビジネス図解
 
 ```mermaid
+%%{init: {'theme': 'base', 'gantt': {'fontSize': 16, 'sectionFontSize': 16, 'titleTopMargin': 16, 'barHeight': 26, 'barGap': 6, 'topPadding': 36, 'leftPadding': 68, 'rightPadding': 35, 'numberSectionStyles': 2}, 'themeVariables': {'fontSize': '16px'}}}%%
 gantt
     title 導入スケジュール (Gantt)
     dateFormat YYYY-MM-DD
     axisFormat %m/%d
+    tickInterval 2week
     section PoC
     テンプレ整備 :done, a1, 2027-01-05, 14d
     先行検証     :active, a2, after a1, 20d
@@ -305,6 +307,7 @@ gantt
 ```
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '20px'}}}%%
 timeline
     title 変革ロードマップ (Timeline)
     1月 : 企画部PoC : 雛形確定
@@ -313,6 +316,7 @@ timeline
 ```
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}}}%%
 kanban
   todo[未着手]
     t1[議事録テンプレ]
@@ -323,6 +327,7 @@ kanban
 ```
 
 ```mermaid
+%%{init: {'theme': 'base', 'journey': {'diagramMarginX': 20, 'diagramMarginY': 10, 'leftMargin': 90, 'width': 150, 'height': 54, 'boxMargin': 8, 'boxTextMargin': 5, 'taskMargin': 36}, 'themeVariables': {'fontSize': '18px'}}}%%
 journey
     title 体験ジャーニー (Journey)
     section 下書き
