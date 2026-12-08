@@ -2171,7 +2171,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     gap: 8px;
     justify-content: flex-start;
   }
-  .dropdown-item:hover {
+  .dropdown-item:hover:not(:disabled) {
     background: var(--surface-2);
     border-color: transparent;
   }
@@ -2874,7 +2874,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.2.20261209075839</div>
+    <div class="about-meta">Version 0.9.2.20261209080344</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -10158,7 +10158,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.2.20261209075839\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.2.20261209080344\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -12395,6 +12395,20 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     if (!canReuseSingleSlideUi) {
+      if (useSlide) {
+        const gridBtn = document.createElement('button');
+        setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
+        gridBtn.disabled = !!state.mdShowRaw;
+        gridBtn.onclick = (e) => { e.stopPropagation(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
+        addSubbarMenuBtn(gridBtn, false, 'top');
+
+        const miniBtn = document.createElement('button');
+        setMenuCheckBtnState(miniBtn, '🖼️ ミニプレビュー', state.marpMiniPreview);
+        miniBtn.disabled = !!state.mdShowRaw;
+        miniBtn.onclick = (e) => { e.stopPropagation(); setMarpMiniPreview(!state.marpMiniPreview); renderMarkdownFile(rawText, filePath); };
+        addSubbarMenuBtn(miniBtn, false, 'top');
+      }
+
       addCompareAndRawMenuItems({
         isRaw: state.mdShowRaw,
         onRedraw: () => renderMarkdownFile(rawText, filePath)
@@ -12458,18 +12472,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     state.activeMarpSlides = { slidesRaw, rawText, filePath };
     el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
-
-    if (!canReuseSingleSlideUi) {
-      const gridBtn = document.createElement('button');
-      setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
-      gridBtn.onclick = (e) => { e.stopPropagation(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
-      addSubbarMenuBtn(gridBtn, false, 'top');
-
-      const miniBtn = document.createElement('button');
-      setMenuCheckBtnState(miniBtn, '🖼️ ミニプレビュー', state.marpMiniPreview);
-      miniBtn.onclick = (e) => { e.stopPropagation(); setMarpMiniPreview(!state.marpMiniPreview); renderMarkdownFile(rawText, filePath); };
-      addSubbarMenuBtn(miniBtn, false, 'top');
-    }
 
     if (state.slideGrid) {
       hideMarpNotesUI();
@@ -12877,20 +12879,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         onRedraw: renderView
       });
 
-      if (!state.csvShowRaw) {
-        const hdrBtn = document.createElement('button');
-        setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
-        hdrBtn.onclick = (e) => {
-          e.stopPropagation();
-          state.csvHasHeader = !state.csvHasHeader;
-          state.csvSortCol = null;
-          state.csvSearchCols = null;
-          state.csvColWidths = null;
-          applyCsvHeaderMode();
-          renderView();
-        };
-        addSubbarMenuBtn(hdrBtn);
-      }
+      const hdrBtn = document.createElement('button');
+      setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
+      hdrBtn.disabled = !!state.csvShowRaw;
+      hdrBtn.onclick = (e) => {
+        e.stopPropagation();
+        state.csvHasHeader = !state.csvHasHeader;
+        state.csvSortCol = null;
+        state.csvSearchCols = null;
+        state.csvColWidths = null;
+        applyCsvHeaderMode();
+        renderView();
+      };
+      addSubbarMenuBtn(hdrBtn);
 
       const encBtn = document.createElement('button');
       encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;

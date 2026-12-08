@@ -3464,6 +3464,20 @@
     }
 
     if (!canReuseSingleSlideUi) {
+      if (useSlide) {
+        const gridBtn = document.createElement('button');
+        setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
+        gridBtn.disabled = !!state.mdShowRaw;
+        gridBtn.onclick = (e) => { e.stopPropagation(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
+        addSubbarMenuBtn(gridBtn, false, 'top');
+
+        const miniBtn = document.createElement('button');
+        setMenuCheckBtnState(miniBtn, '🖼️ ミニプレビュー', state.marpMiniPreview);
+        miniBtn.disabled = !!state.mdShowRaw;
+        miniBtn.onclick = (e) => { e.stopPropagation(); setMarpMiniPreview(!state.marpMiniPreview); renderMarkdownFile(rawText, filePath); };
+        addSubbarMenuBtn(miniBtn, false, 'top');
+      }
+
       addCompareAndRawMenuItems({
         isRaw: state.mdShowRaw,
         onRedraw: () => renderMarkdownFile(rawText, filePath)
@@ -3527,18 +3541,6 @@
     }
     state.activeMarpSlides = { slidesRaw, rawText, filePath };
     el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
-
-    if (!canReuseSingleSlideUi) {
-      const gridBtn = document.createElement('button');
-      setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
-      gridBtn.onclick = (e) => { e.stopPropagation(); setSlideGrid(!state.slideGrid); renderMarkdownFile(rawText, filePath); };
-      addSubbarMenuBtn(gridBtn, false, 'top');
-
-      const miniBtn = document.createElement('button');
-      setMenuCheckBtnState(miniBtn, '🖼️ ミニプレビュー', state.marpMiniPreview);
-      miniBtn.onclick = (e) => { e.stopPropagation(); setMarpMiniPreview(!state.marpMiniPreview); renderMarkdownFile(rawText, filePath); };
-      addSubbarMenuBtn(miniBtn, false, 'top');
-    }
 
     if (state.slideGrid) {
       hideMarpNotesUI();
@@ -3946,20 +3948,19 @@
         onRedraw: renderView
       });
 
-      if (!state.csvShowRaw) {
-        const hdrBtn = document.createElement('button');
-        setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
-        hdrBtn.onclick = (e) => {
-          e.stopPropagation();
-          state.csvHasHeader = !state.csvHasHeader;
-          state.csvSortCol = null;
-          state.csvSearchCols = null;
-          state.csvColWidths = null;
-          applyCsvHeaderMode();
-          renderView();
-        };
-        addSubbarMenuBtn(hdrBtn);
-      }
+      const hdrBtn = document.createElement('button');
+      setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
+      hdrBtn.disabled = !!state.csvShowRaw;
+      hdrBtn.onclick = (e) => {
+        e.stopPropagation();
+        state.csvHasHeader = !state.csvHasHeader;
+        state.csvSortCol = null;
+        state.csvSearchCols = null;
+        state.csvColWidths = null;
+        applyCsvHeaderMode();
+        renderView();
+      };
+      addSubbarMenuBtn(hdrBtn);
 
       const encBtn = document.createElement('button');
       encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
