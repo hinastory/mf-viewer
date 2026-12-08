@@ -1043,12 +1043,6 @@
     box-shadow: var(--shadow);
     border: 1px solid var(--border);
     background: #ffffff;
-    cursor: pointer;
-    transition: transform 0.15s, border-color 0.15s;
-  }
-  .slide-grid-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--accent);
   }
   .slide-grid-stage {
     position: absolute;

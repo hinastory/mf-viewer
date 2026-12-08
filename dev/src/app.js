@@ -3551,7 +3551,6 @@
         stage.className = 'slide-grid-stage';
         stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
         card.appendChild(stage);
-        card.onclick = () => { state.slideIndex = idx; setSlideGrid(false); renderMarkdownFile(rawText, filePath); };
         grid.appendChild(card);
       });
       el.contentArea.innerHTML = '';
