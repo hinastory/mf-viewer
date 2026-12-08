@@ -3392,6 +3392,7 @@
       el.contentArea &&
       el.contentArea.querySelector('.slide-stage') &&
       !el.contentArea.querySelector('.slide-deck-grid') &&
+      !!el.contentArea.querySelector('.compare-split') === !!state.splitCompare &&
       el.outlineDock &&
       !el.outlineDock.classList.contains('hidden')
     );
