@@ -6416,7 +6416,7 @@ html_template = r"""<!DOCTYPE html>
 
     if (!canReuseSingleSlideUi) {
       const gridBtn = document.createElement('button');
-      gridBtn.textContent = state.slideGrid ? '🎞️ 1枚表示' : '🗂️ 一覧表示';
+      setMenuCheckBtnState(gridBtn, '🗂️ 一覧表示', state.slideGrid);
       gridBtn.onclick = () => { closeSubbarMoreMenu(); state.slideGrid = !state.slideGrid; renderMarkdownFile(rawText, filePath); };
       addSubbarMenuBtn(gridBtn);
     }
