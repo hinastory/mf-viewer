@@ -8903,6 +8903,11 @@ html_template = r"""<!DOCTYPE html>
       try { localStorage.setItem('mv_vcs_width', String(currentVcsW)); } catch (_) {}
     });
   })();
+
+  window.addEventListener('mf:mount-dir-handle', (e) => {
+    const dh = e && e.detail && e.detail.dirHandle;
+    if (dh) loadFromDirHandle(dh, e.detail.preferPath || null, !!e.detail.preserveViewState);
+  });
 })();
 </script>
 </body>
