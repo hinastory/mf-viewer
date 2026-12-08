@@ -1641,7 +1641,7 @@ html_template = r"""<!DOCTYPE html>
   .csv-col-item input[type="checkbox"] { margin: 0; flex-shrink: 0; accent-color: var(--accent); }
   .csv-col-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
   #subbarMoreMenu .dropdown-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  #subbarMoreFormatItems .dropdown-item { padding-left: 34px; }
+  #subbarMoreFormatItems .dropdown-item:not(.has-check) { padding-left: 34px; }
   body.file-view-mode header.topbar { display: none; }
   body.file-view-mode aside.sidebar,
   body.file-view-mode .sidebar-resizer { display: none; }
@@ -2879,9 +2879,8 @@ html_template = r"""<!DOCTYPE html>
         <div class="dropdown" id="subbarMoreDropdown" style="display:inline-block;">
           <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
           <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu">
-            <div id="subbarMoreFormatItems"></div>
-            <div class="dropdown-divider" id="subbarMoreDivider" style="display:none;"></div>
             <button class="dropdown-item" id="fileViewModeBtn" role="menuitemcheckbox" aria-checked="false" title="メニューバーとフォルダペインを隠してファイル表示に集中します"><span id="fileViewModeCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>📄 ファイル表示</span></button>
+            <div id="subbarMoreFormatItems"></div>
           </div>
         </div>
       </div>
@@ -3512,7 +3511,6 @@ html_template = r"""<!DOCTYPE html>
 
   function clearSubbarMenu() {
     if (el.subbarMoreFormatItems) el.subbarMoreFormatItems.innerHTML = '';
-    if (el.subbarMoreDivider) el.subbarMoreDivider.style.display = 'none';
     if (el.subbarMoreDropdown) el.subbarMoreDropdown.style.display = 'inline-block';
   }
   function resetSubbarAll() {
@@ -3527,7 +3525,6 @@ html_template = r"""<!DOCTYPE html>
     btn.classList.add('dropdown-item');
     if (prepend) el.subbarMoreFormatItems.prepend(btn);
     else el.subbarMoreFormatItems.appendChild(btn);
-    if (el.subbarMoreDivider) el.subbarMoreDivider.style.display = 'block';
     el.subbarMoreDropdown.style.display = 'inline-block';
   }
 
@@ -3544,12 +3541,17 @@ html_template = r"""<!DOCTYPE html>
     el.currentPath.title = state.activeSlideTitle ? `${p} (${state.activeSlideTitle})` : p;
   }
 
-  function setCompareMenuBtnState(btn, isActive) {
+  function setMenuCheckBtnState(btn, label, isActive) {
     if (!btn) return;
+    btn.classList.add('has-check');
     btn.setAttribute('role', 'menuitemcheckbox');
     btn.setAttribute('aria-checked', String(!!isActive));
     btn.classList.toggle('active', !!isActive);
-    btn.innerHTML = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">${isActive ? '✓' : ''}</span><span>⚖️ 比較表示</span>`;
+    btn.innerHTML = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">${isActive ? '✓' : ''}</span><span>${escapeHtml(label)}</span>`;
+  }
+
+  function setCompareMenuBtnState(btn, isActive) {
+    setMenuCheckBtnState(btn, '⚖️ 比較表示', isActive);
   }
 
   function applyFileViewMode() {
@@ -7635,8 +7637,7 @@ html_template = r"""<!DOCTYPE html>
       };
 
       const wrapBtn = document.createElement('button');
-      wrapBtn.textContent = wrapLines ? '↩️ 折り返し: ON' : '↩️ 折り返し: OFF';
-      wrapBtn.className = wrapLines ? 'active' : '';
+      setMenuCheckBtnState(wrapBtn, '↩️ 折り返し', wrapLines);
       wrapBtn.onclick = (e) => { e.stopPropagation(); wrapLines = !wrapLines; draw(); };
 
       if (!resetControls && el.subbarMoreMenu) {
