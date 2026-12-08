@@ -2874,12 +2874,12 @@ html_template = r"""<!DOCTYPE html>
       </div>
       <div class="subbar-right">
         <button type="button" class="perm-regrant-btn" id="permRegrantBtn" style="display:none;" title="フォルダ・ファイルの読み取り権限が切れています。クリックして再許可すると自動更新を再開します">🔒 自動更新を再開</button>
-        <button type="button" class="vcs-history-btn" id="vcsHistoryBtn" style="display:none;" title="Git / jj 履歴・差分パネルを開く">🕒 履歴 <span class="vcs-badge" id="vcsHistoryBadge"></span></button>
         <div class="subbar-inline" id="subbarControls"></div>
         <div class="dropdown" id="subbarMoreDropdown" style="display:inline-block;">
           <button id="subbarMoreBtn" class="subbar-more-btn" title="表示設定・操作メニュー" aria-label="設定メニュー">⋯</button>
           <div class="dropdown-menu dropdown-menu-right" id="subbarMoreMenu">
             <button class="dropdown-item" id="fileViewModeBtn" role="menuitemcheckbox" aria-checked="false" title="メニューバーとフォルダペインを隠してファイル表示に集中します"><span id="fileViewModeCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>📄 ファイル表示</span></button>
+            <button class="dropdown-item has-check" id="vcsHistoryBtn" role="menuitemcheckbox" aria-checked="false" style="display:none;" title="Git / jj 履歴・差分パネルを開閉します"><span id="vcsHistoryCheck" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>🕒 履歴表示</span><span class="vcs-badge" id="vcsHistoryBadge" style="margin-left:auto;"></span></button>
             <div id="subbarMoreFormatItems"></div>
           </div>
         </div>
@@ -3141,6 +3141,7 @@ html_template = r"""<!DOCTYPE html>
     aboutOkBtn: document.getElementById('aboutOkBtn'),
     aboutCopyBtn: document.getElementById('aboutCopyBtn'),
     vcsHistoryBtn: document.getElementById('vcsHistoryBtn'),
+    vcsHistoryCheck: document.getElementById('vcsHistoryCheck'),
     vcsHistoryBadge: document.getElementById('vcsHistoryBadge'),
     vcsDock: document.getElementById('vcsDock'),
     vcsResizer: document.getElementById('vcsResizer'),
@@ -8124,8 +8125,10 @@ html_template = r"""<!DOCTYPE html>
       el.vcsDock.classList.add('hidden');
       return;
     }
-    el.vcsHistoryBtn.style.display = 'inline-flex';
+    el.vcsHistoryBtn.style.display = 'flex';
     el.vcsHistoryBtn.classList.toggle('active', state.vcsOpen);
+    el.vcsHistoryBtn.setAttribute('aria-checked', String(!!state.vcsOpen));
+    if (el.vcsHistoryCheck) el.vcsHistoryCheck.textContent = state.vcsOpen ? '✓' : '';
     el.vcsDock.classList.toggle('hidden', !state.vcsOpen);
     let label = '';
     if (state.vcs.hasJj && state.vcs.hasGit) {
@@ -8941,6 +8944,7 @@ html_template = r"""<!DOCTYPE html>
 
   if (el.vcsHistoryBtn) {
     el.vcsHistoryBtn.addEventListener('click', () => {
+      closeSubbarMoreMenu();
       state.vcsOpen = !state.vcsOpen;
       try { localStorage.setItem('mv_vcs_open', String(state.vcsOpen)); } catch (_) {}
       if (!state.vcsOpen) closeRefPopover();
