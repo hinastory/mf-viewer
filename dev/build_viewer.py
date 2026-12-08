@@ -6336,8 +6336,7 @@ html_template = r"""<!DOCTYPE html>
 
     if (!canReuseSingleSlideUi) {
       const rawToggleBtn = document.createElement('button');
-      rawToggleBtn.textContent = state.mdShowRaw ? '✨ プレビュー' : '📝 Raw表示';
-      if (state.mdShowRaw) rawToggleBtn.classList.add('active');
+      setMenuCheckBtnState(rawToggleBtn, '📝 Raw表示', state.mdShowRaw);
       rawToggleBtn.onclick = () => {
         closeSubbarMoreMenu();
         state.mdShowRaw = !state.mdShowRaw;
@@ -6746,8 +6745,7 @@ html_template = r"""<!DOCTYPE html>
     const fileSize = state.files.get(state.activePath)?.file?.size || 0;
     resetSubbarAll();
     const rawBtn = document.createElement('button');
-    rawBtn.textContent = state.mmdShowRaw ? '✨ プレビュー' : '📝 Raw表示';
-    if (state.mmdShowRaw) rawBtn.classList.add('active');
+    setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.mmdShowRaw);
     rawBtn.onclick = () => {
       closeSubbarMoreMenu();
       state.mmdShowRaw = !state.mmdShowRaw;
@@ -6824,8 +6822,7 @@ html_template = r"""<!DOCTYPE html>
     const renderView = () => {
       resetSubbarAll();
       const rawBtn = document.createElement('button');
-      rawBtn.textContent = state.csvShowRaw ? '✨ プレビュー' : '📝 Raw表示';
-      if (state.csvShowRaw) rawBtn.classList.add('active');
+      setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.csvShowRaw);
       rawBtn.onclick = () => {
         closeSubbarMoreMenu();
         state.csvShowRaw = !state.csvShowRaw;
@@ -7390,8 +7387,7 @@ html_template = r"""<!DOCTYPE html>
   function renderJsonView(text, isJsonl) {
     resetSubbarAll();
     const rawBtn = document.createElement('button');
-    rawBtn.textContent = state.jsonRaw ? '🌳 ツリー表示' : '📝 Raw表示';
-    if (state.jsonRaw) rawBtn.classList.add('active');
+    setMenuCheckBtnState(rawBtn, '📝 Raw表示', state.jsonRaw);
     rawBtn.onclick = () => { closeSubbarMoreMenu(); state.jsonRaw = !state.jsonRaw; if (state.jsonRaw) state.splitCompare = false; renderJsonView(text, isJsonl); };
     addSubbarMenuBtn(rawBtn);
 
