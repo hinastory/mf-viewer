@@ -30,7 +30,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.1"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.1` → `0.9.2`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.2"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.2` → `0.9.3`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -90,12 +90,13 @@ print("node --check passed")
   * Markdown / Marp / Mermaid / CSV / JSON / SVG で左にプレビュー・右にRaw表示が並び、境界線ドラッグで比率調整できること。
   * スライド比較時に左ペインを狭めても最小幅 `480px` で比例縮小＋横スクロールになり崩れないこと。
 * **プレゼン表示（Markdown / Marp）**:
-  * サブバー `⋯` →「📽️ プレゼン表示」でブラウザ全画面表示になり、スライドが `960×540` 比率のまま画面サイズに比例拡大されること。アウトラインは折りたたみ状態で `›` ボタンから引き出せること。
+  * サブバー「表示モード ▾」→「📽️ プレゼン表示」でブラウザ全画面表示になり、スライドが `960×540` 比率のまま画面サイズに比例拡大されること。アウトラインは折りたたみ状態で `›` ボタンから引き出せること。
   * 左下のツールボタン（`#presToolBtn`）からレーザー／ペン（7色）／蛍光ペン（黄色・乗算合成）／消しゴム／描画消去を切り替えられ、ポインタ形状も切り替わること。
   * 左下の戻るアイコン（`#presExitBtn`）押下で終了確認プルダウン（「🚪 プレゼンを終了」）が開き、選択または `Esc` キーで「📄 ファイル表示」モードへ移行すること。
-* **ペイン間フォーカス・ファイル表示モード**:
+* **ペイン間フォーカス・表示モードメニュー**:
   * 左ペインでファイル選択中に `→` / `Space` で右ペインへ移動し、`Esc` で左ペインへ戻ること。
-  * サブバー右端 `⋯` →「📄 ファイル表示」で上部バー・左ペインが隠れ、その状態では `Esc` に反応しないこと。
+  * サブバー右端「表示モード ▾」→「📄 ファイル表示」で上部バー・左ペインが隠れ、その状態では `Esc` に反応しないこと。
+  * 「表示モード ▾」内の各トグル項目（`📄 ファイル表示`・`🗂️ 一覧表示`・`🕒 履歴表示`・`⚖️ 比較表示`・`📝 Raw表示`・`↩️ 折り返し`・`1行目がヘッダー` 等）をクリックした際、メニューを閉じずにチェックマーク（`✓`）と背景が即時更新され、リロードおよび左ペインのファイル切替時（「📄 ファイル表示」「📽️ プレゼン表示」以外）も維持されること。
 * **CSV / Mermaid / 画像 / JSON**: 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン、Raw表示が正常に動作すること。
 
 ---
@@ -105,4 +106,4 @@ print("node --check passed")
 * **Marp ページネーションのセレクタ**: キーボード・ホイールハンドラは `.slide-controls .slide-first-btn` / `.slide-prev-btn` / `.slide-next-btn` / `.slide-last-btn` をクラス名で参照しています。`:first-child` / `:last-child` に戻さないこと。
 * **Raw文字列テンプレート（`html_template = r"""..."""`）**: `build_viewer.py` 内では Python の raw triple-quoted string を使用しています。JS内の正規表現やバックスラッシュ（特に MathJax 設定や `\\n`）はそのまま記述できますが、`"""` をテンプレート内に書かないよう注意してください。
 * **`file-view-mode` の高さ計算**: `body.file-view-mode` 時は `header.topbar`（`52px`）が非表示になるため、CSV・画像・PanZoom・コード・PDF・HTMLプレビューの `calc(100vh - ...)` を個別に上書きしています。新しいフルハイト要素を追加する場合は `body.file-view-mode` 側の高さ調整も合わせて定義してください。
-* **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_compare_ratio`, `mv_vcs_width`, `mv_vcs_open`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
+* **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_favorite_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_split_compare`, `mv_show_raw`, `mv_slide_grid`, `mv_code_wrap`, `mv_compare_ratio`, `mv_vcs_width`, `mv_vcs_open`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
