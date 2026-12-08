@@ -2348,7 +2348,7 @@ html_template = r"""<!DOCTYPE html>
     top: calc(100% + 4px);
     left: 0;
     z-index: 45;
-    min-width: 196px;
+    min-width: 224px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -2383,13 +2383,13 @@ html_template = r"""<!DOCTYPE html>
   .vcs-diff-custom-row {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     padding: 4px 6px;
     font-size: 11.5px;
     color: var(--text-muted);
   }
   .vcs-diff-custom-input {
-    width: 52px;
+    width: 46px;
     padding: 3px 5px;
     border-radius: 5px;
     border: 1px solid var(--border);
@@ -2397,6 +2397,14 @@ html_template = r"""<!DOCTYPE html>
     color: var(--text);
     font-size: 11.5px;
     text-align: right;
+  }
+  .vcs-diff-dir-select {
+    padding: 3px 4px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 11.5px;
   }
   .vcs-header {
     padding: 10px 12px;
@@ -8436,10 +8444,46 @@ html_template = r"""<!DOCTYPE html>
           });
         }
 
-        const runRelativeDiff = async (commit, steps) => {
+        const runRelativeDiff = async (commit, steps, dir = 'prev') => {
           const n = Math.max(1, Math.floor(Number(steps) || 1));
           let list = commits;
           let idx = list.findIndex(c => c.oid === commit.oid);
+          if (dir === 'next') {
+            if (idx < 0) return;
+            const targetIdx = idx - n;
+            if (targetIdx >= 0) {
+              const targetCommit = list[targetIdx];
+              const [oldObj, newObj] = await Promise.all([
+                state.vcs.reader.readFileAtCommit(commit.oid, path),
+                state.vcs.reader.readFileAtCommit(targetCommit.oid, path)
+              ]);
+              await openVcsDiff({
+                oldBytes: oldObj ? oldObj.bytes : null,
+                newBytes: newObj ? newObj.bytes : null,
+                oldLabel: commit.shortOid,
+                newLabel: `${n}つ後 (${targetCommit.shortOid})`,
+                path,
+                commit
+              });
+            } else if (targetIdx === -1 && currentInfo) {
+              const [oldObj, workBuf] = await Promise.all([
+                state.vcs.reader.readFileAtCommit(commit.oid, path),
+                currentInfo.file.arrayBuffer()
+              ]);
+              await openVcsDiff({
+                oldBytes: oldObj ? oldObj.bytes : null,
+                newBytes: new Uint8Array(workBuf),
+                oldLabel: commit.shortOid,
+                newLabel: '作業ツリー (最新)',
+                path,
+                commit
+              });
+            } else {
+              alert(`指定された数だけ新しい履歴がありません（最新コミットまであと ${idx} 件です）。`);
+            }
+            return;
+          }
+
           if (idx >= 0 && idx + n >= list.length) {
             list = await state.vcs.reader.getLog({ limit: idx + n + 5, path, startOid });
             idx = list.findIndex(c => c.oid === commit.oid);
@@ -8488,8 +8532,12 @@ html_template = r"""<!DOCTYPE html>
                 <button type="button" class="vcs-diff-menu-item" data-diff-choice="rel" data-steps="3">3つ前との差分</button>
                 <div class="vcs-diff-menu-divider"></div>
                 <div class="vcs-diff-custom-row">
-                  <input type="number" class="vcs-diff-custom-input" min="1" value="4" aria-label="何個前との差分か">
-                  <span>つ前</span>
+                  <input type="number" class="vcs-diff-custom-input" min="1" value="1" aria-label="相対コミット数">
+                  <span>つ</span>
+                  <select class="vcs-diff-dir-select" aria-label="方向">
+                    <option value="prev">前</option>
+                    <option value="next">後</option>
+                  </select>
                   <button type="button" class="vcs-action-btn" data-diff-choice="custom">表示</button>
                 </div>
               `;
@@ -8516,25 +8564,32 @@ html_template = r"""<!DOCTYPE html>
                   } else if (choice === 'rel') {
                     const steps = Number(item.dataset.steps || 1);
                     closeAllDiffMenus();
-                    await runRelativeDiff(commit, steps);
+                    await runRelativeDiff(commit, steps, 'prev');
                   } else if (choice === 'custom') {
                     const inp = menu.querySelector('.vcs-diff-custom-input');
+                    const sel = menu.querySelector('.vcs-diff-dir-select');
                     const steps = Math.max(1, Math.floor(Number(inp?.value || 1)));
+                    const dir = sel?.value === 'next' ? 'next' : 'prev';
                     closeAllDiffMenus();
-                    await runRelativeDiff(commit, steps);
+                    await runRelativeDiff(commit, steps, dir);
                   }
                 });
               });
 
               const customInput = menu.querySelector('.vcs-diff-custom-input');
+              const dirSelect = menu.querySelector('.vcs-diff-dir-select');
+              if (dirSelect) {
+                dirSelect.addEventListener('click', (ev) => ev.stopPropagation());
+              }
               if (customInput) {
                 customInput.addEventListener('click', (ev) => ev.stopPropagation());
                 customInput.addEventListener('keydown', async (ev) => {
                   if (ev.key === 'Enter') {
                     ev.preventDefault();
                     const steps = Math.max(1, Math.floor(Number(customInput.value || 1)));
+                    const dir = dirSelect?.value === 'next' ? 'next' : 'prev';
                     closeAllDiffMenus();
-                    await runRelativeDiff(commit, steps);
+                    await runRelativeDiff(commit, steps, dir);
                   }
                 });
               }
