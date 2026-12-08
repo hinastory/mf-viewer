@@ -131,18 +131,19 @@ flowchart TB
 ### 4.8 Git / jj 履歴・差分ビューア (`dev/libs/git-reader.js`, `renderVcsDock`, `renderVcsDiffContent`)
 
 * **分離ライブラリ (`dev/libs/git-reader.js`)**: `window.MfGitReader`（`openRepo`, `computeLineDiff`, `parseCommitMessage`）として本体から独立させ、外部ライブラリへの差し替えが容易な構成としています。`DecompressionStream('deflate')` を用いて `.git/objects`（loose / packfile v2・`OFS_DELTA` / `REF_DELTA`）と `.git/HEAD` / `refs` / `packed-refs`（ブランチ・タグ一覧と注釈付きタグの peel を含む）を完全オフラインで読み取ります。
-* **UI・jj colocate・ブランチ／タグ切り替え対応**: フォルダ選択時に `.git` / `.jj` を検出するとサブバー右側に `🕒 履歴` ボタンとバッジ（`jj+git · main` 等）を表示し、右ドック `#vcsDock` で「📄 このファイル」「📁 全体」の切り替え、未コミット変更（`HEAD` との差分）、コミット一覧（`## 会話ログ要約` の構造化バッジや対象ブランチ／タグのピル表示）、`👁️ この時点を表示`（仮想 `File` オブジェクト経由で既存レンダラへ渡す）、および `⚖️ 差分`（Split / Unified 切替・コンテキスト折りたたみ・画像並置比較）を提供します。パネルヘッダーのバッジ（`▾`）から `HEAD` を維持したまま他ブランチ・タグをポップオーバーで参照切り替えできます。
+* **UI・jj colocate・ブランチ／タグ切り替え対応**: フォルダ選択時に `.git` / `.jj` を検出するとサブバー右側に `🕒 履歴` ボタンとバッジ（`jj+git · main` 等）を表示し、右ドック `#vcsDock`（左境界 `.vcs-resizer` で幅調整可、`mv_vcs_width`・`mv_vcs_open` を `localStorage` 永続化）で「📄 このファイル」「📁 全体」の切り替え、未コミット変更（`HEAD` との差分）、コミット一覧（`## 会話ログ要約` の構造化バッジや対象ブランチ／タグのピル表示）、`👁️ この時点を表示`（仮想 `File` オブジェクト経由で既存レンダラへ渡す）、および `⚖️ 差分表示 ▾`（最新との差分・1〜3つ前・任意の前後相対コミット指定、存在する履歴範囲への数値クランプ、最新と同一時は「最新との差分」無効化、Split / Unified 切替・コンテキスト折りたたみ・画像並置比較）を提供します。パネルヘッダーのバッジ（`▾`）から `HEAD` を維持したまま他ブランチ・タグをポップオーバーで参照切り替えできます。
 * **自動更新連携**: `checkAutoReload()` で `.git/HEAD` および参照先 ref の更新を検知すると `invalidateCache()` のうえ履歴パネルを自動再描画します。
 
-## 5. 補足・今後の構想（ローカルサーバー連携）
+## 5. リモートコンテナ／ローカルHTTPブリッジ連携 (`server/mf-server.py`, `dev/libs/server-bridge.js`)
 
-将来的に Git 履歴表示やフォルダ読み取り許可の簡略化を行う場合の設計構想を以下に記す（現行の単一 HTML 版の互換性・配布性は維持する）。
+多段 SSH＋リモートコンテナ環境など `File System Access API` で直接開けない環境向けに、`viewer.html` 本体にサーバー通信コードを一切含めない配信時注入アーキテクチャを採用しています。
 
-* **ハイブリッド構成と同一オリジン配信**:
-  * Windows 標準の PowerShell（`System.Net.HttpListener`）でローカル HTTP サーバーを起動し、`viewer.html` の配信と API 提供を同一オリジンで行う。
-  * `viewer.html` 側はヘルスチェック API の応答がある場合のみサーバー連携 UI（Git 履歴・サーバー経由フォルダ選択）を有効化し、単体で開いた場合は従来通りオフライン動作する。
-* **サーバー側ダイアログによるパス解決と Git API**:
-  * ブラウザ API では OS 上の絶対パスが取得できないため、サーバー側でフォルダ選択ダイアログ（STA スレッド・最前面オーナー指定）を起動してリポジトリパスを保持する。
-  * ブラウザに `isomorphic-git` 等を埋め込まず、サーバー側で `git log` / `git show` / `git diff`（UTF-8・`core.quotepath=false`）を実行して JSON で返却する。
-* **セキュリティ・運用面の留意点**:
-  * ローカルループバック限定バインド、オリジン・トークン検証、パストラバーサル対策、および端末ごとのスクリプト実行ポリシー制約に留意する。
+* **疎結合な配信時注入構成**:
+  * `dev/build_viewer.py`（`viewer.html`）側には汎用的な `mf:mount-dir-handle` カスタムイベント受け口（4行）のみを配置し、単体利用（`file://`）時は従来通り完全オフラインで動作します。
+  * `server/mf-server.py`（Python 3 標準ライブラリ `ThreadingHTTPServer` のみ）が `viewer.html` を配信する際だけ `</body>` 直前に `<script src="/mf-server-bridge.js?token=..."></script>` を注入します。
+  * `dev/libs/server-bridge.js` は `/api/tree`・`/api/file`（`?head=` による先頭 4 KB 遅延読み込み対応）・`/api/vcs/*` をラップした仮想 `DirHandle` を生成して `mf:mount-dir-handle` を発火するため、既存のレンダラ・自動更新・`git-reader.js` がそのまま動作します。
+* **セキュリティ設計**:
+  * `127.0.0.1` 限定バインド、起動ごとのランダムトークン検証（`X-MF-Token` / `?token=`）、`Host` / `Origin` ヘッダ検証、`os.path.realpath` によるパストラバーサル防止、完全読み取り専用（`GET` のみ）、および `.git/` 公開対象のホワイトリスト制限（`HEAD`, `refs/`, `packed-refs`, `objects/` のみ）を実施しています。
+* **今後の拡張候補**:
+  * Windows 標準の PowerShell（`System.Net.HttpListener`）を用いた同等サーバー（`mf-serve.ps1`）の追加。
+  * サーバー側で `jj` / `git` CLI を直接実行することによる非 colocate `.jj` リポジトリの履歴表示対応。
