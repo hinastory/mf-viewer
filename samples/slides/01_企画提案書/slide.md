@@ -7,6 +7,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: cover -->
+<!-- _paginate: false -->
 
 # 次世代ナレッジ＆AI共創基盤 導入企画提案書
 
@@ -50,6 +51,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## I. 現状課題と従来施策の失敗要因
 
@@ -93,6 +95,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## II. 提案アーキテクチャと業務変革イメージ
 
@@ -171,6 +174,7 @@ sequenceDiagram
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## III. 投資対効果試算と実行計画・ご決裁事項
 

@@ -7,6 +7,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: cover -->
+<!-- _paginate: false -->
 
 # 新メンバー向け ドキュメント運用ワークショップ
 
@@ -50,6 +51,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## I. なぜ「テキスト標準」で情報を残すのか
 
@@ -76,6 +78,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## II. ナレッジ全体マップとフォルダ運用ルール
 
@@ -132,6 +135,7 @@ mindmap
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## III. 実践ワーク：伝わる書き方と明日からのアクション
 

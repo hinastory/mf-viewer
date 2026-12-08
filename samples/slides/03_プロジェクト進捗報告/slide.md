@@ -7,6 +7,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: cover -->
+<!-- _paginate: false -->
 
 # 次世代基幹データ連携基盤 刷新プロジェクト
 
@@ -50,6 +51,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## I. 全体ステータスとマイルストーン進捗
 
@@ -90,6 +92,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## II. 課題・リスク管理とクリティカルパス対策
 
@@ -134,6 +137,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## III. 今後のテスト計画と本日の意思決定事項
 

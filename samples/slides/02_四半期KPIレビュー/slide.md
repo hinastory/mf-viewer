@@ -7,6 +7,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: cover -->
+<!-- _paginate: false -->
 
 # 2026年度 Q3 事業KPIレビュー
 
@@ -50,6 +51,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## I. Q3 業績ハイライト・主要KPI一覧
 
@@ -97,6 +99,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## II. セグメント別実績と未達要因の構造分析
 
@@ -147,6 +150,7 @@ radar-beta
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## III. Q4 重点アクションプランと通期見通し
 

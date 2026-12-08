@@ -7,6 +7,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: cover -->
+<!-- _paginate: false -->
 
 # 生成AI活用による業務プロセス改善提案
 
@@ -50,6 +51,7 @@ footer: "© XXX Systems Inc. 2026"
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## I. 現状の負荷構造と改善ターゲット選定
 
@@ -104,6 +106,7 @@ quadrantChart
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## II. AIワークフロー構成とセキュリティ設計
 
@@ -156,6 +159,7 @@ sequenceDiagram
 ---
 
 <!-- _class: section -->
+<!-- _paginate: false -->
 
 ## III. 効果推移予測と段階的ロールアウト計画
 
