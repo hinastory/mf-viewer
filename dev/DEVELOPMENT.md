@@ -10,6 +10,7 @@
 | :--- | :--- |
 | `viewer.html` | ビルド成果物（単一ファイル・配布対象）。**直接編集しないこと** |
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
+| `COPYRIGHT.md` | 著作権表示・社内利用限定ライセンス（配布対象） |
 | `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `slides/`, `workbook/datapackage.json`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`styles.css`（スタイルシート）、`app.js`（アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
