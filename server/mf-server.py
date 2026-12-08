@@ -6,6 +6,7 @@ import os
 import secrets
 import sys
 from http import HTTPStatus
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -52,9 +53,22 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
                 return False
             return True
 
+        def _is_token_valid(self, qs: Dict[str, List[str]]) -> bool:
+            cookie_tok = ""
+            raw_cookie = self.headers.get("Cookie", "")
+            if raw_cookie:
+                c = SimpleCookie()
+                try:
+                    c.load(raw_cookie)
+                    if "mf_token" in c:
+                        cookie_tok = c["mf_token"].value
+                except Exception:
+                    pass
+            supplied = self.headers.get("X-MF-Token", "") or (qs.get("token") or [""])[0] or cookie_tok
+            return bool(supplied and hmac.compare_digest(supplied, token))
+
         def _check_token(self, qs: Dict[str, List[str]]) -> bool:
-            supplied = self.headers.get("X-MF-Token", "") or (qs.get("token") or [""])[0]
-            if not supplied or not hmac.compare_digest(supplied, token):
+            if not self._is_token_valid(qs):
                 self.send_error(HTTPStatus.FORBIDDEN, "Invalid or missing token")
                 return False
             return True
@@ -69,12 +83,15 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
             self.end_headers()
             self.wfile.write(body)
 
-        def _send_bytes(self, data: bytes, content_type: str):
+        def _send_bytes(self, data: bytes, content_type: str, extra_headers: Optional[List[tuple]] = None):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if extra_headers:
+                for k, v in extra_headers:
+                    self.send_header(k, v)
             self.end_headers()
             self.wfile.write(data)
 
@@ -86,7 +103,24 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
             route = parsed.path
 
             if route in ("/", "/viewer.html"):
-                if not self._check_token(qs):
+                if not self._is_token_valid(qs):
+                    login_html = (
+                        "<!DOCTYPE html><html lang='ja'><head><meta charset='UTF-8'>"
+                        "<title>MF Viewer - Token Required</title>"
+                        "<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;"
+                        "display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;}"
+                        ".card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:24px;max-width:420px;width:90%;}"
+                        "h2{margin:0 0 10px;font-size:18px;}p{margin:0 0 14px;font-size:13px;color:#94a3b8;line-height:1.5;}"
+                        "input{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:6px;border:1px solid #475569;"
+                        "background:#0f172a;color:#f8fafc;font-size:13px;margin-bottom:10px;}"
+                        "button{width:100%;padding:9px 12px;border:none;border-radius:6px;background:#2563eb;color:#fff;"
+                        "font-size:13px;font-weight:600;cursor:pointer;}button:hover{background:#1d4ed8;}</style></head>"
+                        "<body><div class='card'><h2>🔒 MF Viewer 認証</h2>"
+                        "<p>サーバー起動時のターミナルに表示された <code>Token</code> を入力するか、<code>/?token=...</code> 付き URL を開いてください。</p>"
+                        "<form method='GET' action='/'><input name='token' placeholder='Token を貼り付け' autofocus required>"
+                        "<button type='submit'>開く</button></form></div></body></html>"
+                    )
+                    self._send_bytes(login_html.encode("utf-8"), "text/html; charset=utf-8")
                     return
                 if not viewer_path.is_file():
                     self.send_error(HTTPStatus.NOT_FOUND, "viewer.html not found")
@@ -94,7 +128,8 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
                 html = viewer_path.read_text(encoding="utf-8")
                 tag = f'<script src="/mf-server-bridge.js?token={token}"></script>\n</body>'
                 html = html.replace("</body>", tag, 1) if "</body>" in html else html + "\n" + tag
-                self._send_bytes(html.encode("utf-8"), "text/html; charset=utf-8")
+                cookie_hdr = [("Set-Cookie", f"mf_token={token}; HttpOnly; SameSite=Strict; Path=/")]
+                self._send_bytes(html.encode("utf-8"), "text/html; charset=utf-8", cookie_hdr)
                 return
 
             if route == "/mf-server-bridge.js":
@@ -216,7 +251,8 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(root_real, args.viewer.resolve(), args.bridge.resolve(), token))
     port = server.server_port
     print(f"MF Viewer Server (Read-Only): http://127.0.0.1:{port}/?token={token}")
-    print(f"Root: {root_real}")
+    print(f"Token: {token}")
+    print(f"Root : {root_real}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
