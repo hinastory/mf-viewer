@@ -535,6 +535,7 @@
   background: transparent;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
+  box-shadow: 2px 3px 8px rgba(15, 23, 42, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -587,6 +588,7 @@
   background: transparent;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
+  box-shadow: 2px 3px 8px rgba(15, 23, 42, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
