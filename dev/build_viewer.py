@@ -2222,9 +2222,10 @@ html_template = r"""<!DOCTYPE html>
   }
   .vcs-back-latest-btn:hover { opacity: 0.9; }
   .vcs-dock {
+    --vcs-w: 340px;
     position: relative;
-    width: 340px;
-    max-width: 44vw;
+    width: var(--vcs-w);
+    max-width: 60vw;
     background: var(--surface);
     border-left: 1px solid var(--border);
     display: flex;
@@ -2233,6 +2234,21 @@ html_template = r"""<!DOCTYPE html>
     min-height: 0;
   }
   .vcs-dock.hidden { display: none; }
+  .vcs-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -2px;
+    width: 5px;
+    cursor: col-resize;
+    background: transparent;
+    z-index: 15;
+    transition: background 0.15s;
+  }
+  .vcs-resizer:hover,
+  .vcs-resizer.dragging {
+    background: var(--accent);
+  }
   .vcs-ref-picker-btn {
     display: inline-flex;
     align-items: center;
@@ -2878,6 +2894,7 @@ html_template = r"""<!DOCTYPE html>
         </div>
       </div>
       <aside class="vcs-dock hidden" id="vcsDock" aria-label="バージョン履歴パネル">
+        <div class="vcs-resizer" id="vcsResizer" title="ドラッグして幅を調整"></div>
         <div class="vcs-header">
           <div class="vcs-header-title">
             <span>🕒 履歴</span>
@@ -3000,7 +3017,7 @@ html_template = r"""<!DOCTYPE html>
     presAnnotations: new Map(),
     marpNotesOpen: false,
     vcs: null,
-    vcsOpen: false,
+    vcsOpen: (() => { try { return localStorage.getItem('mv_vcs_open') === 'true'; } catch (_) { return false; } })(),
     vcsScope: 'file',
     vcsMode: null,
     vcsDiffMode: 'split',
@@ -3101,6 +3118,7 @@ html_template = r"""<!DOCTYPE html>
     vcsHistoryBtn: document.getElementById('vcsHistoryBtn'),
     vcsHistoryBadge: document.getElementById('vcsHistoryBadge'),
     vcsDock: document.getElementById('vcsDock'),
+    vcsResizer: document.getElementById('vcsResizer'),
     vcsRefPickerBtn: document.getElementById('vcsRefPickerBtn'),
     vcsDockBadge: document.getElementById('vcsDockBadge'),
     vcsRefPopover: document.getElementById('vcsRefPopover'),
@@ -8808,6 +8826,7 @@ html_template = r"""<!DOCTYPE html>
   if (el.vcsHistoryBtn) {
     el.vcsHistoryBtn.addEventListener('click', () => {
       state.vcsOpen = !state.vcsOpen;
+      try { localStorage.setItem('mv_vcs_open', String(state.vcsOpen)); } catch (_) {}
       if (!state.vcsOpen) closeRefPopover();
       updateVcsButtons();
       if (state.vcsOpen) renderVcsDock();
@@ -8816,6 +8835,7 @@ html_template = r"""<!DOCTYPE html>
   if (el.vcsDockCloseBtn) {
     el.vcsDockCloseBtn.addEventListener('click', () => {
       state.vcsOpen = false;
+      try { localStorage.setItem('mv_vcs_open', 'false'); } catch (_) {}
       closeRefPopover();
       updateVcsButtons();
     });
@@ -8843,6 +8863,46 @@ html_template = r"""<!DOCTYPE html>
       }
     });
   }
+
+  // --- VCS Dock Width Resize & Persistence ---
+  (() => {
+    let currentVcsW = 340;
+    try {
+      const savedW = Number(localStorage.getItem('mv_vcs_width'));
+      if (savedW && savedW >= 240 && savedW <= 720 && el.vcsDock) {
+        currentVcsW = savedW;
+        el.vcsDock.style.setProperty('--vcs-w', `${savedW}px`);
+      }
+    } catch (_) {}
+
+    let isResizingVcs = false;
+    if (!el.vcsResizer || !el.vcsDock) return;
+    el.vcsResizer.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      isResizingVcs = true;
+      el.vcsResizer.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isResizingVcs) return;
+      const dockRight = el.vcsDock.getBoundingClientRect().right;
+      const maxW = Math.max(260, Math.min(720, window.innerWidth - 260));
+      const newW = Math.round(Math.max(240, Math.min(maxW, dockRight - e.clientX)));
+      currentVcsW = newW;
+      el.vcsDock.style.setProperty('--vcs-w', `${newW}px`);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isResizingVcs) return;
+      isResizingVcs = false;
+      el.vcsResizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      try { localStorage.setItem('mv_vcs_width', String(currentVcsW)); } catch (_) {}
+    });
+  })();
 })();
 </script>
 </body>
