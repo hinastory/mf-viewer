@@ -15,6 +15,8 @@
  *    - cols-2      : 2カラムカード（* **カード見出し** の箇条書きを2列カード化）
  *    - cols-3      : 3カラムカード（* **カード見出し** の箇条書きを3列カード化）
  *    - focus-table : Markdown表の最終列を濃紺ヘッダー＋水色背景で強調
+ *    - mermaid-grid: Mermaid図を2×2の枠付きカードで均等配置
+ *    - svg-grid    : 画像・SVGを2列グリッド配置（奇数枚の最終要素は全幅表示）
  * 4. 共通Markdown要素の役割:
  *    - ## 見出し      : スライドのメインタイトル（アウトラインに自動抽出）
  *    - ### リード文   : 青い太字のキーメッセージ
@@ -563,13 +565,17 @@
   transform-origin: center 10%;
 }
 
-/* SVGショーケース (svg-grid: 上段2列＋下段ワイド1列) */
+/* 画像・SVGグリッド (svg-grid: 1〜4枚対応、奇数枚の最終要素は全幅表示) */
 .marp-slide.theme-organization.class-svg-grid .marp-inner {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.05fr) auto;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px 14px;
   align-items: stretch;
+}
+
+.marp-slide.theme-organization.class-svg-grid .marp-inner:has(> p:nth-of-type(3)) {
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.05fr) auto;
 }
 
 .marp-slide.theme-organization.class-svg-grid .marp-inner > h2 {
@@ -598,7 +604,7 @@
   box-sizing: border-box;
 }
 
-.marp-slide.theme-organization.class-svg-grid .marp-inner > p:nth-of-type(3) {
+.marp-slide.theme-organization.class-svg-grid .marp-inner > p:nth-of-type(odd):last-of-type {
   grid-column: 1 / -1;
 }
 
@@ -610,4 +616,8 @@
   max-height: 152px;
   object-fit: contain;
   margin: 0;
+}
+
+.marp-slide.theme-organization.class-svg-grid .marp-inner:not(:has(> p:nth-of-type(3))) > p > img {
+  max-height: 290px;
 }
