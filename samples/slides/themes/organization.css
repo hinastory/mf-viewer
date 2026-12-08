@@ -559,7 +559,7 @@
 
 .marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="journey"] {
   transform: scale(1.22);
-  transform-origin: center 45%;
+  transform-origin: center 10%;
 }
 
 /* SVGショーケース (svg-grid: 上段2列＋下段ワイド1列) */
