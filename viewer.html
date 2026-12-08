@@ -778,6 +778,11 @@
     flex-shrink: 0;
     min-width: 18px;
   }
+  .outline-slide-num.is-page {
+    min-width: 20px;
+    text-align: right;
+    margin-right: 2px;
+  }
   .outline-item.active .outline-slide-num {
     color: var(--accent);
   }
@@ -2787,7 +2792,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.2.20261209072952</div>
+    <div class="about-meta">Version 0.9.2.20261209073353</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
@@ -10064,7 +10069,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.2.20261209072952\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.2.20261209073353\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -12142,7 +12147,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const item = document.createElement('div');
         item.className = 'outline-item' + (!state.slideGrid && idx === state.slideIndex ? ' active' : '');
         item.title = `${idx + 1}. ${title}`;
-        item.innerHTML = `<span class="outline-item-text">${escapeHtml(title)}</span>`;
+        item.innerHTML = `<span class="outline-slide-num is-page">${idx + 1}</span><span class="outline-item-text">${escapeHtml(title)}</span>`;
         item.onclick = () => {
           if (state.slideGrid && gridEl && gridEl.children[idx]) {
             gridEl.children[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });

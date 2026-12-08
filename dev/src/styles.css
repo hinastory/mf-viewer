@@ -769,6 +769,11 @@
     flex-shrink: 0;
     min-width: 18px;
   }
+  .outline-slide-num.is-page {
+    min-width: 20px;
+    text-align: right;
+    margin-right: 2px;
+  }
   .outline-item.active .outline-slide-num {
     color: var(--accent);
   }

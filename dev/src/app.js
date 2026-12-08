@@ -3298,7 +3298,7 @@
         const item = document.createElement('div');
         item.className = 'outline-item' + (!state.slideGrid && idx === state.slideIndex ? ' active' : '');
         item.title = `${idx + 1}. ${title}`;
-        item.innerHTML = `<span class="outline-item-text">${escapeHtml(title)}</span>`;
+        item.innerHTML = `<span class="outline-slide-num is-page">${idx + 1}</span><span class="outline-item-text">${escapeHtml(title)}</span>`;
         item.onclick = () => {
           if (state.slideGrid && gridEl && gridEl.children[idx]) {
             gridEl.children[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
