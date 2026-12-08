@@ -364,9 +364,76 @@
 
   let activeServerName = '';
   let activeRootName = 'workspace';
+  let activeSubPath = '';
+  let activeFolderName = 'workspace';
 
   function recentStorageKey() {
     return `mv_srv_recent_${activeServerName || 'default'}`;
+  }
+
+  function favStorageKey() {
+    return `mv_srv_fav_${activeServerName || 'default'}`;
+  }
+
+  function getServerFavItems() {
+    try {
+      const raw = localStorage.getItem(favStorageKey());
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveServerFavItems(list) {
+    try { localStorage.setItem(favStorageKey(), JSON.stringify(list)); } catch (_) {}
+  }
+
+  function updateServerFavButton() {
+    const btn = document.getElementById('favFolderBtn');
+    if (!btn) return;
+    btn.disabled = false;
+    const key = `srv-dir:${activeSubPath}`;
+    const isFav = getServerFavItems().some(x => x.key === key);
+    btn.classList.toggle('is-fav', isFav);
+    btn.title = isFav ? 'お気に入りから解除' : 'このフォルダをお気に入りに追加';
+  }
+
+  function removeServerFavItem(key) {
+    const list = getServerFavItems().filter(x => x.key !== key);
+    saveServerFavItems(list);
+    updateServerFavButton();
+    renderServerFavMenu();
+  }
+
+  function renderServerFavMenu() {
+    const container = document.getElementById('favItemsContainer');
+    if (!container) return;
+    const list = getServerFavItems();
+    container.innerHTML = '';
+    if (!list.length) {
+      container.innerHTML = '<div class="dropdown-empty">お気に入りはまだありません</div>';
+      return;
+    }
+    for (const item of list) {
+      const btn = document.createElement('button');
+      btn.className = 'dropdown-item';
+      btn.title = item.path ? `${activeRootName}/${item.path}` : activeRootName;
+      btn.innerHTML = `<span>⭐</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">お気に入り</span><span class="recent-del" title="お気に入りから削除" aria-label="お気に入りから削除">✕</span>`;
+      const delBtn = btn.querySelector('.recent-del');
+      if (delBtn) {
+        delBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeServerFavItem(item.key);
+        };
+      }
+      btn.onclick = async () => {
+        const menu = document.getElementById('fileDropdownMenu');
+        if (menu) menu.classList.remove('visible');
+        await openServerFolderSub(item.path, item.name, null, true);
+      };
+      container.appendChild(btn);
+    }
   }
 
   function getServerRecentItems() {
@@ -408,6 +475,8 @@
     const sub = (subPath || '').replace(/^\/+|\/+$/g, '');
     const initial = await fetchTree(sub, true);
     const folderName = displayName || initial.rootName || activeRootName;
+    activeSubPath = sub;
+    activeFolderName = folderName;
     const handle = createWorkspaceDirHandle(
       folderName,
       async () => {
@@ -427,6 +496,7 @@
     window.dispatchEvent(new CustomEvent('mf:mount-dir-handle', {
       detail: { dirHandle: handle, preferPath: preferFile }
     }));
+    setTimeout(updateServerFavButton, 0);
   }
 
   async function openServerSingleFile(fpath, size, lastModified, record = true) {
@@ -575,8 +645,27 @@
     if (fileMenuBtn && !fileMenuBtn.dataset.mfSrvHooked) {
       fileMenuBtn.dataset.mfSrvHooked = '1';
       fileMenuBtn.addEventListener('click', () => {
+        renderServerFavMenu();
         renderServerRecentMenu();
       });
+    }
+    const favFolderBtn = document.getElementById('favFolderBtn');
+    if (favFolderBtn && !favFolderBtn.dataset.mfSrvHooked) {
+      favFolderBtn.dataset.mfSrvHooked = '1';
+      favFolderBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const key = `srv-dir:${activeSubPath}`;
+        let list = getServerFavItems();
+        if (list.some(x => x.key === key)) {
+          list = list.filter(x => x.key !== key);
+        } else {
+          list.unshift({ key, type: 'folder', name: activeFolderName, path: activeSubPath });
+        }
+        saveServerFavItems(list);
+        updateServerFavButton();
+        renderServerFavMenu();
+      }, true);
     }
     const openFolderBtn = document.getElementById('openFolderBtn');
     const openFilesBtn = document.getElementById('openFilesBtn');

@@ -243,6 +243,26 @@ html_template = r"""<!DOCTYPE html>
     font-size: 13px;
     line-height: 1;
   }
+  .sidebar-tree-actions button.fav-btn {
+    color: var(--text-muted);
+    opacity: 0.7;
+    transition: color 0.15s, background 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  .sidebar-tree-actions button.fav-btn:hover:not(:disabled) {
+    opacity: 1;
+    color: #eab308;
+    border-color: rgba(234, 179, 8, 0.5);
+  }
+  .sidebar-tree-actions button.fav-btn.is-fav {
+    opacity: 1;
+    color: #eab308;
+    border-color: rgba(234, 179, 8, 0.6);
+    background: rgba(234, 179, 8, 0.14);
+  }
+  .sidebar-tree-actions button.fav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
   .search-input {
     width: 100%;
     padding: 6px 10px;
@@ -2792,6 +2812,9 @@ html_template = r"""<!DOCTYPE html>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="autoReloadBtn" role="menuitemcheckbox" aria-checked="true" title="フォルダ・ファイルの自動更新（2.5秒ごと）を切り替えます"><span class="auto-reload-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">✓</span><span>⚡ 自動更新</span></button>
         <div class="dropdown-divider"></div>
+        <div class="dropdown-section-label">★ お気に入り</div>
+        <div id="favItemsContainer"></div>
+        <div class="dropdown-divider"></div>
         <div class="dropdown-section-label">最近開いた項目（最大10件）</div>
         <div id="recentItemsContainer"></div>
       </div>
@@ -2820,6 +2843,7 @@ html_template = r"""<!DOCTYPE html>
         <div class="sidebar-tree-bar">
           <span class="sidebar-folder-name" id="sidebarFolderName" title=""></span>
           <div class="sidebar-tree-actions">
+            <button id="favFolderBtn" class="fav-btn" title="このフォルダをお気に入りに追加" aria-label="お気に入り" disabled>★</button>
             <button id="expandAllBtn" title="すべて展開" aria-label="すべて展開">⊞</button>
             <button id="collapseAllBtn" title="すべて閉じる" aria-label="すべて閉じる">⊟</button>
           </div>
@@ -3050,6 +3074,8 @@ html_template = r"""<!DOCTYPE html>
     filesInput: document.getElementById('filesInput'),
     fileFilterInput: document.getElementById('fileFilterInput'),
     sidebarFolderName: document.getElementById('sidebarFolderName'),
+    favItemsContainer: document.getElementById('favItemsContainer'),
+    favFolderBtn: document.getElementById('favFolderBtn'),
     expandAllBtn: document.getElementById('expandAllBtn'),
     collapseAllBtn: document.getElementById('collapseAllBtn'),
     fileList: document.getElementById('fileList'),
@@ -3225,6 +3251,7 @@ html_template = r"""<!DOCTYPE html>
     state.dirHandle = dirHandle;
     state.rootFolderName = dirHandle.name || '';
     el.sidebar.classList.remove('collapsed');
+    updateFavButtonState();
     await initVcsForDirHandle(dirHandle);
     await loadFileEntries(collected, false, preferPath, { keepDirHandle: true, preserveViewState });
   }
@@ -3323,6 +3350,71 @@ html_template = r"""<!DOCTYPE html>
     if (!skipPrune) {
       const seq = ++recentPruneSeq;
       pruneMissingRecentItems(list, seq);
+    }
+  }
+
+  function getFavItems() {
+    try {
+      const raw = localStorage.getItem('mv_favorite_items');
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveFavItems(list) {
+    try { localStorage.setItem('mv_favorite_items', JSON.stringify(list)); } catch (_) {}
+  }
+
+  function updateFavButtonState() {
+    if (!el.favFolderBtn) return;
+    if (!state.dirHandle) {
+      el.favFolderBtn.disabled = true;
+      el.favFolderBtn.classList.remove('is-fav');
+      el.favFolderBtn.title = 'フォルダを開くとお気に入りに登録できます';
+      return;
+    }
+    el.favFolderBtn.disabled = false;
+    const name = state.dirHandle.name || state.rootFolderName || '';
+    const key = `dir:${name}`;
+    const isFav = getFavItems().some(x => x.key === key);
+    el.favFolderBtn.classList.toggle('is-fav', isFav);
+    el.favFolderBtn.title = isFav ? 'お気に入りから解除' : 'このフォルダをお気に入りに追加';
+  }
+
+  function removeFavItem(key) {
+    const list = getFavItems().filter(x => x.key !== key);
+    saveFavItems(list);
+    updateFavButtonState();
+    renderFavMenu();
+  }
+
+  function renderFavMenu() {
+    if (!el.favItemsContainer) return;
+    const list = getFavItems();
+    el.favItemsContainer.innerHTML = '';
+    if (!list.length) {
+      el.favItemsContainer.innerHTML = '<div class="dropdown-empty">お気に入りはまだありません</div>';
+      return;
+    }
+    for (const item of list) {
+      const btn = document.createElement('button');
+      btn.className = 'dropdown-item';
+      btn.title = item.path || item.name;
+      btn.innerHTML = `<span>⭐</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">お気に入り</span><span class="recent-del" title="お気に入りから削除" aria-label="お気に入りから削除">✕</span>`;
+      const delBtn = btn.querySelector('.recent-del');
+      if (delBtn) {
+        delBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeFavItem(item.key);
+        };
+      }
+      btn.onclick = async () => {
+        closeFileDropdown();
+        await openRecentItem(item);
+      };
+      el.favItemsContainer.appendChild(btn);
     }
   }
 
@@ -4601,6 +4693,25 @@ html_template = r"""<!DOCTYPE html>
     renderFileList();
     el.fileList.focus({ preventScroll: true });
   });
+
+  if (el.favFolderBtn) {
+    el.favFolderBtn.addEventListener('click', async () => {
+      if (!state.dirHandle) return;
+      const name = state.dirHandle.name || state.rootFolderName || 'folder';
+      const key = `dir:${name}`;
+      let list = getFavItems();
+      const exists = list.some(x => x.key === key);
+      if (exists) {
+        list = list.filter(x => x.key !== key);
+      } else {
+        await saveHandleByKey(key, state.dirHandle);
+        list.unshift({ key, type: 'folder', name, path: name, ext: '' });
+      }
+      saveFavItems(list);
+      updateFavButtonState();
+      renderFavMenu();
+    });
+  }
 
   function getFileIcon(ext, isMarp = false, isPkg = false) {
     if (isPkg) return '📚';
@@ -7756,7 +7867,9 @@ html_template = r"""<!DOCTYPE html>
     draw();
   }
 
+  renderFavMenu();
   renderRecentMenu();
+  updateFavButtonState();
 
   // --- Browser Back / Forward History Navigation ---
   window.addEventListener('popstate', async (e) => {
