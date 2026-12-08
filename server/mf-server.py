@@ -8,6 +8,7 @@ import sys
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 SKIP_DIRS = {".git", ".jj", "node_modules", "__pycache__", ".venv", ".mypy_cache", ".pytest_cache"}
@@ -20,7 +21,7 @@ def is_vcs_allowed(rel_posix: str) -> bool:
     return norm in VCS_ALLOWED_EXACT or norm.startswith(VCS_ALLOWED_PREFIXES)
 
 
-def resolve_safe_path(root_real: Path, rel_path: str) -> Path | None:
+def resolve_safe_path(root_real: Path, rel_path: str) -> Optional[Path]:
     clean = rel_path.replace("\\", "/").lstrip("/")
     if not clean:
         return root_real
@@ -51,7 +52,7 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
                 return False
             return True
 
-        def _check_token(self, qs: dict[str, list[str]]) -> bool:
+        def _check_token(self, qs: Dict[str, List[str]]) -> bool:
             supplied = self.headers.get("X-MF-Token", "") or (qs.get("token") or [""])[0]
             if not supplied or not hmac.compare_digest(supplied, token):
                 self.send_error(HTTPStatus.FORBIDDEN, "Invalid or missing token")
