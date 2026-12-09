@@ -5437,8 +5437,8 @@
     if (state.vcsOpen) renderVcsDock();
   }
 
-  async function openVcsDiff({ oldBytes, newBytes, oldLabel, newLabel, path, commit = null, isDirty = false }) {
-    state.vcsMode = { type: 'diff', oldBytes, newBytes, oldLabel, newLabel, path, commit, isDirty };
+  async function openVcsDiff({ oldBytes, newBytes, oldLabel, newLabel, oldOid = null, newOid = null, newIsWorktree = false, path, commit = null, isDirty = false }) {
+    state.vcsMode = { type: 'diff', oldBytes, newBytes, oldLabel, newLabel, oldOid, newOid, newIsWorktree, path, commit, isDirty };
     updateVcsBanner();
     clearOutline();
     resetSubbarAll();
@@ -5605,12 +5605,18 @@
     });
   }
 
-  function renderCommitCardHtml(commit, { path = null, isPastActive = false, showFiles = false, refsMap = null } = {}) {
+  function renderCommitCardHtml(commit, { path = null, isPastActive = false, diffRole = null, showFiles = false, refsMap = null } = {}) {
     const parsed = window.MfGitReader.parseCommitMessage(commit.message);
     const jjSummaryHtml = parsed.logSections.length
       ? `<div class="vcs-jj-summary">${parsed.logSections.map(s => `<div class="vcs-jj-row"><span class="vcs-jj-label">${escapeHtml(s.label)}</span><span>${escapeHtml(s.text)}</span></div>`).join('')}</div>`
       : '';
     const statusPill = commit.fileStatus ? `<span class="vcs-status-pill">${escapeHtml(commit.fileStatus)}</span>` : '';
+    const diffRoleBadge = diffRole === 'old'
+      ? '<span class="vcs-diff-role-badge is-old">比較元 (旧)</span>'
+      : (diffRole === 'new' ? '<span class="vcs-diff-role-badge is-new">比較先 (新)</span>' : '');
+    const cardStateClass = diffRole === 'old'
+      ? 'active-diff-old'
+      : (diffRole === 'new' ? 'active-diff-new' : (isPastActive ? 'active-past' : ''));
     const refList = refsMap ? (refsMap.get(commit.oid) || []) : [];
     const refPillsHtml = refList.map(r => `<span class="vcs-ref-pill ${r.type === 'tag' ? 'is-tag' : ''}">${r.type === 'tag' ? '🏷️' : '🌿'} ${escapeHtml(r.name)}</span>`).join('');
     const actionsHtml = path
@@ -5624,10 +5630,11 @@
           <button type="button" class="vcs-action-btn" data-vcs-action="toggle-files" data-oid="${escapeHtml(commit.oid)}">${showFiles ? '▲ 変更ファイルを閉じる' : '📂 変更ファイルを見る'}</button>
         </div>`;
     return `
-      <div class="vcs-commit-card ${isPastActive ? 'active-past' : ''}" data-oid="${escapeHtml(commit.oid)}">
+      <div class="vcs-commit-card ${cardStateClass}" data-oid="${escapeHtml(commit.oid)}">
         <div class="vcs-commit-title">${escapeHtml(parsed.title)}</div>
         <div class="vcs-commit-meta">
           <span class="vcs-oid">${escapeHtml(commit.shortOid)}</span>
+          ${diffRoleBadge}
           ${statusPill}
           ${refPillsHtml}
           <span>${escapeHtml(formatVcsDate(commit.timestamp))}</span>
@@ -5674,6 +5681,8 @@
           newBytes: newObj ? newObj.bytes : null,
           oldLabel: commit.shortOid,
           newLabel: `${n}つ後 (${targetCommit.shortOid})`,
+          oldOid: commit.oid,
+          newOid: targetCommit.oid,
           path,
           commit
         });
@@ -5687,6 +5696,8 @@
           newBytes: new Uint8Array(workBuf),
           oldLabel: commit.shortOid,
           newLabel: '作業ツリー (最新)',
+          oldOid: commit.oid,
+          newIsWorktree: true,
           path,
           commit
         });
@@ -5713,6 +5724,8 @@
       newBytes: newObj ? newObj.bytes : null,
       oldLabel,
       newLabel: commit.shortOid,
+      oldOid: targetCommit ? targetCommit.oid : null,
+      newOid: commit.oid,
       path,
       commit
     });
@@ -5799,6 +5812,8 @@
             newBytes: new Uint8Array(workBuf),
             oldLabel: commit.shortOid,
             newLabel: '作業ツリー (最新)',
+            oldOid: commit.oid,
+            newIsWorktree: true,
             path,
             commit
           });
@@ -5858,13 +5873,22 @@
       headBytes = headObj ? headObj.bytes : null;
       const workBytes = new Uint8Array(workBuf);
       isHeadDirty = headBytes ? !bytesEqual(headBytes, workBytes) : true;
+      const diffOldOid = state.vcsMode?.type === 'diff' ? state.vcsMode.oldOid : null;
+      const diffNewOid = state.vcsMode?.type === 'diff' ? state.vcsMode.newOid : null;
+      const isDiffNewWorktree = state.vcsMode?.type === 'diff' && !!state.vcsMode.newIsWorktree;
       if (!selectedRef && isHeadDirty) {
         dirtyHtml = `
-          <div class="vcs-dirty-card">
-            <div class="vcs-dirty-title">✏️ 未コミットの変更があります</div>
+          <div class="vcs-dirty-card ${isDiffNewWorktree ? 'active-diff-new' : ''}">
+            <div class="vcs-dirty-title">✏️ 未コミットの変更があります ${isDiffNewWorktree ? '<span class="vcs-diff-role-badge is-new">比較先 (新)</span>' : ''}</div>
             <div class="vcs-commit-actions">
               <button type="button" class="vcs-action-btn" id="vcsDiffHeadBtn">⚖️ HEADとの差分を見る</button>
             </div>
+          </div>
+        `;
+      } else if (isDiffNewWorktree) {
+        dirtyHtml = `
+          <div class="vcs-dirty-card active-diff-new">
+            <div class="vcs-dirty-title">📄 作業ツリー (最新) <span class="vcs-diff-role-badge is-new">比較先 (新)</span></div>
           </div>
         `;
       }
@@ -5875,7 +5899,14 @@
       return;
     }
     const activePastOid = state.vcsMode?.type === 'past' ? state.vcsMode.commit.oid : null;
-    el.vcsDockBody.innerHTML = refBannerHtml + dirtyHtml + commits.map(c => renderCommitCardHtml(c, { path, isPastActive: c.oid === activePastOid, refsMap })).join('');
+    const diffOldOid = state.vcsMode?.type === 'diff' ? state.vcsMode.oldOid : null;
+    const diffNewOid = state.vcsMode?.type === 'diff' ? state.vcsMode.newOid : null;
+    el.vcsDockBody.innerHTML = refBannerHtml + dirtyHtml + commits.map(c => renderCommitCardHtml(c, {
+      path,
+      isPastActive: c.oid === activePastOid,
+      diffRole: c.oid === diffNewOid ? 'new' : (c.oid === diffOldOid ? 'old' : null),
+      refsMap
+    })).join('');
     bindBackHeadBtn();
 
     const diffHeadBtn = document.getElementById('vcsDiffHeadBtn');
@@ -5887,6 +5918,8 @@
           newBytes: new Uint8Array(workBuf),
           oldLabel: `HEAD (${headInfo.oid.slice(0, 7)})`,
           newLabel: '作業ツリー (最新)',
+          oldOid: headInfo.oid,
+          newIsWorktree: true,
           path,
           isDirty: true
         });
@@ -5952,6 +5985,8 @@
           newBytes: newObj ? newObj.bytes : null,
           oldLabel: parentOid ? parentOid.slice(0, 7) : 'なし (新規)',
           newLabel: commit.shortOid,
+          oldOid: parentOid,
+          newOid: commit.oid,
           path: p,
           commit
         });
@@ -5966,7 +6001,13 @@
       bindBackHeadBtn();
       return;
     }
-    el.vcsDockBody.innerHTML = refBannerHtml + commits.map(c => renderCommitCardHtml(c, { showFiles: state.vcsExpandedCommit === c.oid, refsMap })).join('');
+    const diffOldOid = state.vcsMode?.type === 'diff' ? state.vcsMode.oldOid : null;
+    const diffNewOid = state.vcsMode?.type === 'diff' ? state.vcsMode.newOid : null;
+    el.vcsDockBody.innerHTML = refBannerHtml + commits.map(c => renderCommitCardHtml(c, {
+      showFiles: state.vcsExpandedCommit === c.oid,
+      diffRole: c.oid === diffNewOid ? 'new' : (c.oid === diffOldOid ? 'old' : null),
+      refsMap
+    })).join('');
     bindBackHeadBtn();
     const commitMap = new Map(commits.map(c => [c.oid, c]));
     el.vcsDockBody.querySelectorAll('[data-vcs-action="toggle-files"]').forEach(btn => {
