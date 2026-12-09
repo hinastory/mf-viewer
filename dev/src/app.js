@@ -215,7 +215,12 @@
     comparePickTitle: document.getElementById('comparePickTitle'),
     comparePickFilter: document.getElementById('comparePickFilter'),
     comparePickList: document.getElementById('comparePickList'),
-    comparePickCloseBtn: document.getElementById('comparePickCloseBtn')
+    comparePickCloseBtn: document.getElementById('comparePickCloseBtn'),
+    mediaLightboxModal: document.getElementById('mediaLightboxModal'),
+    mediaLightboxTitle: document.getElementById('mediaLightboxTitle'),
+    mediaLightboxControls: document.getElementById('mediaLightboxControls'),
+    mediaLightboxCloseBtn: document.getElementById('mediaLightboxCloseBtn'),
+    mediaLightboxStage: document.getElementById('mediaLightboxStage')
   };
 
   const GUIDE_HANDLE_KEY = 'guideDir';
@@ -1340,6 +1345,84 @@
       if (e.target === el.comparePickModal) closeComparePickModal();
     });
   }
+
+  function closeMediaLightbox() {
+    if (!el.mediaLightboxModal) return;
+    el.mediaLightboxModal.classList.remove('visible');
+    if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
+    if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
+  }
+
+  function openMediaLightboxForMermaid(mmdWrap) {
+    if (!el.mediaLightboxModal || !el.mediaLightboxStage || !mmdWrap) return;
+    const svgEl = mmdWrap.querySelector('svg');
+    if (!svgEl) return;
+    const svgClone = svgEl.cloneNode(true);
+    let w = 0;
+    let h = 0;
+    if (svgEl.viewBox && svgEl.viewBox.baseVal && svgEl.viewBox.baseVal.width > 0 && svgEl.viewBox.baseVal.height > 0) {
+      w = svgEl.viewBox.baseVal.width;
+      h = svgEl.viewBox.baseVal.height;
+    } else {
+      const rect = svgEl.getBoundingClientRect();
+      w = rect.width || 800;
+      h = rect.height || 600;
+    }
+    svgClone.style.maxWidth = 'none';
+    svgClone.setAttribute('width', String(w));
+    svgClone.setAttribute('height', String(h));
+
+    const targetEl = document.createElement('div');
+    targetEl.className = 'panzoom-target mermaid-panzoom';
+    targetEl.appendChild(svgClone);
+
+    el.mediaLightboxStage.innerHTML = '';
+    el.mediaLightboxStage.appendChild(targetEl);
+    if (el.mediaLightboxTitle) el.mediaLightboxTitle.textContent = '🔀 Mermaid図の拡大表示';
+    el.mediaLightboxModal.classList.add('visible');
+    initPanZoomStage(el.mediaLightboxStage, targetEl, w + 32, h + 32, { controlsContainer: el.mediaLightboxControls });
+  }
+
+  function openMediaLightboxForImg(imgEl) {
+    if (!el.mediaLightboxModal || !el.mediaLightboxStage || !imgEl) return;
+    const src = imgEl.currentSrc || imgEl.src;
+    if (!src) return;
+    const cloneImg = document.createElement('img');
+    cloneImg.src = src;
+    cloneImg.alt = imgEl.alt || '';
+    cloneImg.draggable = false;
+
+    const targetEl = document.createElement('div');
+    targetEl.className = 'panzoom-target';
+    targetEl.appendChild(cloneImg);
+
+    el.mediaLightboxStage.innerHTML = '';
+    el.mediaLightboxStage.appendChild(targetEl);
+    const cleanAlt = (imgEl.alt || '').trim();
+    if (el.mediaLightboxTitle) el.mediaLightboxTitle.textContent = `🖼️ ${cleanAlt || '画像の拡大表示'}`;
+    el.mediaLightboxModal.classList.add('visible');
+
+    const startPanZoom = () => {
+      if (!el.mediaLightboxModal.classList.contains('visible')) return;
+      const rect = imgEl.getBoundingClientRect();
+      const w = cloneImg.naturalWidth || imgEl.naturalWidth || rect.width || 800;
+      const h = cloneImg.naturalHeight || imgEl.naturalHeight || rect.height || 600;
+      initPanZoomStage(el.mediaLightboxStage, targetEl, w, h, { controlsContainer: el.mediaLightboxControls });
+    };
+    if (cloneImg.complete && cloneImg.naturalWidth > 0) {
+      startPanZoom();
+    } else {
+      cloneImg.addEventListener('load', startPanZoom, { once: true });
+      cloneImg.addEventListener('error', startPanZoom, { once: true });
+    }
+  }
+
+  if (el.mediaLightboxCloseBtn) el.mediaLightboxCloseBtn.addEventListener('click', closeMediaLightbox);
+  if (el.mediaLightboxModal) {
+    el.mediaLightboxModal.addEventListener('click', (e) => {
+      if (e.target === el.mediaLightboxModal) closeMediaLightbox();
+    });
+  }
   if (el.openAboutBtn) {
     el.openAboutBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1708,6 +1791,7 @@
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
+        (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
         el.fileDropdownMenu.classList.contains('visible') ||
         (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
         (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
@@ -1719,6 +1803,7 @@
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
+      if (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) closeMediaLightbox();
       closeFileDropdown();
       closeTopbarMoreMenu();
       closeSubbarMoreMenu();
@@ -2212,7 +2297,7 @@
     el.currentFileMeta.title = mtimeFull ? `変更日時: ${mtimeFull} / サイズ: ${bytesStr}` : bytesStr;
   }
 
-  function initPanZoomStage(stageEl, targetEl, itemW, itemH) {
+  function initPanZoomStage(stageEl, targetEl, itemW, itemH, options = {}) {
     const w = Math.max(1, Number(itemW) || 1);
     const h = Math.max(1, Number(itemH) || 1);
     let scale = 1;
@@ -2220,7 +2305,12 @@
     let ty = 0;
     let fitScale = 1;
 
-    el.subbarControls.querySelectorAll('.panzoom-sub-btn').forEach(b => b.remove());
+    const controlsContainer = options.controlsContainer || el.subbarControls;
+    if (options.controlsContainer) {
+      controlsContainer.innerHTML = '';
+    } else {
+      controlsContainer.querySelectorAll('.panzoom-sub-btn').forEach(b => b.remove());
+    }
     const zoomOutBtn = document.createElement('button');
     zoomOutBtn.className = 'panzoom-sub-btn';
     zoomOutBtn.textContent = '➖';
@@ -2244,7 +2334,7 @@
     resetBtn.textContent = '100%';
     resetBtn.title = '原寸 (100%) で表示';
 
-    el.subbarControls.append(zoomOutBtn, zoomLabel, zoomInBtn, fitBtn, resetBtn);
+    controlsContainer.append(zoomOutBtn, zoomLabel, zoomInBtn, fitBtn, resetBtn);
 
     function applyTransform() {
       targetEl.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
@@ -3273,12 +3363,32 @@
 
   el.contentArea.addEventListener('click', async (e) => {
     const a = e.target.closest('a[href]');
-    if (!a) return;
-    const rawHref = (a.getAttribute('href') || '').trim();
-    if (!rawHref) return;
-    e.preventDefault();
-    e.stopPropagation();
-    await navigateToHref(rawHref);
+    if (a) {
+      const rawHref = (a.getAttribute('href') || '').trim();
+      if (!rawHref) return;
+      e.preventDefault();
+      e.stopPropagation();
+      await navigateToHref(rawHref);
+      return;
+    }
+
+    if (state.presentationMode && state.presTool !== 'laser') return;
+    if (e.target.closest('.panzoom-stage, .vcs-diff-img-card, .slide-grid-notes-btn, .slide-controls, .csv-container, .code-viewer')) return;
+
+    const mmdWrap = e.target.closest('.md-body .mermaid-wrap, .marp-inner .mermaid-wrap');
+    if (mmdWrap && mmdWrap.querySelector('svg')) {
+      e.preventDefault();
+      e.stopPropagation();
+      openMediaLightboxForMermaid(mmdWrap);
+      return;
+    }
+
+    const imgEl = e.target.closest('.md-body img, .marp-inner img');
+    if (imgEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      openMediaLightboxForImg(imgEl);
+    }
   });
 
   try {
