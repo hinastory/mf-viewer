@@ -3379,7 +3379,7 @@
     }
 
     /* Marp Single Slide Mode -> All Slides (1 slide per page) */
-    .content-scroll:has(.print-marp-deck) .slide-stage {
+    body.print-has-marp-deck .viewer-body {
       display: none !important;
     }
     .print-marp-deck {

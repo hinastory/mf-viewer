@@ -73,6 +73,9 @@
     findIndex: -1,
     csvFindApi: null,
     csvPrintApi: null,
+    printMarpPromise: null,
+    printMarpSeq: 0,
+    printMarpKey: '',
     customStyleEl: null,
     fileViewMode: false,
     presentationMode: false,
@@ -1272,12 +1275,60 @@
     el.printDocHeader.innerHTML = `<span>${escapeHtml(state.activePath)}</span><span>${escapeHtml(ts)}</span>`;
   }
 
+  function getPrintMarpHost() {
+    return (el.contentArea && el.contentArea.closest('main.viewer-main')) || document.body;
+  }
+
+  function getPrintMarpKey() {
+    if (!state.activeMarpSlides) return '';
+    const { slidesRaw, rawText, filePath } = state.activeMarpSlides;
+    return `${filePath || ''}::${(rawText || '').length}::${slidesRaw ? slidesRaw.length : 0}`;
+  }
+
+  function clearPrintMarpDeck() {
+    state.printMarpSeq++;
+    state.printMarpPromise = null;
+    state.printMarpKey = '';
+    document.body.classList.remove('print-has-marp-deck');
+    document.querySelectorAll('.print-marp-deck').forEach(d => d.remove());
+  }
+
+  function syncRenderedMermaidFromThumbnails(deck) {
+    if (!deck || !el.outlineList) return;
+    const thumbStages = el.outlineList.querySelectorAll('.outline-slide-thumb-stage');
+    if (!thumbStages.length) return;
+    const deckItems = deck.querySelectorAll(':scope > .print-marp-slide-item');
+    deckItems.forEach((item, idx) => {
+      const thumbStage = thumbStages[idx];
+      if (!thumbStage) return;
+      const targetMermaids = item.querySelectorAll('.mermaid');
+      const sourceMermaids = thumbStage.querySelectorAll('.mermaid');
+      targetMermaids.forEach((mNode, mIdx) => {
+        if (mNode.querySelector('svg')) return;
+        const src = sourceMermaids[mIdx];
+        if (src && src.querySelector('svg')) {
+          mNode.innerHTML = src.innerHTML;
+          mNode.setAttribute('data-processed', 'true');
+        }
+      });
+    });
+  }
+
   function mountPrintMarpDeck() {
-    if (!state.activeMarpSlides || state.slideGrid || state.mdShowRaw) return null;
-    const existing = el.contentArea ? el.contentArea.querySelector('.print-marp-deck') : null;
-    if (existing) return existing;
+    if (!state.activeMarpSlides || state.slideGrid || state.mdShowRaw) {
+      clearPrintMarpDeck();
+      return null;
+    }
+    const key = getPrintMarpKey();
+    const host = getPrintMarpHost();
+    const existing = host ? host.querySelector(':scope > .print-marp-deck') : null;
+    if (existing && state.printMarpKey === key) {
+      document.body.classList.add('print-has-marp-deck');
+      return existing;
+    }
+    clearPrintMarpDeck();
     const { slidesRaw, filePath, meta } = state.activeMarpSlides;
-    if (!slidesRaw || !slidesRaw.length || !el.contentArea) return null;
+    if (!slidesRaw || !slidesRaw.length || !host) return null;
     const deck = document.createElement('div');
     deck.className = 'print-marp-deck';
     slidesRaw.forEach((sRaw, idx) => {
@@ -1286,9 +1337,29 @@
       item.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta || {}, filePath));
       deck.appendChild(item);
     });
-    el.contentArea.appendChild(deck);
+    host.appendChild(deck);
+    state.printMarpKey = key;
+    document.body.classList.add('print-has-marp-deck');
     void deck.offsetHeight;
     return deck;
+  }
+
+  function preloadPrintMarpDeck() {
+    if (!state.activeMarpSlides || state.slideGrid || state.mdShowRaw) {
+      clearPrintMarpDeck();
+      return null;
+    }
+    const deck = mountPrintMarpDeck();
+    if (!deck) return null;
+    const allRendered = Array.from(deck.querySelectorAll('.mermaid')).every(n => n.querySelector('svg'));
+    if (state.printMarpPromise && allRendered) return state.printMarpPromise;
+    const mySeq = ++state.printMarpSeq;
+    state.printMarpPromise = (async () => {
+      await new Promise(r => requestAnimationFrame(() => r()));
+      if (mySeq !== state.printMarpSeq || !deck.isConnected) return;
+      await finalizeDiagramsAndMath(deck);
+    })();
+    return state.printMarpPromise;
   }
 
   function refreshGridScalesForPrint() {
@@ -1303,6 +1374,7 @@
   function prepareForPrintSync() {
     preparePrintHeader();
     const deck = mountPrintMarpDeck();
+    if (deck) syncRenderedMermaidFromThumbnails(deck);
     refreshGridScalesForPrint();
     if (state.csvPrintApi && typeof state.csvPrintApi.expandForPrint === 'function') {
       state.csvPrintApi.expandForPrint();
@@ -1312,9 +1384,6 @@
 
   function cleanupAfterPrint() {
     document.body.classList.remove('print-no-header');
-    if (el.contentArea) {
-      el.contentArea.querySelectorAll('.print-marp-deck').forEach(d => d.remove());
-    }
     if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
       state.csvPrintApi.restoreAfterPrint();
     }
@@ -1325,8 +1394,14 @@
     if (!state.activePath && !el.contentArea?.querySelector('.md-body, .slide-stage, .slide-deck-grid, .csv-container, .json-container, .code-viewer, .panzoom-stage, .image-viewer, .vcs-diff-wrap')) return;
     const deck = prepareForPrintSync();
     if (deck) {
-      await new Promise(r => requestAnimationFrame(() => r()));
-      await finalizeDiagramsAndMath(deck);
+      if (state.printMarpPromise) {
+        try { await state.printMarpPromise; } catch (_) {}
+      }
+      const hasUnrendered = Array.from(deck.querySelectorAll('.mermaid')).some(n => !n.querySelector('svg'));
+      if (hasUnrendered) {
+        await new Promise(r => requestAnimationFrame(() => r()));
+        await finalizeDiagramsAndMath(deck);
+      }
     }
     window.print();
   }
@@ -3062,6 +3137,7 @@
     }
     state.csvFindApi = null;
     state.csvPrintApi = null;
+    clearPrintMarpDeck();
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
     if (!preserve) {
@@ -3303,6 +3379,33 @@
     return html;
   }
 
+  let mermaidRenderQueue = Promise.resolve();
+
+  function runMermaidSerialized(nodes) {
+    const list = Array.from(nodes || []);
+    if (!list.length) return Promise.resolve();
+    const task = async () => {
+      const pending = list.filter(n => n.isConnected && !n.querySelector('svg'));
+      if (!pending.length) return;
+      try {
+        await mermaid.run({ nodes: pending });
+      } catch (err) {
+        console.warn('Mermaid batch render warning:', err);
+      }
+      const remaining = pending.filter(n => n.isConnected && !n.querySelector('svg'));
+      for (const node of remaining) {
+        node.removeAttribute('data-processed');
+        try {
+          await mermaid.run({ nodes: [node] });
+        } catch (err) {
+          console.warn('Mermaid node render warning:', err);
+        }
+      }
+    };
+    mermaidRenderQueue = mermaidRenderQueue.then(task, task);
+    return mermaidRenderQueue;
+  }
+
   async function finalizeDiagramsAndMath(container) {
     container.querySelectorAll('a[href]').forEach(a => {
       const h = (a.getAttribute('href') || '').trim();
@@ -3323,11 +3426,7 @@
     }
     const mermaidNodes = container.querySelectorAll('.mermaid');
     if (mermaidNodes.length) {
-      try {
-        await mermaid.run({ nodes: mermaidNodes });
-      } catch (err) {
-        console.warn('Mermaid render warning:', err);
-      }
+      await runMermaidSerialized(mermaidNodes);
     }
     if (window.MathJax && MathJax.typesetPromise) {
       try {
@@ -3976,6 +4075,7 @@
     updateCurrentPathDisplay();
 
     if (state.mdShowRaw) {
+      clearPrintMarpDeck();
       hideMarpNotesUI();
       el.currentTypeBadge.textContent = useSlide ? 'MARP (RAW)' : 'MD (RAW)';
       renderCodeView(rawText, 'md', false);
@@ -3985,6 +4085,7 @@
     el.currentTypeBadge.textContent = useSlide ? 'MARP' : 'MD';
 
     if (!useSlide) {
+      clearPrintMarpDeck();
       hideMarpNotesUI();
       const html = renderMdToHtml(body, filePath);
       el.contentArea.innerHTML = `<div class="md-body">${html}</div>`;
@@ -4006,6 +4107,7 @@
     el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
 
     if (state.slideGrid) {
+      clearPrintMarpDeck();
       hideMarpNotesUI();
       const grid = document.createElement('div');
       grid.className = 'slide-deck-grid';
@@ -4136,6 +4238,7 @@
         updatePresentationSlideScale();
       }
       restoreOrMountCompareRightPane();
+      preloadPrintMarpDeck();
     }
   }
 
