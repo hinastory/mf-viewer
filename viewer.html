@@ -3233,7 +3233,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.4.20261209162346</div>
+    <div class="about-meta">Version 0.9.4.20261209163310</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -10677,7 +10677,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.4.20261209162346\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.4.20261209163310\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14038,12 +14038,18 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       resetSubbarAll();
       const srcBtn = document.createElement('button');
       srcBtn.textContent = showJsonSource ? '📊 シート表示' : '🧩 JSONソース';
-      srcBtn.onclick = (e) => { e.stopPropagation(); showJsonSource = !showJsonSource; draw(); };
+      srcBtn.onclick = (e) => {
+        e.stopPropagation();
+        showJsonSource = !showJsonSource;
+        if (showJsonSource) state.jsonRaw = false;
+        draw();
+      };
 
       if (showJsonSource) {
-        state.jsonRaw = false;
-        renderJsonView(rawText, false);
-        addSubbarMenuBtn(srcBtn, true);
+        renderJsonView(rawText, false, {
+          onRedraw: () => draw(),
+          afterMenu: () => addSubbarMenuBtn(srcBtn, true)
+        });
         return;
       }
 
@@ -14101,12 +14107,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   // --- JSON Tree Viewer ---
-  function renderJsonView(text, isJsonl) {
+  function renderJsonView(text, isJsonl, options = {}) {
     resetSubbarAll();
     addCompareAndRawMenuItems({
       isRaw: state.jsonRaw,
-      onRedraw: () => renderJsonView(text, isJsonl)
+      onRedraw: options.onRedraw || (() => renderJsonView(text, isJsonl, options))
     });
+    if (options.afterMenu) options.afterMenu();
 
     if (state.jsonRaw) {
       if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {

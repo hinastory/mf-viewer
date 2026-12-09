@@ -4722,12 +4722,18 @@
       resetSubbarAll();
       const srcBtn = document.createElement('button');
       srcBtn.textContent = showJsonSource ? '📊 シート表示' : '🧩 JSONソース';
-      srcBtn.onclick = (e) => { e.stopPropagation(); showJsonSource = !showJsonSource; draw(); };
+      srcBtn.onclick = (e) => {
+        e.stopPropagation();
+        showJsonSource = !showJsonSource;
+        if (showJsonSource) state.jsonRaw = false;
+        draw();
+      };
 
       if (showJsonSource) {
-        state.jsonRaw = false;
-        renderJsonView(rawText, false);
-        addSubbarMenuBtn(srcBtn, true);
+        renderJsonView(rawText, false, {
+          onRedraw: () => draw(),
+          afterMenu: () => addSubbarMenuBtn(srcBtn, true)
+        });
         return;
       }
 
@@ -4785,12 +4791,13 @@
   }
 
   // --- JSON Tree Viewer ---
-  function renderJsonView(text, isJsonl) {
+  function renderJsonView(text, isJsonl, options = {}) {
     resetSubbarAll();
     addCompareAndRawMenuItems({
       isRaw: state.jsonRaw,
-      onRedraw: () => renderJsonView(text, isJsonl)
+      onRedraw: options.onRedraw || (() => renderJsonView(text, isJsonl, options))
     });
+    if (options.afterMenu) options.afterMenu();
 
     if (state.jsonRaw) {
       if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
