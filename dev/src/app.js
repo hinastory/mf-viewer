@@ -1822,7 +1822,14 @@
     const useHashFile = !preferPath && hashTarget.file && state.files.has(hashTarget.file);
     const targetPath = (preferPath && state.files.has(preferPath)) ? preferPath : (useHashFile ? hashTarget.file : firstViewable);
     const targetAnchor = (targetPath && targetPath === hashTarget.file) ? hashTarget.anchor : (options.anchor || '');
-    if (targetPath) await openFile(targetPath, { preserveViewState: !!options.preserveViewState, replaceHistory: !options.preserveViewState, anchor: targetAnchor });
+    if (targetPath && targetPath === hashTarget.file && hashTarget.vcs === 'diff') {
+      const restored = await restoreVcsDiffFromHash(hashTarget, { replaceHistory: true });
+      if (!restored) {
+        await openFile(targetPath, { preserveViewState: !!options.preserveViewState, replaceHistory: !options.preserveViewState, anchor: targetAnchor });
+      }
+    } else if (targetPath) {
+      await openFile(targetPath, { preserveViewState: !!options.preserveViewState, replaceHistory: !options.preserveViewState, anchor: targetAnchor });
+    }
     if (!options.preserveViewState && !el.sidebar.classList.contains('collapsed')) {
       el.fileList.focus({ preventScroll: true });
     }
@@ -2442,12 +2449,58 @@
 
   function parseViewerHash(rawHash = window.location.hash) {
     const h = (rawHash || '').replace(/^#/, '');
-    if (!h) return { file: '', anchor: '' };
+    if (!h) return { file: '', anchor: '', vcs: '', oldOid: '', newOid: '', diffMode: '' };
     const params = new URLSearchParams(h);
     return {
       file: safeDecodeHashPart(params.get('file') || ''),
-      anchor: safeDecodeHashPart(params.get('anchor') || '')
+      anchor: safeDecodeHashPart(params.get('anchor') || ''),
+      vcs: safeDecodeHashPart(params.get('vcs') || ''),
+      oldOid: safeDecodeHashPart(params.get('old') || ''),
+      newOid: safeDecodeHashPart(params.get('new') || ''),
+      diffMode: safeDecodeHashPart(params.get('diffMode') || '')
     };
+  }
+
+  function buildViewerDiffHash(filePath, { oldOid = null, newOid = null, newIsWorktree = false, diffMode = state.vcsDiffMode } = {}) {
+    if (!filePath) return '';
+    const encFile = safeDecodeHashPart(filePath).split('/').map(seg => encodeReadableHashVal(seg)).join('/');
+    const oldVal = oldOid ? encodeReadableHashVal(oldOid) : 'none';
+    const newVal = newIsWorktree ? 'worktree' : encodeReadableHashVal(newOid || '');
+    let h = `#file=${encFile}&vcs=diff&old=${oldVal}&new=${newVal}`;
+    if (diffMode === 'unified') h += '&diffMode=unified';
+    return h;
+  }
+
+  function updateVcsDiffHistory(m, replace = false) {
+    if (!m || !m.path) return;
+    const nextHash = buildViewerDiffHash(m.path, {
+      oldOid: m.oldOid || null,
+      newOid: m.newOid || null,
+      newIsWorktree: !!m.newIsWorktree,
+      diffMode: state.vcsDiffMode
+    });
+    if (!nextHash) return;
+    const nextState = {
+      path: m.path,
+      anchor: '',
+      vcs: 'diff',
+      oldOid: m.oldOid || null,
+      newOid: m.newOid || null,
+      newIsWorktree: !!m.newIsWorktree,
+      diffMode: state.vcsDiffMode,
+      scrollTop: 0,
+      csvScrollTop: 0
+    };
+    try {
+      if (replace) {
+        history.replaceState(nextState, '', nextHash);
+      } else if (safeDecodeHashPart(window.location.hash) !== safeDecodeHashPart(nextHash)) {
+        saveScrollStateToHistory();
+        history.pushState(nextState, '', nextHash);
+      }
+    } catch (_) {
+      try { if (!replace) window.location.hash = nextHash; } catch (__) {}
+    }
   }
 
   let historyScrollTimer = null;
@@ -5062,9 +5115,30 @@
   // --- Browser Back / Forward History Navigation ---
   window.addEventListener('popstate', async (e) => {
     const st = (e.state && e.state.path) ? e.state : null;
-    const parsed = st ? { file: st.path, anchor: st.anchor || '' } : parseViewerHash(window.location.hash);
+    const hashTarget = parseViewerHash(window.location.hash);
+    if (hashTarget.vcs === 'diff' && hashTarget.file && state.files.has(hashTarget.file)) {
+      const restored = await restoreVcsDiffFromHash(hashTarget, { skipHistory: true });
+      if (restored) return;
+    } else if (st && st.vcs === 'diff' && st.path && state.files.has(st.path)) {
+      const restored = await restoreVcsDiffFromHash({
+        file: st.path,
+        vcs: 'diff',
+        oldOid: st.oldOid || 'none',
+        newOid: st.newIsWorktree ? 'worktree' : (st.newOid || ''),
+        diffMode: st.diffMode || 'split'
+      }, { skipHistory: true });
+      if (restored) return;
+    }
+
+    const wasVcsMode = !!state.vcsMode;
+    if (wasVcsMode) {
+      state.vcsMode = null;
+      updateVcsBanner();
+    }
+
+    const parsed = st ? { file: st.path, anchor: st.anchor || '' } : hashTarget;
     if (!parsed.file || !state.files.has(parsed.file)) return;
-    if (parsed.file !== state.activePath) {
+    if (parsed.file !== state.activePath || wasVcsMode) {
       const parts = parsed.file.split('/');
       for (let i = 0; i < parts.length - 1; i++) {
         state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
@@ -5437,7 +5511,18 @@
     if (state.vcsOpen) renderVcsDock();
   }
 
-  async function openVcsDiff({ oldBytes, newBytes, oldLabel, newLabel, oldOid = null, newOid = null, newIsWorktree = false, path, commit = null, isDirty = false }) {
+  async function openVcsDiff({ oldBytes, newBytes, oldLabel, newLabel, oldOid = null, newOid = null, newIsWorktree = false, path, commit = null, isDirty = false }, options = {}) {
+    const prevPath = state.activePath;
+    state.activePath = path;
+    if (el.currentPath) el.currentPath.textContent = path;
+    try { localStorage.setItem('mv_last_file', path); } catch (_) {}
+    if (prevPath !== path) {
+      const parts = path.split('/');
+      for (let i = 0; i < parts.length - 1; i++) {
+        state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
+      }
+      renderFileList();
+    }
     state.vcsMode = { type: 'diff', oldBytes, newBytes, oldLabel, newLabel, oldOid, newOid, newIsWorktree, path, commit, isDirty };
     updateVcsBanner();
     clearOutline();
@@ -5445,8 +5530,66 @@
     setFindEnabled(false);
     el.subbar.style.display = 'flex';
     el.currentTypeBadge.textContent = 'DIFF';
+    if (!options.skipHistory) {
+      updateVcsDiffHistory(state.vcsMode, !!options.replaceHistory);
+    }
     await renderVcsDiffContent();
     if (state.vcsOpen) renderVcsDock();
+  }
+
+  async function restoreVcsDiffFromHash(hashTarget, { replaceHistory = true, skipHistory = false } = {}) {
+    if (!hashTarget || hashTarget.vcs !== 'diff' || !hashTarget.file) return false;
+    if (!state.vcs || !state.vcs.hasGit || !state.vcs.reader) return false;
+    const filePath = hashTarget.file;
+    if (!state.files.has(filePath)) return false;
+
+    const oldOid = (hashTarget.oldOid && hashTarget.oldOid !== 'none') ? hashTarget.oldOid : null;
+    const newIsWorktree = hashTarget.newOid === 'worktree';
+    const newOid = (!newIsWorktree && hashTarget.newOid) ? hashTarget.newOid : null;
+    if (!newIsWorktree && !newOid) return false;
+
+    if (hashTarget.diffMode === 'unified' || hashTarget.diffMode === 'split') {
+      state.vcsDiffMode = hashTarget.diffMode;
+    }
+
+    try {
+      let oldBytes = null;
+      let oldLabel = 'なし (新規)';
+      if (oldOid) {
+        const oldObj = await state.vcs.reader.readFileAtCommit(oldOid, filePath);
+        oldBytes = oldObj ? oldObj.bytes : null;
+        oldLabel = oldOid.slice(0, 7);
+      }
+
+      let newBytes = null;
+      let newLabel = '';
+      if (newIsWorktree) {
+        const info = state.files.get(filePath);
+        if (!info || !info.file) return false;
+        newBytes = new Uint8Array(await info.file.arrayBuffer());
+        newLabel = '作業ツリー (最新)';
+      } else {
+        const newObj = await state.vcs.reader.readFileAtCommit(newOid, filePath);
+        newBytes = newObj ? newObj.bytes : null;
+        newLabel = newOid.slice(0, 7);
+      }
+
+      await openVcsDiff({
+        oldBytes,
+        newBytes,
+        oldLabel,
+        newLabel,
+        oldOid,
+        newOid,
+        newIsWorktree,
+        path: filePath,
+        isDirty: newIsWorktree
+      }, { replaceHistory, skipHistory });
+      return true;
+    } catch (err) {
+      console.warn('Failed to restore diff from hash:', err);
+      return false;
+    }
   }
 
   async function renderVcsDiffContent() {
@@ -5580,8 +5723,8 @@
     const splitBtn = document.getElementById('vcsDiffSplitBtn');
     const unifiedBtn = document.getElementById('vcsDiffUnifiedBtn');
     const backBtn = document.getElementById('vcsDiffBackBtn');
-    if (splitBtn) splitBtn.onclick = () => { state.vcsDiffMode = 'split'; renderVcsDiffContent(); };
-    if (unifiedBtn) unifiedBtn.onclick = () => { state.vcsDiffMode = 'unified'; renderVcsDiffContent(); };
+    if (splitBtn) splitBtn.onclick = () => { state.vcsDiffMode = 'split'; updateVcsDiffHistory(m, true); renderVcsDiffContent(); };
+    if (unifiedBtn) unifiedBtn.onclick = () => { state.vcsDiffMode = 'unified'; updateVcsDiffHistory(m, true); renderVcsDiffContent(); };
     if (backBtn) backBtn.onclick = () => openFile(m.path);
     el.contentArea.querySelectorAll('.vcs-diff-fold-btn').forEach(btn => {
       btn.addEventListener('click', () => {
