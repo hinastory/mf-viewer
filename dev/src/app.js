@@ -742,17 +742,9 @@
     const parentPane = stageEl.closest('.compare-pane-left') || el.contentArea;
     const cs = parentPane ? getComputedStyle(parentPane) : null;
     const padX = cs ? (parseFloat(cs.paddingLeft || 0) + parseFloat(cs.paddingRight || 0)) : 48;
-    const availW = parentPane ? Math.max(240, parentPane.clientWidth - padX) : 960;
-    if (availW >= 960) {
-      if (frameEl) { frameEl.style.width = ''; frameEl.style.height = ''; }
-      slideEl.style.width = '';
-      slideEl.style.height = '';
-      slideEl.style.maxWidth = '';
-      slideEl.style.transformOrigin = '';
-      slideEl.style.transform = '';
-      return;
-    }
-    const targetW = Math.max(480, availW);
+    const paneW = parentPane ? parentPane.clientWidth : 960;
+    const availW = Math.max(240, paneW - padX);
+    const targetW = Math.max(240, Math.min(availW, paneW * 0.9));
     const scale = targetW / 960;
     if (frameEl) {
       frameEl.style.width = `${Math.round(960 * scale)}px`;
@@ -765,6 +757,9 @@
     slideEl.style.transform = `scale(${scale})`;
   }
   window.addEventListener('resize', updatePresentationSlideScale);
+  if (window.ResizeObserver && el.contentArea) {
+    new ResizeObserver(updatePresentationSlideScale).observe(el.contentArea);
+  }
 
   let wasInFullscreen = false;
   function getFullscreenElement() {
