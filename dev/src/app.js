@@ -89,7 +89,11 @@
     vcsExpandedCommit: null,
     vcsSelectedRef: null,
     vcsRefsCache: null,
-    vcsRefPopoverOpen: false
+    vcsRefPopoverOpen: false,
+    compareRightPath: null,
+    compareRightSlideIndex: 0,
+    compareRightShowRaw: false,
+    compareRightSeq: 0
   };
 
   const el = {
@@ -203,7 +207,12 @@
     vcsDockBody: document.getElementById('vcsDockBody'),
     vcsPastBanner: document.getElementById('vcsPastBanner'),
     vcsPastBannerText: document.getElementById('vcsPastBannerText'),
-    vcsBackLatestBtn: document.getElementById('vcsBackLatestBtn')
+    vcsBackLatestBtn: document.getElementById('vcsBackLatestBtn'),
+    comparePickModal: document.getElementById('comparePickModal'),
+    comparePickTitle: document.getElementById('comparePickTitle'),
+    comparePickFilter: document.getElementById('comparePickFilter'),
+    comparePickList: document.getElementById('comparePickList'),
+    comparePickCloseBtn: document.getElementById('comparePickCloseBtn')
   };
 
   const GUIDE_HANDLE_KEY = 'guideDir';
@@ -1054,6 +1063,12 @@
 
   function enterPresentationMode() {
     if (!state.activePath) return;
+    if (state.compareRightPath) {
+      unwrapCompareSplitForPresentation();
+      state.compareRightPath = null;
+      state.compareRightShowRaw = false;
+      renderFileList();
+    }
     state.presentationMode = true;
     state.presShowOutline = false;
     try { localStorage.setItem('mv_presentation_mode', 'true'); } catch (_) {}
@@ -1255,6 +1270,56 @@
   }
   function closeLicensesModal() {
     if (el.licensesModal) el.licensesModal.classList.remove('visible');
+  }
+  function renderComparePickList() {
+    if (!el.comparePickList) return;
+    const q = (el.comparePickFilter ? el.comparePickFilter.value : '').trim().toLowerCase();
+    const items = [];
+    for (const [path, info] of state.files.entries()) {
+      if (q && !path.toLowerCase().includes(q)) continue;
+      items.push({ path, info });
+    }
+    items.sort((a, b) => a.path.localeCompare(b.path, 'ja'));
+    el.comparePickList.innerHTML = '';
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'dropdown-empty';
+      empty.textContent = '一致するファイルがありません';
+      el.comparePickList.appendChild(empty);
+      return;
+    }
+    for (const { path, info } of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'compare-pick-item' + (path === state.compareRightPath ? ' active' : '');
+      const fname = path.split('/').pop() || path;
+      const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json');
+      const extLabel = info.isMarp ? 'MARP' : info.ext.toUpperCase();
+      const leftTag = path === state.activePath ? '<span class="file-ext" style="opacity:0.7;">左で表示中</span>' : '';
+      btn.innerHTML = `<span style="flex-shrink:0;">${icon}</span><span class="compare-pick-path" title="${escapeHtml(path)}">${escapeHtml(path)}</span>${leftTag}<span class="file-ext">${escapeHtml(extLabel)}</span>`;
+      btn.onclick = () => {
+        closeComparePickModal();
+        openCompareRightFile(path, { forceOpen: true });
+      };
+      el.comparePickList.appendChild(btn);
+    }
+  }
+  function openComparePickModal() {
+    if (!el.comparePickModal) return;
+    if (el.comparePickFilter) el.comparePickFilter.value = '';
+    renderComparePickList();
+    el.comparePickModal.classList.add('visible');
+    if (el.comparePickFilter) setTimeout(() => el.comparePickFilter.focus(), 20);
+  }
+  function closeComparePickModal() {
+    if (el.comparePickModal) el.comparePickModal.classList.remove('visible');
+  }
+  if (el.comparePickFilter) el.comparePickFilter.addEventListener('input', renderComparePickList);
+  if (el.comparePickCloseBtn) el.comparePickCloseBtn.addEventListener('click', closeComparePickModal);
+  if (el.comparePickModal) {
+    el.comparePickModal.addEventListener('click', (e) => {
+      if (e.target === el.comparePickModal) closeComparePickModal();
+    });
   }
   if (el.openAboutBtn) {
     el.openAboutBtn.addEventListener('click', (e) => {
@@ -1483,9 +1548,17 @@
             }
           }
         }
+        if (state.compareRightPath) {
+          if (!state.files.has(state.compareRightPath)) {
+            closeCompareRightPane();
+          } else if (!state.vcsMode && !state.presentationMode && updatedPaths.includes(state.compareRightPath)) {
+            refreshCompareRightPane();
+          }
+        }
         await checkVcsAutoReload(updatedPaths.includes(state.activePath));
       } else if (state.fileHandles.size > 0) {
         let activeUpdated = false;
+        let rightUpdated = false;
         let needsPerm = false;
         for (const [norm, handle] of state.fileHandles.entries()) {
           const perm = await handle.queryPermission({ mode: 'read' });
@@ -1502,11 +1575,14 @@
               state.blobUrls.set(norm, URL.createObjectURL(file));
             }
             if (norm === state.activePath) activeUpdated = true;
+            if (norm === state.compareRightPath) rightUpdated = true;
           }
         }
         setPermRegrantVisible(needsPerm);
         if (activeUpdated && state.activePath) {
           await openFile(state.activePath, { preserveViewState: true });
+        } else if (rightUpdated && state.compareRightPath && !state.vcsMode && !state.presentationMode) {
+          refreshCompareRightPane();
         }
       }
     } catch (err) {
@@ -1612,6 +1688,7 @@
         (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
+        (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         el.fileDropdownMenu.classList.contains('visible') ||
         (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
         (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
@@ -1622,6 +1699,7 @@
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
+      if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
       closeFileDropdown();
       closeTopbarMoreMenu();
       closeSubbarMoreMenu();
@@ -1803,6 +1881,8 @@
       state.fileHandles.clear();
       if (!options.keepDirHandle) {
         state.dirHandle = null;
+        state.compareRightPath = null;
+        state.compareRightShowRaw = false;
         resetVcsState();
       }
     }
@@ -1939,7 +2019,8 @@
       const sortedFiles = [...node.files].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
       for (const f of sortedFiles) {
         const row = document.createElement('div');
-        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (f.path === state.selectedTreePath ? ' focused' : '');
+        const isRightCmp = f.path === state.compareRightPath;
+        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '');
         row.dataset.path = f.path;
         row.style.paddingLeft = `${depth * 14 + 22}px`;
         const labelExt = f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : f.ext);
@@ -1948,9 +2029,17 @@
             <span class="tree-icon">${getFileIcon(f.ext, f.isMarp, f.isPkg)}</span>
             <span class="tree-name" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span>
           </div>
+          <button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>
           <span class="file-ext">${escapeHtml(labelExt)}</span>
         `;
         state.visibleTreeItems.push({ type: 'file', path: f.path, parentPath: node.path || null });
+        const cmpBtn = row.querySelector('.tree-compare-btn');
+        if (cmpBtn) {
+          cmpBtn.onclick = (e) => {
+            e.stopPropagation();
+            openCompareRightFile(f.path);
+          };
+        }
         row.onclick = () => {
           state.selectedTreePath = f.path;
           openFile(f.path);
@@ -2792,10 +2881,22 @@
       if (seq !== state.openSeq) return;
     }
 
+    const maybeMountRightCompare = () => {
+      if (state.compareRightPath && !isVirtual && !state.presentationMode && !state.vcsMode) {
+        if (!state.files.has(state.compareRightPath)) {
+          state.compareRightPath = null;
+          renderFileList();
+        } else {
+          mountCompareRightFilePane(state.compareRightPath);
+        }
+      }
+    };
+
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
       setFindEnabled(false);
       const url = (!isVirtual && state.blobUrls.get(path)) || URL.createObjectURL(info.file);
       renderImagePanZoom(url, path, info.file.size, null);
+      maybeMountRightCompare();
       return;
     }
     if (info.ext === 'svg') {
@@ -2816,6 +2917,7 @@
           renderImagePanZoom(url, path, info.file.size, text);
           if (state.splitCompare) wrapCompareWithRaw(text, 'xml');
         }
+        maybeMountRightCompare();
       };
       drawSvg();
       restoreScroll();
@@ -2830,6 +2932,7 @@
         state.blobUrls.set(path, url);
       }
       el.contentArea.innerHTML = `<iframe class="pdf-viewer-frame" src="${url}" title="${escapeHtml(path)}"></iframe>`;
+      maybeMountRightCompare();
       return;
     }
 
@@ -2859,6 +2962,7 @@
       if (state.findEnabled && state.findQuery) runDocumentFind(false);
       applyHistoryScroll();
       restoreScroll();
+      maybeMountRightCompare();
       return;
     }
 
@@ -2890,6 +2994,7 @@
       el.contentArea.scrollTop = 0;
     }
     restoreScroll();
+    maybeMountRightCompare();
   }
 
   // --- Markdown & Marp Renderer ---
@@ -4762,24 +4867,17 @@
     return starts;
   }
 
-  function wrapCompareWithRaw(rawText, ext, options = {}) {
-    if (!state.splitCompare) return;
-    const split = document.createElement('div');
-    split.className = 'compare-split';
-
-    const leftPane = document.createElement('div');
-    leftPane.className = 'compare-pane compare-pane-left';
-    while (el.contentArea.firstChild) {
-      leftPane.appendChild(el.contentArea.firstChild);
+  function unwrapCompareSplitForPresentation() {
+    const split = el.contentArea ? el.contentArea.querySelector(':scope > .compare-split') : null;
+    const leftPane = split ? split.querySelector(':scope > .compare-pane-left') : null;
+    if (split && leftPane) {
+      const frag = document.createDocumentFragment();
+      while (leftPane.firstChild) frag.appendChild(leftPane.firstChild);
+      el.contentArea.replaceChildren(frag);
     }
+  }
 
-    const resizer = document.createElement('div');
-    resizer.className = 'compare-resizer';
-    resizer.title = 'ドラッグして左右の幅を調整';
-
-    const rightPane = document.createElement('div');
-    rightPane.className = 'compare-pane compare-pane-right';
-
+  function attachCompareSplitResizer(split, leftPane, resizer, rightPane) {
     try {
       const savedRatio = Number(localStorage.getItem('mv_compare_ratio'));
       if (savedRatio >= 20 && savedRatio <= 80) {
@@ -4787,11 +4885,6 @@
         rightPane.style.flex = '1 1 0';
       }
     } catch (_) {}
-
-    split.append(leftPane, resizer, rightPane);
-    el.contentArea.appendChild(split);
-
-    renderCodeView(rawText, ext, false, rightPane);
 
     let dragging = false;
     resizer.addEventListener('pointerdown', (e) => {
@@ -4827,16 +4920,429 @@
     };
     resizer.addEventListener('pointerup', endResize);
     resizer.addEventListener('pointercancel', endResize);
+  }
+
+  function renderRightCodeTable(text, ext, targetEl) {
+    const lang = extToLang[ext] || 'plaintext';
+    const lines = highlightCodeLines(text, lang);
+    const rowsHtml = lines.map((lineHtml, idx) =>
+      `<tr><td class="ln">${idx + 1}</td><td class="lc">${lineHtml || ' '}</td></tr>`
+    ).join('');
+    targetEl.innerHTML = `
+      <div class="code-viewer ${state.codeWrapLines ? 'wrap' : ''}">
+        <div class="code-viewer-wrap">
+          <table class="code-table"><tbody>${rowsHtml}</tbody></table>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderRightCsvTable(text, isTsv, bodyEl) {
+    const parsed = Papa.parse(text, { delimiter: isTsv ? '\t' : '', skipEmptyLines: true });
+    const rows = parsed && Array.isArray(parsed.data) ? parsed.data : [];
+    if (!rows.length) {
+      bodyEl.innerHTML = '<div class="empty-state"><p>データがありません</p></div>';
+      return;
+    }
+    const headers = rows[0];
+    const dataRows = rows.slice(1);
+    const maxPreview = 500;
+    const truncated = dataRows.length > maxPreview;
+    const shown = truncated ? dataRows.slice(0, maxPreview) : dataRows;
+
+    const container = document.createElement('div');
+    container.className = 'csv-container';
+    const toolbar = document.createElement('div');
+    toolbar.className = 'csv-toolbar';
+    toolbar.innerHTML = `<span style="font-size:12px;color:var(--text-muted);">${dataRows.length.toLocaleString()} 行 × ${headers.length} 列${truncated ? `（先頭 ${maxPreview} 行を表示）` : ''}</span>`;
+    const wrap = document.createElement('div');
+    wrap.className = 'csv-table-wrap';
+    const table = document.createElement('table');
+    table.className = 'csv-table';
+    const thead = document.createElement('thead');
+    const headTr = document.createElement('tr');
+    const rnTh = document.createElement('th');
+    rnTh.className = 'csv-rn-th';
+    rnTh.textContent = '#';
+    headTr.appendChild(rnTh);
+    headers.forEach(h => {
+      const th = document.createElement('th');
+      th.textContent = String(h ?? '');
+      headTr.appendChild(th);
+    });
+    thead.appendChild(headTr);
+    const tbody = document.createElement('tbody');
+    shown.forEach((r, idx) => {
+      const tr = document.createElement('tr');
+      const rnTd = document.createElement('td');
+      rnTd.className = 'csv-rn';
+      rnTd.textContent = String(idx + 1);
+      tr.appendChild(rnTd);
+      for (let c = 0; c < headers.length; c++) {
+        const td = document.createElement('td');
+        const val = r[c] !== undefined ? String(r[c]) : '';
+        td.textContent = val;
+        td.title = val;
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    });
+    table.append(thead, tbody);
+    wrap.appendChild(table);
+    container.append(toolbar, wrap);
+    bodyEl.replaceChildren(container);
+  }
+
+  function openCompareRightFile(path, options = {}) {
+    if (!path || !state.files.has(path)) return;
+    if (!state.activePath) {
+      openFile(path);
+      return;
+    }
+    if (!options.forceOpen && state.compareRightPath === path) {
+      closeCompareRightPane();
+      return;
+    }
+    const wasSplitCompare = !!state.splitCompare;
+    state.compareRightPath = path;
+    state.compareRightSlideIndex = 0;
+    state.compareRightShowRaw = false;
+    if (wasSplitCompare) setSplitCompare(false);
+    renderFileList();
+    if (wasSplitCompare) {
+      openFile(state.activePath, { preserveViewState: true });
+    } else {
+      mountCompareRightFilePane(path);
+    }
+  }
+
+  function closeCompareRightPane() {
+    if (!state.compareRightPath) return;
+    state.compareRightPath = null;
+    state.compareRightShowRaw = false;
+    renderFileList();
+    if (state.activePath && !state.vcsMode) {
+      openFile(state.activePath, { preserveViewState: true });
+    }
+  }
+
+  function swapComparePanes() {
+    if (!state.activePath || !state.compareRightPath) return;
+    const oldLeft = state.activePath;
+    const oldRight = state.compareRightPath;
+    state.compareRightPath = oldLeft;
+    state.compareRightSlideIndex = 0;
+    state.compareRightShowRaw = false;
+    renderFileList();
+    openFile(oldRight);
+  }
+
+  function refreshCompareRightPane() {
+    if (!state.compareRightPath || state.presentationMode || state.vcsMode) return;
+    mountCompareRightFilePane(state.compareRightPath);
+  }
+
+  function mountCompareRightFilePane(rightPath) {
+    if (!el.contentArea || !rightPath || !state.files.has(rightPath)) return;
+    let split = el.contentArea.querySelector(':scope > .compare-split');
+    let rightPane = split ? split.querySelector(':scope > .compare-pane-right') : null;
+    if (!split || !rightPane) {
+      split = document.createElement('div');
+      split.className = 'compare-split';
+
+      const leftPane = document.createElement('div');
+      leftPane.className = 'compare-pane compare-pane-left';
+      while (el.contentArea.firstChild) {
+        leftPane.appendChild(el.contentArea.firstChild);
+      }
+
+      const resizer = document.createElement('div');
+      resizer.className = 'compare-resizer';
+      resizer.title = 'ドラッグして左右の幅を調整';
+
+      rightPane = document.createElement('div');
+      rightPane.className = 'compare-pane compare-pane-right';
+
+      split.append(leftPane, resizer, rightPane);
+      el.contentArea.appendChild(split);
+      attachCompareSplitResizer(split, leftPane, resizer, rightPane);
+      requestAnimationFrame(updatePresentationSlideScale);
+    }
+
+    rightPane.innerHTML = '';
+    const headerEl = document.createElement('div');
+    headerEl.className = 'compare-right-header';
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'compare-right-body';
+    rightPane.append(headerEl, bodyEl);
+    renderFileIntoRightPane(rightPath, bodyEl, headerEl);
+  }
+
+  async function renderFileIntoRightPane(rightPath, bodyEl, headerEl) {
+    const seq = ++state.compareRightSeq;
+    const info = state.files.get(rightPath);
+    if (!info) {
+      closeCompareRightPane();
+      return;
+    }
+    const fname = rightPath.split('/').pop() || rightPath;
+    const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json');
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'svg'].includes(info.ext);
+
+    headerEl.innerHTML = '';
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'compare-right-title';
+    titleDiv.title = rightPath;
+    titleDiv.innerHTML = `<span style="flex-shrink:0;">${icon}</span><span class="compare-right-name">${escapeHtml(fname)}</span>`;
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'compare-right-actions';
+
+    if (canToggleRaw) {
+      const rawBtn = document.createElement('button');
+      rawBtn.type = 'button';
+      rawBtn.className = state.compareRightShowRaw ? 'active' : '';
+      rawBtn.textContent = state.compareRightShowRaw ? '✨ プレビュー' : '📝 Raw';
+      rawBtn.title = state.compareRightShowRaw ? 'プレビュー表示に切り替え' : '元のテキスト(Raw)を表示';
+      rawBtn.onclick = () => {
+        state.compareRightShowRaw = !state.compareRightShowRaw;
+        renderFileIntoRightPane(rightPath, bodyEl, headerEl);
+      };
+      actionsDiv.appendChild(rawBtn);
+    }
+
+    const changeBtn = document.createElement('button');
+    changeBtn.type = 'button';
+    changeBtn.textContent = '📄 変更';
+    changeBtn.title = '右側に表示する別のファイルを選ぶ';
+    changeBtn.onclick = () => openComparePickModal();
+
+    const swapBtn = document.createElement('button');
+    swapBtn.type = 'button';
+    swapBtn.textContent = '⇄ 入替';
+    swapBtn.title = '左右のファイルを入れ替える';
+    swapBtn.onclick = () => swapComparePanes();
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '✕';
+    closeBtn.title = '右ペインを閉じる';
+    closeBtn.setAttribute('aria-label', '右ペインを閉じる');
+    closeBtn.onclick = () => closeCompareRightPane();
+
+    actionsDiv.append(changeBtn, swapBtn, closeBtn);
+    headerEl.append(titleDiv, actionsDiv);
+
+    bodyEl.innerHTML = '<div class="viewer-loading"><div class="loading-spinner"></div><div>読み込み中...</div></div>';
+
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
+      const url = state.blobUrls.get(rightPath) || URL.createObjectURL(info.file);
+      bodyEl.innerHTML = `<div class="image-viewer"><img src="${url}" alt="${escapeHtml(rightPath)}"></div>`;
+      return;
+    }
+    if (info.ext === 'pdf') {
+      let url = state.blobUrls.get(rightPath);
+      if (!url) {
+        url = URL.createObjectURL(info.file);
+        state.blobUrls.set(rightPath, url);
+      }
+      bodyEl.innerHTML = `<iframe class="pdf-viewer-frame" src="${url}" title="${escapeHtml(rightPath)}"></iframe>`;
+      return;
+    }
+
+    const text = await info.file.text();
+    if (seq !== state.compareRightSeq || !bodyEl.isConnected) return;
+
+    if (info.ext === 'svg') {
+      if (state.compareRightShowRaw) {
+        renderRightCodeTable(text, 'xml', bodyEl);
+      } else {
+        const url = state.blobUrls.get(rightPath) || URL.createObjectURL(info.file);
+        bodyEl.innerHTML = `<div class="image-viewer"><img src="${url}" alt="${escapeHtml(rightPath)}"></div>`;
+      }
+      return;
+    }
+
+    if (state.compareRightShowRaw && canToggleRaw) {
+      renderRightCodeTable(text, info.ext, bodyEl);
+      return;
+    }
+
+    if (info.ext === 'csv' || info.ext === 'tsv') {
+      renderRightCsvTable(text, info.ext === 'tsv', bodyEl);
+      return;
+    }
+
+    if (info.ext === 'json' || info.ext === 'jsonl') {
+      const container = document.createElement('div');
+      container.className = 'json-container';
+      try {
+        if (info.ext === 'jsonl') {
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          const arr = lines.map(l => JSON.parse(l));
+          container.appendChild(buildJsonNode(null, arr, 0));
+        } else {
+          container.appendChild(buildJsonNode(null, JSON.parse(text), 0));
+        }
+        bodyEl.replaceChildren(container);
+      } catch (e) {
+        renderRightCodeTable(text, info.ext, bodyEl);
+      }
+      return;
+    }
+
+    if (info.ext === 'mmd' || info.ext === 'mermaid') {
+      bodyEl.innerHTML = `<div class="mermaid-wrap"><div class="mermaid">${escapeHtml(text)}</div></div>`;
+      await finalizeDiagramsAndMath(bodyEl);
+      return;
+    }
+
+    if (info.ext === 'md' || info.ext === 'markdown') {
+      const { meta, body } = parseFrontmatter(text);
+      const isMarp = meta.marp === true || meta.marp === 'true';
+      if (isMarp) {
+        const slidesRaw = splitMarpSlides(body);
+        if (state.compareRightSlideIndex >= slidesRaw.length) {
+          state.compareRightSlideIndex = Math.max(0, slidesRaw.length - 1);
+        }
+        const drawRightMarp = async () => {
+          if (seq !== state.compareRightSeq || !bodyEl.isConnected) return;
+          const idx = state.compareRightSlideIndex;
+          const stage = document.createElement('div');
+          stage.className = 'slide-stage';
+          const controls = document.createElement('div');
+          controls.className = 'slide-controls';
+          const prevBtn = document.createElement('button');
+          prevBtn.textContent = '◀ 前へ';
+          prevBtn.disabled = idx <= 0;
+          prevBtn.onclick = () => { state.compareRightSlideIndex = Math.max(0, idx - 1); drawRightMarp(); };
+          const counter = document.createElement('span');
+          counter.className = 'slide-counter';
+          counter.textContent = `${idx + 1} / ${slidesRaw.length}`;
+          const nextBtn = document.createElement('button');
+          nextBtn.textContent = '次へ ▶';
+          nextBtn.disabled = idx >= slidesRaw.length - 1;
+          nextBtn.onclick = () => { state.compareRightSlideIndex = Math.min(slidesRaw.length - 1, idx + 1); drawRightMarp(); };
+          controls.append(prevBtn, counter, nextBtn);
+
+          const frame = document.createElement('div');
+          frame.className = 'marp-slide-frame';
+          const slideEl = buildSlideElement(slidesRaw[idx] || '', idx, slidesRaw.length, meta, rightPath);
+          frame.appendChild(slideEl);
+          stage.append(controls, frame);
+
+          bodyEl.replaceChildren(stage);
+          if (meta.theme) {
+            const themeCss = await loadMarpThemeCss(meta.theme, rightPath);
+            if (seq !== state.compareRightSeq || !bodyEl.isConnected) return;
+            if (themeCss) {
+              const styleEl = document.createElement('style');
+              styleEl.textContent = themeCss;
+              bodyEl.prepend(styleEl);
+            }
+          }
+          await finalizeDiagramsAndMath(stage);
+          const fitRightSlide = () => {
+            if (!bodyEl.isConnected || !frame.isConnected) return;
+            const cs = getComputedStyle(bodyEl);
+            const padX = parseFloat(cs.paddingLeft || 0) + parseFloat(cs.paddingRight || 0);
+            const availW = Math.max(220, bodyEl.clientWidth - padX);
+            if (availW >= 960) {
+              frame.style.width = '';
+              frame.style.height = '';
+              slideEl.style.width = '';
+              slideEl.style.height = '';
+              slideEl.style.maxWidth = '';
+              slideEl.style.transformOrigin = '';
+              slideEl.style.transform = '';
+            } else {
+              const scale = availW / 960;
+              frame.style.width = `${Math.round(960 * scale)}px`;
+              frame.style.height = `${Math.round(540 * scale)}px`;
+              slideEl.style.width = '960px';
+              slideEl.style.height = '540px';
+              slideEl.style.maxWidth = 'none';
+              slideEl.style.transformOrigin = 'top left';
+              slideEl.style.transform = `scale(${scale})`;
+            }
+          };
+          fitRightSlide();
+          requestAnimationFrame(fitRightSlide);
+          if (window.ResizeObserver) {
+            new ResizeObserver(fitRightSlide).observe(bodyEl);
+          }
+        };
+        await drawRightMarp();
+        return;
+      }
+
+      const html = renderMdToHtml(body, rightPath);
+      bodyEl.innerHTML = `<div class="md-body">${html}</div>`;
+      await finalizeDiagramsAndMath(bodyEl);
+      return;
+    }
+
+    renderRightCodeTable(text, info.ext, bodyEl);
+  }
+
+  function wrapCompareWithRaw(rawText, ext, options = {}) {
+    if (!state.splitCompare || state.compareRightPath) return;
+    const split = document.createElement('div');
+    split.className = 'compare-split';
+
+    const leftPane = document.createElement('div');
+    leftPane.className = 'compare-pane compare-pane-left';
+    while (el.contentArea.firstChild) {
+      leftPane.appendChild(el.contentArea.firstChild);
+    }
+
+    const resizer = document.createElement('div');
+    resizer.className = 'compare-resizer';
+    resizer.title = 'ドラッグして左右の幅を調整';
+
+    const rightPane = document.createElement('div');
+    rightPane.className = 'compare-pane compare-pane-right';
+
+    const rightHeader = document.createElement('div');
+    rightHeader.className = 'compare-right-header';
+    rightHeader.innerHTML = `
+      <div class="compare-right-title">
+        <span>📝</span>
+        <span class="compare-right-name">元のテキスト (Raw)</span>
+      </div>
+      <div class="compare-right-actions">
+        <button type="button" id="comparePickOtherBtn" title="別のファイルを右に並べて比較する">📄 別ファイルを選ぶ...</button>
+        <button type="button" id="compareCloseRawBtn" title="比較表示を閉じる">✕ 閉じる</button>
+      </div>
+    `;
+    const rightBody = document.createElement('div');
+    rightBody.className = 'compare-right-body';
+    rightPane.append(rightHeader, rightBody);
+
+    split.append(leftPane, resizer, rightPane);
+    el.contentArea.appendChild(split);
+
+    const pickOtherBtn = rightHeader.querySelector('#comparePickOtherBtn');
+    if (pickOtherBtn) pickOtherBtn.onclick = () => openComparePickModal();
+    const closeRawBtn = rightHeader.querySelector('#compareCloseRawBtn');
+    if (closeRawBtn) {
+      closeRawBtn.onclick = () => {
+        setSplitCompare(false);
+        if (state.activePath) openFile(state.activePath, { preserveViewState: true });
+      };
+    }
+
+    renderRightCodeTable(rawText, ext, rightBody);
+    attachCompareSplitResizer(split, leftPane, resizer, rightPane);
 
     if (options.marpSlideIndex !== undefined && options.marpSlideIndex >= 0) {
       const starts = getMarpSlideStartLines(rawText);
       const targetLine = starts[options.marpSlideIndex];
       if (typeof targetLine === 'number') {
         requestAnimationFrame(() => {
-          const rows = rightPane.querySelectorAll('.code-table tr');
+          const rows = rightBody.querySelectorAll('.code-table tr');
           const row = rows[targetLine];
           if (row) {
-            rightPane.scrollTop = Math.max(0, row.offsetTop - 16);
+            rightBody.scrollTop = Math.max(0, row.offsetTop - 16);
           }
         });
       }
@@ -4853,8 +5359,8 @@
           to.scrollTop = (from.scrollTop / fromMax) * toMax;
           requestAnimationFrame(() => { if (syncLock === tag) syncLock = null; });
         };
-        leftScrollEl.addEventListener('scroll', () => syncScroll(leftScrollEl, rightPane, 'L'), { passive: true });
-        rightPane.addEventListener('scroll', () => syncScroll(rightPane, leftScrollEl, 'R'), { passive: true });
+        leftScrollEl.addEventListener('scroll', () => syncScroll(leftScrollEl, rightBody, 'L'), { passive: true });
+        rightBody.addEventListener('scroll', () => syncScroll(rightBody, leftScrollEl, 'R'), { passive: true });
       }
     }
   }
