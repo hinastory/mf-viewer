@@ -72,6 +72,7 @@
     findMatches: [],
     findIndex: -1,
     csvFindApi: null,
+    csvPrintApi: null,
     customStyleEl: null,
     fileViewMode: false,
     presentationMode: false,
@@ -178,6 +179,8 @@
     topbarMoreDropdown: document.getElementById('topbarMoreDropdown'),
     topbarMoreBtn: document.getElementById('topbarMoreBtn'),
     topbarMoreMenu: document.getElementById('topbarMoreMenu'),
+    printBtn: document.getElementById('printBtn'),
+    printDocHeader: document.getElementById('printDocHeader'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
     openGuideBtn: document.getElementById('openGuideBtn'),
     guidePromptModal: document.getElementById('guidePromptModal'),
@@ -1252,6 +1255,86 @@
       closeFileDropdown();
       closeSubbarMoreMenu();
       el.topbarMoreMenu.classList.toggle('visible');
+    });
+  }
+
+  function preparePrintHeader() {
+    if (!el.printDocHeader) return;
+    const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
+    document.body.classList.toggle('print-no-header', isMarpView);
+    if (!state.activePath || isMarpView) {
+      el.printDocHeader.innerHTML = '';
+      return;
+    }
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const ts = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    el.printDocHeader.innerHTML = `<span>${escapeHtml(state.activePath)}</span><span>${escapeHtml(ts)}</span>`;
+  }
+
+  function mountPrintMarpDeck() {
+    if (!state.activeMarpSlides || state.slideGrid || state.mdShowRaw) return null;
+    const existing = el.contentArea ? el.contentArea.querySelector('.print-marp-deck') : null;
+    if (existing) return existing;
+    const { slidesRaw, filePath, meta } = state.activeMarpSlides;
+    if (!slidesRaw || !slidesRaw.length || !el.contentArea) return null;
+    const deck = document.createElement('div');
+    deck.className = 'print-marp-deck';
+    slidesRaw.forEach((sRaw, idx) => {
+      const item = document.createElement('div');
+      item.className = 'print-marp-slide-item';
+      item.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta || {}, filePath));
+      deck.appendChild(item);
+    });
+    el.contentArea.appendChild(deck);
+    return deck;
+  }
+
+  function refreshGridScalesForPrint() {
+    if (!el.contentArea) return;
+    el.contentArea.querySelectorAll('.slide-grid-card').forEach(c => {
+      const w = c.clientWidth;
+      const st = c.firstElementChild;
+      if (st && w > 0) st.style.transform = `scale(${w / 960})`;
+    });
+  }
+
+  function prepareForPrintSync() {
+    preparePrintHeader();
+    const deck = mountPrintMarpDeck();
+    refreshGridScalesForPrint();
+    if (state.csvPrintApi && typeof state.csvPrintApi.expandForPrint === 'function') {
+      state.csvPrintApi.expandForPrint();
+    }
+    return deck;
+  }
+
+  function cleanupAfterPrint() {
+    document.body.classList.remove('print-no-header');
+    if (el.contentArea) {
+      el.contentArea.querySelectorAll('.print-marp-deck').forEach(d => d.remove());
+    }
+    if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
+      state.csvPrintApi.restoreAfterPrint();
+    }
+    requestAnimationFrame(refreshGridScalesForPrint);
+  }
+
+  async function triggerPrint() {
+    if (!state.activePath && !el.contentArea?.querySelector('.md-body, .slide-stage, .slide-deck-grid, .csv-container, .json-container, .code-viewer, .panzoom-stage, .image-viewer, .vcs-diff-wrap')) return;
+    const deck = prepareForPrintSync();
+    if (deck) await finalizeDiagramsAndMath(deck);
+    window.print();
+  }
+
+  window.addEventListener('beforeprint', prepareForPrintSync);
+  window.addEventListener('afterprint', cleanupAfterPrint);
+
+  if (el.printBtn) {
+    el.printBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTopbarMoreMenu();
+      triggerPrint();
     });
   }
 
@@ -2974,6 +3057,7 @@
       renderVcsDock();
     }
     state.csvFindApi = null;
+    state.csvPrintApi = null;
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
     if (!preserve) {
@@ -3914,7 +3998,7 @@
       const anchorIdx = findMarpSlideIndexForAnchor(slidesRaw, initialAnchor);
       if (anchorIdx >= 0) state.slideIndex = anchorIdx;
     }
-    state.activeMarpSlides = { slidesRaw, rawText, filePath };
+    state.activeMarpSlides = { slidesRaw, rawText, filePath, meta };
     el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
 
     if (state.slideGrid) {
@@ -4377,6 +4461,7 @@
 
       if (state.csvShowRaw) {
         state.csvFindApi = null;
+        state.csvPrintApi = null;
         el.currentTypeBadge.textContent = (isTsv ? 'TSV' : 'CSV') + ' (RAW)';
         renderCodeView(text, isTsv ? 'tsv' : 'csv', false);
       } else {
@@ -4515,36 +4600,60 @@
       const parts = [];
       if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
       for (let i = 0; i < slice.length; i++) {
-        const r = slice[i];
-        const rIdx = startIdx + i;
-        const rowNum = rIdx + 1;
-        parts.push(`<tr><td class="csv-rn" title="ダブルクリックで行の詳細を表示">${rowNum}</td>${currentCsvData.headers.map((_, c) => {
-          const val = r[c] ?? '';
-          const isCur = !!(activeFind && activeFind.rowIdx === rIdx && activeFind.colIdx === c);
-          let cellHtml;
-          if (state.findEnabled && state.findQuery) {
-            const flags = state.findCase ? 'g' : 'gi';
-            const re = new RegExp(state.findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
-            const str = String(val);
-            let out = '', last = 0, m;
-            while ((m = re.exec(str)) !== null) {
-              if (m.index > last) out += escapeHtml(str.slice(last, m.index));
-              out += `<mark class="find-hl${isCur ? ' current' : ''}">${escapeHtml(m[0])}</mark>`;
-              last = m.index + m[0].length;
-              if (!m[0].length) break;
-            }
-            if (last < str.length) out += escapeHtml(str.slice(last));
-            cellHtml = out;
-          } else {
-            const colMatch = state.csvSearchCols === null || state.csvSearchCols.has(c);
-            cellHtml = colMatch ? highlightMatchHtml(val, state.csvSearch) : escapeHtml(val);
-          }
-          return `<td class="${isCur ? 'csv-find-current' : ''}" title="${escapeHtml(val)}">${cellHtml}</td>`;
-        }).join('')}</tr>`);
+        parts.push(buildCsvRowHtml(slice[i], startIdx + i, activeFind));
       }
       if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
       tbody.innerHTML = parts.join('');
     }
+
+    function buildCsvRowHtml(r, rIdx, activeFind) {
+      const rowNum = rIdx + 1;
+      return `<tr><td class="csv-rn" title="ダブルクリックで行の詳細を表示">${rowNum}</td>${currentCsvData.headers.map((_, c) => {
+        const val = r[c] ?? '';
+        const isCur = !!(activeFind && activeFind.rowIdx === rIdx && activeFind.colIdx === c);
+        let cellHtml;
+        if (state.findEnabled && state.findQuery) {
+          const flags = state.findCase ? 'g' : 'gi';
+          const re = new RegExp(state.findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+          const str = String(val);
+          let out = '', last = 0, m;
+          while ((m = re.exec(str)) !== null) {
+            if (m.index > last) out += escapeHtml(str.slice(last, m.index));
+            out += `<mark class="find-hl${isCur ? ' current' : ''}">${escapeHtml(m[0])}</mark>`;
+            last = m.index + m[0].length;
+            if (!m[0].length) break;
+          }
+          if (last < str.length) out += escapeHtml(str.slice(last));
+          cellHtml = out;
+        } else {
+          const colMatch = state.csvSearchCols === null || state.csvSearchCols.has(c);
+          cellHtml = colMatch ? highlightMatchHtml(val, state.csvSearch) : escapeHtml(val);
+        }
+        return `<td class="${isCur ? 'csv-find-current' : ''}" title="${escapeHtml(val)}">${cellHtml}</td>`;
+      }).join('')}</tr>`;
+    }
+
+    state.csvPrintApi = {
+      expandForPrint() {
+        const maxPrintRows = 2000;
+        const limit = Math.min(rows.length, maxPrintRows);
+        const parts = [];
+        for (let i = 0; i < limit; i++) {
+          parts.push(buildCsvRowHtml(rows[i], i, null));
+        }
+        if (rows.length > maxPrintRows) {
+          parts.push(`<tr><td colspan="${colSpan}" style="text-align:center;color:#64748b;padding:8px;">※ 印刷時の負荷軽減のため先頭 ${maxPrintRows.toLocaleString()} 行のみ表示しています（全 ${rows.length.toLocaleString()} 行）</td></tr>`);
+        }
+        tbody.innerHTML = parts.join('');
+        lastStart = -1;
+        lastEnd = -1;
+      },
+      restoreAfterPrint() {
+        lastStart = -1;
+        lastEnd = -1;
+        renderVisibleRows();
+      }
+    };
 
     state.csvFindApi = {
       findMatches(q, caseSensitive) {
@@ -7141,6 +7250,10 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.vcsRefPopoverOpen) closeRefPopover();
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
+      e.preventDefault();
+      triggerPrint();
+    }
   });
 
   if (el.vcsHistoryBtn) {

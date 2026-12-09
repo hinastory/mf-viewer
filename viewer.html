@@ -3236,6 +3236,397 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   body.presentation-mode .vcs-history-btn,
   body.presentation-mode .vcs-dock,
   body.presentation-mode .vcs-past-banner { display: none !important; }
+
+  /* --- Print Layout --- */
+  .print-doc-header { display: none; }
+  .print-marp-deck { display: none; }
+
+  @media print {
+    @page {
+      margin: 12mm;
+    }
+    html,
+    body,
+    [data-theme="dark"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --code-bg: #f8fafc;
+      --code-text: #0f172a;
+      --shadow: none;
+    }
+    * {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    header.topbar,
+    aside.sidebar,
+    .sidebar-resizer,
+    .subbar,
+    .outline-dock,
+    .vcs-dock,
+    .vcs-past-banner,
+    .scroll-top-btn,
+    .marp-notes-fab,
+    .marp-notes-popup,
+    .pres-exit-btn,
+    .pres-exit-menu,
+    .pres-tool-btn,
+    .pres-tool-menu,
+    .pres-laser-dot,
+    .pres-hl-canvas-fixed,
+    .pres-draw-canvas-fixed,
+    .modal-backdrop,
+    .drop-overlay,
+    .slide-controls,
+    .csv-toolbar,
+    .sheet-tabs-bar,
+    .compare-right-actions,
+    .vcs-diff-toolbar,
+    .vcs-diff-fold-row,
+    .csv-sort-icon,
+    .csv-col-resizer,
+    .slide-grid-notes-btn {
+      display: none !important;
+    }
+    html,
+    body,
+    .workspace,
+    main.viewer-main,
+    .viewer-body,
+    .content-scroll {
+      display: block !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow: visible !important;
+      position: static !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+    .print-doc-header {
+      display: flex !important;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 10px;
+      color: #475569;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+    }
+    .print-doc-header:empty,
+    body.print-no-header .print-doc-header {
+      display: none !important;
+    }
+
+    /* Markdown */
+    .md-body {
+      max-width: none !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-size: 13px !important;
+      line-height: 1.65 !important;
+    }
+    .md-body h1,
+    .md-body h2,
+    .md-body h3,
+    .md-body h4 {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .md-body pre,
+    .md-body blockquote,
+    .md-body .mermaid-wrap,
+    .md-body img {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .md-body pre {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+      overflow: visible !important;
+    }
+    .md-body code {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    .md-body table {
+      break-inside: auto;
+    }
+    .md-body thead {
+      display: table-header-group;
+    }
+    .md-body tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .md-body a,
+    .md-body a:visited {
+      color: #1d4ed8 !important;
+    }
+    .mermaid-wrap {
+      border-color: #cbd5e1 !important;
+      overflow: visible !important;
+    }
+
+    /* Marp Single Slide Mode -> All Slides (1 slide per page) */
+    .content-scroll:has(.print-marp-deck) .slide-stage {
+      display: none !important;
+    }
+    .print-marp-deck {
+      display: block !important;
+      width: 100%;
+    }
+    .print-marp-slide-item {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      break-after: page;
+      page-break-after: always;
+    }
+    .print-marp-slide-item:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .print-marp-slide-item .marp-slide {
+      width: 100% !important;
+      max-width: none !important;
+      aspect-ratio: 16 / 9;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    .print-marp-slide-item .marp-inner {
+      font-size: clamp(12px, 2.08vw, 20px);
+      padding: 4.5% 5.4%;
+      overflow: hidden !important;
+    }
+    .print-marp-slide-item .marp-inner img {
+      max-height: 36vw;
+    }
+
+    /* Marp Grid Mode -> 2-column handout */
+    .slide-deck-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, 1fr) !important;
+      gap: 12px !important;
+      width: 100% !important;
+      max-width: none !important;
+    }
+    .slide-grid-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 4px !important;
+    }
+
+    /* CSV / Data Package */
+    .csv-container {
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 0 !important;
+    }
+    .csv-table-wrap {
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    table.csv-table,
+    table.csv-table.has-col-widths {
+      width: 100% !important;
+      table-layout: auto !important;
+      font-size: 10px !important;
+    }
+    table.csv-table th,
+    table.csv-table td {
+      position: static !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      height: auto !important;
+      line-height: 1.35 !important;
+      padding: 4px 6px !important;
+      max-width: none !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    table.csv-table th {
+      background: #f1f5f9 !important;
+    }
+    table.csv-table thead {
+      display: table-header-group;
+    }
+    table.csv-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* JSON */
+    .json-container {
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      padding: 10px 12px !important;
+      font-size: 11px !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+
+    /* Code & Raw Text */
+    .code-viewer {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+    .code-viewer-wrap {
+      max-height: none !important;
+      overflow: visible !important;
+      padding: 6px 0 !important;
+      font-size: 10.5px !important;
+      line-height: 1.45 !important;
+    }
+    .code-table td.ln {
+      color: #64748b !important;
+      border-right-color: #cbd5e1 !important;
+      padding: 0 8px 0 10px !important;
+    }
+    .code-table td.lc {
+      padding: 0 10px !important;
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+      color: #0f172a !important;
+    }
+    .code-viewer .hljs {
+      background: transparent !important;
+      color: #0f172a !important;
+    }
+    .code-viewer .hljs-comment,
+    .code-viewer .hljs-quote { color: #64748b !important; }
+    .code-viewer .hljs-keyword,
+    .code-viewer .hljs-selector-tag,
+    .code-viewer .hljs-section { color: #1d4ed8 !important; }
+    .code-viewer .hljs-string,
+    .code-viewer .hljs-code,
+    .code-viewer .hljs-attr { color: #15803d !important; }
+    .code-viewer .hljs-number,
+    .code-viewer .hljs-literal,
+    .code-viewer .hljs-bullet,
+    .code-viewer .csv-delim { color: #b45309 !important; }
+    .code-viewer .hljs-title,
+    .code-viewer .hljs-strong,
+    .code-viewer .csv-header { color: #0f172a !important; }
+
+    /* PanZoom & Image */
+    .panzoom-stage {
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+    .panzoom-target {
+      position: static !important;
+      transform: none !important;
+      width: 100% !important;
+      text-align: center !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+    .panzoom-target img,
+    .panzoom-target svg,
+    .image-viewer img {
+      max-width: 100% !important;
+      max-height: 90vh !important;
+      width: auto !important;
+      height: auto !important;
+      margin: 0 auto !important;
+      box-shadow: none !important;
+      border: none !important;
+    }
+
+    /* Compare Split */
+    .content-scroll:has(.compare-split) {
+      overflow: visible !important;
+      height: auto !important;
+    }
+    .compare-split {
+      display: flex !important;
+      height: auto !important;
+      align-items: flex-start !important;
+      gap: 12px !important;
+    }
+    .compare-resizer {
+      display: none !important;
+    }
+    .compare-pane {
+      height: auto !important;
+      overflow: visible !important;
+      padding: 0 !important;
+    }
+    .compare-pane-left {
+      flex: 1 1 50% !important;
+      min-width: 0 !important;
+    }
+    .compare-pane-right {
+      flex: 1 1 50% !important;
+      width: auto !important;
+      overflow: visible !important;
+    }
+    .compare-pane-right.is-collapsed {
+      display: none !important;
+    }
+    .compare-right-header {
+      background: #f1f5f9 !important;
+      border: 1px solid #cbd5e1 !important;
+      margin-bottom: 6px;
+    }
+    .compare-right-body {
+      overflow: visible !important;
+      padding: 0 !important;
+    }
+    .compare-right-body:has(> .code-viewer),
+    .compare-right-body > .code-viewer {
+      display: block !important;
+    }
+
+    /* VCS Diff */
+    .vcs-diff-wrap {
+      max-width: none !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 0 !important;
+    }
+    .vcs-diff-table {
+      font-size: 10px !important;
+    }
+    .vcs-diff-ln {
+      background: #f8fafc !important;
+      color: #64748b !important;
+      border-right-color: #cbd5e1 !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -3294,7 +3685,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261209174730</div>
+    <div class="about-meta">Version 0.9.5.20261209175758</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -3364,6 +3755,8 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     <div class="dropdown" id="topbarMoreDropdown">
       <button id="topbarMoreBtn" class="subbar-more-btn" title="表示設定・ご利用ガイド" aria-label="設定メニュー">⋯</button>
       <div class="dropdown-menu dropdown-menu-right" id="topbarMoreMenu">
+        <button class="dropdown-item" id="printBtn" title="現在のドキュメントを印刷 (Ctrl+P / Cmd+P)">🖨️ 印刷...</button>
+        <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="themeToggleBtn">🌙 ダークモード</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
@@ -3430,6 +3823,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       <div class="vcs-past-banner-text" id="vcsPastBannerText"></div>
       <button type="button" class="vcs-back-latest-btn" id="vcsBackLatestBtn">最新に戻る</button>
     </div>
+    <div class="print-doc-header" id="printDocHeader"></div>
     <div class="viewer-body">
       <aside class="outline-dock hidden" id="outlineDock">
         <div class="outline-pane">
@@ -9460,6 +9854,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     findMatches: [],
     findIndex: -1,
     csvFindApi: null,
+    csvPrintApi: null,
     customStyleEl: null,
     fileViewMode: false,
     presentationMode: false,
@@ -9566,6 +9961,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     topbarMoreDropdown: document.getElementById('topbarMoreDropdown'),
     topbarMoreBtn: document.getElementById('topbarMoreBtn'),
     topbarMoreMenu: document.getElementById('topbarMoreMenu'),
+    printBtn: document.getElementById('printBtn'),
+    printDocHeader: document.getElementById('printDocHeader'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
     openGuideBtn: document.getElementById('openGuideBtn'),
     guidePromptModal: document.getElementById('guidePromptModal'),
@@ -10643,6 +11040,86 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
+  function preparePrintHeader() {
+    if (!el.printDocHeader) return;
+    const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
+    document.body.classList.toggle('print-no-header', isMarpView);
+    if (!state.activePath || isMarpView) {
+      el.printDocHeader.innerHTML = '';
+      return;
+    }
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const ts = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    el.printDocHeader.innerHTML = `<span>${escapeHtml(state.activePath)}</span><span>${escapeHtml(ts)}</span>`;
+  }
+
+  function mountPrintMarpDeck() {
+    if (!state.activeMarpSlides || state.slideGrid || state.mdShowRaw) return null;
+    const existing = el.contentArea ? el.contentArea.querySelector('.print-marp-deck') : null;
+    if (existing) return existing;
+    const { slidesRaw, filePath, meta } = state.activeMarpSlides;
+    if (!slidesRaw || !slidesRaw.length || !el.contentArea) return null;
+    const deck = document.createElement('div');
+    deck.className = 'print-marp-deck';
+    slidesRaw.forEach((sRaw, idx) => {
+      const item = document.createElement('div');
+      item.className = 'print-marp-slide-item';
+      item.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta || {}, filePath));
+      deck.appendChild(item);
+    });
+    el.contentArea.appendChild(deck);
+    return deck;
+  }
+
+  function refreshGridScalesForPrint() {
+    if (!el.contentArea) return;
+    el.contentArea.querySelectorAll('.slide-grid-card').forEach(c => {
+      const w = c.clientWidth;
+      const st = c.firstElementChild;
+      if (st && w > 0) st.style.transform = `scale(${w / 960})`;
+    });
+  }
+
+  function prepareForPrintSync() {
+    preparePrintHeader();
+    const deck = mountPrintMarpDeck();
+    refreshGridScalesForPrint();
+    if (state.csvPrintApi && typeof state.csvPrintApi.expandForPrint === 'function') {
+      state.csvPrintApi.expandForPrint();
+    }
+    return deck;
+  }
+
+  function cleanupAfterPrint() {
+    document.body.classList.remove('print-no-header');
+    if (el.contentArea) {
+      el.contentArea.querySelectorAll('.print-marp-deck').forEach(d => d.remove());
+    }
+    if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
+      state.csvPrintApi.restoreAfterPrint();
+    }
+    requestAnimationFrame(refreshGridScalesForPrint);
+  }
+
+  async function triggerPrint() {
+    if (!state.activePath && !el.contentArea?.querySelector('.md-body, .slide-stage, .slide-deck-grid, .csv-container, .json-container, .code-viewer, .panzoom-stage, .image-viewer, .vcs-diff-wrap')) return;
+    const deck = prepareForPrintSync();
+    if (deck) await finalizeDiagramsAndMath(deck);
+    window.print();
+  }
+
+  window.addEventListener('beforeprint', prepareForPrintSync);
+  window.addEventListener('afterprint', cleanupAfterPrint);
+
+  if (el.printBtn) {
+    el.printBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTopbarMoreMenu();
+      triggerPrint();
+    });
+  }
+
   if (el.openGuideBtn) {
     el.openGuideBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -10832,7 +11309,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261209174730\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261209175758\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -12362,6 +12839,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       renderVcsDock();
     }
     state.csvFindApi = null;
+    state.csvPrintApi = null;
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
     if (!preserve) {
@@ -13302,7 +13780,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const anchorIdx = findMarpSlideIndexForAnchor(slidesRaw, initialAnchor);
       if (anchorIdx >= 0) state.slideIndex = anchorIdx;
     }
-    state.activeMarpSlides = { slidesRaw, rawText, filePath };
+    state.activeMarpSlides = { slidesRaw, rawText, filePath, meta };
     el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
 
     if (state.slideGrid) {
@@ -13765,6 +14243,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       if (state.csvShowRaw) {
         state.csvFindApi = null;
+        state.csvPrintApi = null;
         el.currentTypeBadge.textContent = (isTsv ? 'TSV' : 'CSV') + ' (RAW)';
         renderCodeView(text, isTsv ? 'tsv' : 'csv', false);
       } else {
@@ -13903,36 +14382,60 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const parts = [];
       if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
       for (let i = 0; i < slice.length; i++) {
-        const r = slice[i];
-        const rIdx = startIdx + i;
-        const rowNum = rIdx + 1;
-        parts.push(`<tr><td class="csv-rn" title="ダブルクリックで行の詳細を表示">${rowNum}</td>${currentCsvData.headers.map((_, c) => {
-          const val = r[c] ?? '';
-          const isCur = !!(activeFind && activeFind.rowIdx === rIdx && activeFind.colIdx === c);
-          let cellHtml;
-          if (state.findEnabled && state.findQuery) {
-            const flags = state.findCase ? 'g' : 'gi';
-            const re = new RegExp(state.findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
-            const str = String(val);
-            let out = '', last = 0, m;
-            while ((m = re.exec(str)) !== null) {
-              if (m.index > last) out += escapeHtml(str.slice(last, m.index));
-              out += `<mark class="find-hl${isCur ? ' current' : ''}">${escapeHtml(m[0])}</mark>`;
-              last = m.index + m[0].length;
-              if (!m[0].length) break;
-            }
-            if (last < str.length) out += escapeHtml(str.slice(last));
-            cellHtml = out;
-          } else {
-            const colMatch = state.csvSearchCols === null || state.csvSearchCols.has(c);
-            cellHtml = colMatch ? highlightMatchHtml(val, state.csvSearch) : escapeHtml(val);
-          }
-          return `<td class="${isCur ? 'csv-find-current' : ''}" title="${escapeHtml(val)}">${cellHtml}</td>`;
-        }).join('')}</tr>`);
+        parts.push(buildCsvRowHtml(slice[i], startIdx + i, activeFind));
       }
       if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
       tbody.innerHTML = parts.join('');
     }
+
+    function buildCsvRowHtml(r, rIdx, activeFind) {
+      const rowNum = rIdx + 1;
+      return `<tr><td class="csv-rn" title="ダブルクリックで行の詳細を表示">${rowNum}</td>${currentCsvData.headers.map((_, c) => {
+        const val = r[c] ?? '';
+        const isCur = !!(activeFind && activeFind.rowIdx === rIdx && activeFind.colIdx === c);
+        let cellHtml;
+        if (state.findEnabled && state.findQuery) {
+          const flags = state.findCase ? 'g' : 'gi';
+          const re = new RegExp(state.findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+          const str = String(val);
+          let out = '', last = 0, m;
+          while ((m = re.exec(str)) !== null) {
+            if (m.index > last) out += escapeHtml(str.slice(last, m.index));
+            out += `<mark class="find-hl${isCur ? ' current' : ''}">${escapeHtml(m[0])}</mark>`;
+            last = m.index + m[0].length;
+            if (!m[0].length) break;
+          }
+          if (last < str.length) out += escapeHtml(str.slice(last));
+          cellHtml = out;
+        } else {
+          const colMatch = state.csvSearchCols === null || state.csvSearchCols.has(c);
+          cellHtml = colMatch ? highlightMatchHtml(val, state.csvSearch) : escapeHtml(val);
+        }
+        return `<td class="${isCur ? 'csv-find-current' : ''}" title="${escapeHtml(val)}">${cellHtml}</td>`;
+      }).join('')}</tr>`;
+    }
+
+    state.csvPrintApi = {
+      expandForPrint() {
+        const maxPrintRows = 2000;
+        const limit = Math.min(rows.length, maxPrintRows);
+        const parts = [];
+        for (let i = 0; i < limit; i++) {
+          parts.push(buildCsvRowHtml(rows[i], i, null));
+        }
+        if (rows.length > maxPrintRows) {
+          parts.push(`<tr><td colspan="${colSpan}" style="text-align:center;color:#64748b;padding:8px;">※ 印刷時の負荷軽減のため先頭 ${maxPrintRows.toLocaleString()} 行のみ表示しています（全 ${rows.length.toLocaleString()} 行）</td></tr>`);
+        }
+        tbody.innerHTML = parts.join('');
+        lastStart = -1;
+        lastEnd = -1;
+      },
+      restoreAfterPrint() {
+        lastStart = -1;
+        lastEnd = -1;
+        renderVisibleRows();
+      }
+    };
 
     state.csvFindApi = {
       findMatches(q, caseSensitive) {
@@ -16529,6 +17032,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.vcsRefPopoverOpen) closeRefPopover();
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
+      e.preventDefault();
+      triggerPrint();
+    }
   });
 
   if (el.vcsHistoryBtn) {
