@@ -93,7 +93,8 @@
     compareRightPath: null,
     compareRightSlideIndex: 0,
     compareRightShowRaw: false,
-    compareRightSeq: 0
+    compareRightSeq: 0,
+    compareRightPaneEl: null
   };
 
   const el = {
@@ -642,7 +643,14 @@
   function setSplitCompare(val) {
     state.splitCompare = !!val;
     storage.set('mv_split_compare', state.splitCompare);
-    if (state.splitCompare) setShowRaw(false);
+    if (state.splitCompare) {
+      setShowRaw(false);
+      if (state.compareRightPath) {
+        state.compareRightPath = null;
+        state.compareRightPaneEl = null;
+        renderFileList();
+      }
+    }
   }
 
   function setShowRaw(val) {
@@ -1067,6 +1075,7 @@
       unwrapCompareSplitForPresentation();
       state.compareRightPath = null;
       state.compareRightShowRaw = false;
+      state.compareRightPaneEl = null;
       renderFileList();
     }
     state.presentationMode = true;
@@ -1883,6 +1892,7 @@
         state.dirHandle = null;
         state.compareRightPath = null;
         state.compareRightShowRaw = false;
+        state.compareRightPaneEl = null;
         resetVcsState();
       }
     }
@@ -2883,12 +2893,7 @@
 
     const maybeMountRightCompare = () => {
       if (state.compareRightPath && !isVirtual && !state.presentationMode && !state.vcsMode) {
-        if (!state.files.has(state.compareRightPath)) {
-          state.compareRightPath = null;
-          renderFileList();
-        } else {
-          mountCompareRightFilePane(state.compareRightPath);
-        }
+        restoreOrMountCompareRightPane();
       }
     };
 
@@ -3745,6 +3750,7 @@
       hideMarpNotesUI();
       el.currentTypeBadge.textContent = useSlide ? 'MARP (RAW)' : 'MD (RAW)';
       renderCodeView(rawText, 'md', false);
+      restoreOrMountCompareRightPane();
       return;
     }
     el.currentTypeBadge.textContent = useSlide ? 'MARP' : 'MD';
@@ -3757,6 +3763,7 @@
       buildMarkdownOutline();
       syncPresCanvas();
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md');
+      restoreOrMountCompareRightPane();
       return;
     }
 
@@ -3824,6 +3831,7 @@
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: -1 });
       updateGridScales();
       requestAnimationFrame(updateGridScales);
+      restoreOrMountCompareRightPane();
     } else {
       if (state.slideIndex >= slidesRaw.length) state.slideIndex = Math.max(0, slidesRaw.length - 1);
       const stage = document.createElement('div');
@@ -3898,6 +3906,7 @@
         wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: state.slideIndex });
         updatePresentationSlideScale();
       }
+      restoreOrMountCompareRightPane();
     }
   }
 
@@ -4144,6 +4153,7 @@
       updateFileMeta(fileSize, text, null);
       renderCodeView(text, 'mmd', false);
       if (state.findEnabled && state.findQuery) runDocumentFind(false);
+      restoreOrMountCompareRightPane();
       return;
     }
     setFindEnabled(state.splitCompare);
@@ -4165,6 +4175,7 @@
       updateFileMeta(fileSize, text, { width: w, height: h });
       initPanZoomStage(stageEl, targetEl, w + 32, h + 32);
     }
+    restoreOrMountCompareRightPane();
   }
 
   // --- CSV / TSV Viewer ---
@@ -4232,6 +4243,7 @@
         drawCsvTable(null);
         if (state.splitCompare) wrapCompareWithRaw(text, isTsv ? 'tsv' : 'csv', { csvScroll: true });
       }
+      restoreOrMountCompareRightPane();
     };
     renderView();
   }
@@ -4710,6 +4722,7 @@
               <div class="dp-desc" style="color:#dc2626;">参照先のファイルが見つかりません: ${escapeHtml(targetPath)}（フォルダを開いてください）</div>
             </div>
           </div>`;
+        restoreOrMountCompareRightPane();
         return;
       }
 
@@ -4735,6 +4748,7 @@
           draw();
         }
       });
+      restoreOrMountCompareRightPane();
     }
 
     await draw();
@@ -4753,6 +4767,7 @@
         el.currentTypeBadge.textContent = isJsonl ? 'JSONL (RAW)' : 'JSON (RAW)';
       }
       renderCodeView(text, 'json', false);
+      restoreOrMountCompareRightPane();
       return;
     }
     if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
@@ -4772,6 +4787,7 @@
     } catch (err) {
       el.contentArea.innerHTML = `<div class="json-container"><p style="color:#dc2626;">JSONパースエラー: ${escapeHtml(err.message)}</p><pre>${escapeHtml(text)}</pre></div>`;
     }
+    restoreOrMountCompareRightPane();
   }
 
   function buildJsonNode(key, val, depth) {
@@ -5007,6 +5023,7 @@
     state.compareRightPath = path;
     state.compareRightSlideIndex = 0;
     state.compareRightShowRaw = false;
+    state.compareRightPaneEl = null;
     if (wasSplitCompare) setSplitCompare(false);
     renderFileList();
     if (wasSplitCompare) {
@@ -5020,6 +5037,7 @@
     if (!state.compareRightPath) return;
     state.compareRightPath = null;
     state.compareRightShowRaw = false;
+    state.compareRightPaneEl = null;
     renderFileList();
     if (state.activePath && !state.vcsMode) {
       openFile(state.activePath, { preserveViewState: true });
@@ -5033,19 +5051,35 @@
     state.compareRightPath = oldLeft;
     state.compareRightSlideIndex = 0;
     state.compareRightShowRaw = false;
+    state.compareRightPaneEl = null;
     renderFileList();
     openFile(oldRight);
   }
 
   function refreshCompareRightPane() {
     if (!state.compareRightPath || state.presentationMode || state.vcsMode) return;
+    state.compareRightPaneEl = null;
     mountCompareRightFilePane(state.compareRightPath);
   }
 
-  function mountCompareRightFilePane(rightPath) {
+  function restoreOrMountCompareRightPane() {
+    if (!state.compareRightPath || state.presentationMode || state.vcsMode) return;
+    if (!state.files.has(state.compareRightPath)) {
+      state.compareRightPath = null;
+      state.compareRightPaneEl = null;
+      renderFileList();
+      return;
+    }
+    mountCompareRightFilePane(state.compareRightPath, { preserveExisting: true });
+  }
+
+  function mountCompareRightFilePane(rightPath, options = {}) {
     if (!el.contentArea || !rightPath || !state.files.has(rightPath)) return;
     let split = el.contentArea.querySelector(':scope > .compare-split');
     let rightPane = split ? split.querySelector(':scope > .compare-pane-right') : null;
+    if (split && rightPane && options.preserveExisting && rightPane.dataset.comparePath === rightPath) {
+      return;
+    }
     if (!split || !rightPane) {
       split = document.createElement('div');
       split.className = 'compare-split';
@@ -5060,6 +5094,19 @@
       resizer.className = 'compare-resizer';
       resizer.title = 'ドラッグして左右の幅を調整';
 
+      if (options.preserveExisting && state.compareRightPaneEl && state.compareRightPaneEl.dataset.comparePath === rightPath) {
+        rightPane = state.compareRightPaneEl;
+        split.append(leftPane, resizer, rightPane);
+        el.contentArea.appendChild(split);
+        attachCompareSplitResizer(split, leftPane, resizer, rightPane);
+        const existingBody = rightPane.querySelector(':scope > .compare-right-body');
+        if (existingBody && typeof rightPane._savedScrollTop === 'number') {
+          requestAnimationFrame(() => { existingBody.scrollTop = rightPane._savedScrollTop; });
+        }
+        requestAnimationFrame(updatePresentationSlideScale);
+        return;
+      }
+
       rightPane = document.createElement('div');
       rightPane.className = 'compare-pane compare-pane-right';
 
@@ -5069,11 +5116,15 @@
       requestAnimationFrame(updatePresentationSlideScale);
     }
 
+    rightPane.dataset.comparePath = rightPath;
+    rightPane._savedScrollTop = 0;
+    state.compareRightPaneEl = rightPane;
     rightPane.innerHTML = '';
     const headerEl = document.createElement('div');
     headerEl.className = 'compare-right-header';
     const bodyEl = document.createElement('div');
     bodyEl.className = 'compare-right-body';
+    bodyEl.addEventListener('scroll', () => { rightPane._savedScrollTop = bodyEl.scrollTop; }, { passive: true });
     rightPane.append(headerEl, bodyEl);
     renderFileIntoRightPane(rightPath, bodyEl, headerEl);
   }
@@ -5603,6 +5654,7 @@
         iframe.srcdoc = text;
         el.contentArea.innerHTML = '';
         el.contentArea.appendChild(iframe);
+        if (targetEl === el.contentArea) restoreOrMountCompareRightPane();
         return;
       }
 
@@ -5618,6 +5670,7 @@
           </div>
         </div>
       `;
+      if (targetEl === el.contentArea) restoreOrMountCompareRightPane();
     };
     draw();
   }
