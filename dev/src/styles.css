@@ -1062,6 +1062,45 @@
     border-radius: 0;
     box-shadow: none;
   }
+  .slide-grid-notes-btn {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 5;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    opacity: 0.92;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease, border-color 0.15s, background 0.15s;
+  }
+  .slide-grid-notes-btn:hover {
+    opacity: 1;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+  }
+  .slide-grid-notes-count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+  }
   .marp-slide-frame {
     flex-shrink: 0;
     position: relative;

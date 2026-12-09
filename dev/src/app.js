@@ -3608,6 +3608,21 @@
         stage.className = 'slide-grid-stage';
         stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
         card.appendChild(stage);
+        const notes = extractPresenterNotes(sRaw);
+        if (notes.length > 0) {
+          const notesBtn = document.createElement('button');
+          notesBtn.type = 'button';
+          notesBtn.className = 'slide-grid-notes-btn';
+          notesBtn.title = notes.length > 1 ? `発表者ノート (${notes.length}件) を表示` : '発表者ノートを表示';
+          notesBtn.setAttribute('aria-label', notesBtn.title);
+          notesBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${notes.length > 1 ? `<span class="slide-grid-notes-count">${notes.length}</span>` : ''}`;
+          notesBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.marpNotesOpen = true;
+            updateMarpNotesUI(notes, idx, slidesRaw.length);
+          });
+          card.appendChild(notesBtn);
+        }
         grid.appendChild(card);
       });
       el.contentArea.innerHTML = '';

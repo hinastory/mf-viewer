@@ -1071,6 +1071,45 @@
     border-radius: 0;
     box-shadow: none;
   }
+  .slide-grid-notes-btn {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 5;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    opacity: 0.92;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease, border-color 0.15s, background 0.15s;
+  }
+  .slide-grid-notes-btn:hover {
+    opacity: 1;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+  }
+  .slide-grid-notes-count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+  }
   .marp-slide-frame {
     flex-shrink: 0;
     position: relative;
@@ -2974,7 +3013,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.3.20261209093831</div>
+    <div class="about-meta">Version 0.9.3.20261209094106</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -10309,7 +10348,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.3.20261209093831\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.3.20261209094106\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -12654,6 +12693,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         stage.className = 'slide-grid-stage';
         stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
         card.appendChild(stage);
+        const notes = extractPresenterNotes(sRaw);
+        if (notes.length > 0) {
+          const notesBtn = document.createElement('button');
+          notesBtn.type = 'button';
+          notesBtn.className = 'slide-grid-notes-btn';
+          notesBtn.title = notes.length > 1 ? `発表者ノート (${notes.length}件) を表示` : '発表者ノートを表示';
+          notesBtn.setAttribute('aria-label', notesBtn.title);
+          notesBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${notes.length > 1 ? `<span class="slide-grid-notes-count">${notes.length}</span>` : ''}`;
+          notesBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.marpNotesOpen = true;
+            updateMarpNotesUI(notes, idx, slidesRaw.length);
+          });
+          card.appendChild(notesBtn);
+        }
         grid.appendChild(card);
       });
       el.contentArea.innerHTML = '';
