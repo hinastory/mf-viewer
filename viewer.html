@@ -3732,7 +3732,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261209192117</div>
+    <div class="about-meta">Version 0.9.5.20261209192357</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -10555,7 +10555,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const slideEl = stageEl ? stageEl.querySelector('.marp-slide') : null;
     if (!slideEl) return;
     if (state.presentationMode) {
-      if (frameEl) { frameEl.style.width = ''; frameEl.style.height = ''; }
+      if (frameEl) { frameEl.style.width = ''; frameEl.style.height = ''; frameEl.style.maxWidth = ''; }
       slideEl.style.width = '';
       slideEl.style.height = '';
       slideEl.style.maxWidth = '';
@@ -10569,11 +10569,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const parentPane = stageEl.closest('.compare-pane-left') || el.contentArea;
     const cs = parentPane ? getComputedStyle(parentPane) : null;
     const padX = cs ? (parseFloat(cs.paddingLeft || 0) + parseFloat(cs.paddingRight || 0)) : 48;
+    const padY = cs ? (parseFloat(cs.paddingTop || 0) + parseFloat(cs.paddingBottom || 0)) : 48;
     const paneW = parentPane ? parentPane.clientWidth : 960;
+    const paneH = parentPane ? parentPane.clientHeight : 720;
     const availW = Math.max(240, paneW - padX);
+    const titleEl = stageEl.querySelector('.slide-deck-title');
+    const controlsEl = stageEl.querySelector('.slide-controls');
+    const titleH = titleEl ? (titleEl.offsetHeight + 14) : 0;
+    const controlsH = controlsEl ? (controlsEl.offsetHeight + 14) : 0;
+    const availH = Math.max(180, paneH - padY - titleH - controlsH - 4);
     const targetW = Math.max(240, Math.min(availW, paneW * 0.9));
-    const scale = targetW / 960;
+    const scale = Math.min(targetW / 960, availH / 540);
     if (frameEl) {
+      frameEl.style.maxWidth = 'none';
       frameEl.style.width = `${Math.round(960 * scale)}px`;
       frameEl.style.height = `${Math.round(540 * scale)}px`;
     }
@@ -11419,7 +11427,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261209192117\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261209192357\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';

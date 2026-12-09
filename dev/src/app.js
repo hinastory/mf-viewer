@@ -728,7 +728,7 @@
     const slideEl = stageEl ? stageEl.querySelector('.marp-slide') : null;
     if (!slideEl) return;
     if (state.presentationMode) {
-      if (frameEl) { frameEl.style.width = ''; frameEl.style.height = ''; }
+      if (frameEl) { frameEl.style.width = ''; frameEl.style.height = ''; frameEl.style.maxWidth = ''; }
       slideEl.style.width = '';
       slideEl.style.height = '';
       slideEl.style.maxWidth = '';
@@ -742,11 +742,19 @@
     const parentPane = stageEl.closest('.compare-pane-left') || el.contentArea;
     const cs = parentPane ? getComputedStyle(parentPane) : null;
     const padX = cs ? (parseFloat(cs.paddingLeft || 0) + parseFloat(cs.paddingRight || 0)) : 48;
+    const padY = cs ? (parseFloat(cs.paddingTop || 0) + parseFloat(cs.paddingBottom || 0)) : 48;
     const paneW = parentPane ? parentPane.clientWidth : 960;
+    const paneH = parentPane ? parentPane.clientHeight : 720;
     const availW = Math.max(240, paneW - padX);
+    const titleEl = stageEl.querySelector('.slide-deck-title');
+    const controlsEl = stageEl.querySelector('.slide-controls');
+    const titleH = titleEl ? (titleEl.offsetHeight + 14) : 0;
+    const controlsH = controlsEl ? (controlsEl.offsetHeight + 14) : 0;
+    const availH = Math.max(180, paneH - padY - titleH - controlsH - 4);
     const targetW = Math.max(240, Math.min(availW, paneW * 0.9));
-    const scale = targetW / 960;
+    const scale = Math.min(targetW / 960, availH / 540);
     if (frameEl) {
+      frameEl.style.maxWidth = 'none';
       frameEl.style.width = `${Math.round(960 * scale)}px`;
       frameEl.style.height = `${Math.round(540 * scale)}px`;
     }
