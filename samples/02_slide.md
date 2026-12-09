@@ -13,8 +13,6 @@ footer: "MF Viewer Sample — Why Marp in the AI Era"
 
 テキスト正本 × AI共創で実現する次世代スライドワークフロー
 
-<!-- 発表者ノート: 表紙です。本デッキ自体が「AIと一緒に Markdown（Marp）で書いたスライド」の実例になっています。 -->
-
 ---
 
 <!-- _class: toc -->
@@ -38,8 +36,6 @@ footer: "MF Viewer Sample — Why Marp in the AI Era"
 <!-- _paginate: false -->
 
 ## 0. Marp とは何か
-
-<!-- 発表者ノート: まずは前提となる Marp の仕組みから確認します。 -->
 
 ---
 
@@ -91,8 +87,6 @@ theme: organization
 
 ## 1. 従来スライドツールの限界
 
-<!-- 発表者ノート: 第1章では、なぜ従来のスライドツールが AI 時代に噛み合いにくいのかを整理します。 -->
-
 ---
 
 <!-- _class: cols-3 -->
@@ -133,8 +127,6 @@ theme: organization
 <!-- _paginate: false -->
 
 ## 2. Marp が最適解である理由
-
-<!-- 発表者ノート: 第2章では、Marp が AI 共創の最適解となる理由と工数構造の変化を見ます。 -->
 
 ---
 
@@ -188,8 +180,6 @@ xychart-beta
 <!-- _paginate: false -->
 
 ## 3. 実践ワークフローと表現力
-
-<!-- 発表者ノート: 第3章では、AI × Marp の具体的な共創サイクルと、CSS・Mermaid・SVG による表現力を実例で紹介します。 -->
 
 ---
 
@@ -416,8 +406,6 @@ radar-beta
 <!-- _paginate: false -->
 
 ## 4. なぜ MF Viewer なのか
-
-<!-- 発表者ノート: 第4章では、Marp のポテンシャルを最大限に引き出すビューアとして MF Viewer が最適な理由を整理します。 -->
 
 ---
 
