@@ -1086,6 +1086,12 @@
     background: var(--accent-soft);
     transform: translateY(-1px);
   }
+  .slide-grid-notes-btn.active {
+    opacity: 1;
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #ffffff;
+  }
   .slide-grid-notes-count {
     position: absolute;
     top: -4px;
@@ -2203,6 +2209,9 @@
     transform: translateY(14px) scale(0.92);
     transform-origin: bottom right;
     transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .marp-notes-popup.in-grid {
+    bottom: 22px;
   }
   .marp-notes-popup.open {
     opacity: 1;

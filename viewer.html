@@ -1095,6 +1095,12 @@
     background: var(--accent-soft);
     transform: translateY(-1px);
   }
+  .slide-grid-notes-btn.active {
+    opacity: 1;
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #ffffff;
+  }
   .slide-grid-notes-count {
     position: absolute;
     top: -4px;
@@ -2221,6 +2227,9 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     transform-origin: bottom right;
     transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   }
+  .marp-notes-popup.in-grid {
+    bottom: 22px;
+  }
   .marp-notes-popup.open {
     opacity: 1;
     pointer-events: auto;
@@ -3013,7 +3022,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.3.20261209094106</div>
+    <div class="about-meta">Version 0.9.3.20261209095220</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -9165,6 +9174,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     presColor: '#ef4444',
     presAnnotations: new Map(),
     marpNotesOpen: false,
+    marpGridNotesSlideIndex: -1,
     vcs: null,
     vcsOpen: storage.getBool('mv_vcs_open'),
     vcsScope: 'file',
@@ -10190,15 +10200,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function hideMarpNotesUI() {
     state.marpNotesOpen = false;
+    state.marpGridNotesSlideIndex = -1;
     if (el.marpNotesBtn) el.marpNotesBtn.classList.remove('visible', 'active');
     if (el.marpNotesBadge) { el.marpNotesBadge.textContent = ''; el.marpNotesBadge.classList.remove('visible'); }
-    if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open');
+    if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open', 'in-grid');
+    document.querySelectorAll('.slide-grid-notes-btn.active').forEach(b => b.classList.remove('active'));
   }
 
   function updateMarpNotesUI(notes, slideIdx, totalSlides) {
     if (!el.marpNotesBtn || !el.marpNotesPopup) return;
     const count = Array.isArray(notes) ? notes.length : 0;
-    const showFab = count > 0 || state.marpNotesOpen;
+    const showFab = !state.slideGrid && (count > 0 || state.marpNotesOpen);
     el.marpNotesBtn.classList.toggle('visible', showFab);
     el.marpNotesBtn.classList.toggle('active', state.marpNotesOpen);
     if (el.marpNotesBadge) {
@@ -10213,6 +10225,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         ? escapeHtml(notes.join('\n\n')).replace(/\n/g, '<br>')
         : '<span class="marp-notes-empty">このスライドに発表者ノートはありません</span>';
     }
+    el.marpNotesPopup.classList.toggle('in-grid', !!state.slideGrid);
     el.marpNotesPopup.classList.toggle('open', state.marpNotesOpen);
   }
 
@@ -10228,8 +10241,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.marpNotesCloseBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       state.marpNotesOpen = false;
+      state.marpGridNotesSlideIndex = -1;
       if (el.marpNotesBtn) el.marpNotesBtn.classList.remove('active');
       if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open');
+      document.querySelectorAll('.slide-grid-notes-btn.active').forEach(b => b.classList.remove('active'));
     });
   }
 
@@ -10348,7 +10363,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.3.20261209094106\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.3.20261209095220\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -12703,8 +12718,18 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           notesBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${notes.length > 1 ? `<span class="slide-grid-notes-count">${notes.length}</span>` : ''}`;
           notesBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            state.marpNotesOpen = true;
-            updateMarpNotesUI(notes, idx, slidesRaw.length);
+            const isSameOpen = state.marpNotesOpen && state.marpGridNotesSlideIndex === idx;
+            grid.querySelectorAll('.slide-grid-notes-btn.active').forEach(b => b.classList.remove('active'));
+            if (isSameOpen) {
+              state.marpNotesOpen = false;
+              state.marpGridNotesSlideIndex = -1;
+              if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open');
+            } else {
+              state.marpNotesOpen = true;
+              state.marpGridNotesSlideIndex = idx;
+              notesBtn.classList.add('active');
+              updateMarpNotesUI(notes, idx, slidesRaw.length);
+            }
           });
           card.appendChild(notesBtn);
         }

@@ -80,6 +80,7 @@
     presColor: '#ef4444',
     presAnnotations: new Map(),
     marpNotesOpen: false,
+    marpGridNotesSlideIndex: -1,
     vcs: null,
     vcsOpen: storage.getBool('mv_vcs_open'),
     vcsScope: 'file',
@@ -1105,15 +1106,17 @@
 
   function hideMarpNotesUI() {
     state.marpNotesOpen = false;
+    state.marpGridNotesSlideIndex = -1;
     if (el.marpNotesBtn) el.marpNotesBtn.classList.remove('visible', 'active');
     if (el.marpNotesBadge) { el.marpNotesBadge.textContent = ''; el.marpNotesBadge.classList.remove('visible'); }
-    if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open');
+    if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open', 'in-grid');
+    document.querySelectorAll('.slide-grid-notes-btn.active').forEach(b => b.classList.remove('active'));
   }
 
   function updateMarpNotesUI(notes, slideIdx, totalSlides) {
     if (!el.marpNotesBtn || !el.marpNotesPopup) return;
     const count = Array.isArray(notes) ? notes.length : 0;
-    const showFab = count > 0 || state.marpNotesOpen;
+    const showFab = !state.slideGrid && (count > 0 || state.marpNotesOpen);
     el.marpNotesBtn.classList.toggle('visible', showFab);
     el.marpNotesBtn.classList.toggle('active', state.marpNotesOpen);
     if (el.marpNotesBadge) {
@@ -1128,6 +1131,7 @@
         ? escapeHtml(notes.join('\n\n')).replace(/\n/g, '<br>')
         : '<span class="marp-notes-empty">このスライドに発表者ノートはありません</span>';
     }
+    el.marpNotesPopup.classList.toggle('in-grid', !!state.slideGrid);
     el.marpNotesPopup.classList.toggle('open', state.marpNotesOpen);
   }
 
@@ -1143,8 +1147,10 @@
     el.marpNotesCloseBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       state.marpNotesOpen = false;
+      state.marpGridNotesSlideIndex = -1;
       if (el.marpNotesBtn) el.marpNotesBtn.classList.remove('active');
       if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open');
+      document.querySelectorAll('.slide-grid-notes-btn.active').forEach(b => b.classList.remove('active'));
     });
   }
 
@@ -3618,8 +3624,18 @@
           notesBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${notes.length > 1 ? `<span class="slide-grid-notes-count">${notes.length}</span>` : ''}`;
           notesBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            state.marpNotesOpen = true;
-            updateMarpNotesUI(notes, idx, slidesRaw.length);
+            const isSameOpen = state.marpNotesOpen && state.marpGridNotesSlideIndex === idx;
+            grid.querySelectorAll('.slide-grid-notes-btn.active').forEach(b => b.classList.remove('active'));
+            if (isSameOpen) {
+              state.marpNotesOpen = false;
+              state.marpGridNotesSlideIndex = -1;
+              if (el.marpNotesPopup) el.marpNotesPopup.classList.remove('open');
+            } else {
+              state.marpNotesOpen = true;
+              state.marpGridNotesSlideIndex = idx;
+              notesBtn.classList.add('active');
+              updateMarpNotesUI(notes, idx, slidesRaw.length);
+            }
           });
           card.appendChild(notesBtn);
         }
