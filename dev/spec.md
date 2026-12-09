@@ -70,6 +70,7 @@ flowchart TB
 | **`localStorage`** | `mv_mini_preview` | Marpアウトライン「🖼️ ミニプレビュー」表示の ON/OFF（`'true'` / `'false'`、初期値 ON） |
 | **`localStorage`** | `mv_code_wrap` | 「↩️ 折り返し」の ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_compare_ratio` | 「⚖️ 比較表示」時の左ペイン幅比率（`20`〜`80`%） |
+| **`localStorage`** | `mv_last_compare` | 2画面ファイル比較の右ペイン表示対象ファイルパス |
 | **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`（ガイドフォルダキャッシュ）、および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
 
 ## 4. フォーマット別レンダリング仕様
@@ -83,7 +84,7 @@ flowchart TB
 * **リンク遷移と履歴・スクロール位置復元 (`navigateToHref`, `saveScrollStateToHistory`, `popstate`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget` で解決し、ファイル遷移・見出し／スライドジャンプを `#file=...&anchor=...` のURLハッシュ履歴（`history.pushState` / `popstate`）と連動させます。スクロール時のデバウンスおよび遷移直前の即時保存で `history.state` に `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` を記録し、ブラウザバック／フォワード時に描画完了（Mermaid / MathJax / 画像ロード）へ合わせて元の位置を復元します。
 * **Markdown スクロール・先頭復帰UI**: 通常 Markdown プレビュー時は `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位で滑らかにスクロールし、`scrollTop > 240` で右下にフローティングボタン `#scrollTopBtn`（`scrollTo({ top: 0, behavior: 'smooth' })`）を表示します。
 * **プレゼン表示モード (`body.presentation-mode`)**: Markdown / Marp の「表示モード ▾」メニューの「📽️ プレゼン表示」から移行します（Raw表示・一覧表示・比較表示中だった場合は自動で解除）。ブラウザの Fullscreen API（`requestFullscreen` / `webkitRequestFullscreen`）で全画面化し、`fullscreenchange` で `Esc` 解除と連動します。`header.topbar`・`aside.sidebar`・`.subbar`・`.scroll-top-btn`・`.slide-deck-title`・`.slide-controls` を非表示にし、スライドは `960×540` 基準のまま `updatePresentationSlideScale()` による `transform: scale(...)` で画面サイズに合わせて比例スケーリングします。左下のツールボタン `#presToolBtn`（`#presToolMenu`）から `laser` / `pen`（7色パレット対応）/ `highlighter`（`#ffff00` 固定・`globalAlpha = 0.88`・`mix-blend-mode: multiply` による専用下層キャンバス `.pres-hl-canvas` / `#presFixedHlCanvas` 描画）/ `eraser` / スライド・画面単位の描画消去（`state.presAnnotations`）を切り替えられ、`#presLaserDot` もツールに応じたポインタ形状（赤レーザー／選択色丸／細長黄色長方形）へ変化します。左下の戻るボタン `#presExitBtn` 押下時は誤操作防止の確認メニュー `#presExitMenu`（「🚪 プレゼンを終了」`#presExitConfirmBtn`）を表示し、選択または `Esc` キーで解除して `file-view-mode` へ移行します。
-* **比較表示モード (`wrapCompareWithRaw`, `state.splitCompare`)**: Raw表示を持つ形式（Markdown / Marp / Mermaid / CSV・TSV / JSON・JSONL / SVG）で「表示モード ▾」メニューの「⚖️ 比較表示」から左にプレビュー・右に Raw ソース（`renderCodeView(..., false, rightPane)`）を並べて表示します。`.compare-resizer` ドラッグで幅比率を `mv_compare_ratio` に保存し、Marp 1枚表示時は `getMarpSlideStartLines()` で該当スライド開始行へスクロール、その他形式では左右スクロール比率を連動させます。左ペイン狭幅時は `.marp-slide-frame` と `updatePresentationSlideScale()` により `480px` を下限として比例縮小し、それ以下では横スクロールでレイアウト崩れを防止します。
+* **比較表示モード (`wrapCompareWithRaw`, `restoreOrMountCompareRightPane`, `state.splitCompare`, `state.compareTargetPath`)**: Raw表示を持つ形式（Markdown / Marp / Mermaid / CSV・TSV / JSON・JSONL / SVG）で「表示モード ▾」メニューの「⚖️ 比較表示」から左にプレビュー・右に Raw ソース（`renderCodeView(..., false, rightPane)`）を並べて表示できるほか、左ペインファイル行のホバーボタン `.tree-compare-btn`（`◫`）または比較パネル内の「📄 別のファイルを選ぶ...」（`#comparePickModal`）から別ファイルを右ペインへ並べて比較（2画面ファイル比較）できます。右ペインは「左＝主役・右＝並べて見る場所」の方針で動作し、左ペインのクリック・アウトライン・ドキュメント内検索（`#findBar`）・VCS履歴は常に左ペインに紐づきます。右ペインヘッダー（`.compare-right-header`）ではファイル名・種別アイコン、`📝 Raw` / `✨ プレビュー` 切替、`📄 別のファイルを選ぶ...`、`⇄ 入替`（左右ファイル入替）、`✕`（閉じる）を提供し、Markdown / Marp（独立スライド送り・カスタムテーマ対応）/ Mermaid / CSV・TSV（最大500行の軽量テーブルプレビュー）/ JSON・JSONL / 画像 / PDF / コード・テキストに対応しています。`.compare-pane-right` と `.compare-resizer` は CSS 変数 `--cmp-right-w` により右端から `0.22s` でスライド開閉し、`.compare-right-body:has(> .code-viewer)` で `.code-viewer-wrap` の高さをペイン内に制約（`overflow: auto`）することで横スクロールバーを常にビューポート下端に表示します。本体の表示モード切替時も `restoreOrMountCompareRightPane()` により右ペインDOMとスクロール位置を維持し（`📽️ プレゼン表示` 突入時は比較解除）、URLハッシュ `#file=...&compare=...` と `localStorage`（`mv_last_compare`, `mv_compare_ratio`）によりリロード・ブックマーク・戻る／進むでも状態を維持します（自動更新で右ペインファイルが更新・削除された場合は追従更新・解除）。また、`.compare-resizer` ドラッグで幅比率を `mv_compare_ratio` に保存し、Raw比較時はMarp 1枚表示なら `getMarpSlideStartLines()` で該当スライド開始行へスクロール、その他形式では左右スクロール比率を連動させます。左ペイン狭幅時は `.marp-slide-frame` と `updatePresentationSlideScale()` により `480px` を下限として比例縮小し、それ以下では横スクロールでレイアウト崩れを防止します。
 * **数式保護 (`protectMathAndMermaid`)**: Markedによる `_` や `*` の誤解釈を防ぐため、コードブロックを退避した上で `$...$` / `$$...$$` を `@@MATH_n@@` プレースホルダーに置換し、HTML変換後に復元して `MathJax.typesetPromise()` を実行します。
 * **Marp機能サポート**:
   * `\n---\n`（コードブロック外）によるスライド分割（`splitMarpSlides`）。
@@ -108,11 +109,11 @@ flowchart TB
 
 * **Mermaid (`.mmd` / `.mermaid`)**: プレビュー時は `<svg>` の `viewBox` / 実寸法を取得して `initPanZoomStage` によるズーム・パン表示を行い、`state.mmdShowRaw` による Raw表示切替時は `highlightMermaidText` がキーワード・矢印演算子・文字列・数値・`%%` コメントをワンパストークナイズで色分けします。
 * **画像ビューア (`renderImagePanZoom`)**: `<img>` の `naturalWidth` / `naturalHeight` を取得してサイズ表示し、`initPanZoomStage` により 10%〜800% のカーソル中心ホイールズーム・`PointerEvent` によるドラッグ移動・ダブルクリック切替を提供します。
-* **JSON / JSONL (`renderJsonView`)**: `state.jsonRaw` による `📝 Raw表示` 切替時に `renderCodeView(text, 'json', false)` を呼び出し、`highlight.js` による色分けと行番号・コピー・折り返し機能を提供します。
+* **JSON / JSONL (`renderJsonView`)**: `state.jsonRaw` による `📝 Raw表示` 切替時に `renderCodeView(text, 'json', false)` を呼び出し、`highlight.js` による色分けと行番号・コピー・折り返し機能を提供します。`onRedraw` / `afterMenu` オプションを受け取ることで、`datapackage.json` の `🧩 JSONソース` から `📝 Raw表示` へ切り替えてもサブバーメニュー内の `📊 シート表示` ボタンを保持し、いつでもシート表示へ復帰できます。
 
 ### 4.4 Frictionless Data Package (`renderDataPackageView`)
 
-* ファイル名が `datapackage.json` で終わる場合、`resources` 配列から `.csv` / `.tsv` エントリを抽出し、下部にシートタブ（`.sheet-tabs-bar`）を備えたCSVビューとして表示します。
+* ファイル名が `datapackage.json` で終わる場合、`resources` 配列から `.csv` / `.tsv` エントリを抽出し、下部にシートタブ（`.sheet-tabs-bar`）を備えたCSVビューとして表示します。`🧩 JSONソース` 切り替え時は `renderJsonView` へ `onRedraw` / `afterMenu` を渡して `📊 シート表示` 復帰ボタンを維持します。
 
 ### 4.5 左ペインツリー・サブバー・検索UI (`renderFileList`)
 
