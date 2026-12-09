@@ -5803,20 +5803,39 @@
         const choice = item.dataset.diffChoice;
         if (choice === 'work' && currentInfo) {
           closeAllVcsDiffMenus();
-          const [oldObj, workBuf] = await Promise.all([
-            state.vcs.reader.readFileAtCommit(commit.oid, path),
-            currentInfo.file.arrayBuffer()
-          ]);
-          await openVcsDiff({
-            oldBytes: oldObj ? oldObj.bytes : null,
-            newBytes: new Uint8Array(workBuf),
-            oldLabel: commit.shortOid,
-            newLabel: '作業ツリー (最新)',
-            oldOid: commit.oid,
-            newIsWorktree: true,
-            path,
-            commit
-          });
+          const useLatestCommit = !isHeadDirty && !selectedRef && commits.length > 0 && commits[0].oid !== commit.oid;
+          if (useLatestCommit) {
+            const latestCommit = commits[0];
+            const [oldObj, newObj] = await Promise.all([
+              state.vcs.reader.readFileAtCommit(commit.oid, path),
+              state.vcs.reader.readFileAtCommit(latestCommit.oid, path)
+            ]);
+            await openVcsDiff({
+              oldBytes: oldObj ? oldObj.bytes : null,
+              newBytes: newObj ? newObj.bytes : null,
+              oldLabel: commit.shortOid,
+              newLabel: `最新 (${latestCommit.shortOid})`,
+              oldOid: commit.oid,
+              newOid: latestCommit.oid,
+              path,
+              commit
+            });
+          } else {
+            const [oldObj, workBuf] = await Promise.all([
+              state.vcs.reader.readFileAtCommit(commit.oid, path),
+              currentInfo.file.arrayBuffer()
+            ]);
+            await openVcsDiff({
+              oldBytes: oldObj ? oldObj.bytes : null,
+              newBytes: new Uint8Array(workBuf),
+              oldLabel: commit.shortOid,
+              newLabel: '作業ツリー (最新)',
+              oldOid: commit.oid,
+              newIsWorktree: true,
+              path,
+              commit
+            });
+          }
         } else if (choice === 'rel') {
           const steps = Number(item.dataset.steps || 1);
           closeAllVcsDiffMenus();
