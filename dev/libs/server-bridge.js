@@ -318,7 +318,12 @@
 
   function applyServerNameBadge(serverName) {
     if (!serverName) return;
-    document.title = `MF Viewer (${serverName})`;
+    const baseTitle = `MF Viewer (${serverName})`;
+    document.documentElement.dataset.mfBaseTitle = baseTitle;
+    window.dispatchEvent(new CustomEvent('mf:set-base-title', { detail: { baseTitle } }));
+    if (!document.title.includes(`(${serverName})`)) {
+      document.title = baseTitle;
+    }
     const brand = document.querySelector('header.topbar .brand');
     if (!brand) return;
     let badge = document.getElementById('mfServerNameBadge');

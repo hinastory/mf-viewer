@@ -576,7 +576,15 @@
     el.subbarMoreDropdown.style.display = 'inline-block';
   }
 
+  function updateDocumentTitle() {
+    const baseTitle = document.documentElement.dataset.mfBaseTitle || 'MF Viewer';
+    const p = state.activePath || '';
+    const fname = p ? (p.split('/').pop() || p) : '';
+    document.title = fname ? `${fname} - ${baseTitle}` : baseTitle;
+  }
+
   function updateCurrentPathDisplay() {
+    updateDocumentTitle();
     if (!el.currentPath) return;
     const p = state.activePath || '';
     if (!p) {
@@ -5515,6 +5523,7 @@
     const prevPath = state.activePath;
     state.activePath = path;
     if (el.currentPath) el.currentPath.textContent = path;
+    updateDocumentTitle();
     try { localStorage.setItem('mv_last_file', path); } catch (_) {}
     if (prevPath !== path) {
       const parts = path.split('/');
@@ -6418,6 +6427,14 @@
     const d = e && e.detail;
     if (d && d.path && d.file) {
       openFile(d.path, { virtualFile: d.file });
+    }
+  });
+
+  window.addEventListener('mf:set-base-title', (e) => {
+    const baseTitle = e && e.detail && e.detail.baseTitle;
+    if (baseTitle) {
+      document.documentElement.dataset.mfBaseTitle = baseTitle;
+      updateDocumentTitle();
     }
   });
 })();

@@ -3053,7 +3053,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.3.20261209120435</div>
+    <div class="about-meta">Version 0.9.3.20261209135543</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -9701,7 +9701,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.subbarMoreDropdown.style.display = 'inline-block';
   }
 
+  function updateDocumentTitle() {
+    const baseTitle = document.documentElement.dataset.mfBaseTitle || 'MF Viewer';
+    const p = state.activePath || '';
+    const fname = p ? (p.split('/').pop() || p) : '';
+    document.title = fname ? `${fname} - ${baseTitle}` : baseTitle;
+  }
+
   function updateCurrentPathDisplay() {
+    updateDocumentTitle();
     if (!el.currentPath) return;
     const p = state.activePath || '';
     if (!p) {
@@ -10394,7 +10402,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.3.20261209120435\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.3.20261209135543\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14640,6 +14648,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const prevPath = state.activePath;
     state.activePath = path;
     if (el.currentPath) el.currentPath.textContent = path;
+    updateDocumentTitle();
     try { localStorage.setItem('mv_last_file', path); } catch (_) {}
     if (prevPath !== path) {
       const parts = path.split('/');
@@ -15543,6 +15552,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const d = e && e.detail;
     if (d && d.path && d.file) {
       openFile(d.path, { virtualFile: d.file });
+    }
+  });
+
+  window.addEventListener('mf:set-base-title', (e) => {
+    const baseTitle = e && e.detail && e.detail.baseTitle;
+    if (baseTitle) {
+      document.documentElement.dataset.mfBaseTitle = baseTitle;
+      updateDocumentTitle();
     }
   });
 })();
