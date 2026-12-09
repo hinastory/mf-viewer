@@ -497,7 +497,7 @@
   }
   .scroll-top-btn {
     position: absolute;
-    right: 26px;
+    right: calc(26px + var(--vcs-right-offset, 0px));
     bottom: 24px;
     z-index: 50;
     width: 40px;
@@ -2093,7 +2093,7 @@
   }
   .marp-notes-fab {
     position: fixed;
-    right: 22px;
+    right: calc(22px + var(--vcs-right-offset, 0px));
     bottom: 22px;
     z-index: 9800;
     width: 44px;
@@ -2146,10 +2146,10 @@
   }
   .marp-notes-popup {
     position: fixed;
-    right: 22px;
+    right: calc(22px + var(--vcs-right-offset, 0px));
     bottom: 76px;
     z-index: 9850;
-    width: min(380px, calc(100vw - 44px));
+    width: min(380px, calc(100vw - 44px - var(--vcs-right-offset, 0px)));
     max-height: min(48vh, 420px);
     background: var(--surface);
     color: var(--text);
