@@ -209,25 +209,27 @@
       </div>
       <aside class="vcs-dock hidden" id="vcsDock" aria-label="バージョン履歴パネル">
         <div class="vcs-resizer" id="vcsResizer" title="ドラッグして幅を調整"></div>
-        <div class="vcs-header">
-          <div class="vcs-header-title">
-            <span>🕒 履歴</span>
-            <button type="button" class="vcs-ref-picker-btn" id="vcsRefPickerBtn" title="ブランチ・タグを切り替え">
-              <span id="vcsDockBadge"></span>
-              <span aria-hidden="true">▾</span>
-            </button>
+        <div class="vcs-dock-inner">
+          <div class="vcs-header">
+            <div class="vcs-header-title">
+              <span>🕒 履歴</span>
+              <button type="button" class="vcs-ref-picker-btn" id="vcsRefPickerBtn" title="ブランチ・タグを切り替え">
+                <span id="vcsDockBadge"></span>
+                <span aria-hidden="true">▾</span>
+              </button>
+            </div>
+            <button type="button" class="vcs-close-btn" id="vcsDockCloseBtn" title="履歴パネルを閉じる" aria-label="閉じる">✕</button>
           </div>
-          <button type="button" class="vcs-close-btn" id="vcsDockCloseBtn" title="履歴パネルを閉じる" aria-label="閉じる">✕</button>
+          <div class="vcs-ref-popover hidden" id="vcsRefPopover" role="dialog" aria-label="ブランチ・タグ選択">
+            <input type="text" class="vcs-ref-search" id="vcsRefSearchInput" placeholder="ブランチ・タグを絞り込み..." style="display:none;">
+            <div class="vcs-ref-list" id="vcsRefList"></div>
+          </div>
+          <div class="vcs-scope-tabs">
+            <button type="button" class="vcs-scope-tab active" id="vcsScopeFileBtn">📄 このファイル</button>
+            <button type="button" class="vcs-scope-tab" id="vcsScopeRepoBtn">📁 全体</button>
+          </div>
+          <div class="vcs-body" id="vcsDockBody"></div>
         </div>
-        <div class="vcs-ref-popover hidden" id="vcsRefPopover" role="dialog" aria-label="ブランチ・タグ選択">
-          <input type="text" class="vcs-ref-search" id="vcsRefSearchInput" placeholder="ブランチ・タグを絞り込み..." style="display:none;">
-          <div class="vcs-ref-list" id="vcsRefList"></div>
-        </div>
-        <div class="vcs-scope-tabs">
-          <button type="button" class="vcs-scope-tab active" id="vcsScopeFileBtn">📄 このファイル</button>
-          <button type="button" class="vcs-scope-tab" id="vcsScopeRepoBtn">📁 全体</button>
-        </div>
-        <div class="vcs-body" id="vcsDockBody"></div>
       </aside>
     </div>
     <button class="scroll-top-btn" id="scrollTopBtn" title="先頭へ戻る" aria-label="先頭へ戻る">↑</button>

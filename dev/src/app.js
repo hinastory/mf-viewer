@@ -5257,7 +5257,7 @@
   }
 
   function updateVcsRightOffset() {
-    const isVisible = !!(el.vcsDock && !el.vcsDock.classList.contains('hidden') && !document.body.classList.contains('presentation-mode'));
+    const isVisible = !!(el.vcsDock && !document.body.classList.contains('presentation-mode'));
     const offset = isVisible ? Math.round(el.vcsDock.getBoundingClientRect().width) : 0;
     document.documentElement.style.setProperty('--vcs-right-offset', `${offset}px`);
   }
@@ -6155,6 +6155,7 @@
     defaultW: 340,
     minW: 240,
     maxSavedW: 720,
+    resizingClassTarget: el.vcsDock,
     computeWidth: (e, dock) => {
       const dockRight = dock.getBoundingClientRect().right;
       const maxW = Math.max(260, Math.min(720, window.innerWidth - 260));
