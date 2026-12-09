@@ -1287,6 +1287,7 @@
       deck.appendChild(item);
     });
     el.contentArea.appendChild(deck);
+    void deck.offsetHeight;
     return deck;
   }
 
@@ -1323,7 +1324,10 @@
   async function triggerPrint() {
     if (!state.activePath && !el.contentArea?.querySelector('.md-body, .slide-stage, .slide-deck-grid, .csv-container, .json-container, .code-viewer, .panzoom-stage, .image-viewer, .vcs-diff-wrap')) return;
     const deck = prepareForPrintSync();
-    if (deck) await finalizeDiagramsAndMath(deck);
+    if (deck) {
+      await new Promise(r => requestAnimationFrame(() => r()));
+      await finalizeDiagramsAndMath(deck);
+    }
     window.print();
   }
 
