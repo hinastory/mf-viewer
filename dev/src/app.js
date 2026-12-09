@@ -5494,6 +5494,7 @@
       animateCompareRightIn(resizer, rightPane);
     }
 
+    const rightScrollEl = rightBody.querySelector('.code-viewer-wrap') || rightBody;
     if (options.marpSlideIndex !== undefined && options.marpSlideIndex >= 0) {
       const starts = getMarpSlideStartLines(rawText);
       const targetLine = starts[options.marpSlideIndex];
@@ -5502,7 +5503,7 @@
           const rows = rightBody.querySelectorAll('.code-table tr');
           const row = rows[targetLine];
           if (row) {
-            rightBody.scrollTop = Math.max(0, row.offsetTop - 16);
+            rightScrollEl.scrollTop = Math.max(0, row.offsetTop - 16);
           }
         });
       }
@@ -5519,8 +5520,8 @@
           to.scrollTop = (from.scrollTop / fromMax) * toMax;
           requestAnimationFrame(() => { if (syncLock === tag) syncLock = null; });
         };
-        leftScrollEl.addEventListener('scroll', () => syncScroll(leftScrollEl, rightBody, 'L'), { passive: true });
-        rightBody.addEventListener('scroll', () => syncScroll(rightBody, leftScrollEl, 'R'), { passive: true });
+        leftScrollEl.addEventListener('scroll', () => syncScroll(leftScrollEl, rightScrollEl, 'L'), { passive: true });
+        rightScrollEl.addEventListener('scroll', () => syncScroll(rightScrollEl, leftScrollEl, 'R'), { passive: true });
       }
     }
   }

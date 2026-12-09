@@ -1597,10 +1597,22 @@
     overflow: auto;
     padding: 16px 18px;
   }
+  .compare-right-body:has(> .code-viewer) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .compare-right-body > .code-viewer {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .compare-right-body .code-viewer-wrap {
+    flex: 1;
+    min-height: 0;
     max-height: none;
-    overflow-y: visible;
-    overflow-x: auto;
+    overflow: auto;
   }
   .compare-right-body .csv-table-wrap {
     max-height: calc(100vh - 230px);

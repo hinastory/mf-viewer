@@ -1614,10 +1614,22 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     overflow: auto;
     padding: 16px 18px;
   }
+  .compare-right-body:has(> .code-viewer) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .compare-right-body > .code-viewer {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .compare-right-body .code-viewer-wrap {
+    flex: 1;
+    min-height: 0;
     max-height: none;
-    overflow-y: visible;
-    overflow-x: auto;
+    overflow: auto;
   }
   .compare-right-body .csv-table-wrap {
     max-height: calc(100vh - 230px);
@@ -3221,7 +3233,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.4.20261209160902</div>
+    <div class="about-meta">Version 0.9.4.20261209161537</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -10665,7 +10677,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.4.20261209160902\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.4.20261209161537\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14798,6 +14810,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       animateCompareRightIn(resizer, rightPane);
     }
 
+    const rightScrollEl = rightBody.querySelector('.code-viewer-wrap') || rightBody;
     if (options.marpSlideIndex !== undefined && options.marpSlideIndex >= 0) {
       const starts = getMarpSlideStartLines(rawText);
       const targetLine = starts[options.marpSlideIndex];
@@ -14806,7 +14819,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           const rows = rightBody.querySelectorAll('.code-table tr');
           const row = rows[targetLine];
           if (row) {
-            rightBody.scrollTop = Math.max(0, row.offsetTop - 16);
+            rightScrollEl.scrollTop = Math.max(0, row.offsetTop - 16);
           }
         });
       }
@@ -14823,8 +14836,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           to.scrollTop = (from.scrollTop / fromMax) * toMax;
           requestAnimationFrame(() => { if (syncLock === tag) syncLock = null; });
         };
-        leftScrollEl.addEventListener('scroll', () => syncScroll(leftScrollEl, rightBody, 'L'), { passive: true });
-        rightBody.addEventListener('scroll', () => syncScroll(rightBody, leftScrollEl, 'R'), { passive: true });
+        leftScrollEl.addEventListener('scroll', () => syncScroll(leftScrollEl, rightScrollEl, 'L'), { passive: true });
+        rightScrollEl.addEventListener('scroll', () => syncScroll(rightScrollEl, leftScrollEl, 'R'), { passive: true });
       }
     }
   }
