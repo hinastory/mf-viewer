@@ -3392,8 +3392,10 @@
       z-index: auto !important;
     }
     .print-marp-slide-item {
+      box-sizing: content-box !important;
       width: 912px;
       height: 513px;
+      padding-top: max(0px, calc((100vh - 513px) / 2));
       margin: 0 auto;
       overflow: hidden;
       break-inside: avoid;
@@ -3633,9 +3635,13 @@
     .print-marp-slide-item {
       width: 672px;
       height: 378px;
-      margin: 0 auto 10mm auto;
+      padding-top: 0;
+      margin: 0 auto 28px auto;
       break-after: auto;
       page-break-after: auto;
+    }
+    .print-marp-slide-item:nth-child(2n-1) {
+      padding-top: max(0px, calc((100vh - 784px) / 2));
     }
     .print-marp-slide-item:nth-child(2n) {
       margin-bottom: 0;
