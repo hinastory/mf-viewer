@@ -100,7 +100,19 @@
     compareRightSeq: 0,
     compareRightPaneEl: null,
     compareClosingTimer: null,
-    justOpenedSplitCompare: false
+    justOpenedSplitCompare: false,
+    gitignoreMap: new Map(),
+    folderSearch: {
+      running: false,
+      seq: 0,
+      results: [],
+      selectedPath: null,
+      selectedLine: null,
+      previewRendered: true,
+      previewSeq: 0,
+      textCache: new Map(),
+      styleEl: null
+    }
   };
 
   const el = {
@@ -225,7 +237,27 @@
     mediaLightboxTitle: document.getElementById('mediaLightboxTitle'),
     mediaLightboxControls: document.getElementById('mediaLightboxControls'),
     mediaLightboxCloseBtn: document.getElementById('mediaLightboxCloseBtn'),
-    mediaLightboxStage: document.getElementById('mediaLightboxStage')
+    mediaLightboxStage: document.getElementById('mediaLightboxStage'),
+    folderSearchBtn: document.getElementById('folderSearchBtn'),
+    folderSearchModal: document.getElementById('folderSearchModal'),
+    folderSearchCloseBtn: document.getElementById('folderSearchCloseBtn'),
+    folderSearchInput: document.getElementById('folderSearchInput'),
+    folderSearchRunBtn: document.getElementById('folderSearchRunBtn'),
+    folderSearchStopBtn: document.getElementById('folderSearchStopBtn'),
+    folderSearchMdOnlyChk: document.getElementById('folderSearchMdOnlyChk'),
+    folderSearchGitignoreChk: document.getElementById('folderSearchGitignoreChk'),
+    folderSearchCaseChk: document.getElementById('folderSearchCaseChk'),
+    folderSearchStatus: document.getElementById('folderSearchStatus'),
+    folderSearchProgressWrap: document.getElementById('folderSearchProgressWrap'),
+    folderSearchProgressBar: document.getElementById('folderSearchProgressBar'),
+    folderSearchResults: document.getElementById('folderSearchResults'),
+    folderSearchResizer: document.getElementById('folderSearchResizer'),
+    folderSearchPreviewPane: document.getElementById('folderSearchPreviewPane'),
+    folderSearchPreviewPath: document.getElementById('folderSearchPreviewPath'),
+    folderSearchPreviewBadge: document.getElementById('folderSearchPreviewBadge'),
+    folderSearchPreviewModeBtn: document.getElementById('folderSearchPreviewModeBtn'),
+    folderSearchOpenMainBtn: document.getElementById('folderSearchOpenMainBtn'),
+    folderSearchPreviewBody: document.getElementById('folderSearchPreviewBody')
   };
 
   const GUIDE_HANDLE_KEY = 'guideDir';
@@ -1741,12 +1773,17 @@
         setPermRegrantVisible(false);
         const collected = await collectDirHandleFiles(state.dirHandle);
         const nextMap = new Map();
+        const gitignoreRaw = [];
         for (const { rel, file } of collected) {
           const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
+          if (norm === '.gitignore' || norm.endsWith('/.gitignore')) {
+            gitignoreRaw.push({ norm, file });
+          }
           const ext = getExt(norm);
           if (!SUPPORTED_EXTS.has(ext)) continue;
           nextMap.set(norm, { file, ext });
         }
+        state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
         let treeChanged = nextMap.size !== state.files.size;
         const updatedPaths = [];
         let imgUpdated = false;
@@ -1948,6 +1985,7 @@
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
+        (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) ||
         el.fileDropdownMenu.classList.contains('visible') ||
         (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
         (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
@@ -1960,6 +1998,7 @@
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
       if (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) closeMediaLightbox();
+      if (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) closeFolderSearchModal();
       closeFileDropdown();
       closeTopbarMoreMenu();
       closeSubbarMoreMenu();
@@ -2150,8 +2189,12 @@
     let firstViewable = null;
 
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
+    const gitignoreRaw = [];
     for (const { rel, file, handle } of entries) {
       const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
+      if (norm === '.gitignore' || norm.endsWith('/.gitignore')) {
+        gitignoreRaw.push({ norm, file });
+      }
       const ext = getExt(norm);
       if (!SUPPORTED_EXTS.has(ext)) continue;
       const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
@@ -2163,6 +2206,7 @@
       }
       if (!firstViewable && !IMG_EXTS.has(ext)) firstViewable = norm;
     }
+    state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
     if (!firstViewable && entries.length) {
       firstViewable = Array.from(state.files.keys())[0];
     }
@@ -7445,6 +7489,755 @@
     if (baseTitle) {
       document.documentElement.dataset.mfBaseTitle = baseTitle;
       updateDocumentTitle();
+    }
+  });
+
+  // --- Folder Full-Text Search & .gitignore Matcher ---
+  function globToGitignoreRegex(pattern, anchored) {
+    let re = '';
+    let i = 0;
+    const len = pattern.length;
+    while (i < len) {
+      const ch = pattern[i];
+      if (ch === '\\' && i + 1 < len) {
+        re += pattern[i + 1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        i += 2;
+        continue;
+      }
+      if (ch === '*') {
+        if (pattern[i + 1] === '*') {
+          if (pattern[i + 2] === '/') {
+            re += '(?:.*/)?';
+            i += 3;
+            continue;
+          }
+          re += '.*';
+          i += 2;
+          continue;
+        }
+        re += '[^/]*';
+        i++;
+        continue;
+      }
+      if (ch === '?') {
+        re += '[^/]';
+        i++;
+        continue;
+      }
+      if (ch === '[') {
+        const close = pattern.indexOf(']', i + 1);
+        if (close > i + 1) {
+          let cls = pattern.slice(i + 1, close);
+          if (cls.startsWith('!')) cls = '^' + cls.slice(1);
+          re += `[${cls}]`;
+          i = close + 1;
+          continue;
+        }
+      }
+      re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      i++;
+    }
+    if (anchored) {
+      return new RegExp(`^${re}$`);
+    }
+    return new RegExp(`(?:^|/)${re}$`);
+  }
+
+  function compileGitignoreRules(text) {
+    const rules = [];
+    const lines = String(text || '').split(/\r?\n/);
+    for (const rawLine of lines) {
+      let line = rawLine.replace(/(?<!\\)\s+$/, '');
+      if (!line || line.startsWith('#')) continue;
+      let negated = false;
+      if (line.startsWith('!')) {
+        negated = true;
+        line = line.slice(1);
+      } else if (line.startsWith('\\#') || line.startsWith('\\!')) {
+        line = line.slice(1);
+      }
+      if (!line) continue;
+      let dirOnly = false;
+      if (line.endsWith('/')) {
+        dirOnly = true;
+        line = line.slice(0, -1);
+      }
+      if (!line) continue;
+      let anchored = false;
+      if (line.startsWith('/')) {
+        anchored = true;
+        line = line.slice(1);
+      } else if (line.includes('/')) {
+        anchored = true;
+      }
+      if (!line) continue;
+      try {
+        rules.push({
+          negated,
+          dirOnly,
+          regex: globToGitignoreRegex(line, anchored)
+        });
+      } catch (_) {}
+    }
+    return rules;
+  }
+
+  async function buildGitignoreMap(gitignoreRaw) {
+    const map = new Map();
+    if (!gitignoreRaw || !gitignoreRaw.length) return map;
+    for (const { norm, file } of gitignoreRaw) {
+      try {
+        const text = await file.text();
+        const rules = compileGitignoreRules(text);
+        if (!rules.length) continue;
+        const idx = norm.lastIndexOf('/');
+        const baseDir = idx >= 0 ? norm.slice(0, idx) : '';
+        map.set(baseDir, rules);
+      } catch (_) {}
+    }
+    return map;
+  }
+
+  function evalGitignoreRules(rules, targetPath, isDir) {
+    let matched = null;
+    for (const r of rules) {
+      if (r.dirOnly && !isDir) continue;
+      if (r.regex.test(targetPath)) {
+        matched = !r.negated;
+      }
+    }
+    return matched;
+  }
+
+  function isIgnoredByGitignore(relPath, gitignoreMap) {
+    if (!gitignoreMap || gitignoreMap.size === 0) return false;
+    const parts = relPath.split('/');
+    const baseDirs = [''];
+    for (let i = 0; i < parts.length - 1; i++) {
+      baseDirs.push(parts.slice(0, i + 1).join('/'));
+    }
+    let ignored = false;
+    for (const baseDir of baseDirs) {
+      const rules = gitignoreMap.get(baseDir);
+      if (!rules || !rules.length) continue;
+      const subPath = baseDir ? relPath.slice(baseDir.length + 1) : relPath;
+      const subParts = subPath.split('/');
+      for (let i = 0; i < subParts.length - 1; i++) {
+        const dirPrefix = subParts.slice(0, i + 1).join('/');
+        const res = evalGitignoreRules(rules, dirPrefix, true);
+        if (res !== null) ignored = res;
+      }
+      const fileRes = evalGitignoreRules(rules, subPath, false);
+      if (fileRes !== null) ignored = fileRes;
+    }
+    return ignored;
+  }
+
+  const FS_BINARY_EXTS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico']);
+  const FS_MAX_FILE_BYTES = 5 * 1024 * 1024;
+  const FS_MAX_MATCHES_PER_FILE = 200;
+  const FS_MAX_TOTAL_MATCHES = 5000;
+  const FS_CONCURRENCY = 6;
+  const FS_STORAGE_KEYS = {
+    mdOnly: 'mv_fs_md_only',
+    gitignore: 'mv_fs_gitignore',
+    caseSensitive: 'mv_fs_case',
+    leftWidth: 'mv_fs_left_w'
+  };
+
+  function loadFolderSearchOptions() {
+    try {
+      if (el.folderSearchMdOnlyChk) {
+        el.folderSearchMdOnlyChk.checked = localStorage.getItem(FS_STORAGE_KEYS.mdOnly) === '1';
+      }
+      if (el.folderSearchGitignoreChk) {
+        const storedGi = localStorage.getItem(FS_STORAGE_KEYS.gitignore);
+        el.folderSearchGitignoreChk.checked = storedGi === null ? true : storedGi === '1';
+      }
+      if (el.folderSearchCaseChk) {
+        el.folderSearchCaseChk.checked = localStorage.getItem(FS_STORAGE_KEYS.caseSensitive) === '1';
+      }
+      const savedW = localStorage.getItem(FS_STORAGE_KEYS.leftWidth);
+      if (savedW && el.folderSearchResults) {
+        el.folderSearchResults.style.setProperty('--fs-left-w', savedW);
+      }
+    } catch (_) {}
+  }
+
+  function saveFolderSearchOptions() {
+    try {
+      if (el.folderSearchMdOnlyChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.mdOnly, el.folderSearchMdOnlyChk.checked ? '1' : '0');
+      }
+      if (el.folderSearchGitignoreChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.gitignore, el.folderSearchGitignoreChk.checked ? '1' : '0');
+      }
+      if (el.folderSearchCaseChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.caseSensitive, el.folderSearchCaseChk.checked ? '1' : '0');
+      }
+    } catch (_) {}
+  }
+
+  function clearFolderSearchPreviewStyle() {
+    if (state.folderSearch.styleEl) {
+      state.folderSearch.styleEl.remove();
+      state.folderSearch.styleEl = null;
+    }
+  }
+
+  function resetFolderSearchPreview() {
+    state.folderSearch.selectedPath = null;
+    state.folderSearch.selectedLine = null;
+    state.folderSearch.previewSeq++;
+    clearFolderSearchPreviewStyle();
+    if (el.folderSearchPreviewPath) el.folderSearchPreviewPath.textContent = 'プレビュー未選択';
+    if (el.folderSearchPreviewBadge) {
+      el.folderSearchPreviewBadge.style.display = 'none';
+      el.folderSearchPreviewBadge.textContent = '';
+    }
+    if (el.folderSearchPreviewModeBtn) el.folderSearchPreviewModeBtn.style.display = 'none';
+    if (el.folderSearchOpenMainBtn) el.folderSearchOpenMainBtn.disabled = true;
+    if (el.folderSearchPreviewBody) {
+      el.folderSearchPreviewBody.innerHTML = '<div class="fs-empty-hint">左側の検索結果からファイルまたは行をクリックすると、ここにプレビューが表示されます。</div>';
+    }
+  }
+
+  function openFolderSearchModal() {
+    if (!el.folderSearchModal) return;
+    closeFileDropdown();
+    loadFolderSearchOptions();
+    el.folderSearchModal.classList.add('visible');
+    if (state.files.size === 0 && el.folderSearchResults && !state.folderSearch.results.length) {
+      el.folderSearchResults.innerHTML = '<div class="fs-empty-hint">フォルダが開かれていません。<br>先に「ファイル → フォルダを開く」からフォルダを読み込んでください。</div>';
+    }
+    if (el.folderSearchInput) {
+      setTimeout(() => {
+        el.folderSearchInput.focus();
+        el.folderSearchInput.select();
+      }, 20);
+    }
+  }
+
+  function closeFolderSearchModal() {
+    if (!el.folderSearchModal) return;
+    stopFolderSearch();
+    el.folderSearchModal.classList.remove('visible');
+    clearFolderSearchPreviewStyle();
+  }
+
+  function stopFolderSearch() {
+    state.folderSearch.seq++;
+    state.folderSearch.running = false;
+    if (el.folderSearchRunBtn) el.folderSearchRunBtn.disabled = false;
+    if (el.folderSearchStopBtn) el.folderSearchStopBtn.style.display = 'none';
+  }
+
+  function buildHighlightedSnippetHtml(lineText, matches) {
+    if (!matches || !matches.length) return escapeHtml(lineText);
+    const firstStart = matches[0].start;
+    let sliceStart = 0;
+    let prefix = '';
+    if (firstStart > 40) {
+      sliceStart = firstStart - 24;
+      prefix = '…';
+    }
+    const sliceEnd = Math.min(lineText.length, sliceStart + 220);
+    const suffix = sliceEnd < lineText.length ? '…' : '';
+    let html = prefix;
+    let cursor = sliceStart;
+    for (const m of matches) {
+      if (m.end <= sliceStart || m.start >= sliceEnd) continue;
+      const s = Math.max(m.start, sliceStart);
+      const e = Math.min(m.end, sliceEnd);
+      if (s > cursor) html += escapeHtml(lineText.slice(cursor, s));
+      html += `<mark class="fs-hl">${escapeHtml(lineText.slice(s, e))}</mark>`;
+      cursor = e;
+    }
+    if (cursor < sliceEnd) html += escapeHtml(lineText.slice(cursor, sliceEnd));
+    return html + suffix;
+  }
+
+  function highlightDomMatches(rootEl, query, caseSensitive) {
+    if (!rootEl || !query) return [];
+    const marks = [];
+    const needle = caseSensitive ? query : query.toLowerCase();
+    const nLen = query.length;
+    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        const tag = p.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'MARK') return NodeFilter.FILTER_REJECT;
+        if (p.closest('svg, mjx-container')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const textNodes = [];
+    let cur;
+    while ((cur = walker.nextNode())) {
+      const hay = caseSensitive ? cur.nodeValue : cur.nodeValue.toLowerCase();
+      if (hay.indexOf(needle) !== -1) textNodes.push(cur);
+    }
+    for (const node of textNodes) {
+      const text = node.nodeValue;
+      const hay = caseSensitive ? text : text.toLowerCase();
+      let pos = 0;
+      let idx = hay.indexOf(needle, pos);
+      if (idx === -1) continue;
+      const frag = document.createDocumentFragment();
+      while (idx !== -1) {
+        if (idx > pos) frag.appendChild(document.createTextNode(text.slice(pos, idx)));
+        const mark = document.createElement('mark');
+        mark.className = 'fs-hl';
+        mark.textContent = text.slice(idx, idx + nLen);
+        frag.appendChild(mark);
+        marks.push(mark);
+        pos = idx + nLen;
+        idx = hay.indexOf(needle, pos);
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+      node.parentNode.replaceChild(frag, node);
+    }
+    return marks;
+  }
+
+  async function renderFolderSearchPreview(path, targetLine = null) {
+    if (!el.folderSearchPreviewBody) return;
+    const info = state.files.get(path);
+    if (!info) return;
+
+    const previewSeq = ++state.folderSearch.previewSeq;
+    state.folderSearch.selectedPath = path;
+    state.folderSearch.selectedLine = targetLine;
+
+    const ext = info.ext;
+    const isMd = (ext === 'md' || ext === 'markdown');
+
+    if (el.folderSearchPreviewPath) el.folderSearchPreviewPath.textContent = path;
+    if (el.folderSearchOpenMainBtn) el.folderSearchOpenMainBtn.disabled = false;
+    if (el.folderSearchPreviewBadge) {
+      el.folderSearchPreviewBadge.style.display = '';
+      el.folderSearchPreviewBadge.textContent = info.isMarp ? 'MARP' : (isMd ? 'MD' : ext.toUpperCase());
+    }
+    if (el.folderSearchPreviewModeBtn) {
+      el.folderSearchPreviewModeBtn.style.display = isMd ? '' : 'none';
+      const rendered = !!state.folderSearch.previewRendered;
+      el.folderSearchPreviewModeBtn.textContent = rendered ? '📝 テキスト' : '✨ プレビュー';
+      el.folderSearchPreviewModeBtn.classList.toggle('active', rendered);
+      el.folderSearchPreviewModeBtn.title = rendered ? 'テキスト表示に切り替え' : 'レンダリング済みプレビューに切り替え';
+    }
+
+    let rawText = state.folderSearch.textCache.get(path);
+    if (rawText === undefined) {
+      rawText = await info.file.text();
+      if (previewSeq !== state.folderSearch.previewSeq) return;
+      state.folderSearch.textCache.set(path, rawText);
+    }
+
+    const query = el.folderSearchInput ? el.folderSearchInput.value : '';
+    const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+
+    if (isMd && state.folderSearch.previewRendered) {
+      const { meta, body } = parseFrontmatter(rawText);
+      const useSlide = (meta.marp === 'true');
+      clearFolderSearchPreviewStyle();
+
+      if (useSlide) {
+        let combinedCss = '';
+        if (meta.theme) {
+          combinedCss += await loadMarpThemeCss(meta.theme, path);
+          if (previewSeq !== state.folderSearch.previewSeq) return;
+        }
+        if (meta.style) {
+          combinedCss += (combinedCss ? '\n' : '') + meta.style;
+        }
+        if (combinedCss) {
+          const stEl = document.createElement('style');
+          stEl.textContent = combinedCss;
+          document.head.appendChild(stEl);
+          state.folderSearch.styleEl = stEl;
+        }
+
+        const slidesRaw = splitMarpSlides(body);
+        const stack = document.createElement('div');
+        stack.className = 'fs-marp-stack';
+        const availW = Math.max(320, (el.folderSearchPreviewBody.clientWidth || 600) - 40);
+        const targetW = Math.min(760, availW);
+        const scale = targetW / 960;
+        const targetH = Math.round(540 * scale);
+
+        slidesRaw.forEach((sRaw, idx) => {
+          const item = document.createElement('div');
+          item.className = 'fs-marp-slide-item';
+          const lbl = document.createElement('div');
+          lbl.className = 'fs-marp-slide-label';
+          lbl.textContent = `スライド ${idx + 1} / ${slidesRaw.length}`;
+          const frame = document.createElement('div');
+          frame.className = 'fs-marp-frame';
+          frame.style.width = `${targetW}px`;
+          frame.style.height = `${targetH}px`;
+          const slideEl = buildSlideElement(sRaw, idx, slidesRaw.length, meta, path);
+          slideEl.style.width = '960px';
+          slideEl.style.height = '540px';
+          slideEl.style.transformOrigin = 'top left';
+          slideEl.style.transform = `scale(${scale})`;
+          frame.appendChild(slideEl);
+          item.appendChild(lbl);
+          item.appendChild(frame);
+          stack.appendChild(item);
+        });
+        el.folderSearchPreviewBody.innerHTML = '';
+        el.folderSearchPreviewBody.appendChild(stack);
+        await finalizeDiagramsAndMath(el.folderSearchPreviewBody);
+        if (previewSeq !== state.folderSearch.previewSeq) return;
+      } else {
+        const html = renderMdToHtml(body, path);
+        el.folderSearchPreviewBody.innerHTML = `<div class="md-body">${html}</div>`;
+        await finalizeDiagramsAndMath(el.folderSearchPreviewBody);
+        if (previewSeq !== state.folderSearch.previewSeq) return;
+      }
+
+      const marks = highlightDomMatches(el.folderSearchPreviewBody, query, caseSensitive);
+      if (marks.length) {
+        marks[0].scrollIntoView({ block: 'center', behavior: 'auto' });
+      } else {
+        el.folderSearchPreviewBody.scrollTop = 0;
+      }
+      return;
+    }
+
+    clearFolderSearchPreviewStyle();
+    const lang = extToLang[ext] || 'plaintext';
+    const lines = highlightCodeLines(rawText, lang);
+    const rowsHtml = lines.map((lineHtml, idx) => {
+      const ln = idx + 1;
+      const activeCls = (targetLine && ln === targetLine) ? ' class="fs-line-active"' : '';
+      return `<tr data-line="${ln}"${activeCls}><td class="ln">${ln}</td><td class="lc">${lineHtml || ' '}</td></tr>`;
+    }).join('');
+    el.folderSearchPreviewBody.innerHTML = `
+      <div class="code-viewer wrap">
+        <div class="code-viewer-wrap">
+          <table class="code-table"><tbody>${rowsHtml}</tbody></table>
+        </div>
+      </div>
+    `;
+    const tbody = el.folderSearchPreviewBody.querySelector('.code-table tbody');
+    if (tbody && query) {
+      highlightDomMatches(tbody, query, caseSensitive);
+    }
+    if (targetLine) {
+      const row = el.folderSearchPreviewBody.querySelector(`tr[data-line="${targetLine}"]`);
+      if (row) row.scrollIntoView({ block: 'center', behavior: 'auto' });
+    }
+  }
+
+  function updateFolderSearchSelectionUi(path, line) {
+    if (!el.folderSearchResults) return;
+    el.folderSearchResults.querySelectorAll('.fs-file-group').forEach(g => {
+      g.classList.toggle('active', g.dataset.path === path);
+    });
+    el.folderSearchResults.querySelectorAll('.fs-match-row').forEach(r => {
+      const match = r.dataset.path === path && Number(r.dataset.line) === Number(line);
+      r.classList.toggle('active', match);
+    });
+  }
+
+  function renderFolderSearchResults(results) {
+    if (!el.folderSearchResults) return;
+    if (!results.length) {
+      el.folderSearchResults.innerHTML = '<div class="fs-empty-hint">一致する結果が見つかりませんでした。</div>';
+      resetFolderSearchPreview();
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const fileRes of results) {
+      const group = document.createElement('div');
+      group.className = 'fs-file-group';
+      group.dataset.path = fileRes.path;
+
+      const hdr = document.createElement('div');
+      hdr.className = 'fs-file-hdr';
+      hdr.innerHTML = `
+        <span class="fs-file-chev">▾</span>
+        <span class="fs-file-path" title="${escapeHtml(fileRes.path)}">${escapeHtml(fileRes.path)}</span>
+        <span class="fs-match-count">${fileRes.matches.length}${fileRes.truncated ? '+' : ''}</span>
+      `;
+      hdr.addEventListener('click', (e) => {
+        if (e.target.closest('.fs-file-chev')) {
+          group.classList.toggle('collapsed');
+          const chev = hdr.querySelector('.fs-file-chev');
+          if (chev) chev.textContent = group.classList.contains('collapsed') ? '▸' : '▾';
+          return;
+        }
+        if (state.folderSearch.selectedPath === fileRes.path) {
+          group.classList.toggle('collapsed');
+          const chev = hdr.querySelector('.fs-file-chev');
+          if (chev) chev.textContent = group.classList.contains('collapsed') ? '▸' : '▾';
+          return;
+        }
+        const firstLine = fileRes.matches[0] ? fileRes.matches[0].line : null;
+        updateFolderSearchSelectionUi(fileRes.path, firstLine);
+        renderFolderSearchPreview(fileRes.path, firstLine);
+      });
+
+      const matchesEl = document.createElement('div');
+      matchesEl.className = 'fs-file-matches';
+      for (const m of fileRes.matches) {
+        const row = document.createElement('div');
+        row.className = 'fs-match-row';
+        row.dataset.path = fileRes.path;
+        row.dataset.line = String(m.line);
+        row.innerHTML = `<span class="fs-ln">${m.line}</span><span class="fs-snip">${buildHighlightedSnippetHtml(m.text, m.ranges)}</span>`;
+        row.addEventListener('click', () => {
+          updateFolderSearchSelectionUi(fileRes.path, m.line);
+          renderFolderSearchPreview(fileRes.path, m.line);
+        });
+        matchesEl.appendChild(row);
+      }
+
+      group.appendChild(hdr);
+      group.appendChild(matchesEl);
+      frag.appendChild(group);
+    }
+    el.folderSearchResults.innerHTML = '';
+    el.folderSearchResults.appendChild(frag);
+  }
+
+  async function runFolderSearch() {
+    if (!el.folderSearchInput) return;
+    const query = el.folderSearchInput.value;
+    if (!query) {
+      if (el.folderSearchStatus) el.folderSearchStatus.textContent = '検索キーワードを入力してください';
+      el.folderSearchInput.focus();
+      return;
+    }
+    if (state.files.size === 0) {
+      if (el.folderSearchStatus) el.folderSearchStatus.textContent = 'フォルダが開かれていません';
+      if (el.folderSearchResults) {
+        el.folderSearchResults.innerHTML = '<div class="fs-empty-hint">フォルダが開かれていません。<br>先に「ファイル → フォルダを開く」からフォルダを読み込んでください。</div>';
+      }
+      return;
+    }
+
+    saveFolderSearchOptions();
+    const seq = ++state.folderSearch.seq;
+    state.folderSearch.running = true;
+    state.folderSearch.results = [];
+    state.folderSearch.textCache.clear();
+    resetFolderSearchPreview();
+
+    const mdOnly = !!(el.folderSearchMdOnlyChk && el.folderSearchMdOnlyChk.checked);
+    const useGitignore = !!(el.folderSearchGitignoreChk && el.folderSearchGitignoreChk.checked);
+    const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+
+    const candidates = [];
+    let skippedBigOrIgnored = 0;
+    for (const [path, info] of state.files.entries()) {
+      if (FS_BINARY_EXTS.has(info.ext)) continue;
+      if (mdOnly && info.ext !== 'md' && info.ext !== 'markdown') continue;
+      if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
+        skippedBigOrIgnored++;
+        continue;
+      }
+      if (info.file && info.file.size > FS_MAX_FILE_BYTES) {
+        skippedBigOrIgnored++;
+        continue;
+      }
+      candidates.push({ path, info });
+    }
+    candidates.sort((a, b) => a.path.localeCompare(b.path, 'ja'));
+
+    if (el.folderSearchRunBtn) el.folderSearchRunBtn.disabled = true;
+    if (el.folderSearchStopBtn) el.folderSearchStopBtn.style.display = '';
+    if (el.folderSearchProgressWrap) el.folderSearchProgressWrap.style.display = candidates.length ? '' : 'none';
+    if (el.folderSearchProgressBar) el.folderSearchProgressBar.style.width = '0%';
+    if (el.folderSearchResults) {
+      el.folderSearchResults.innerHTML = candidates.length
+        ? '<div class="fs-empty-hint">検索中...</div>'
+        : '<div class="fs-empty-hint">検索対象のテキストファイルがありません。</div>';
+    }
+
+    const needle = caseSensitive ? query : query.toLowerCase();
+    const nLen = query.length;
+    const foundFiles = [];
+    let processed = 0;
+    let totalMatches = 0;
+    let cursorIdx = 0;
+    let capped = false;
+
+    async function worker() {
+      while (cursorIdx < candidates.length && seq === state.folderSearch.seq && !capped) {
+        const myIdx = cursorIdx++;
+        const { path, info } = candidates[myIdx];
+        try {
+          const text = await info.file.text();
+          if (seq !== state.folderSearch.seq) return;
+          if (text.slice(0, 4096).includes('\u0000')) {
+            processed++;
+            continue;
+          }
+          const lines = text.split(/\r?\n/);
+          const fileMatches = [];
+          let truncated = false;
+          for (let li = 0; li < lines.length; li++) {
+            const lineText = lines[li];
+            const hay = caseSensitive ? lineText : lineText.toLowerCase();
+            let pos = hay.indexOf(needle, 0);
+            if (pos === -1) continue;
+            const ranges = [];
+            while (pos !== -1) {
+              ranges.push({ start: pos, end: pos + nLen });
+              pos = hay.indexOf(needle, pos + nLen);
+            }
+            fileMatches.push({ line: li + 1, text: lineText, ranges });
+            totalMatches += ranges.length;
+            if (fileMatches.length >= FS_MAX_MATCHES_PER_FILE) {
+              truncated = true;
+              break;
+            }
+            if (totalMatches >= FS_MAX_TOTAL_MATCHES) {
+              capped = true;
+              truncated = true;
+              break;
+            }
+          }
+          if (fileMatches.length) {
+            state.folderSearch.textCache.set(path, text);
+            foundFiles.push({ path, matches: fileMatches, truncated });
+          }
+        } catch (_) {}
+        processed++;
+        if (seq === state.folderSearch.seq) {
+          if (el.folderSearchProgressBar && candidates.length) {
+            el.folderSearchProgressBar.style.width = `${Math.round((processed / candidates.length) * 100)}%`;
+          }
+          if (el.folderSearchStatus) {
+            el.folderSearchStatus.textContent = `検索中... ${processed} / ${candidates.length} ファイル (${totalMatches}件)`;
+          }
+        }
+      }
+    }
+
+    const workerCount = Math.min(FS_CONCURRENCY, Math.max(1, candidates.length));
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    if (seq !== state.folderSearch.seq) return;
+
+    state.folderSearch.running = false;
+    if (el.folderSearchRunBtn) el.folderSearchRunBtn.disabled = false;
+    if (el.folderSearchStopBtn) el.folderSearchStopBtn.style.display = 'none';
+    if (el.folderSearchProgressWrap) el.folderSearchProgressWrap.style.display = 'none';
+
+    foundFiles.sort((a, b) => a.path.localeCompare(b.path, 'ja'));
+    state.folderSearch.results = foundFiles;
+
+    if (el.folderSearchStatus) {
+      const capSuffix = capped ? ' (上限到達)' : '';
+      const skipSuffix = skippedBigOrIgnored > 0 ? ` / 除外 ${skippedBigOrIgnored}` : '';
+      el.folderSearchStatus.textContent = `${foundFiles.length} ファイル・${totalMatches} 件一致 (対象 ${candidates.length} ファイル${skipSuffix})${capSuffix}`;
+    }
+
+    renderFolderSearchResults(foundFiles);
+    if (foundFiles.length && foundFiles[0].matches.length) {
+      const firstPath = foundFiles[0].path;
+      const firstLine = foundFiles[0].matches[0].line;
+      updateFolderSearchSelectionUi(firstPath, firstLine);
+      await renderFolderSearchPreview(firstPath, firstLine);
+    }
+  }
+
+  if (el.folderSearchBtn) {
+    el.folderSearchBtn.addEventListener('click', () => openFolderSearchModal());
+  }
+  if (el.folderSearchCloseBtn) {
+    el.folderSearchCloseBtn.addEventListener('click', () => closeFolderSearchModal());
+  }
+  if (el.folderSearchModal) {
+    el.folderSearchModal.addEventListener('click', (e) => {
+      if (e.target === el.folderSearchModal) closeFolderSearchModal();
+    });
+  }
+  if (el.folderSearchRunBtn) {
+    el.folderSearchRunBtn.addEventListener('click', () => runFolderSearch());
+  }
+  if (el.folderSearchStopBtn) {
+    el.folderSearchStopBtn.addEventListener('click', () => {
+      stopFolderSearch();
+      if (el.folderSearchStatus) el.folderSearchStatus.textContent += ' (中止)';
+    });
+  }
+  if (el.folderSearchInput) {
+    el.folderSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        runFolderSearch();
+      }
+    });
+  }
+  [el.folderSearchMdOnlyChk, el.folderSearchGitignoreChk, el.folderSearchCaseChk].forEach(chk => {
+    if (chk) chk.addEventListener('change', saveFolderSearchOptions);
+  });
+  if (el.folderSearchPreviewModeBtn) {
+    el.folderSearchPreviewModeBtn.addEventListener('click', () => {
+      state.folderSearch.previewRendered = !state.folderSearch.previewRendered;
+      if (state.folderSearch.selectedPath) {
+        renderFolderSearchPreview(state.folderSearch.selectedPath, state.folderSearch.selectedLine);
+      }
+    });
+  }
+  if (el.folderSearchOpenMainBtn) {
+    el.folderSearchOpenMainBtn.addEventListener('click', async () => {
+      const targetPath = state.folderSearch.selectedPath;
+      if (!targetPath) return;
+      const query = el.folderSearchInput ? el.folderSearchInput.value : '';
+      const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+      closeFolderSearchModal();
+      await openFile(targetPath);
+      if (query) {
+        state.findQuery = query;
+        state.findCase = caseSensitive;
+        if (el.findInput) el.findInput.value = query;
+        if (el.findCaseBtn) el.findCaseBtn.classList.toggle('active', caseSensitive);
+        runDocumentFind(false);
+      }
+    });
+  }
+  if (el.folderSearchResizer && el.folderSearchResults) {
+    let fsResizing = false;
+    el.folderSearchResizer.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      fsResizing = true;
+      el.folderSearchResizer.classList.add('dragging');
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!fsResizing || !el.folderSearchResults) return;
+      const splitEl = el.folderSearchResults.parentElement;
+      if (!splitEl) return;
+      const rect = splitEl.getBoundingClientRect();
+      const relX = e.clientX - rect.left;
+      const pct = Math.min(70, Math.max(20, (relX / Math.max(1, rect.width)) * 100));
+      const val = `${pct.toFixed(1)}%`;
+      el.folderSearchResults.style.setProperty('--fs-left-w', val);
+      try { localStorage.setItem(FS_STORAGE_KEYS.leftWidth, val); } catch (_) {}
+    });
+    window.addEventListener('mouseup', () => {
+      if (!fsResizing) return;
+      fsResizing = false;
+      el.folderSearchResizer.classList.remove('dragging');
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      if (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) {
+        if (el.folderSearchInput) {
+          el.folderSearchInput.focus();
+          el.folderSearchInput.select();
+        }
+      } else {
+        openFolderSearchModal();
+      }
     }
   });
 })();

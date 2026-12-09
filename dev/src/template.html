@@ -109,6 +109,50 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="folderSearchModal" role="dialog" aria-modal="true" aria-labelledby="folderSearchModalTitle">
+  <div class="modal-card folder-search-card">
+    <div class="fs-header">
+      <h3 class="modal-title" id="folderSearchModalTitle">🔍 フォルダ内全文検索</h3>
+      <button type="button" class="fs-close-btn" id="folderSearchCloseBtn" title="閉じる (Esc)" aria-label="閉じる">✕</button>
+    </div>
+    <div class="fs-search-row">
+      <input type="text" class="search-input fs-query-input" id="folderSearchInput" placeholder="検索キーワードを入力... (Enterで検索)">
+      <button type="button" class="primary" id="folderSearchRunBtn">🔍 検索</button>
+      <button type="button" id="folderSearchStopBtn" style="display:none;">⏹ 中止</button>
+    </div>
+    <div class="fs-options-row">
+      <label class="fs-opt"><input type="checkbox" id="folderSearchMdOnlyChk"><span>MD/MARPのみ</span></label>
+      <label class="fs-opt"><input type="checkbox" id="folderSearchGitignoreChk" checked><span>.gitignore に従う</span></label>
+      <label class="fs-opt"><input type="checkbox" id="folderSearchCaseChk"><span>Aa 大文字/小文字を区別</span></label>
+      <span class="fs-status" id="folderSearchStatus"></span>
+    </div>
+    <div class="fs-progress-wrap" id="folderSearchProgressWrap" style="display:none;">
+      <div class="fs-progress-bar" id="folderSearchProgressBar"></div>
+    </div>
+    <div class="fs-split">
+      <div class="fs-results" id="folderSearchResults">
+        <div class="fs-empty-hint">キーワードを入力して「検索」を押してください（テキストファイルのみ対象）</div>
+      </div>
+      <div class="fs-resizer" id="folderSearchResizer" title="ドラッグして幅を調整"></div>
+      <div class="fs-preview-pane" id="folderSearchPreviewPane">
+        <div class="fs-preview-hdr">
+          <div class="fs-preview-title">
+            <span class="fs-preview-path" id="folderSearchPreviewPath">プレビュー未選択</span>
+            <span class="badge" id="folderSearchPreviewBadge" style="display:none;"></span>
+          </div>
+          <div class="fs-preview-actions">
+            <button type="button" id="folderSearchPreviewModeBtn" style="display:none;">✨ プレビュー</button>
+            <button type="button" class="primary" id="folderSearchOpenMainBtn" disabled>↗ 本体で開く</button>
+          </div>
+        </div>
+        <div class="fs-preview-body" id="folderSearchPreviewBody">
+          <div class="fs-empty-hint">左の検索結果からファイルまたは行をクリックすると内容を確認できます</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <header class="topbar">
   <div class="brand">
     <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>
@@ -121,6 +165,7 @@
       <div class="dropdown-menu" id="fileDropdownMenu">
         <button class="dropdown-item" id="openFolderBtn">📁 フォルダを開く</button>
         <button class="dropdown-item" id="openFilesBtn">📄 ファイルを開く</button>
+        <button class="dropdown-item" id="folderSearchBtn">🔍 全文検索</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="autoReloadBtn" role="menuitemcheckbox" aria-checked="true" title="フォルダ・ファイルの自動更新（2.5秒ごと）を切り替えます"><span class="auto-reload-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">✓</span><span>⚡ 自動更新</span></button>
         <div class="dropdown-divider"></div>
