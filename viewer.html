@@ -3732,7 +3732,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261209191134</div>
+    <div class="about-meta">Version 0.9.5.20261209191545</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -3802,8 +3802,6 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     <div class="dropdown" id="topbarMoreDropdown">
       <button id="topbarMoreBtn" class="subbar-more-btn" title="表示設定・ご利用ガイド" aria-label="設定メニュー">⋯</button>
       <div class="dropdown-menu dropdown-menu-right" id="topbarMoreMenu">
-        <button class="dropdown-item" id="printBtn" title="現在のドキュメントを印刷 (Ctrl+P / Cmd+P)">🖨️ 印刷...</button>
-        <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="themeToggleBtn">🌙 ダークモード</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
@@ -10011,7 +10009,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     topbarMoreDropdown: document.getElementById('topbarMoreDropdown'),
     topbarMoreBtn: document.getElementById('topbarMoreBtn'),
     topbarMoreMenu: document.getElementById('topbarMoreMenu'),
-    printBtn: document.getElementById('printBtn'),
     printDocHeader: document.getElementById('printDocHeader'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
     openGuideBtn: document.getElementById('openGuideBtn'),
@@ -11238,14 +11235,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   window.addEventListener('beforeprint', prepareForPrintSync);
   window.addEventListener('afterprint', cleanupAfterPrint);
 
-  if (el.printBtn) {
-    el.printBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closeTopbarMoreMenu();
-      triggerPrint();
-    });
-  }
-
   if (el.openGuideBtn) {
     el.openGuideBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -11435,7 +11424,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261209191134\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261209191545\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';

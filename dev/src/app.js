@@ -182,7 +182,6 @@
     topbarMoreDropdown: document.getElementById('topbarMoreDropdown'),
     topbarMoreBtn: document.getElementById('topbarMoreBtn'),
     topbarMoreMenu: document.getElementById('topbarMoreMenu'),
-    printBtn: document.getElementById('printBtn'),
     printDocHeader: document.getElementById('printDocHeader'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
     openGuideBtn: document.getElementById('openGuideBtn'),
@@ -1408,14 +1407,6 @@
 
   window.addEventListener('beforeprint', prepareForPrintSync);
   window.addEventListener('afterprint', cleanupAfterPrint);
-
-  if (el.printBtn) {
-    el.printBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closeTopbarMoreMenu();
-      triggerPrint();
-    });
-  }
 
   if (el.openGuideBtn) {
     el.openGuideBtn.addEventListener('click', async (e) => {
