@@ -5264,7 +5264,7 @@
 
     const changeBtn = document.createElement('button');
     changeBtn.type = 'button';
-    changeBtn.textContent = '📄 変更';
+    changeBtn.textContent = '📄 別のファイルを選ぶ...';
     changeBtn.title = '右側に表示する別のファイルを選ぶ';
     changeBtn.onclick = () => openComparePickModal();
 
@@ -5462,7 +5462,7 @@
         <span class="compare-right-name">元のテキスト (Raw)</span>
       </div>
       <div class="compare-right-actions">
-        <button type="button" id="comparePickOtherBtn" title="別のファイルを右に並べて比較する">📄 別ファイルを選ぶ...</button>
+        <button type="button" id="comparePickOtherBtn" title="別のファイルを右に並べて比較する">📄 別のファイルを選ぶ...</button>
         <button type="button" id="compareCloseRawBtn" title="比較表示を閉じる">✕ 閉じる</button>
       </div>
     `;
