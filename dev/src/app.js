@@ -1380,7 +1380,7 @@
     el.mediaLightboxStage.appendChild(targetEl);
     if (el.mediaLightboxTitle) el.mediaLightboxTitle.textContent = '🔀 Mermaid図の拡大表示';
     el.mediaLightboxModal.classList.add('visible');
-    initPanZoomStage(el.mediaLightboxStage, targetEl, w + 32, h + 32, { controlsContainer: el.mediaLightboxControls });
+    initPanZoomStage(el.mediaLightboxStage, targetEl, w + 32, h + 32, { controlsContainer: el.mediaLightboxControls, allowUpscaleFit: true });
   }
 
   function openMediaLightboxForImg(imgEl) {
@@ -1407,7 +1407,7 @@
       const rect = imgEl.getBoundingClientRect();
       const w = cloneImg.naturalWidth || imgEl.naturalWidth || rect.width || 800;
       const h = cloneImg.naturalHeight || imgEl.naturalHeight || rect.height || 600;
-      initPanZoomStage(el.mediaLightboxStage, targetEl, w, h, { controlsContainer: el.mediaLightboxControls });
+      initPanZoomStage(el.mediaLightboxStage, targetEl, w, h, { controlsContainer: el.mediaLightboxControls, allowUpscaleFit: true });
     };
     if (cloneImg.complete && cloneImg.naturalWidth > 0) {
       startPanZoom();
@@ -2344,7 +2344,8 @@
     function computeFit() {
       const sw = Math.max(100, stageEl.clientWidth - 32);
       const sh = Math.max(100, stageEl.clientHeight - 32);
-      fitScale = Math.min(1, sw / w, sh / h);
+      const maxFit = options.allowUpscaleFit ? 4 : 1;
+      fitScale = Math.min(maxFit, sw / w, sh / h);
       scale = fitScale;
       tx = (stageEl.clientWidth - w * scale) / 2;
       ty = (stageEl.clientHeight - h * scale) / 2;
@@ -2418,7 +2419,7 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       if (Math.abs(scale - fitScale) < 0.05) {
-        const targetScale = fitScale < 0.95 ? 1 : 2;
+        const targetScale = fitScale < 0.95 ? 1 : (fitScale > 1.15 ? 1 : 2);
         setScaleAt(targetScale, mx, my);
       } else {
         computeFit();

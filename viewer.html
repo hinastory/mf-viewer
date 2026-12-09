@@ -3294,7 +3294,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261209172048</div>
+    <div class="about-meta">Version 0.9.5.20261209174730</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -3327,13 +3327,13 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
 </div>
 
 <div class="modal-backdrop media-lightbox-backdrop" id="mediaLightboxModal" role="dialog" aria-modal="true" aria-labelledby="mediaLightboxTitle">
-  <div class="modal-card media-lightbox-card">
-    <div class="media-lightbox-header">
-      <span class="media-lightbox-title" id="mediaLightboxTitle">🔍 拡大表示</span>
-      <div class="media-lightbox-controls" id="mediaLightboxControls"></div>
+  <div class="modal-card lightbox-modal-card">
+    <div class="lightbox-header">
+      <span class="lightbox-title" id="mediaLightboxTitle">🔍 拡大表示</span>
+      <div class="lightbox-controls" id="mediaLightboxControls"></div>
       <button type="button" class="media-lightbox-close-btn" id="mediaLightboxCloseBtn" title="閉じる (Esc)" aria-label="閉じる">✕ 閉じる</button>
     </div>
-    <div class="panzoom-stage media-lightbox-stage" id="mediaLightboxStage"></div>
+    <div class="panzoom-stage lightbox-stage" id="mediaLightboxStage"></div>
   </div>
 </div>
 
@@ -10768,7 +10768,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.mediaLightboxStage.appendChild(targetEl);
     if (el.mediaLightboxTitle) el.mediaLightboxTitle.textContent = '🔀 Mermaid図の拡大表示';
     el.mediaLightboxModal.classList.add('visible');
-    initPanZoomStage(el.mediaLightboxStage, targetEl, w + 32, h + 32, { controlsContainer: el.mediaLightboxControls });
+    initPanZoomStage(el.mediaLightboxStage, targetEl, w + 32, h + 32, { controlsContainer: el.mediaLightboxControls, allowUpscaleFit: true });
   }
 
   function openMediaLightboxForImg(imgEl) {
@@ -10795,7 +10795,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const rect = imgEl.getBoundingClientRect();
       const w = cloneImg.naturalWidth || imgEl.naturalWidth || rect.width || 800;
       const h = cloneImg.naturalHeight || imgEl.naturalHeight || rect.height || 600;
-      initPanZoomStage(el.mediaLightboxStage, targetEl, w, h, { controlsContainer: el.mediaLightboxControls });
+      initPanZoomStage(el.mediaLightboxStage, targetEl, w, h, { controlsContainer: el.mediaLightboxControls, allowUpscaleFit: true });
     };
     if (cloneImg.complete && cloneImg.naturalWidth > 0) {
       startPanZoom();
@@ -10832,7 +10832,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261209172048\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261209174730\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -11732,7 +11732,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     function computeFit() {
       const sw = Math.max(100, stageEl.clientWidth - 32);
       const sh = Math.max(100, stageEl.clientHeight - 32);
-      fitScale = Math.min(1, sw / w, sh / h);
+      const maxFit = options.allowUpscaleFit ? 4 : 1;
+      fitScale = Math.min(maxFit, sw / w, sh / h);
       scale = fitScale;
       tx = (stageEl.clientWidth - w * scale) / 2;
       ty = (stageEl.clientHeight - h * scale) / 2;
@@ -11806,7 +11807,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       if (Math.abs(scale - fitScale) < 0.05) {
-        const targetScale = fitScale < 0.95 ? 1 : 2;
+        const targetScale = fitScale < 0.95 ? 1 : (fitScale > 1.15 ? 1 : 2);
         setScaleAt(targetScale, mx, my);
       } else {
         computeFit();
