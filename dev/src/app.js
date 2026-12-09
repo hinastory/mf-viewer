@@ -94,7 +94,9 @@
     compareRightSlideIndex: 0,
     compareRightShowRaw: false,
     compareRightSeq: 0,
-    compareRightPaneEl: null
+    compareRightPaneEl: null,
+    compareClosingTimer: null,
+    justOpenedSplitCompare: false
   };
 
   const el = {
@@ -625,8 +627,14 @@
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !isRaw);
     cmpBtn.onclick = (e) => {
       e.stopPropagation();
-      setSplitCompare(!state.splitCompare);
-      onRedraw();
+      if (state.splitCompare) {
+        setSplitCompare(false);
+        animateCompareRightOut(() => onRedraw());
+      } else {
+        state.justOpenedSplitCompare = !state.compareRightPath;
+        setSplitCompare(true);
+        onRedraw();
+      }
     };
     addSubbarMenuBtn(cmpBtn);
 
@@ -4915,12 +4923,46 @@
     }
   }
 
+  function animateCompareRightIn(resizer, rightPane) {
+    if (!rightPane) return;
+    rightPane.classList.add('is-collapsed', 'is-animating');
+    if (resizer) resizer.classList.add('is-collapsed');
+    requestAnimationFrame(() => {
+      void rightPane.offsetWidth;
+      rightPane.classList.remove('is-collapsed');
+      if (resizer) resizer.classList.remove('is-collapsed');
+      setTimeout(() => {
+        if (rightPane.isConnected) rightPane.classList.remove('is-animating');
+        updatePresentationSlideScale();
+      }, 230);
+    });
+  }
+
+  function animateCompareRightOut(onDone) {
+    if (state.compareClosingTimer) {
+      clearTimeout(state.compareClosingTimer);
+      state.compareClosingTimer = null;
+    }
+    const split = el.contentArea ? el.contentArea.querySelector(':scope > .compare-split') : null;
+    const resizer = split ? split.querySelector(':scope > .compare-resizer') : null;
+    const rightPane = split ? split.querySelector(':scope > .compare-pane-right') : null;
+    if (!split || !rightPane) {
+      onDone();
+      return;
+    }
+    rightPane.classList.add('is-animating', 'is-collapsed');
+    if (resizer) resizer.classList.add('is-collapsed');
+    state.compareClosingTimer = setTimeout(() => {
+      state.compareClosingTimer = null;
+      onDone();
+    }, 220);
+  }
+
   function attachCompareSplitResizer(split, leftPane, resizer, rightPane) {
     try {
       const savedRatio = Number(localStorage.getItem('mv_compare_ratio'));
       if (savedRatio >= 20 && savedRatio <= 80) {
-        leftPane.style.flex = `0 0 ${savedRatio}%`;
-        rightPane.style.flex = '1 1 0';
+        rightPane.style.setProperty('--cmp-right-w', `${(100 - savedRatio).toFixed(2)}%`);
       }
     } catch (_) {}
 
@@ -4928,7 +4970,8 @@
     resizer.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       dragging = true;
-      resizer.classList.add('dragging');
+      resizer.classList.add('dragging', 'resizing');
+      rightPane.classList.add('resizing');
       document.body.style.cursor = 'col-resize';
       resizer.setPointerCapture(e.pointerId);
     });
@@ -4940,14 +4983,14 @@
       const rect = split.getBoundingClientRect();
       if (rect.width <= 0) return;
       const pct = Math.max(20, Math.min(80, ((e.clientX - rect.left) / rect.width) * 100));
-      leftPane.style.flex = `0 0 ${pct.toFixed(2)}%`;
-      rightPane.style.flex = '1 1 0';
+      rightPane.style.setProperty('--cmp-right-w', `${(100 - pct).toFixed(2)}%`);
       updatePresentationSlideScale();
     });
     const endResize = (e) => {
       if (!dragging) return;
       dragging = false;
-      resizer.classList.remove('dragging');
+      resizer.classList.remove('dragging', 'resizing');
+      rightPane.classList.remove('resizing');
       document.body.style.cursor = '';
       try { resizer.releasePointerCapture(e.pointerId); } catch (_) {}
       const rect = split.getBoundingClientRect();
@@ -5059,11 +5102,16 @@
       openFile(path);
       return;
     }
+    if (state.compareClosingTimer) {
+      clearTimeout(state.compareClosingTimer);
+      state.compareClosingTimer = null;
+    }
     if (!options.forceOpen && state.compareRightPath === path) {
       closeCompareRightPane();
       return;
     }
     const wasSplitCompare = !!state.splitCompare;
+    const alreadyHasSplit = !!(el.contentArea && el.contentArea.querySelector(':scope > .compare-split'));
     state.compareRightPath = path;
     state.compareRightSlideIndex = 0;
     state.compareRightShowRaw = false;
@@ -5074,7 +5122,7 @@
     if (wasSplitCompare) {
       openFile(state.activePath, { preserveViewState: true });
     } else {
-      mountCompareRightFilePane(path);
+      mountCompareRightFilePane(path, { animate: !alreadyHasSplit });
     }
   }
 
@@ -5085,9 +5133,11 @@
     state.compareRightPaneEl = null;
     syncCompareRightHistory();
     renderFileList();
-    if (state.activePath && !state.vcsMode) {
-      openFile(state.activePath, { preserveViewState: true });
-    }
+    animateCompareRightOut(() => {
+      if (state.activePath && !state.vcsMode && !state.compareRightPath) {
+        openFile(state.activePath, { preserveViewState: true });
+      }
+    });
   }
 
   function swapComparePanes() {
@@ -5160,7 +5210,11 @@
       split.append(leftPane, resizer, rightPane);
       el.contentArea.appendChild(split);
       attachCompareSplitResizer(split, leftPane, resizer, rightPane);
-      requestAnimationFrame(updatePresentationSlideScale);
+      if (options.animate) {
+        animateCompareRightIn(resizer, rightPane);
+      } else {
+        requestAnimationFrame(updatePresentationSlideScale);
+      }
     }
 
     rightPane.dataset.comparePath = rightPath;
@@ -5425,12 +5479,20 @@
     if (closeRawBtn) {
       closeRawBtn.onclick = () => {
         setSplitCompare(false);
-        if (state.activePath) openFile(state.activePath, { preserveViewState: true });
+        animateCompareRightOut(() => {
+          if (state.activePath && !state.vcsMode && !state.splitCompare) {
+            openFile(state.activePath, { preserveViewState: true });
+          }
+        });
       };
     }
 
     renderRightCodeTable(rawText, ext, rightBody);
     attachCompareSplitResizer(split, leftPane, resizer, rightPane);
+    if (state.justOpenedSplitCompare) {
+      state.justOpenedSplitCompare = false;
+      animateCompareRightIn(resizer, rightPane);
+    }
 
     if (options.marpSlideIndex !== undefined && options.marpSlideIndex >= 0) {
       const starts = getMarpSlideStartLines(rawText);
