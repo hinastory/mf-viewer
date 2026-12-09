@@ -89,7 +89,8 @@ flowchart TB
 * **Marp機能サポート**:
   * `\n---\n`（コードブロック外）によるスライド分割（`splitMarpSlides`）。
   * カスタムテーマ自動読み込み（`loadMarpThemeCss`）：`theme` 指定時、ロード済みフォルダ内の `/* @theme <name> */` または `<name>.css` を自動検出・変換適用（単一スライド遷移時は `<style>`・サブバー・アウトラインを再利用しチラつきを防止）。
-  * 1枚表示レイアウト：上部にプレゼンタイトル（`.slide-deck-title`）、下部にページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）を配置し、キーボード・マウスホイール上下によるページ送りに対応。
+  * 1枚表示レイアウト：上部にプレゼンタイトル（`.slide-deck-title`）、下部にページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）を配置し、`updatePresentationSlideScale()` により `.marp-slide-frame` の `maxWidth = 'none'` を指定した上で、表示領域の90%幅（`paneW * 0.9`）と利用可能な高さ（`availH`）の両方に収まるよう `960×540` 比率でスケーリング（スクロールバー抑止）します。キーボード・マウスホイール上下によるページ送りに対応。
+  * 埋め込みMermaid図・画像のクリック拡大表示：`openMediaLightboxForMermaid()` / `openMediaLightboxForImg()` により横長モーダル（`#mediaLightboxModal`）を開き、`initPanZoomStage(..., { allowUpscaleFit: true })` で小さい図・画像も画面に合わせて拡大表示・パンズームできます（プレゼンモードの描画ツール使用時は無効化）。また Mermaid の SVG 描画は `runMermaidSerialized()`（`mermaidRenderQueue`）で直列実行して競合を防止しています。
   * 一覧グリッド表示（`.slide-deck-grid`）は中央寄せ（`margin: 0 auto`）のグリッド内で `.slide-grid-card` / `.slide-grid-stage` により `960×540` スライドをカード幅に合わせて比例縮小（`ResizeObserver` 連動）し、縦スクロールバーや配置崩れを防止（カードクリックによる一覧解除は行わず、アウトラインクリックで該当カードへスクロール）。発表者ノートがあるスライドにはカード右下に `.slide-grid-notes-btn` を表示し、クリックで `#marpNotesPopup` をトグル開閉（再クリックで非表示、一覧表示時は右下フローティングボタン `#marpNotesBtn` を非表示）。
   * `theme` / `paginate` / `header` / `footer` / `style` フロントマターディレクティブ。
   * スポットディレクティブ（`<!-- _class: lead / invert -->`, `_class`, `_backgroundColor`, `_color`, `_header`, `_footer`, `_paginate`）および発表者ノート抽出。1枚表示時は右下の吹き出しボタン `#marpNotesBtn`（複数ノート時は件数バッジ `#marpNotesBadge` 表示）からモードレスウィンドウ `#marpNotesPopup` で表示し、スライド遷移に追従して内容を更新、`#marpNotesCloseBtn`（`✕`）で閉じられます。
@@ -102,7 +103,7 @@ flowchart TB
 * **列指定フィルタとIME対応検索**: `state.csvSearchCols`（`null`=全列、または `Set` による複数列指定）に基づき行を絞り込み、対象列のセルのみを `<mark class="csv-hl">` でハイライトします。入力時は `refreshBodyOnly()` で `#csvTbody` と件数バッジのみを更新し、`compositionstart` / `compositionend` / `e.isComposing` で変換確定前の中断を防止しています。
 * **列幅ドラッグ調整**: `state.csvColWidths` に各列の幅を保持し、`pointerdown` 時に `Math.ceil(rect.width) + 1` でサブピクセル誤差を防いで `<colgroup>` へ固定します。テーブル全体の幅は全列の合計ピクセル幅で管理し、`table-layout: fixed` による他列の引き伸ばしを防止しています（リサイズ後の誤ソートは `justResizedCol` で抑止）。
 * **ドキュメント内検索連携 (`state.csvFindApi`)**: 仮想スクロール外の行も含めてメモリ上の `rows` 全セルを検索し、該当行・列へスクロールジャンプして `<mark class="find-hl">` および `.csv-find-current` で強調します。
-* **詳細モーダル**: データセルのダブルクリックで `openCellModal`、行番号セル（`td.csv-rn`）のダブルクリックで `openRowModal`（テーブル表示＋`Papa.unparse` によるCSVコピー）を起動します。
+* **詳細モーダル・印刷展開**: データセルのダブルクリックで `openCellModal`、行番号セル（`td.csv-rn`）のダブルクリックで `openRowModal`（テーブル表示＋`Papa.unparse` によるCSVコピー）を起動します。印刷時は `state.csvPrintApi`（`expandForPrint()` / `restoreAfterPrint()`）により先頭最大2,000行を一時展開します。
 * **Raw表示 (`highlightCsvText`)**: `state.csvShowRaw` で `📝 Raw表示` へ切り替え可能。1行目ヘッダー（「1行目がヘッダー」チェック項目 `state.csvHasHeader` 連動で `.csv-header` ゴールド太字）、区切り文字（`.csv-delim` オレンジ太字）、複数行対応のクォート文字列、数値を色分け表示します。
 
 ### 4.3 Mermaid / JSON / 画像ビューアと汎用コードビュー (`renderCodeView`, `initPanZoomStage`)
@@ -140,6 +141,12 @@ flowchart TB
 * **分離ライブラリ (`dev/libs/git-reader.js`)**: `window.MfGitReader`（`openRepo`, `computeLineDiff`, `parseCommitMessage`）として本体から独立させ、外部ライブラリへの差し替えが容易な構成としています。`DecompressionStream('deflate')` を用いて `.git/objects`（loose / packfile v2・`OFS_DELTA` / `REF_DELTA`）と `.git/HEAD` / `refs` / `packed-refs`（ブランチ・タグ一覧と注釈付きタグの peel を含む）を完全オフラインで読み取ります。
 * **UI・jj colocate・ブランチ／タグ切り替え・差分ハイライト／URL保持**: フォルダ選択時に `.git` / `.jj` を検出すると「表示モード ▾」メニュー内に `🕒 履歴表示`（チェックマーク式トグル）を表示し、右ドック `#vcsDock`（アウトライン同様のスライド開閉アニメーションおよび `--vcs-right-offset` による `#marpNotesBtn`・`#marpNotesPopup`・`#scrollTopBtn` の位置オフセット調整付き。ヘッダーに `jj+git · main` 等のブランチバッジ、左境界 `.vcs-resizer` で幅調整可、`mv_vcs_width`・`mv_vcs_open` を `localStorage` 永続化）で「📄 このファイル」「📁 全体」の切り替え、未コミット変更（`HEAD` との差分）、コミット一覧（`## 会話ログ要約` の構造化バッジや対象ブランチ／タグのピル表示）、`👁️ この時点を表示`（仮想 `File` オブジェクト経由で既存レンダラへ渡す）、および `⚖️ 差分表示 ▾`（最新との差分・1〜3つ前・任意の前後相対コミット指定、存在する履歴範囲への数値クランプ、最新と同一時は「最新との差分」無効化、Split / Unified 切替・コンテキスト折りたたみ・画像並置比較）を提供します。差分表示中は履歴パネル上で比較元（`.active-diff-old` / `比較元 (旧)`：オレンジ）と比較先（`.active-diff-new` / `比較先 (新)`：緑、未コミット変更がない場合の「最新との差分」では `commits[0]` を比較先としてハイライト）を色分け表示し、`buildViewerDiffHash` / `updateVcsDiffHistory` / `restoreVcsDiffFromHash` により差分状態（`#file=...&vcs=diff&old=...&new=...&diffMode=...`）を URL ハッシュへ保存してリロード・ブックマーク・`popstate` で復元します。パネルヘッダーのバッジ（`▾`）から `HEAD` を維持したまま他ブランチ・タグをポップオーバーで参照切り替えできます。
 * **自動更新連携**: `checkAutoReload()` で `.git/HEAD` および参照先 ref の更新を検知すると `invalidateCache()` のうえ履歴パネルを自動再描画します。
+
+### 4.9 印刷レイアウト (`@media print`, `prepareForPrintSync`, `mountPrintMarpDeck`)
+
+* **印刷トリガーとUI整理**: ブラウザの `Ctrl+P` / `Cmd+P`（`beforeprint` / `afterprint` イベント）に連動し（右上 `⋯` メニューには印刷項目を配置しない）、`@media print` でヘッダー・サイドバー・サブバー・アウトライン・VCSパネル・モーダル・ページネーション等を非表示化します。
+* **Marp 全スライド印刷と Mermaid 事前描画**: Marp 1枚表示時は `preloadPrintMarpDeck()` / `mountPrintMarpDeck()` で全スライドを含む `.print-marp-deck` を裏で生成し、`runMermaidSerialized()` で Mermaid 図を直列SVG描画（サムネイル側のSVGがある場合は `syncRenderedMermaidFromThumbnails()` で即時引き継ぎ）して生テキスト化を防ぎます。
+* **横向き / 縦向きレイアウトと上下センタリング**: `960×540` のスライドに対し、横向き印刷時は `scale(0.95)` で1ページ1枚・`padding-top: max(0px, calc((100vh - 513px) / 2))` により上下センタリングし、`@media print and (orientation: portrait)` では `scale(0.7)` で1ページ2枚（`:nth-child(2n)` で改ページ）・`:nth-child(2n-1)` に `padding-top: max(0px, calc((100vh - 784px) / 2))` を適用して2枚組を上下センタリングします。
 
 ## 5. リモートコンテナ／ローカルHTTPブリッジ連携 (`server/mf-server.py`, `dev/libs/server-bridge.js`)
 

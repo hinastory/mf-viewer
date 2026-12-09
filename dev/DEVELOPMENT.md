@@ -86,6 +86,7 @@ print("node --check passed")
   * 下スクロール時の右下「↑ 先頭へ戻る」ボタンの表示・クリック復帰。
 * **Marp スライド（`02_slide.md`・`slides/*/slide.md`）**:
   * 上部にプレゼンタイトル、下部に1枚表示ページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）が配置され、ページ送り時にチラつきがないこと。
+  * 1枚表示の通常プレビューで表示領域の横幅90%・縦幅の両方に合わせて `960×540` 比率でスケーリングされ、横・縦スクロールバーが出ないこと。
   * カスタム `@theme`（`samples/slides/themes/organization.css`）が自動読み込み・適用されること。
   * キーボード（`Space` / `→` / `↓` / `←` / `↑` / `Backspace` / `Home` / `End`）とマウスホイール上下（しきい値 `100px`・クールダウン `450ms`）のページ送り。
   * アウトラインの各項目にページ番号が表示され、「🖼️ ミニプレビュー」（初期値 ON）の切り替えで縮小サムネイル表示・幅リサイズ追従・クリック遷移ができること。
@@ -108,6 +109,8 @@ print("node --check passed")
 * **Git / jj 履歴・差分表示（`🕒 履歴表示`）**:
   * 履歴パネルのスライド開閉アニメーション、幅リサイズ、および発表者ノート／先頭へ戻るボタンが履歴パネルを避けて配置されること。
   * 差分表示時に履歴パネル上で比較元（旧）と比較先（新）が色分けハイライト表示され、URL ハッシュによりリロード・ブックマーク・ブラウザの戻る／進むで差分表示が復元されること。
+* **埋め込み図・画像のライトボックス拡大表示**: Markdown / Marp 内の埋め込み Mermaid 図や画像をクリックして横長ライトボックス（`#mediaLightboxModal`）が開き、小さい図もフィット時に拡大表示・ズーム・パン移動できること（プレゼンモードで描画ツール選択時は発火しないこと）。
+* **印刷レイアウト（`Ctrl+P` / `Cmd+P`）**: 右上 `⋯` メニューに印刷項目がないこと。Marp 1枚表示から印刷プレビューを開いた際、Mermaid 図が SVG 描画されていること、横向きで1ページ1枚・縦向きで1ページ2枚表示になり、どちらも上下センタリングされていること。また CSV 仮想スクロール時も印刷プレビューで先頭行以降が展開表示されること。
 * **CSV / Mermaid / 画像 / JSON / Data Package**: 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン、Raw表示、および `datapackage.json` で `🧩 JSONソース` → `📝 Raw表示` に切り替えても `📊 シート表示` ボタンが維持されてシート表示へ戻れることが正常に動作すること。
 
 ---
@@ -116,5 +119,6 @@ print("node --check passed")
 
 * **Marp ページネーションのセレクタ**: キーボード・ホイールハンドラは `.slide-controls .slide-first-btn` / `.slide-prev-btn` / `.slide-next-btn` / `.slide-last-btn` をクラス名で参照しています。`:first-child` / `:last-child` に戻さないこと。
 * **ソース分割とプレースホルダー（`dev/src/`）**: HTML（`template.html`）・CSS（`styles.css`）・JS（`app.js`）は分離されており、`build_viewer.py` が `<!-- __INLINE_STYLES__ -->`、`/* __HLJS_CSS__ */`、`<!-- __INLINE_LIBS__ -->`、`<!-- __APP_SCRIPT__ -->`、`__APP_VERSION__` を置換して単一ファイルを生成します。ライブラリ埋め込み時の `</script>` エスケープ処理は `build_viewer.py` 側で維持されています。
+* **Mermaid 描画の直列化と `.marp-slide-frame` 幅上限**: `mermaid.run()` を複数箇所（サムネイルと印刷用デッキ等）から並列呼び出しすると描画競合で生テキストになるため、必ず `runMermaidSerialized()`（`mermaidRenderQueue`）を経由すること。また `.marp-slide-frame` は CSS で `max-width: 960px` を持つため、通常プレビュー拡大時は `updatePresentationSlideScale()` 内で `frameEl.style.maxWidth = 'none'` を指定して上書きしている。
 * **`file-view-mode` の高さ計算**: `body.file-view-mode` 時は `header.topbar`（`52px`）が非表示になるため、CSV・画像・PanZoom・コード・PDF・HTMLプレビューの `calc(100vh - ...)` を個別に上書きしています。新しいフルハイト要素を追加する場合は `body.file-view-mode` 側の高さ調整も合わせて定義してください。
 * **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_favorite_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_split_compare`, `mv_show_raw`, `mv_slide_grid`, `mv_mini_preview`, `mv_code_wrap`, `mv_compare_ratio`, `mv_last_compare`, `mv_vcs_width`, `mv_vcs_open`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
