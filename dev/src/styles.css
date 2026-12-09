@@ -3378,7 +3378,7 @@
       overflow: visible !important;
     }
 
-    /* Marp Single Slide Mode -> All Slides (1 slide per page) */
+    /* Marp Single Slide Mode -> Landscape: 1 slide/page, Portrait: 2 slides/page */
     body.print-has-marp-deck .viewer-body {
       display: none !important;
     }
@@ -3392,9 +3392,10 @@
       z-index: auto !important;
     }
     .print-marp-slide-item {
-      width: 100%;
-      max-width: 960px;
+      width: 912px;
+      height: 513px;
       margin: 0 auto;
+      overflow: hidden;
       break-inside: avoid;
       page-break-inside: avoid;
       break-after: page;
@@ -3405,21 +3406,20 @@
       page-break-after: auto;
     }
     .print-marp-slide-item .marp-slide {
-      width: 100% !important;
+      width: 960px !important;
+      height: 540px !important;
       max-width: none !important;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: auto !important;
+      box-sizing: border-box !important;
+      transform-origin: top left !important;
+      transform: scale(0.95) !important;
       overflow: hidden !important;
       border-radius: 0 !important;
       box-shadow: none !important;
       border: 1px solid #cbd5e1 !important;
     }
     .print-marp-slide-item .marp-inner {
-      font-size: clamp(12px, 2.08vw, 20px);
-      padding: 4.5% 5.4%;
       overflow: hidden !important;
-    }
-    .print-marp-slide-item .marp-inner img {
-      max-height: 36vw;
     }
     .print-marp-slide-item .mermaid-wrap svg {
       max-width: 100% !important;
@@ -3626,5 +3626,28 @@
       background: #f8fafc !important;
       color: #64748b !important;
       border-right-color: #cbd5e1 !important;
+    }
+  }
+
+  @media print and (orientation: portrait) {
+    .print-marp-slide-item {
+      width: 672px;
+      height: 378px;
+      margin: 0 auto 10mm auto;
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .print-marp-slide-item:nth-child(2n) {
+      margin-bottom: 0;
+      break-after: page;
+      page-break-after: always;
+    }
+    .print-marp-slide-item:last-child {
+      margin-bottom: 0;
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .print-marp-slide-item .marp-slide {
+      transform: scale(0.7) !important;
     }
   }

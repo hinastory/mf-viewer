@@ -3395,7 +3395,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       overflow: visible !important;
     }
 
-    /* Marp Single Slide Mode -> All Slides (1 slide per page) */
+    /* Marp Single Slide Mode -> Landscape: 1 slide/page, Portrait: 2 slides/page */
     body.print-has-marp-deck .viewer-body {
       display: none !important;
     }
@@ -3409,9 +3409,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       z-index: auto !important;
     }
     .print-marp-slide-item {
-      width: 100%;
-      max-width: 960px;
+      width: 912px;
+      height: 513px;
       margin: 0 auto;
+      overflow: hidden;
       break-inside: avoid;
       page-break-inside: avoid;
       break-after: page;
@@ -3422,21 +3423,20 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       page-break-after: auto;
     }
     .print-marp-slide-item .marp-slide {
-      width: 100% !important;
+      width: 960px !important;
+      height: 540px !important;
       max-width: none !important;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: auto !important;
+      box-sizing: border-box !important;
+      transform-origin: top left !important;
+      transform: scale(0.95) !important;
       overflow: hidden !important;
       border-radius: 0 !important;
       box-shadow: none !important;
       border: 1px solid #cbd5e1 !important;
     }
     .print-marp-slide-item .marp-inner {
-      font-size: clamp(12px, 2.08vw, 20px);
-      padding: 4.5% 5.4%;
       overflow: hidden !important;
-    }
-    .print-marp-slide-item .marp-inner img {
-      max-height: 36vw;
     }
     .print-marp-slide-item .mermaid-wrap svg {
       max-width: 100% !important;
@@ -3645,6 +3645,29 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       border-right-color: #cbd5e1 !important;
     }
   }
+
+  @media print and (orientation: portrait) {
+    .print-marp-slide-item {
+      width: 672px;
+      height: 378px;
+      margin: 0 auto 10mm auto;
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .print-marp-slide-item:nth-child(2n) {
+      margin-bottom: 0;
+      break-after: page;
+      page-break-after: always;
+    }
+    .print-marp-slide-item:last-child {
+      margin-bottom: 0;
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .print-marp-slide-item .marp-slide {
+      transform: scale(0.7) !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -3703,7 +3726,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261209190040</div>
+    <div class="about-meta">Version 0.9.5.20261209190734</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -11406,7 +11429,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261209190040\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261209190734\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
