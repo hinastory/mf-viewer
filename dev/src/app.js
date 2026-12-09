@@ -6413,4 +6413,11 @@
       loadFileEntries(entries, false);
     }
   });
+
+  window.addEventListener('mf:open-virtual-file', (e) => {
+    const d = e && e.detail;
+    if (d && d.path && d.file) {
+      openFile(d.path, { virtualFile: d.file });
+    }
+  });
 })();

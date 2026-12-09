@@ -370,6 +370,7 @@
   let activeRootName = 'workspace';
   let activeSubPath = '';
   let activeFolderName = 'workspace';
+  let hasServerGuide = false;
 
   function recentStorageKey() {
     return `mv_srv_recent_${activeServerName || 'default'}`;
@@ -691,6 +692,28 @@
         openServerPicker('file', rootName);
       }, true);
     }
+    const openGuideBtn = document.getElementById('openGuideBtn');
+    if (openGuideBtn && !openGuideBtn.dataset.mfSrvHooked) {
+      openGuideBtn.dataset.mfSrvHooked = '1';
+      openGuideBtn.addEventListener('click', async (e) => {
+        if (!hasServerGuide) return;
+        const hasWorkspaceGuide = !!document.querySelector('#fileList .tree-row[data-path="01_guide.md"], #fileList .tree-row[data-path$="/01_guide.md"]');
+        if (hasWorkspaceGuide) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const moreMenu = document.getElementById('topbarMoreMenu');
+        if (moreMenu) moreMenu.classList.remove('visible');
+        try {
+          const bytes = await apiBytes('/api/guide');
+          const guideFile = new File([bytes], '01_guide.md', { type: 'text/markdown' });
+          window.dispatchEvent(new CustomEvent('mf:open-virtual-file', {
+            detail: { path: '01_guide.md', file: guideFile }
+          }));
+        } catch (err) {
+          console.error('Failed to open server guide:', err);
+        }
+      }, true);
+    }
   }
 
   async function mountRemoteWorkspace() {
@@ -699,6 +722,7 @@
       const health = await apiJson('/api/health');
       activeServerName = health.serverName || '';
       activeRootName = health.rootName || 'workspace';
+      hasServerGuide = !!health.hasGuide;
       applyServerNameBadge(activeServerName);
       hookFileMenuPickers(activeRootName);
       let preferFile = null;

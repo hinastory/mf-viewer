@@ -34,7 +34,7 @@ def resolve_safe_path(root_real: Path, rel_path: str) -> Optional[Path]:
     return candidate
 
 
-def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: str, server_name: str):
+def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: str, server_name: str, guide_path: Optional[Path] = None):
     class MfServeHandler(BaseHTTPRequestHandler):
         server_version = "MFViewerServe/1.0"
 
@@ -146,7 +146,20 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
                 return
 
             if route == "/api/health":
-                self._send_json({"ok": True, "mode": "mf-serve", "rootName": root_real.name, "serverName": server_name})
+                self._send_json({
+                    "ok": True,
+                    "mode": "mf-serve",
+                    "rootName": root_real.name,
+                    "serverName": server_name,
+                    "hasGuide": bool(guide_path and guide_path.is_file()),
+                })
+                return
+
+            if route == "/api/guide":
+                if not guide_path or not guide_path.is_file():
+                    self.send_error(HTTPStatus.NOT_FOUND, "Guide not found")
+                    return
+                self._send_bytes(guide_path.read_bytes(), "application/octet-stream")
                 return
 
             if route == "/api/browse":
@@ -288,8 +301,12 @@ def main():
     args = parser.parse_args()
 
     root_real = Path(os.path.realpath(args.root))
+    guide_path = (script_dir.parent / "samples" / "01_guide.md").resolve()
     token = secrets.token_urlsafe(24)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(root_real, args.viewer.resolve(), args.bridge.resolve(), token, args.name))
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", args.port),
+        make_handler(root_real, args.viewer.resolve(), args.bridge.resolve(), token, args.name, guide_path=guide_path),
+    )
     port = server.server_port
     print(f"MF Viewer Server [{args.name}] (Read-Only): http://127.0.0.1:{port}/?token={token}")
     print(f"Token: {token}")
