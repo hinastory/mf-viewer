@@ -3196,7 +3196,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.4.20261209155816</div>
+    <div class="about-meta">Version 0.9.4.20261209160143</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -9927,6 +9927,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (state.compareRightPath) {
         state.compareRightPath = null;
         state.compareRightPaneEl = null;
+        syncCompareRightHistory();
         renderFileList();
       }
     }
@@ -10355,6 +10356,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       state.compareRightPath = null;
       state.compareRightShowRaw = false;
       state.compareRightPaneEl = null;
+      syncCompareRightHistory();
       renderFileList();
     }
     state.presentationMode = true;
@@ -10630,7 +10632,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.4.20261209155816\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.4.20261209160143\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -11194,11 +11196,26 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!firstViewable && entries.length) {
       firstViewable = Array.from(state.files.keys())[0];
     }
-    renderFileList();
     const hashTarget = parseViewerHash(window.location.hash);
     const useHashFile = !preferPath && hashTarget.file && state.files.has(hashTarget.file);
     const targetPath = (preferPath && state.files.has(preferPath)) ? preferPath : (useHashFile ? hashTarget.file : firstViewable);
     const targetAnchor = (targetPath && targetPath === hashTarget.file) ? hashTarget.anchor : (options.anchor || '');
+    if (hashTarget.vcs === 'diff' && targetPath && targetPath === hashTarget.file) {
+      state.compareRightPath = null;
+      state.compareRightPaneEl = null;
+    } else if (hashTarget.compare && state.files.has(hashTarget.compare)) {
+      state.compareRightPath = hashTarget.compare;
+      state.compareRightPaneEl = null;
+    } else if (!hashTarget.file && !append && !options.keepDirHandle) {
+      let lastCmp = '';
+      try { lastCmp = localStorage.getItem('mv_last_compare') || ''; } catch (_) {}
+      state.compareRightPath = (lastCmp && state.files.has(lastCmp)) ? lastCmp : null;
+      state.compareRightPaneEl = null;
+    } else if (state.compareRightPath && !state.files.has(state.compareRightPath)) {
+      state.compareRightPath = null;
+      state.compareRightPaneEl = null;
+    }
+    renderFileList();
     if (targetPath && targetPath === hashTarget.file && hashTarget.vcs === 'diff') {
       const restored = await restoreVcsDiffFromHash(hashTarget, { replaceHistory: true });
       if (!restored) {
@@ -11825,21 +11842,26 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return safeDecodeHashPart(s).replace(/[&=#?%\s]/g, ch => encodeURIComponent(ch));
   }
 
-  function buildViewerHash(filePath, anchor = '') {
+  function buildViewerHash(filePath, anchor = '', comparePath = state.compareRightPath) {
     if (!filePath) return '';
     const encFile = safeDecodeHashPart(filePath).split('/').map(seg => encodeReadableHashVal(seg)).join('/');
     let h = `#file=${encFile}`;
     if (anchor) h += `&anchor=${encodeReadableHashVal(anchor)}`;
+    if (comparePath) {
+      const encCmp = safeDecodeHashPart(comparePath).split('/').map(seg => encodeReadableHashVal(seg)).join('/');
+      h += `&compare=${encCmp}`;
+    }
     return h;
   }
 
   function parseViewerHash(rawHash = window.location.hash) {
     const h = (rawHash || '').replace(/^#/, '');
-    if (!h) return { file: '', anchor: '', vcs: '', oldOid: '', newOid: '', diffMode: '' };
+    if (!h) return { file: '', anchor: '', compare: '', vcs: '', oldOid: '', newOid: '', diffMode: '' };
     const params = new URLSearchParams(h);
     return {
       file: safeDecodeHashPart(params.get('file') || ''),
       anchor: safeDecodeHashPart(params.get('anchor') || ''),
+      compare: safeDecodeHashPart(params.get('compare') || ''),
       vcs: safeDecodeHashPart(params.get('vcs') || ''),
       oldOid: safeDecodeHashPart(params.get('old') || ''),
       newOid: safeDecodeHashPart(params.get('new') || ''),
@@ -11920,10 +11942,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   el.contentArea.addEventListener('scroll', scheduleSaveScrollToHistory, { passive: true });
 
   function updateViewerHistory(filePath, anchor = '', replace = false) {
-    const nextHash = buildViewerHash(filePath, anchor);
+    const nextHash = buildViewerHash(filePath, anchor, state.compareRightPath);
     if (!nextHash) return;
     const cleanAnchor = safeDecodeHashPart(anchor || '');
-    const nextState = { path: filePath, anchor: cleanAnchor, scrollTop: 0, csvScrollTop: 0 };
+    const nextState = { path: filePath, anchor: cleanAnchor, compare: state.compareRightPath || '', scrollTop: 0, csvScrollTop: 0 };
     try {
       if (replace) {
         history.replaceState(nextState, '', nextHash);
@@ -14288,6 +14310,28 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     bodyEl.replaceChildren(container);
   }
 
+  function saveCompareRightStorage(path) {
+    try {
+      if (path) localStorage.setItem('mv_last_compare', path);
+      else localStorage.removeItem('mv_last_compare');
+    } catch (_) {}
+  }
+
+  function syncCompareRightHistory() {
+    saveCompareRightStorage(state.compareRightPath);
+    if (state.activePath && !state.vcsMode) {
+      const cur = (history.state && typeof history.state === 'object') ? history.state : {};
+      const curAnchor = (cur.path === state.activePath && cur.anchor) ? cur.anchor : '';
+      const nextHash = buildViewerHash(state.activePath, curAnchor, state.compareRightPath);
+      if (nextHash) {
+        try {
+          const nextState = { ...cur, path: state.activePath, anchor: curAnchor, compare: state.compareRightPath || '' };
+          history.replaceState(nextState, '', nextHash);
+        } catch (_) {}
+      }
+    }
+  }
+
   function openCompareRightFile(path, options = {}) {
     if (!path || !state.files.has(path)) return;
     if (!state.activePath) {
@@ -14304,6 +14348,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.compareRightShowRaw = false;
     state.compareRightPaneEl = null;
     if (wasSplitCompare) setSplitCompare(false);
+    syncCompareRightHistory();
     renderFileList();
     if (wasSplitCompare) {
       openFile(state.activePath, { preserveViewState: true });
@@ -14317,6 +14362,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.compareRightPath = null;
     state.compareRightShowRaw = false;
     state.compareRightPaneEl = null;
+    syncCompareRightHistory();
     renderFileList();
     if (state.activePath && !state.vcsMode) {
       openFile(state.activePath, { preserveViewState: true });
@@ -14331,6 +14377,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.compareRightSlideIndex = 0;
     state.compareRightShowRaw = false;
     state.compareRightPaneEl = null;
+    saveCompareRightStorage(state.compareRightPath);
     renderFileList();
     openFile(oldRight);
   }
@@ -14984,7 +15031,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     const parsed = st ? { file: st.path, anchor: st.anchor || '' } : hashTarget;
     if (!parsed.file || !state.files.has(parsed.file)) return;
-    if (parsed.file !== state.activePath || wasVcsMode) {
+    const targetCompare = (st && typeof st.compare === 'string') ? st.compare : (hashTarget.compare || '');
+    const nextCompare = (targetCompare && state.files.has(targetCompare)) ? targetCompare : null;
+    const compareChanged = nextCompare !== (state.compareRightPath || null);
+    if (compareChanged) {
+      state.compareRightPath = nextCompare;
+      state.compareRightPaneEl = null;
+      saveCompareRightStorage(state.compareRightPath);
+      renderFileList();
+    }
+    if (parsed.file !== state.activePath || wasVcsMode || compareChanged) {
       const parts = parsed.file.split('/');
       for (let i = 0; i < parts.length - 1; i++) {
         state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
