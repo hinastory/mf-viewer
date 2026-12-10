@@ -7896,9 +7896,9 @@
     if (el.folderSearchPreviewModeBtn) {
       el.folderSearchPreviewModeBtn.style.display = isMd ? '' : 'none';
       const rendered = !!state.folderSearch.previewRendered;
-      el.folderSearchPreviewModeBtn.textContent = rendered ? '📝 テキスト' : '✨ プレビュー';
+      el.folderSearchPreviewModeBtn.textContent = rendered ? '📝 Raw表示' : '✨ プレビュー';
       el.folderSearchPreviewModeBtn.classList.toggle('active', rendered);
-      el.folderSearchPreviewModeBtn.title = rendered ? 'テキスト表示に切り替え' : 'レンダリング済みプレビューに切り替え';
+      el.folderSearchPreviewModeBtn.title = rendered ? 'Raw表示に切り替え' : 'レンダリング済みプレビューに切り替え';
     }
 
     let rawText = state.folderSearch.textCache.get(path);
