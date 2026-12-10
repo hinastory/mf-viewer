@@ -3586,6 +3586,16 @@
     background: #ca8a04;
     color: #ffffff;
   }
+  .fs-diagram-hit {
+    outline: 2.5px solid #eab308;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(254, 240, 138, 0.55);
+    border-radius: 6px;
+  }
+  [data-theme="dark"] .fs-diagram-hit {
+    outline-color: #facc15;
+    box-shadow: 0 0 0 4px rgba(202, 138, 4, 0.45);
+  }
   tr.fs-line-active td.ln {
     color: #facc15;
     font-weight: 700;

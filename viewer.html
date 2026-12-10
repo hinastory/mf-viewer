@@ -3603,6 +3603,16 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     background: #ca8a04;
     color: #ffffff;
   }
+  .fs-diagram-hit {
+    outline: 2.5px solid #eab308;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(254, 240, 138, 0.55);
+    border-radius: 6px;
+  }
+  [data-theme="dark"] .fs-diagram-hit {
+    outline-color: #facc15;
+    box-shadow: 0 0 0 4px rgba(202, 138, 4, 0.45);
+  }
   tr.fs-line-active td.ln {
     color: #facc15;
     font-weight: 700;
@@ -4107,7 +4117,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261210231916</div>
+    <div class="about-meta">Version 0.9.5.20261210232421</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -11921,7 +11931,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261210231916\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261210232421\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -18164,6 +18174,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const useSlide = (meta.marp === 'true');
       clearFolderSearchPreviewStyle();
 
+      const captureMermaidRaw = (rootEl) => {
+        if (!rootEl) return;
+        rootEl.querySelectorAll('.mermaid-wrap').forEach(wrap => {
+          const m = wrap.querySelector('.mermaid');
+          if (m) wrap.dataset.fsRaw = m.textContent || '';
+        });
+      };
+
       if (useSlide) {
         let combinedCss = '';
         if (meta.theme) {
@@ -18210,18 +18228,46 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         });
         el.folderSearchPreviewBody.innerHTML = '';
         el.folderSearchPreviewBody.appendChild(stack);
+        captureMermaidRaw(el.folderSearchPreviewBody);
         await finalizeDiagramsAndMath(el.folderSearchPreviewBody);
         if (previewSeq !== state.folderSearch.previewSeq) return;
       } else {
         const html = renderMdToHtml(body, path);
         el.folderSearchPreviewBody.innerHTML = `<div class="md-body">${html}</div>`;
+        captureMermaidRaw(el.folderSearchPreviewBody);
         await finalizeDiagramsAndMath(el.folderSearchPreviewBody);
         if (previewSeq !== state.folderSearch.previewSeq) return;
       }
 
       const marks = highlightDomMatches(el.folderSearchPreviewBody, query, caseSensitive);
-      if (marks.length) {
-        marks[0].scrollIntoView({ block: 'center', behavior: 'auto' });
+      const diagramHits = [];
+      if (query) {
+        const needle = caseSensitive ? query : query.toLowerCase();
+        const checkHit = (node, text) => {
+          const hay = caseSensitive ? text : text.toLowerCase();
+          if (hay.indexOf(needle) !== -1) {
+            node.classList.add('fs-diagram-hit');
+            diagramHits.push(node);
+          }
+        };
+        el.folderSearchPreviewBody.querySelectorAll('.mermaid-wrap').forEach(wrap => {
+          checkHit(wrap, `${wrap.dataset.fsRaw || ''}\n${wrap.textContent || ''}`);
+        });
+        el.folderSearchPreviewBody.querySelectorAll('svg').forEach(svg => {
+          if (svg.closest('.mermaid-wrap, mjx-container')) return;
+          checkHit(svg, svg.textContent || '');
+        });
+        el.folderSearchPreviewBody.querySelectorAll('mjx-container').forEach(mjx => {
+          checkHit(mjx, mjx.textContent || '');
+        });
+      }
+      const allHits = [...marks, ...diagramHits].sort((a, b) => {
+        if (a === b) return 0;
+        const pos = a.compareDocumentPosition(b);
+        return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
+      });
+      if (allHits.length) {
+        allHits[0].scrollIntoView({ block: 'center', behavior: 'auto' });
       } else {
         el.folderSearchPreviewBody.scrollTop = 0;
       }

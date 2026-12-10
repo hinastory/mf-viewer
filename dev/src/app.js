@@ -7878,6 +7878,14 @@
       const useSlide = (meta.marp === 'true');
       clearFolderSearchPreviewStyle();
 
+      const captureMermaidRaw = (rootEl) => {
+        if (!rootEl) return;
+        rootEl.querySelectorAll('.mermaid-wrap').forEach(wrap => {
+          const m = wrap.querySelector('.mermaid');
+          if (m) wrap.dataset.fsRaw = m.textContent || '';
+        });
+      };
+
       if (useSlide) {
         let combinedCss = '';
         if (meta.theme) {
@@ -7924,18 +7932,46 @@
         });
         el.folderSearchPreviewBody.innerHTML = '';
         el.folderSearchPreviewBody.appendChild(stack);
+        captureMermaidRaw(el.folderSearchPreviewBody);
         await finalizeDiagramsAndMath(el.folderSearchPreviewBody);
         if (previewSeq !== state.folderSearch.previewSeq) return;
       } else {
         const html = renderMdToHtml(body, path);
         el.folderSearchPreviewBody.innerHTML = `<div class="md-body">${html}</div>`;
+        captureMermaidRaw(el.folderSearchPreviewBody);
         await finalizeDiagramsAndMath(el.folderSearchPreviewBody);
         if (previewSeq !== state.folderSearch.previewSeq) return;
       }
 
       const marks = highlightDomMatches(el.folderSearchPreviewBody, query, caseSensitive);
-      if (marks.length) {
-        marks[0].scrollIntoView({ block: 'center', behavior: 'auto' });
+      const diagramHits = [];
+      if (query) {
+        const needle = caseSensitive ? query : query.toLowerCase();
+        const checkHit = (node, text) => {
+          const hay = caseSensitive ? text : text.toLowerCase();
+          if (hay.indexOf(needle) !== -1) {
+            node.classList.add('fs-diagram-hit');
+            diagramHits.push(node);
+          }
+        };
+        el.folderSearchPreviewBody.querySelectorAll('.mermaid-wrap').forEach(wrap => {
+          checkHit(wrap, `${wrap.dataset.fsRaw || ''}\n${wrap.textContent || ''}`);
+        });
+        el.folderSearchPreviewBody.querySelectorAll('svg').forEach(svg => {
+          if (svg.closest('.mermaid-wrap, mjx-container')) return;
+          checkHit(svg, svg.textContent || '');
+        });
+        el.folderSearchPreviewBody.querySelectorAll('mjx-container').forEach(mjx => {
+          checkHit(mjx, mjx.textContent || '');
+        });
+      }
+      const allHits = [...marks, ...diagramHits].sort((a, b) => {
+        if (a === b) return 0;
+        const pos = a.compareDocumentPosition(b);
+        return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
+      });
+      if (allHits.length) {
+        allHits[0].scrollIntoView({ block: 'center', behavior: 'auto' });
       } else {
         el.folderSearchPreviewBody.scrollTop = 0;
       }
