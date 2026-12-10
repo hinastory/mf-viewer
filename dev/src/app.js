@@ -8009,7 +8009,12 @@
         return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
       });
       if (allHits.length) {
-        allHits[0].scrollIntoView({ block: 'center', behavior: 'auto' });
+        const bodyEl = el.folderSearchPreviewBody;
+        const targetEl = allHits[0].closest('.fs-marp-slide-item') || allHits[0];
+        const bodyRect = bodyEl.getBoundingClientRect();
+        const hitRect = targetEl.getBoundingClientRect();
+        const nextTop = hitRect.top - bodyRect.top + bodyEl.scrollTop - Math.max(0, (bodyEl.clientHeight - hitRect.height) / 2);
+        bodyEl.scrollTop = Math.max(0, nextTop);
       } else {
         el.folderSearchPreviewBody.scrollTop = 0;
       }

@@ -3494,6 +3494,17 @@
     box-shadow: var(--shadow);
     background: #ffffff;
   }
+  .fs-marp-frame .marp-slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 960px;
+    height: 540px;
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
   .fs-empty-hint {
     padding: 32px 18px;
     text-align: center;
