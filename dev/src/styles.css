@@ -525,6 +525,34 @@
     outline-offset: 3px;
     box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.4);
   }
+  svg foreignObject mark.find-hl,
+  svg foreignObject mark.fs-hl {
+    padding: 0;
+  }
+  .svg-find-bg {
+    fill: #fef08a;
+    opacity: 0.92;
+  }
+  [data-theme="dark"] .svg-find-bg {
+    fill: #854d0e;
+  }
+  .svg-find-bg.current {
+    fill: #f97316;
+    opacity: 0.96;
+  }
+  text.svg-find-hit,
+  text.svg-find-hit tspan {
+    fill: #0f172a !important;
+    font-weight: 700 !important;
+  }
+  [data-theme="dark"] text.svg-find-hit,
+  [data-theme="dark"] text.svg-find-hit tspan {
+    fill: #fef9c3 !important;
+  }
+  text.svg-find-hit.current,
+  text.svg-find-hit.current tspan {
+    fill: #ffffff !important;
+  }
   td.csv-find-current {
     outline: 2px solid #f97316;
     outline-offset: -2px;

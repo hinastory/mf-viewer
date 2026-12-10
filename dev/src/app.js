@@ -2672,9 +2672,42 @@
     }
     el.contentArea.querySelectorAll('td.csv-find-current').forEach(td => td.classList.remove('csv-find-current'));
     el.contentArea.querySelectorAll('.find-diagram-hit').forEach(node => node.classList.remove('find-diagram-hit', 'current'));
+    el.contentArea.querySelectorAll('.svg-find-bg').forEach(node => node.remove());
+    el.contentArea.querySelectorAll('.svg-find-hit').forEach(node => node.classList.remove('svg-find-hit', 'current'));
     state.findMatches = [];
     state.findIndex = -1;
     updateFindCountDisplay();
+  }
+
+  function highlightSvgTextElements(svgRoot, re, hitClass = 'svg-find-hit', bgClass = 'svg-find-bg') {
+    if (!svgRoot || !re) return [];
+    const hits = [];
+    const svgNs = 'http://www.w3.org/2000/svg';
+    svgRoot.querySelectorAll('text').forEach(textEl => {
+      if (textEl.closest('mjx-container, button, .marp-notes')) return;
+      const content = textEl.textContent || '';
+      re.lastIndex = 0;
+      if (!re.test(content)) return;
+      textEl.classList.add(hitClass);
+      hits.push(textEl);
+      try {
+        const bbox = textEl.getBBox();
+        if (bbox && bbox.width > 0 && bbox.height > 0 && textEl.parentNode) {
+          const rect = document.createElementNS(svgNs, 'rect');
+          rect.setAttribute('class', bgClass);
+          rect.setAttribute('x', String(bbox.x - 2));
+          rect.setAttribute('y', String(bbox.y - 1));
+          rect.setAttribute('width', String(bbox.width + 4));
+          rect.setAttribute('height', String(bbox.height + 2));
+          rect.setAttribute('rx', '3');
+          rect.setAttribute('pointer-events', 'none');
+          const tf = textEl.getAttribute('transform');
+          if (tf) rect.setAttribute('transform', tf);
+          textEl.parentNode.insertBefore(rect, textEl);
+        }
+      } catch (_) {}
+    });
+    return hits;
   }
 
   function focusCurrentFindMatch() {
@@ -2684,10 +2717,13 @@
       updateFindCountDisplay();
       return;
     }
-    el.contentArea.querySelectorAll('mark.find-hl.current, .find-diagram-hit.current').forEach(m => m.classList.remove('current'));
+    el.contentArea.querySelectorAll('mark.find-hl.current, .find-diagram-hit.current, .svg-find-hit.current, .svg-find-bg.current').forEach(m => m.classList.remove('current'));
     const cur = state.findMatches[state.findIndex];
     if (cur && cur.isConnected) {
       cur.classList.add('current');
+      if (cur.previousElementSibling && cur.previousElementSibling.classList.contains('svg-find-bg')) {
+        cur.previousElementSibling.classList.add('current');
+      }
       cur.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     }
     updateFindCountDisplay();
@@ -2719,7 +2755,8 @@
         acceptNode(node) {
           if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
           const p = node.parentElement;
-          if (!p || p.closest('script, style, svg, button, input, textarea, .marp-notes')) return NodeFilter.FILTER_REJECT;
+          if (!p || p.closest('script, style, button, input, textarea, .marp-notes, mjx-container')) return NodeFilter.FILTER_REJECT;
+          if (p.closest('svg') && !p.closest('foreignObject')) return NodeFilter.FILTER_REJECT;
           return NodeFilter.FILTER_ACCEPT;
         }
       });
@@ -2753,11 +2790,17 @@
       tNode.parentNode.replaceChild(frag, tNode);
     }
 
+    const svgHits = [];
     const diagramHits = [];
     if (!codeCells.length) {
+      el.contentArea.querySelectorAll('svg').forEach(svg => {
+        if (svg.closest('mjx-container, button, .marp-notes')) return;
+        svgHits.push(...highlightSvgTextElements(svg, re));
+      });
       const needle = state.findCase ? q : q.toLowerCase();
       const checkDiagramHit = (node, text) => {
         if (!node || node.closest('.marp-notes, button')) return;
+        if (node.querySelector('mark.find-hl, .svg-find-hit')) return;
         const hay = state.findCase ? text : text.toLowerCase();
         if (hay.indexOf(needle) !== -1) {
           node.classList.add('find-diagram-hit');
@@ -2776,8 +2819,8 @@
       });
     }
 
-    const allMatches = diagramHits.length
-      ? [...matchedMarks, ...diagramHits].sort((a, b) => {
+    const allMatches = (svgHits.length || diagramHits.length)
+      ? [...matchedMarks, ...svgHits, ...diagramHits].sort((a, b) => {
           if (a === b) return 0;
           const pos = a.compareDocumentPosition(b);
           return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
@@ -7932,7 +7975,8 @@
         if (!p) return NodeFilter.FILTER_REJECT;
         const tag = p.tagName;
         if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'MARK') return NodeFilter.FILTER_REJECT;
-        if (p.closest('svg, mjx-container')) return NodeFilter.FILTER_REJECT;
+        if (p.closest('mjx-container')) return NodeFilter.FILTER_REJECT;
+        if (p.closest('svg') && !p.closest('foreignObject')) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
@@ -8075,10 +8119,16 @@
 
       const parsedTerms = parseFolderSearchQuery(query).allPositiveTerms;
       const marks = highlightDomMatches(el.folderSearchPreviewBody, parsedTerms, caseSensitive);
+      const svgHits = [];
       const diagramHits = [];
       const diagramRe = buildFolderSearchTermsRegex(parsedTerms, caseSensitive);
       if (diagramRe) {
+        el.folderSearchPreviewBody.querySelectorAll('svg').forEach(svg => {
+          if (svg.closest('mjx-container')) return;
+          svgHits.push(...highlightSvgTextElements(svg, diagramRe));
+        });
         const checkHit = (node, text) => {
+          if (node.querySelector('mark.fs-hl, .svg-find-hit')) return;
           diagramRe.lastIndex = 0;
           if (diagramRe.test(text)) {
             node.classList.add('fs-diagram-hit');
@@ -8096,7 +8146,7 @@
           checkHit(mjx, mjx.textContent || '');
         });
       }
-      const allHits = [...marks, ...diagramHits].sort((a, b) => {
+      const allHits = [...marks, ...svgHits, ...diagramHits].sort((a, b) => {
         if (a === b) return 0;
         const pos = a.compareDocumentPosition(b);
         return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
