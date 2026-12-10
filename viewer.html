@@ -3274,28 +3274,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 12px;
     font-size: 12.5px;
     color: var(--text);
     flex-shrink: 0;
-  }
-  .fs-categories-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 6px 10px;
-    border-radius: 7px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--text);
-    flex-shrink: 0;
-  }
-  .fs-cat-label {
-    font-weight: 600;
-    color: var(--text-muted);
-    user-select: none;
   }
   .fs-opt {
     display: inline-flex;
@@ -3304,17 +3286,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     cursor: pointer;
     user-select: none;
   }
-  .fs-opt.disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
   .fs-opt input[type="checkbox"] {
     margin: 0;
     accent-color: var(--accent);
     cursor: pointer;
-  }
-  .fs-opt.disabled input[type="checkbox"] {
-    cursor: not-allowed;
   }
   .fs-status {
     margin-left: auto;
@@ -4078,7 +4053,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261210230244</div>
+    <div class="about-meta">Version 0.9.5.20261210231224</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -4133,17 +4108,13 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       <button type="button" id="folderSearchStopBtn" style="display:none;">⏹ 中止</button>
     </div>
     <div class="fs-options-row">
-      <label class="fs-opt"><input type="checkbox" id="folderSearchMdOnlyChk"><span>MD/MARPのみ</span></label>
+      <label class="fs-opt" title="Markdown, TXT, LOG, YAML, TOML, INI, CONF, ENV, DIFF など"><input type="checkbox" id="folderSearchCatDocChk" checked><span>ドキュメント / 設定</span></label>
+      <label class="fs-opt" title="HTML, SVG, Mermaid, CSS/SCSS/LESS, LaTeX, SRT など"><input type="checkbox" id="folderSearchCatRenderChk" checked><span>レンダリング用</span></label>
+      <label class="fs-opt" title="JSON, JSONL, XML, CSV, TSV"><input type="checkbox" id="folderSearchCatDataChk" checked><span>データ</span></label>
+      <label class="fs-opt" title="JS/TS, Python, Go, Rust, Java, C/C++, Shell, SQL など"><input type="checkbox" id="folderSearchCatLangChk" checked><span>言語</span></label>
       <label class="fs-opt"><input type="checkbox" id="folderSearchGitignoreChk" checked><span>.gitignore に従う</span></label>
       <label class="fs-opt"><input type="checkbox" id="folderSearchCaseChk"><span>Aa 大文字/小文字を区別</span></label>
       <span class="fs-status" id="folderSearchStatus"></span>
-    </div>
-    <div class="fs-categories-row" id="folderSearchCategoriesRow">
-      <span class="fs-cat-label">対象種別:</span>
-      <label class="fs-opt" title="Markdown, TXT, LOG, YAML, TOML, INI, CONF, ENV, DIFF など"><input type="checkbox" id="folderSearchCatDocChk" checked><span>① ドキュメント / 設定</span></label>
-      <label class="fs-opt" title="HTML, SVG, Mermaid, CSS/SCSS/LESS, LaTeX, SRT など"><input type="checkbox" id="folderSearchCatRenderChk" checked><span>② レンダリング用</span></label>
-      <label class="fs-opt" title="JSON, JSONL, XML, CSV, TSV"><input type="checkbox" id="folderSearchCatDataChk" checked><span>③ データ</span></label>
-      <label class="fs-opt" title="JS/TS, Python, Go, Rust, Java, C/C++, Shell, SQL など"><input type="checkbox" id="folderSearchCatLangChk" checked><span>④ 言語</span></label>
     </div>
     <div class="fs-progress-wrap" id="folderSearchProgressWrap" style="display:none;">
       <div class="fs-progress-bar" id="folderSearchProgressBar"></div>
@@ -10469,7 +10440,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     folderSearchInput: document.getElementById('folderSearchInput'),
     folderSearchRunBtn: document.getElementById('folderSearchRunBtn'),
     folderSearchStopBtn: document.getElementById('folderSearchStopBtn'),
-    folderSearchMdOnlyChk: document.getElementById('folderSearchMdOnlyChk'),
     folderSearchGitignoreChk: document.getElementById('folderSearchGitignoreChk'),
     folderSearchCaseChk: document.getElementById('folderSearchCaseChk'),
     folderSearchCatDocChk: document.getElementById('folderSearchCatDocChk'),
@@ -11861,7 +11831,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261210230244\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261210231224\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17880,7 +17850,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   const FS_MAX_TOTAL_MATCHES = 5000;
   const FS_CONCURRENCY = 6;
   const FS_STORAGE_KEYS = {
-    mdOnly: 'mv_fs_md_only',
     gitignore: 'mv_fs_gitignore',
     caseSensitive: 'mv_fs_case',
     catDoc: 'mv_fs_cat_doc',
@@ -17890,21 +17859,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     leftWidth: 'mv_fs_left_w'
   };
 
-  function syncFolderSearchCategoryUi() {
-    const mdOnly = !!(el.folderSearchMdOnlyChk && el.folderSearchMdOnlyChk.checked);
-    [el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
-      if (!chk) return;
-      chk.disabled = mdOnly;
-      const lbl = chk.closest('.fs-opt');
-      if (lbl) lbl.classList.toggle('disabled', mdOnly);
-    });
-  }
-
   function loadFolderSearchOptions() {
     try {
-      if (el.folderSearchMdOnlyChk) {
-        el.folderSearchMdOnlyChk.checked = localStorage.getItem(FS_STORAGE_KEYS.mdOnly) === '1';
-      }
       if (el.folderSearchGitignoreChk) {
         const storedGi = localStorage.getItem(FS_STORAGE_KEYS.gitignore);
         el.folderSearchGitignoreChk.checked = storedGi === null ? true : storedGi === '1';
@@ -17923,7 +17879,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const v = localStorage.getItem(key);
         chk.checked = v === null ? true : v === '1';
       }
-      syncFolderSearchCategoryUi();
       const savedW = localStorage.getItem(FS_STORAGE_KEYS.leftWidth);
       if (savedW && el.folderSearchResults) {
         el.folderSearchResults.style.setProperty('--fs-left-w', savedW);
@@ -17933,9 +17888,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function saveFolderSearchOptions() {
     try {
-      if (el.folderSearchMdOnlyChk) {
-        localStorage.setItem(FS_STORAGE_KEYS.mdOnly, el.folderSearchMdOnlyChk.checked ? '1' : '0');
-      }
       if (el.folderSearchGitignoreChk) {
         localStorage.setItem(FS_STORAGE_KEYS.gitignore, el.folderSearchGitignoreChk.checked ? '1' : '0');
       }
@@ -18306,7 +18258,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.folderSearch.textCache.clear();
     resetFolderSearchPreview();
 
-    const mdOnly = !!(el.folderSearchMdOnlyChk && el.folderSearchMdOnlyChk.checked);
     const useGitignore = !!(el.folderSearchGitignoreChk && el.folderSearchGitignoreChk.checked);
     const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
     const enabledCats = {
@@ -18320,11 +18271,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     let skippedBigOrIgnored = 0;
     for (const [path, info] of state.files.entries()) {
       if (FS_BINARY_EXTS.has(info.ext)) continue;
-      if (mdOnly) {
-        if (info.ext !== 'md' && info.ext !== 'markdown') continue;
-      } else if (!enabledCats[getFolderSearchCategory(info.ext)]) {
-        continue;
-      }
+      if (!enabledCats[getFolderSearchCategory(info.ext)]) continue;
       if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
         skippedBigOrIgnored++;
         continue;
@@ -18463,11 +18410,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
     });
   }
-  [el.folderSearchMdOnlyChk, el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
-    if (chk) chk.addEventListener('change', () => {
-      saveFolderSearchOptions();
-      syncFolderSearchCategoryUi();
-    });
+  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
+    if (chk) chk.addEventListener('change', saveFolderSearchOptions);
   });
   if (el.folderSearchPreviewModeBtn) {
     el.folderSearchPreviewModeBtn.addEventListener('click', () => {

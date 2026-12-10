@@ -244,7 +244,6 @@
     folderSearchInput: document.getElementById('folderSearchInput'),
     folderSearchRunBtn: document.getElementById('folderSearchRunBtn'),
     folderSearchStopBtn: document.getElementById('folderSearchStopBtn'),
-    folderSearchMdOnlyChk: document.getElementById('folderSearchMdOnlyChk'),
     folderSearchGitignoreChk: document.getElementById('folderSearchGitignoreChk'),
     folderSearchCaseChk: document.getElementById('folderSearchCaseChk'),
     folderSearchCatDocChk: document.getElementById('folderSearchCatDocChk'),
@@ -7655,7 +7654,6 @@
   const FS_MAX_TOTAL_MATCHES = 5000;
   const FS_CONCURRENCY = 6;
   const FS_STORAGE_KEYS = {
-    mdOnly: 'mv_fs_md_only',
     gitignore: 'mv_fs_gitignore',
     caseSensitive: 'mv_fs_case',
     catDoc: 'mv_fs_cat_doc',
@@ -7665,21 +7663,8 @@
     leftWidth: 'mv_fs_left_w'
   };
 
-  function syncFolderSearchCategoryUi() {
-    const mdOnly = !!(el.folderSearchMdOnlyChk && el.folderSearchMdOnlyChk.checked);
-    [el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
-      if (!chk) return;
-      chk.disabled = mdOnly;
-      const lbl = chk.closest('.fs-opt');
-      if (lbl) lbl.classList.toggle('disabled', mdOnly);
-    });
-  }
-
   function loadFolderSearchOptions() {
     try {
-      if (el.folderSearchMdOnlyChk) {
-        el.folderSearchMdOnlyChk.checked = localStorage.getItem(FS_STORAGE_KEYS.mdOnly) === '1';
-      }
       if (el.folderSearchGitignoreChk) {
         const storedGi = localStorage.getItem(FS_STORAGE_KEYS.gitignore);
         el.folderSearchGitignoreChk.checked = storedGi === null ? true : storedGi === '1';
@@ -7698,7 +7683,6 @@
         const v = localStorage.getItem(key);
         chk.checked = v === null ? true : v === '1';
       }
-      syncFolderSearchCategoryUi();
       const savedW = localStorage.getItem(FS_STORAGE_KEYS.leftWidth);
       if (savedW && el.folderSearchResults) {
         el.folderSearchResults.style.setProperty('--fs-left-w', savedW);
@@ -7708,9 +7692,6 @@
 
   function saveFolderSearchOptions() {
     try {
-      if (el.folderSearchMdOnlyChk) {
-        localStorage.setItem(FS_STORAGE_KEYS.mdOnly, el.folderSearchMdOnlyChk.checked ? '1' : '0');
-      }
       if (el.folderSearchGitignoreChk) {
         localStorage.setItem(FS_STORAGE_KEYS.gitignore, el.folderSearchGitignoreChk.checked ? '1' : '0');
       }
@@ -8081,7 +8062,6 @@
     state.folderSearch.textCache.clear();
     resetFolderSearchPreview();
 
-    const mdOnly = !!(el.folderSearchMdOnlyChk && el.folderSearchMdOnlyChk.checked);
     const useGitignore = !!(el.folderSearchGitignoreChk && el.folderSearchGitignoreChk.checked);
     const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
     const enabledCats = {
@@ -8095,11 +8075,7 @@
     let skippedBigOrIgnored = 0;
     for (const [path, info] of state.files.entries()) {
       if (FS_BINARY_EXTS.has(info.ext)) continue;
-      if (mdOnly) {
-        if (info.ext !== 'md' && info.ext !== 'markdown') continue;
-      } else if (!enabledCats[getFolderSearchCategory(info.ext)]) {
-        continue;
-      }
+      if (!enabledCats[getFolderSearchCategory(info.ext)]) continue;
       if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
         skippedBigOrIgnored++;
         continue;
@@ -8238,11 +8214,8 @@
       }
     });
   }
-  [el.folderSearchMdOnlyChk, el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
-    if (chk) chk.addEventListener('change', () => {
-      saveFolderSearchOptions();
-      syncFolderSearchCategoryUi();
-    });
+  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
+    if (chk) chk.addEventListener('change', saveFolderSearchOptions);
   });
   if (el.folderSearchPreviewModeBtn) {
     el.folderSearchPreviewModeBtn.addEventListener('click', () => {
