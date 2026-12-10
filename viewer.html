@@ -4237,7 +4237,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.6.20261211003229</div>
+    <div class="about-meta">Version 0.9.6.20261211004144</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -12055,7 +12055,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.6.20261211003229\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.6.20261211004144\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -18612,29 +18612,48 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       } else if (!useSlide && targetLine && allHits.length > 1) {
         const rawLines = rawText.split(/\r?\n/);
         const rawLine = (rawLines[targetLine - 1] || '').trim();
+        const headingMatch = rawLine.match(/^(#{1,6})\s+/);
+        const isListLine = /^(?:[-*+]|\d+\.)\s+/.test(rawLine);
         const cleaned = rawLine
           .replace(/^[\s>*#\-\d.|]+/, '')
-          .replace(/[`*_~[\]()]/g, ' ')
+          .replace(/[`*_~[\]()"]/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
           .toLowerCase();
+        const rawLower = rawLine.toLowerCase();
         const tokens = cleaned.split(/\s+/).filter(t => t.length >= 2);
+        const totalLines = Math.max(1, rawLines.length - 1);
+        const targetRatio = (targetLine - 1) / totalLines;
+        const totalHits = Math.max(1, allHits.length - 1);
         let bestScore = -1;
-        for (const hit of allHits) {
-          const blk = hit.closest('p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, pre, .mermaid-wrap') || hit;
-          const blkText = `${blk.dataset && blk.dataset.fsRaw ? blk.dataset.fsRaw + ' ' : ''}${blk.textContent || ''}`
+        allHits.forEach((hit, hitIdx) => {
+          const mmdWrap = hit.closest('.mermaid-wrap');
+          const innerBlk = hit.closest('p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, pre') || hit;
+          const blk = mmdWrap || innerBlk;
+          const blkRaw = (blk.dataset && blk.dataset.fsRaw) ? blk.dataset.fsRaw.toLowerCase() : '';
+          const blkText = `${blkRaw ? blkRaw + ' ' : ''}${blk.textContent || ''}`
             .replace(/\s+/g, ' ')
             .toLowerCase();
+          const innerText = (innerBlk.textContent || '').replace(/\s+/g, ' ').toLowerCase();
           let score = 0;
+          if (rawLower && blkRaw && blkRaw.includes(rawLower)) score += 120;
           if (cleaned && blkText.includes(cleaned)) score += 100;
           for (const tk of tokens) {
             if (blkText.includes(tk)) score += tk.length;
+            if (mmdWrap && innerText.includes(tk)) score += tk.length * 2;
           }
+          if (headingMatch && /^H[1-6]$/.test(innerBlk.tagName)) {
+            score += (Number(innerBlk.tagName[1]) === headingMatch[1].length) ? 60 : 40;
+          } else if (isListLine && innerBlk.tagName === 'LI') {
+            score += 20;
+          }
+          const hitRatio = hitIdx / totalHits;
+          score += (1 - Math.abs(targetRatio - hitRatio)) * 15;
           if (score > bestScore) {
             bestScore = score;
             targetEl = hit;
           }
-        }
+        });
       }
       if (!targetEl && allHits.length) {
         targetEl = allHits[0].closest('.fs-marp-slide-item') || allHits[0];
