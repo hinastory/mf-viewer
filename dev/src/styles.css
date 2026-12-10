@@ -3263,6 +3263,7 @@
     flex-shrink: 0;
   }
   .fs-opt {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -3273,6 +3274,59 @@
     margin: 0;
     accent-color: var(--accent);
     cursor: pointer;
+  }
+  .fs-opt-tip {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    z-index: 60;
+    width: max-content;
+    max-width: 280px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+  .fs-opt:hover .fs-opt-tip,
+  .fs-opt:focus-within .fs-opt-tip {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .fs-tip-title {
+    font-weight: 700;
+    font-size: 11.5px;
+    color: var(--text);
+  }
+  .fs-tip-exts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .fs-tip-exts code {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .fs-tip-more,
+  .fs-tip-desc {
+    font-size: 11px;
+    color: var(--text-muted);
   }
   .fs-status {
     margin-left: auto;

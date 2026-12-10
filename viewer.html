@@ -3280,6 +3280,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     flex-shrink: 0;
   }
   .fs-opt {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -3290,6 +3291,59 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     margin: 0;
     accent-color: var(--accent);
     cursor: pointer;
+  }
+  .fs-opt-tip {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    z-index: 60;
+    width: max-content;
+    max-width: 280px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+  .fs-opt:hover .fs-opt-tip,
+  .fs-opt:focus-within .fs-opt-tip {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .fs-tip-title {
+    font-weight: 700;
+    font-size: 11.5px;
+    color: var(--text);
+  }
+  .fs-tip-exts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .fs-tip-exts code {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .fs-tip-more,
+  .fs-tip-desc {
+    font-size: 11px;
+    color: var(--text-muted);
   }
   .fs-status {
     margin-left: auto;
@@ -4053,7 +4107,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261210231558</div>
+    <div class="about-meta">Version 0.9.5.20261210231916</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -4108,12 +4162,48 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       <button type="button" id="folderSearchStopBtn" style="display:none;">⏹ 中止</button>
     </div>
     <div class="fs-options-row">
-      <label class="fs-opt" title="Markdown, TXT, YAML, TOML, INI, CONF, ENV, DIFF など"><input type="checkbox" id="folderSearchCatDocChk" checked><span>ドキュメント / 設定</span></label>
-      <label class="fs-opt" title="HTML, SVG, Mermaid, CSS/SCSS/LESS, LaTeX, SRT など"><input type="checkbox" id="folderSearchCatRenderChk" checked><span>レンダリング用</span></label>
-      <label class="fs-opt" title="JSON, JSONL, XML, CSV, TSV, LOG"><input type="checkbox" id="folderSearchCatDataChk" checked><span>データ</span></label>
-      <label class="fs-opt" title="JS/TS, Python, Go, Rust, Java, C/C++, Shell, SQL など"><input type="checkbox" id="folderSearchCatLangChk" checked><span>言語</span></label>
-      <label class="fs-opt"><input type="checkbox" id="folderSearchGitignoreChk" checked><span>.gitignore に従う</span></label>
-      <label class="fs-opt"><input type="checkbox" id="folderSearchCaseChk"><span>Aa 大文字/小文字を区別</span></label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCatDocChk" checked><span>ドキュメント / 設定</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">ドキュメント / 設定（主な拡張子）</span>
+          <span class="fs-tip-exts"><code>.md</code><code>.markdown</code><code>.yaml</code><code>.yml</code><code>.toml</code><code>.ini</code><code>.txt</code><code>.conf</code><code>.env</code><code>.diff</code><span class="fs-tip-more">など</span></span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCatRenderChk" checked><span>レンダリング用</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">レンダリング用（主な拡張子）</span>
+          <span class="fs-tip-exts"><code>.html</code><code>.htm</code><code>.svg</code><code>.mmd</code><code>.mermaid</code><code>.css</code><code>.scss</code><code>.less</code><code>.tex</code><code>.srt</code><span class="fs-tip-more">など</span></span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCatDataChk" checked><span>データ</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">データ（対象拡張子）</span>
+          <span class="fs-tip-exts"><code>.json</code><code>.jsonl</code><code>.csv</code><code>.tsv</code><code>.xml</code><code>.log</code></span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCatLangChk" checked><span>言語</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">言語（主な拡張子）</span>
+          <span class="fs-tip-exts"><code>.js</code><code>.ts</code><code>.py</code><code>.go</code><code>.rs</code><code>.java</code><code>.c</code><code>.cpp</code><code>.sh</code><code>.sql</code><span class="fs-tip-more">など</span></span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchGitignoreChk" checked><span>.gitignore に従う</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">.gitignore に従う</span>
+          <span class="fs-tip-desc">フォルダ内の <code>.gitignore</code> に一致するファイル・ディレクトリを検索対象から除外します。</span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCaseChk"><span>Aa 大文字/小文字を区別</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">大文字 / 小文字を区別</span>
+          <span class="fs-tip-desc">ONにすると、アルファベットの大文字・小文字を厳密に区別して検索します。</span>
+        </span>
+      </label>
       <span class="fs-status" id="folderSearchStatus"></span>
     </div>
     <div class="fs-progress-wrap" id="folderSearchProgressWrap" style="display:none;">
@@ -11831,7 +11921,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261210231558\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261210231916\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';

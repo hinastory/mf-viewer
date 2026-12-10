@@ -121,12 +121,48 @@
       <button type="button" id="folderSearchStopBtn" style="display:none;">⏹ 中止</button>
     </div>
     <div class="fs-options-row">
-      <label class="fs-opt" title="Markdown, TXT, YAML, TOML, INI, CONF, ENV, DIFF など"><input type="checkbox" id="folderSearchCatDocChk" checked><span>ドキュメント / 設定</span></label>
-      <label class="fs-opt" title="HTML, SVG, Mermaid, CSS/SCSS/LESS, LaTeX, SRT など"><input type="checkbox" id="folderSearchCatRenderChk" checked><span>レンダリング用</span></label>
-      <label class="fs-opt" title="JSON, JSONL, XML, CSV, TSV, LOG"><input type="checkbox" id="folderSearchCatDataChk" checked><span>データ</span></label>
-      <label class="fs-opt" title="JS/TS, Python, Go, Rust, Java, C/C++, Shell, SQL など"><input type="checkbox" id="folderSearchCatLangChk" checked><span>言語</span></label>
-      <label class="fs-opt"><input type="checkbox" id="folderSearchGitignoreChk" checked><span>.gitignore に従う</span></label>
-      <label class="fs-opt"><input type="checkbox" id="folderSearchCaseChk"><span>Aa 大文字/小文字を区別</span></label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCatDocChk" checked><span>ドキュメント / 設定</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">ドキュメント / 設定（主な拡張子）</span>
+          <span class="fs-tip-exts"><code>.md</code><code>.markdown</code><code>.yaml</code><code>.yml</code><code>.toml</code><code>.ini</code><code>.txt</code><code>.conf</code><code>.env</code><code>.diff</code><span class="fs-tip-more">など</span></span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCatRenderChk" checked><span>レンダリング用</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">レンダリング用（主な拡張子）</span>
+          <span class="fs-tip-exts"><code>.html</code><code>.htm</code><code>.svg</code><code>.mmd</code><code>.mermaid</code><code>.css</code><code>.scss</code><code>.less</code><code>.tex</code><code>.srt</code><span class="fs-tip-more">など</span></span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCatDataChk" checked><span>データ</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">データ（対象拡張子）</span>
+          <span class="fs-tip-exts"><code>.json</code><code>.jsonl</code><code>.csv</code><code>.tsv</code><code>.xml</code><code>.log</code></span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCatLangChk" checked><span>言語</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">言語（主な拡張子）</span>
+          <span class="fs-tip-exts"><code>.js</code><code>.ts</code><code>.py</code><code>.go</code><code>.rs</code><code>.java</code><code>.c</code><code>.cpp</code><code>.sh</code><code>.sql</code><span class="fs-tip-more">など</span></span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchGitignoreChk" checked><span>.gitignore に従う</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">.gitignore に従う</span>
+          <span class="fs-tip-desc">フォルダ内の <code>.gitignore</code> に一致するファイル・ディレクトリを検索対象から除外します。</span>
+        </span>
+      </label>
+      <label class="fs-opt">
+        <input type="checkbox" id="folderSearchCaseChk"><span>Aa 大文字/小文字を区別</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">大文字 / 小文字を区別</span>
+          <span class="fs-tip-desc">ONにすると、アルファベットの大文字・小文字を厳密に区別して検索します。</span>
+        </span>
+      </label>
       <span class="fs-status" id="folderSearchStatus"></span>
     </div>
     <div class="fs-progress-wrap" id="folderSearchProgressWrap" style="display:none;">
