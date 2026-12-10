@@ -3585,6 +3585,37 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     border-radius: 0;
     box-shadow: none;
   }
+  .fs-marp-notes {
+    margin-top: 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text);
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .fs-marp-notes.has-hit {
+    border-color: #eab308;
+    box-shadow: 0 0 0 2px rgba(254, 240, 138, 0.4);
+  }
+  .fs-marp-notes summary {
+    padding: 5px 10px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-muted);
+    user-select: none;
+    background: var(--surface-alt, rgba(128, 128, 128, 0.06));
+  }
+  .fs-marp-notes[open] summary {
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .fs-marp-notes-body {
+    padding: 8px 10px;
+    word-break: break-word;
+  }
   .fs-empty-hint {
     padding: 32px 18px;
     text-align: center;
@@ -4206,7 +4237,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.6.20261211002017</div>
+    <div class="about-meta">Version 0.9.6.20261211003229</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -12024,7 +12055,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.6.20261211002017\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.6.20261211003229\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -18490,6 +18521,20 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           frame.appendChild(slideEl);
           item.appendChild(lbl);
           item.appendChild(frame);
+          const notes = extractPresenterNotes(sRaw);
+          if (notes.length > 0) {
+            const notesEl = document.createElement('details');
+            notesEl.className = 'fs-marp-notes';
+            notesEl.style.width = `${targetW}px`;
+            const summary = document.createElement('summary');
+            summary.textContent = notes.length > 1 ? `💬 発表者ノート (${notes.length}件)` : '💬 発表者ノート';
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'fs-marp-notes-body';
+            bodyDiv.innerHTML = escapeHtml(notes.join('\n\n')).replace(/\n/g, '<br>');
+            notesEl.appendChild(summary);
+            notesEl.appendChild(bodyDiv);
+            item.appendChild(notesEl);
+          }
           stack.appendChild(item);
         });
         el.folderSearchPreviewBody.innerHTML = '';
@@ -18507,6 +18552,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       const parsedTerms = parseFolderSearchQuery(query).allPositiveTerms;
       const marks = highlightDomMatches(el.folderSearchPreviewBody, parsedTerms, caseSensitive);
+      el.folderSearchPreviewBody.querySelectorAll('.fs-marp-notes').forEach(notesEl => {
+        if (notesEl.querySelector('mark.fs-hl')) {
+          notesEl.open = true;
+          notesEl.classList.add('has-hit');
+        }
+      });
       const svgHits = [];
       const diagramHits = [];
       const diagramRe = buildFolderSearchTermsRegex(parsedTerms, caseSensitive);
@@ -18551,7 +18602,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             else break;
           }
           const slideItems = el.folderSearchPreviewBody.querySelectorAll('.fs-marp-slide-item');
-          if (slideItems[targetSlideIdx]) targetEl = slideItems[targetSlideIdx];
+          if (slideItems[targetSlideIdx]) {
+            const slideItem = slideItems[targetSlideIdx];
+            const frameHit = slideItem.querySelector('.fs-marp-frame mark.fs-hl, .fs-marp-frame .svg-find-hit, .fs-marp-frame .fs-diagram-hit');
+            const noteHit = slideItem.querySelector('.fs-marp-notes mark.fs-hl');
+            targetEl = (!frameHit && noteHit) ? noteHit : slideItem;
+          }
         }
       } else if (!useSlide && targetLine && allHits.length > 1) {
         const rawLines = rawText.split(/\r?\n/);

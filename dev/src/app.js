@@ -8102,6 +8102,20 @@
           frame.appendChild(slideEl);
           item.appendChild(lbl);
           item.appendChild(frame);
+          const notes = extractPresenterNotes(sRaw);
+          if (notes.length > 0) {
+            const notesEl = document.createElement('details');
+            notesEl.className = 'fs-marp-notes';
+            notesEl.style.width = `${targetW}px`;
+            const summary = document.createElement('summary');
+            summary.textContent = notes.length > 1 ? `💬 発表者ノート (${notes.length}件)` : '💬 発表者ノート';
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'fs-marp-notes-body';
+            bodyDiv.innerHTML = escapeHtml(notes.join('\n\n')).replace(/\n/g, '<br>');
+            notesEl.appendChild(summary);
+            notesEl.appendChild(bodyDiv);
+            item.appendChild(notesEl);
+          }
           stack.appendChild(item);
         });
         el.folderSearchPreviewBody.innerHTML = '';
@@ -8119,6 +8133,12 @@
 
       const parsedTerms = parseFolderSearchQuery(query).allPositiveTerms;
       const marks = highlightDomMatches(el.folderSearchPreviewBody, parsedTerms, caseSensitive);
+      el.folderSearchPreviewBody.querySelectorAll('.fs-marp-notes').forEach(notesEl => {
+        if (notesEl.querySelector('mark.fs-hl')) {
+          notesEl.open = true;
+          notesEl.classList.add('has-hit');
+        }
+      });
       const svgHits = [];
       const diagramHits = [];
       const diagramRe = buildFolderSearchTermsRegex(parsedTerms, caseSensitive);
@@ -8163,7 +8183,12 @@
             else break;
           }
           const slideItems = el.folderSearchPreviewBody.querySelectorAll('.fs-marp-slide-item');
-          if (slideItems[targetSlideIdx]) targetEl = slideItems[targetSlideIdx];
+          if (slideItems[targetSlideIdx]) {
+            const slideItem = slideItems[targetSlideIdx];
+            const frameHit = slideItem.querySelector('.fs-marp-frame mark.fs-hl, .fs-marp-frame .svg-find-hit, .fs-marp-frame .fs-diagram-hit');
+            const noteHit = slideItem.querySelector('.fs-marp-notes mark.fs-hl');
+            targetEl = (!frameHit && noteHit) ? noteHit : slideItem;
+          }
         }
       } else if (!useSlide && targetLine && allHits.length > 1) {
         const rawLines = rawText.split(/\r?\n/);

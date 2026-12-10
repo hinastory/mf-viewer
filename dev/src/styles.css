@@ -3568,6 +3568,37 @@
     border-radius: 0;
     box-shadow: none;
   }
+  .fs-marp-notes {
+    margin-top: 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text);
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .fs-marp-notes.has-hit {
+    border-color: #eab308;
+    box-shadow: 0 0 0 2px rgba(254, 240, 138, 0.4);
+  }
+  .fs-marp-notes summary {
+    padding: 5px 10px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-muted);
+    user-select: none;
+    background: var(--surface-alt, rgba(128, 128, 128, 0.06));
+  }
+  .fs-marp-notes[open] summary {
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .fs-marp-notes-body {
+    padding: 8px 10px;
+    word-break: break-word;
+  }
   .fs-empty-hint {
     padding: 32px 18px;
     text-align: center;
