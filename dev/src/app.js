@@ -247,6 +247,10 @@
     folderSearchMdOnlyChk: document.getElementById('folderSearchMdOnlyChk'),
     folderSearchGitignoreChk: document.getElementById('folderSearchGitignoreChk'),
     folderSearchCaseChk: document.getElementById('folderSearchCaseChk'),
+    folderSearchCatDocChk: document.getElementById('folderSearchCatDocChk'),
+    folderSearchCatRenderChk: document.getElementById('folderSearchCatRenderChk'),
+    folderSearchCatDataChk: document.getElementById('folderSearchCatDataChk'),
+    folderSearchCatLangChk: document.getElementById('folderSearchCatLangChk'),
     folderSearchStatus: document.getElementById('folderSearchStatus'),
     folderSearchProgressWrap: document.getElementById('folderSearchProgressWrap'),
     folderSearchProgressBar: document.getElementById('folderSearchProgressBar'),
@@ -7634,6 +7638,18 @@
   }
 
   const FS_BINARY_EXTS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico']);
+  const FS_EXT_CATEGORIES = {
+    doc: new Set(['md', 'markdown', 'txt', 'log', 'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'diff', 'patch']),
+    render: new Set(['html', 'htm', 'svg', 'mmd', 'mermaid', 'css', 'scss', 'less', 'tex', 'latex', 'srt', 'vtt']),
+    data: new Set(['json', 'jsonl', 'xml', 'csv', 'tsv']),
+    lang: new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'rs', 'java', 'kt', 'c', 'cpp', 'h', 'hpp', 'cs', 'php', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'sql', 'dockerfile', 'makefile'])
+  };
+  function getFolderSearchCategory(ext) {
+    if (FS_EXT_CATEGORIES.doc.has(ext)) return 'doc';
+    if (FS_EXT_CATEGORIES.render.has(ext)) return 'render';
+    if (FS_EXT_CATEGORIES.data.has(ext)) return 'data';
+    return 'lang';
+  }
   const FS_MAX_FILE_BYTES = 5 * 1024 * 1024;
   const FS_MAX_MATCHES_PER_FILE = 200;
   const FS_MAX_TOTAL_MATCHES = 5000;
@@ -7642,8 +7658,22 @@
     mdOnly: 'mv_fs_md_only',
     gitignore: 'mv_fs_gitignore',
     caseSensitive: 'mv_fs_case',
+    catDoc: 'mv_fs_cat_doc',
+    catRender: 'mv_fs_cat_render',
+    catData: 'mv_fs_cat_data',
+    catLang: 'mv_fs_cat_lang',
     leftWidth: 'mv_fs_left_w'
   };
+
+  function syncFolderSearchCategoryUi() {
+    const mdOnly = !!(el.folderSearchMdOnlyChk && el.folderSearchMdOnlyChk.checked);
+    [el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
+      if (!chk) return;
+      chk.disabled = mdOnly;
+      const lbl = chk.closest('.fs-opt');
+      if (lbl) lbl.classList.toggle('disabled', mdOnly);
+    });
+  }
 
   function loadFolderSearchOptions() {
     try {
@@ -7657,6 +7687,18 @@
       if (el.folderSearchCaseChk) {
         el.folderSearchCaseChk.checked = localStorage.getItem(FS_STORAGE_KEYS.caseSensitive) === '1';
       }
+      const catPairs = [
+        [el.folderSearchCatDocChk, FS_STORAGE_KEYS.catDoc],
+        [el.folderSearchCatRenderChk, FS_STORAGE_KEYS.catRender],
+        [el.folderSearchCatDataChk, FS_STORAGE_KEYS.catData],
+        [el.folderSearchCatLangChk, FS_STORAGE_KEYS.catLang]
+      ];
+      for (const [chk, key] of catPairs) {
+        if (!chk) continue;
+        const v = localStorage.getItem(key);
+        chk.checked = v === null ? true : v === '1';
+      }
+      syncFolderSearchCategoryUi();
       const savedW = localStorage.getItem(FS_STORAGE_KEYS.leftWidth);
       if (savedW && el.folderSearchResults) {
         el.folderSearchResults.style.setProperty('--fs-left-w', savedW);
@@ -7674,6 +7716,18 @@
       }
       if (el.folderSearchCaseChk) {
         localStorage.setItem(FS_STORAGE_KEYS.caseSensitive, el.folderSearchCaseChk.checked ? '1' : '0');
+      }
+      if (el.folderSearchCatDocChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.catDoc, el.folderSearchCatDocChk.checked ? '1' : '0');
+      }
+      if (el.folderSearchCatRenderChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.catRender, el.folderSearchCatRenderChk.checked ? '1' : '0');
+      }
+      if (el.folderSearchCatDataChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.catData, el.folderSearchCatDataChk.checked ? '1' : '0');
+      }
+      if (el.folderSearchCatLangChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.catLang, el.folderSearchCatLangChk.checked ? '1' : '0');
       }
     } catch (_) {}
   }
@@ -8030,12 +8084,22 @@
     const mdOnly = !!(el.folderSearchMdOnlyChk && el.folderSearchMdOnlyChk.checked);
     const useGitignore = !!(el.folderSearchGitignoreChk && el.folderSearchGitignoreChk.checked);
     const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+    const enabledCats = {
+      doc: !el.folderSearchCatDocChk || el.folderSearchCatDocChk.checked,
+      render: !el.folderSearchCatRenderChk || el.folderSearchCatRenderChk.checked,
+      data: !el.folderSearchCatDataChk || el.folderSearchCatDataChk.checked,
+      lang: !el.folderSearchCatLangChk || el.folderSearchCatLangChk.checked
+    };
 
     const candidates = [];
     let skippedBigOrIgnored = 0;
     for (const [path, info] of state.files.entries()) {
       if (FS_BINARY_EXTS.has(info.ext)) continue;
-      if (mdOnly && info.ext !== 'md' && info.ext !== 'markdown') continue;
+      if (mdOnly) {
+        if (info.ext !== 'md' && info.ext !== 'markdown') continue;
+      } else if (!enabledCats[getFolderSearchCategory(info.ext)]) {
+        continue;
+      }
       if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
         skippedBigOrIgnored++;
         continue;
@@ -8174,8 +8238,11 @@
       }
     });
   }
-  [el.folderSearchMdOnlyChk, el.folderSearchGitignoreChk, el.folderSearchCaseChk].forEach(chk => {
-    if (chk) chk.addEventListener('change', saveFolderSearchOptions);
+  [el.folderSearchMdOnlyChk, el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
+    if (chk) chk.addEventListener('change', () => {
+      saveFolderSearchOptions();
+      syncFolderSearchCategoryUi();
+    });
   });
   if (el.folderSearchPreviewModeBtn) {
     el.folderSearchPreviewModeBtn.addEventListener('click', () => {
