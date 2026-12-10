@@ -6466,7 +6466,7 @@
     document.documentElement.style.setProperty('--vcs-right-offset', `${offset}px`);
   }
 
-  function updateVcsButtons() {
+  function updateVcsButtons(options = {}) {
     if (!el.vcsHistoryBtn || !el.vcsDock) return;
     if (!state.vcs || (!state.vcs.hasGit && !state.vcs.hasJj)) {
       el.vcsHistoryBtn.style.display = 'none';
@@ -6478,7 +6478,15 @@
     el.vcsHistoryBtn.classList.toggle('active', state.vcsOpen);
     el.vcsHistoryBtn.setAttribute('aria-checked', String(!!state.vcsOpen));
     if (el.vcsHistoryCheck) el.vcsHistoryCheck.textContent = state.vcsOpen ? '✓' : '';
+    const noAnim = !!(options && options.instant) || document.documentElement.classList.contains('mv-restoring');
+    if (noAnim) el.vcsDock.classList.add('resizing');
     el.vcsDock.classList.toggle('hidden', !state.vcsOpen);
+    if (noAnim) {
+      void el.vcsDock.offsetWidth;
+      requestAnimationFrame(() => {
+        if (el.vcsDock) el.vcsDock.classList.remove('resizing');
+      });
+    }
     updateVcsRightOffset();
     let label = '';
     if (state.vcs.hasJj && state.vcs.hasGit) {

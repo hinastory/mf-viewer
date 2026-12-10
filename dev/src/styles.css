@@ -2707,6 +2707,7 @@
     overflow: hidden;
     transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.22s ease;
   }
+  html.mv-restoring .vcs-dock,
   .vcs-dock.resizing {
     transition: none;
   }

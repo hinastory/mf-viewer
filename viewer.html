@@ -2724,6 +2724,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     overflow: hidden;
     transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.22s ease;
   }
+  html.mv-restoring .vcs-dock,
   .vcs-dock.resizing {
     transition: none;
   }
@@ -4143,7 +4144,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.6.20261210235237</div>
+    <div class="about-meta">Version 0.9.6.20261210235933</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -11957,7 +11958,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.6.20261210235237\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.6.20261210235933\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16788,7 +16789,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     document.documentElement.style.setProperty('--vcs-right-offset', `${offset}px`);
   }
 
-  function updateVcsButtons() {
+  function updateVcsButtons(options = {}) {
     if (!el.vcsHistoryBtn || !el.vcsDock) return;
     if (!state.vcs || (!state.vcs.hasGit && !state.vcs.hasJj)) {
       el.vcsHistoryBtn.style.display = 'none';
@@ -16800,7 +16801,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.vcsHistoryBtn.classList.toggle('active', state.vcsOpen);
     el.vcsHistoryBtn.setAttribute('aria-checked', String(!!state.vcsOpen));
     if (el.vcsHistoryCheck) el.vcsHistoryCheck.textContent = state.vcsOpen ? '✓' : '';
+    const noAnim = !!(options && options.instant) || document.documentElement.classList.contains('mv-restoring');
+    if (noAnim) el.vcsDock.classList.add('resizing');
     el.vcsDock.classList.toggle('hidden', !state.vcsOpen);
+    if (noAnim) {
+      void el.vcsDock.offsetWidth;
+      requestAnimationFrame(() => {
+        if (el.vcsDock) el.vcsDock.classList.remove('resizing');
+      });
+    }
     updateVcsRightOffset();
     let label = '';
     if (state.vcs.hasJj && state.vcs.hasGit) {
