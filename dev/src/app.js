@@ -7830,11 +7830,91 @@
     return html + suffix;
   }
 
-  function highlightDomMatches(rootEl, query, caseSensitive) {
-    if (!rootEl || !query) return [];
+  function parseFolderSearchQuery(rawQuery) {
+    const tokens = [];
+    const s = String(rawQuery || '').trim();
+    let i = 0;
+    while (i < s.length) {
+      while (i < s.length && /[\s\u3000]/.test(s[i])) i++;
+      if (i >= s.length) break;
+      let neg = false;
+      if (s[i] === '-' && i + 1 < s.length && !/[\s\u3000]/.test(s[i + 1])) {
+        neg = true;
+        i++;
+      }
+      if (s[i] === '"' || s[i] === '\u201c') {
+        const quoteChar = s[i] === '"' ? '"' : '\u201d';
+        i++;
+        let buf = '';
+        while (i < s.length && s[i] !== quoteChar) {
+          if (s[i] === '\\' && i + 1 < s.length) {
+            buf += s[i + 1];
+            i += 2;
+          } else {
+            buf += s[i];
+            i++;
+          }
+        }
+        if (i < s.length && s[i] === quoteChar) i++;
+        if (buf) tokens.push({ type: neg ? 'not' : 'term', value: buf });
+      } else {
+        let buf = '';
+        while (i < s.length && !/[\s\u3000]/.test(s[i])) {
+          buf += s[i];
+          i++;
+        }
+        if (!neg && (buf === 'OR' || buf === '|')) {
+          tokens.push({ type: 'or' });
+        } else if (buf) {
+          tokens.push({ type: neg ? 'not' : 'term', value: buf });
+        }
+      }
+    }
+    const andGroups = [];
+    const notTerms = [];
+    let currentOrGroup = null;
+    let expectOr = false;
+    for (const tok of tokens) {
+      if (tok.type === 'not') {
+        notTerms.push(tok.value);
+        expectOr = false;
+      } else if (tok.type === 'or') {
+        if (currentOrGroup && currentOrGroup.length) expectOr = true;
+      } else if (tok.type === 'term') {
+        if (expectOr && currentOrGroup) {
+          currentOrGroup.push(tok.value);
+          expectOr = false;
+        } else {
+          currentOrGroup = [tok.value];
+          andGroups.push(currentOrGroup);
+        }
+      }
+    }
+    const seen = new Set();
+    const allPositiveTerms = [];
+    for (const grp of andGroups) {
+      for (const t of grp) {
+        if (!seen.has(t)) {
+          seen.add(t);
+          allPositiveTerms.push(t);
+        }
+      }
+    }
+    return { andGroups, notTerms, allPositiveTerms };
+  }
+
+  function buildFolderSearchTermsRegex(terms, caseSensitive) {
+    const list = (Array.isArray(terms) ? terms : [terms]).filter(Boolean);
+    if (!list.length) return null;
+    const sorted = [...new Set(list)].sort((a, b) => b.length - a.length);
+    const pattern = sorted.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    return new RegExp(pattern, caseSensitive ? 'g' : 'gi');
+  }
+
+  function highlightDomMatches(rootEl, queryOrTerms, caseSensitive) {
+    const re = buildFolderSearchTermsRegex(queryOrTerms, caseSensitive);
+    if (!rootEl || !re) return [];
     const marks = [];
-    const needle = caseSensitive ? query : query.toLowerCase();
-    const nLen = query.length;
     const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
@@ -7849,26 +7929,28 @@
     const textNodes = [];
     let cur;
     while ((cur = walker.nextNode())) {
-      const hay = caseSensitive ? cur.nodeValue : cur.nodeValue.toLowerCase();
-      if (hay.indexOf(needle) !== -1) textNodes.push(cur);
+      re.lastIndex = 0;
+      if (re.test(cur.nodeValue)) textNodes.push(cur);
     }
     for (const node of textNodes) {
       const text = node.nodeValue;
-      const hay = caseSensitive ? text : text.toLowerCase();
+      re.lastIndex = 0;
       let pos = 0;
-      let idx = hay.indexOf(needle, pos);
-      if (idx === -1) continue;
+      let m;
       const frag = document.createDocumentFragment();
-      while (idx !== -1) {
-        if (idx > pos) frag.appendChild(document.createTextNode(text.slice(pos, idx)));
+      let matched = false;
+      while ((m = re.exec(text)) !== null) {
+        if (!m[0].length) break;
+        matched = true;
+        if (m.index > pos) frag.appendChild(document.createTextNode(text.slice(pos, m.index)));
         const mark = document.createElement('mark');
         mark.className = 'fs-hl';
-        mark.textContent = text.slice(idx, idx + nLen);
+        mark.textContent = m[0];
         frag.appendChild(mark);
         marks.push(mark);
-        pos = idx + nLen;
-        idx = hay.indexOf(needle, pos);
+        pos = m.index + m[0].length;
       }
+      if (!matched) continue;
       if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
       node.parentNode.replaceChild(frag, node);
     }
@@ -7981,13 +8063,14 @@
         if (previewSeq !== state.folderSearch.previewSeq) return;
       }
 
-      const marks = highlightDomMatches(el.folderSearchPreviewBody, query, caseSensitive);
+      const parsedTerms = parseFolderSearchQuery(query).allPositiveTerms;
+      const marks = highlightDomMatches(el.folderSearchPreviewBody, parsedTerms, caseSensitive);
       const diagramHits = [];
-      if (query) {
-        const needle = caseSensitive ? query : query.toLowerCase();
+      const diagramRe = buildFolderSearchTermsRegex(parsedTerms, caseSensitive);
+      if (diagramRe) {
         const checkHit = (node, text) => {
-          const hay = caseSensitive ? text : text.toLowerCase();
-          if (hay.indexOf(needle) !== -1) {
+          diagramRe.lastIndex = 0;
+          if (diagramRe.test(text)) {
             node.classList.add('fs-diagram-hit');
             diagramHits.push(node);
           }
@@ -8082,7 +8165,7 @@
     `;
     const tbody = el.folderSearchPreviewBody.querySelector('.code-table tbody');
     if (tbody && query) {
-      highlightDomMatches(tbody, query, caseSensitive);
+      highlightDomMatches(tbody, parseFolderSearchQuery(query).allPositiveTerms, caseSensitive);
     }
     if (targetLine) {
       const row = el.folderSearchPreviewBody.querySelector(`tr[data-line="${targetLine}"]`);
@@ -8165,8 +8248,9 @@
   async function runFolderSearch() {
     if (!el.folderSearchInput) return;
     const query = el.folderSearchInput.value;
-    if (!query) {
-      if (el.folderSearchStatus) el.folderSearchStatus.textContent = '検索キーワードを入力してください';
+    const parsedQuery = parseFolderSearchQuery(query);
+    if (!parsedQuery.andGroups.length) {
+      if (el.folderSearchStatus) el.folderSearchStatus.textContent = '検索キーワード（ポジティブ語句）を入力してください';
       el.folderSearchInput.focus();
       return;
     }
@@ -8221,13 +8305,15 @@
         : '<div class="fs-empty-hint">検索対象のテキストファイルがありません。</div>';
     }
 
-    const needle = caseSensitive ? query : query.toLowerCase();
-    const nLen = query.length;
     const foundFiles = [];
     let processed = 0;
     let totalMatches = 0;
     let cursorIdx = 0;
     let capped = false;
+
+    const normTerm = (t) => (caseSensitive ? t : t.toLowerCase());
+    const notList = parsedQuery.notTerms.map(normTerm);
+    const andGroupsNorm = parsedQuery.andGroups.map(grp => grp.map(t => ({ raw: t, norm: normTerm(t) })));
 
     async function worker() {
       while (cursorIdx < candidates.length && seq === state.folderSearch.seq && !capped) {
@@ -8240,19 +8326,48 @@
             processed++;
             continue;
           }
+          const hayFile = caseSensitive ? text : text.toLowerCase();
+          if (notList.some(nt => hayFile.indexOf(nt) !== -1)) {
+            processed++;
+            continue;
+          }
+          const matchedTerms = [];
+          let allGroupsOk = true;
+          for (const grp of andGroupsNorm) {
+            let grpOk = false;
+            for (const item of grp) {
+              if (hayFile.indexOf(item.norm) !== -1) {
+                grpOk = true;
+                matchedTerms.push(item.raw);
+              }
+            }
+            if (!grpOk) {
+              allGroupsOk = false;
+              break;
+            }
+          }
+          if (!allGroupsOk) {
+            processed++;
+            continue;
+          }
+          const lineRe = buildFolderSearchTermsRegex(matchedTerms, caseSensitive);
+          if (!lineRe) {
+            processed++;
+            continue;
+          }
           const lines = text.split(/\r?\n/);
           const fileMatches = [];
           let truncated = false;
           for (let li = 0; li < lines.length; li++) {
             const lineText = lines[li];
-            const hay = caseSensitive ? lineText : lineText.toLowerCase();
-            let pos = hay.indexOf(needle, 0);
-            if (pos === -1) continue;
+            lineRe.lastIndex = 0;
+            let m;
             const ranges = [];
-            while (pos !== -1) {
-              ranges.push({ start: pos, end: pos + nLen });
-              pos = hay.indexOf(needle, pos + nLen);
+            while ((m = lineRe.exec(lineText)) !== null) {
+              if (!m[0].length) break;
+              ranges.push({ start: m.index, end: m.index + m[0].length });
             }
+            if (!ranges.length) continue;
             fileMatches.push({ line: li + 1, text: lineText, ranges });
             totalMatches += ranges.length;
             if (fileMatches.length >= FS_MAX_MATCHES_PER_FILE) {
@@ -8352,14 +8467,16 @@
     el.folderSearchOpenMainBtn.addEventListener('click', async () => {
       const targetPath = state.folderSearch.selectedPath;
       if (!targetPath) return;
-      const query = el.folderSearchInput ? el.folderSearchInput.value : '';
+      const rawQuery = el.folderSearchInput ? el.folderSearchInput.value : '';
+      const parsed = parseFolderSearchQuery(rawQuery);
+      const findTerm = parsed.allPositiveTerms[0] || rawQuery;
       const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
       closeFolderSearchModal();
       await openFile(targetPath);
-      if (query) {
-        state.findQuery = query;
+      if (findTerm) {
+        state.findQuery = findTerm;
         state.findCase = caseSensitive;
-        if (el.findInput) el.findInput.value = query;
+        if (el.findInput) el.findInput.value = findTerm;
         if (el.findCaseBtn) el.findCaseBtn.classList.toggle('active', caseSensitive);
         runDocumentFind(false);
       }
