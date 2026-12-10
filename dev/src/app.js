@@ -8008,9 +8008,53 @@
         const pos = a.compareDocumentPosition(b);
         return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
       });
-      if (allHits.length) {
+
+      let targetEl = null;
+      if (useSlide && targetLine) {
+        const starts = getMarpSlideStartLines(rawText);
+        if (starts.length) {
+          const zeroLine = targetLine - 1;
+          let targetSlideIdx = 0;
+          for (let i = 0; i < starts.length; i++) {
+            if (starts[i] <= zeroLine) targetSlideIdx = i;
+            else break;
+          }
+          const slideItems = el.folderSearchPreviewBody.querySelectorAll('.fs-marp-slide-item');
+          if (slideItems[targetSlideIdx]) targetEl = slideItems[targetSlideIdx];
+        }
+      } else if (!useSlide && targetLine && allHits.length > 1) {
+        const rawLines = rawText.split(/\r?\n/);
+        const rawLine = (rawLines[targetLine - 1] || '').trim();
+        const cleaned = rawLine
+          .replace(/^[\s>*#\-\d.|]+/, '')
+          .replace(/[`*_~[\]()]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+        const tokens = cleaned.split(/\s+/).filter(t => t.length >= 2);
+        let bestScore = -1;
+        for (const hit of allHits) {
+          const blk = hit.closest('p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, pre, .mermaid-wrap') || hit;
+          const blkText = `${blk.dataset && blk.dataset.fsRaw ? blk.dataset.fsRaw + ' ' : ''}${blk.textContent || ''}`
+            .replace(/\s+/g, ' ')
+            .toLowerCase();
+          let score = 0;
+          if (cleaned && blkText.includes(cleaned)) score += 100;
+          for (const tk of tokens) {
+            if (blkText.includes(tk)) score += tk.length;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            targetEl = hit;
+          }
+        }
+      }
+      if (!targetEl && allHits.length) {
+        targetEl = allHits[0].closest('.fs-marp-slide-item') || allHits[0];
+      }
+
+      if (targetEl) {
         const bodyEl = el.folderSearchPreviewBody;
-        const targetEl = allHits[0].closest('.fs-marp-slide-item') || allHits[0];
         const bodyRect = bodyEl.getBoundingClientRect();
         const hitRect = targetEl.getBoundingClientRect();
         const nextTop = hitRect.top - bodyRect.top + bodyEl.scrollTop - Math.max(0, (bodyEl.clientHeight - hitRect.height) / 2);
