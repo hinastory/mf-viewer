@@ -519,6 +519,21 @@
     outline: 2px solid #ea580c;
     border-radius: 2px;
   }
+  .find-diagram-hit {
+    outline: 2.5px solid #eab308;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(254, 240, 138, 0.5);
+    border-radius: 6px;
+  }
+  [data-theme="dark"] .find-diagram-hit {
+    outline-color: #facc15;
+    box-shadow: 0 0 0 4px rgba(202, 138, 4, 0.45);
+  }
+  .find-diagram-hit.current {
+    outline: 3px solid #ea580c;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.4);
+  }
   td.csv-find-current {
     outline: 2px solid #f97316;
     outline-offset: -2px;
@@ -4117,7 +4132,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.5.20261210232421</div>
+    <div class="about-meta">Version 0.9.5.20261210232729</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -11931,7 +11946,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.5.20261210232421\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.5.20261210232729\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -12966,6 +12981,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       parents.forEach(p => { try { p.normalize(); } catch (_) {} });
     }
     el.contentArea.querySelectorAll('td.csv-find-current').forEach(td => td.classList.remove('csv-find-current'));
+    el.contentArea.querySelectorAll('.find-diagram-hit').forEach(node => node.classList.remove('find-diagram-hit', 'current'));
     state.findMatches = [];
     state.findIndex = -1;
     updateFindCountDisplay();
@@ -12978,7 +12994,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       updateFindCountDisplay();
       return;
     }
-    el.contentArea.querySelectorAll('mark.find-hl.current').forEach(m => m.classList.remove('current'));
+    el.contentArea.querySelectorAll('mark.find-hl.current, .find-diagram-hit.current').forEach(m => m.classList.remove('current'));
     const cur = state.findMatches[state.findIndex];
     if (cur && cur.isConnected) {
       cur.classList.add('current');
@@ -13047,9 +13063,40 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       tNode.parentNode.replaceChild(frag, tNode);
     }
 
-    state.findMatches = matchedMarks;
-    if (matchedMarks.length) {
-      state.findIndex = keepIndex && state.findIndex >= 0 ? Math.min(state.findIndex, matchedMarks.length - 1) : 0;
+    const diagramHits = [];
+    if (!codeCells.length) {
+      const needle = state.findCase ? q : q.toLowerCase();
+      const checkDiagramHit = (node, text) => {
+        if (!node || node.closest('.marp-notes, button')) return;
+        const hay = state.findCase ? text : text.toLowerCase();
+        if (hay.indexOf(needle) !== -1) {
+          node.classList.add('find-diagram-hit');
+          diagramHits.push(node);
+        }
+      };
+      el.contentArea.querySelectorAll('.mermaid-wrap').forEach(wrap => {
+        checkDiagramHit(wrap, `${wrap.dataset.raw || ''}\n${wrap.textContent || ''}`);
+      });
+      el.contentArea.querySelectorAll('svg').forEach(svg => {
+        if (svg.closest('.mermaid-wrap, mjx-container, button')) return;
+        checkDiagramHit(svg, svg.textContent || '');
+      });
+      el.contentArea.querySelectorAll('mjx-container').forEach(mjx => {
+        checkDiagramHit(mjx, mjx.textContent || '');
+      });
+    }
+
+    const allMatches = diagramHits.length
+      ? [...matchedMarks, ...diagramHits].sort((a, b) => {
+          if (a === b) return 0;
+          const pos = a.compareDocumentPosition(b);
+          return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
+        })
+      : matchedMarks;
+
+    state.findMatches = allMatches;
+    if (allMatches.length) {
+      state.findIndex = keepIndex && state.findIndex >= 0 ? Math.min(state.findIndex, allMatches.length - 1) : 0;
       focusCurrentFindMatch();
     } else {
       updateFindCountDisplay();
@@ -13763,6 +13810,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     const mermaidNodes = container.querySelectorAll('.mermaid');
     if (mermaidNodes.length) {
+      mermaidNodes.forEach(m => {
+        const wrap = m.closest('.mermaid-wrap');
+        if (wrap && !wrap.dataset.raw && !m.querySelector('svg')) {
+          wrap.dataset.raw = m.textContent || '';
+        }
+      });
       await runMermaidSerialized(mermaidNodes);
     }
     if (window.MathJax && MathJax.typesetPromise) {

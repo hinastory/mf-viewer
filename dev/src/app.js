@@ -2670,6 +2670,7 @@
       parents.forEach(p => { try { p.normalize(); } catch (_) {} });
     }
     el.contentArea.querySelectorAll('td.csv-find-current').forEach(td => td.classList.remove('csv-find-current'));
+    el.contentArea.querySelectorAll('.find-diagram-hit').forEach(node => node.classList.remove('find-diagram-hit', 'current'));
     state.findMatches = [];
     state.findIndex = -1;
     updateFindCountDisplay();
@@ -2682,7 +2683,7 @@
       updateFindCountDisplay();
       return;
     }
-    el.contentArea.querySelectorAll('mark.find-hl.current').forEach(m => m.classList.remove('current'));
+    el.contentArea.querySelectorAll('mark.find-hl.current, .find-diagram-hit.current').forEach(m => m.classList.remove('current'));
     const cur = state.findMatches[state.findIndex];
     if (cur && cur.isConnected) {
       cur.classList.add('current');
@@ -2751,9 +2752,40 @@
       tNode.parentNode.replaceChild(frag, tNode);
     }
 
-    state.findMatches = matchedMarks;
-    if (matchedMarks.length) {
-      state.findIndex = keepIndex && state.findIndex >= 0 ? Math.min(state.findIndex, matchedMarks.length - 1) : 0;
+    const diagramHits = [];
+    if (!codeCells.length) {
+      const needle = state.findCase ? q : q.toLowerCase();
+      const checkDiagramHit = (node, text) => {
+        if (!node || node.closest('.marp-notes, button')) return;
+        const hay = state.findCase ? text : text.toLowerCase();
+        if (hay.indexOf(needle) !== -1) {
+          node.classList.add('find-diagram-hit');
+          diagramHits.push(node);
+        }
+      };
+      el.contentArea.querySelectorAll('.mermaid-wrap').forEach(wrap => {
+        checkDiagramHit(wrap, `${wrap.dataset.raw || ''}\n${wrap.textContent || ''}`);
+      });
+      el.contentArea.querySelectorAll('svg').forEach(svg => {
+        if (svg.closest('.mermaid-wrap, mjx-container, button')) return;
+        checkDiagramHit(svg, svg.textContent || '');
+      });
+      el.contentArea.querySelectorAll('mjx-container').forEach(mjx => {
+        checkDiagramHit(mjx, mjx.textContent || '');
+      });
+    }
+
+    const allMatches = diagramHits.length
+      ? [...matchedMarks, ...diagramHits].sort((a, b) => {
+          if (a === b) return 0;
+          const pos = a.compareDocumentPosition(b);
+          return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
+        })
+      : matchedMarks;
+
+    state.findMatches = allMatches;
+    if (allMatches.length) {
+      state.findIndex = keepIndex && state.findIndex >= 0 ? Math.min(state.findIndex, allMatches.length - 1) : 0;
       focusCurrentFindMatch();
     } else {
       updateFindCountDisplay();
@@ -3467,6 +3499,12 @@
     }
     const mermaidNodes = container.querySelectorAll('.mermaid');
     if (mermaidNodes.length) {
+      mermaidNodes.forEach(m => {
+        const wrap = m.closest('.mermaid-wrap');
+        if (wrap && !wrap.dataset.raw && !m.querySelector('svg')) {
+          wrap.dataset.raw = m.textContent || '';
+        }
+      });
       await runMermaidSerialized(mermaidNodes);
     }
     if (window.MathJax && MathJax.typesetPromise) {
