@@ -242,6 +242,7 @@
     folderSearchModal: document.getElementById('folderSearchModal'),
     folderSearchCloseBtn: document.getElementById('folderSearchCloseBtn'),
     folderSearchInput: document.getElementById('folderSearchInput'),
+    folderSearchClearBtn: document.getElementById('folderSearchClearBtn'),
     folderSearchRunBtn: document.getElementById('folderSearchRunBtn'),
     folderSearchStopBtn: document.getElementById('folderSearchStopBtn'),
     folderSearchGitignoreChk: document.getElementById('folderSearchGitignoreChk'),
@@ -7792,6 +7793,7 @@
       el.folderSearchResults.innerHTML = '<div class="fs-empty-hint">フォルダが開かれていません。<br>先に「ファイル → フォルダを開く」からフォルダを読み込んでください。</div>';
     }
     if (el.folderSearchInput) {
+      updateFolderSearchClearBtn();
       setTimeout(() => {
         el.folderSearchInput.focus();
         el.folderSearchInput.select();
@@ -8452,12 +8454,27 @@
       if (el.folderSearchStatus) el.folderSearchStatus.textContent += ' (中止)';
     });
   }
+  function updateFolderSearchClearBtn() {
+    if (!el.folderSearchClearBtn) return;
+    const hasValue = !!(el.folderSearchInput && el.folderSearchInput.value.length > 0);
+    el.folderSearchClearBtn.classList.toggle('hidden', !hasValue);
+  }
   if (el.folderSearchInput) {
+    el.folderSearchInput.addEventListener('input', updateFolderSearchClearBtn);
     el.folderSearchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
         runFolderSearch();
       }
+    });
+  }
+  if (el.folderSearchClearBtn) {
+    el.folderSearchClearBtn.addEventListener('click', () => {
+      if (el.folderSearchInput) {
+        el.folderSearchInput.value = '';
+        el.folderSearchInput.focus();
+      }
+      updateFolderSearchClearBtn();
     });
   }
   [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {

@@ -3280,11 +3280,45 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     gap: 8px;
     flex-shrink: 0;
   }
-  .fs-query-input {
+  .fs-query-wrap {
+    position: relative;
     flex: 1;
     min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+  .fs-query-input {
+    width: 100%;
+    min-width: 0;
     font-size: 14px;
-    padding: 8px 12px;
+    padding: 8px 34px 8px 12px;
+  }
+  .fs-query-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .fs-query-clear:hover {
+    background: rgba(128, 128, 128, 0.14);
+    color: var(--text);
+  }
+  .fs-query-clear.hidden {
+    display: none;
   }
   .fs-options-row {
     display: flex;
@@ -4144,7 +4178,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.6.20261210235933</div>
+    <div class="about-meta">Version 0.9.6.20261211000316</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -4194,7 +4228,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       <button type="button" class="fs-close-btn" id="folderSearchCloseBtn" title="閉じる (Esc)" aria-label="閉じる">✕</button>
     </div>
     <div class="fs-search-row">
-      <input type="text" class="search-input fs-query-input" id="folderSearchInput" placeholder="検索キーワード (スペース=AND / OR / &quot;...&quot;=フレーズ / -除外)">
+      <div class="fs-query-wrap">
+        <input type="text" class="search-input fs-query-input" id="folderSearchInput" placeholder="検索キーワード (スペース=AND / OR / &quot;...&quot;=フレーズ / -除外)">
+        <button type="button" class="fs-query-clear hidden" id="folderSearchClearBtn" title="検索キーワードを消去" aria-label="検索キーワードを消去">✕</button>
+      </div>
       <button type="button" class="primary" id="folderSearchRunBtn">🔍 検索</button>
       <button type="button" id="folderSearchStopBtn" style="display:none;">⏹ 中止</button>
     </div>
@@ -10565,6 +10602,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     folderSearchModal: document.getElementById('folderSearchModal'),
     folderSearchCloseBtn: document.getElementById('folderSearchCloseBtn'),
     folderSearchInput: document.getElementById('folderSearchInput'),
+    folderSearchClearBtn: document.getElementById('folderSearchClearBtn'),
     folderSearchRunBtn: document.getElementById('folderSearchRunBtn'),
     folderSearchStopBtn: document.getElementById('folderSearchStopBtn'),
     folderSearchGitignoreChk: document.getElementById('folderSearchGitignoreChk'),
@@ -11958,7 +11996,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.6.20261210235933\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.6.20261211000316\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -18115,6 +18153,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       el.folderSearchResults.innerHTML = '<div class="fs-empty-hint">フォルダが開かれていません。<br>先に「ファイル → フォルダを開く」からフォルダを読み込んでください。</div>';
     }
     if (el.folderSearchInput) {
+      updateFolderSearchClearBtn();
       setTimeout(() => {
         el.folderSearchInput.focus();
         el.folderSearchInput.select();
@@ -18775,12 +18814,27 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (el.folderSearchStatus) el.folderSearchStatus.textContent += ' (中止)';
     });
   }
+  function updateFolderSearchClearBtn() {
+    if (!el.folderSearchClearBtn) return;
+    const hasValue = !!(el.folderSearchInput && el.folderSearchInput.value.length > 0);
+    el.folderSearchClearBtn.classList.toggle('hidden', !hasValue);
+  }
   if (el.folderSearchInput) {
+    el.folderSearchInput.addEventListener('input', updateFolderSearchClearBtn);
     el.folderSearchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
         runFolderSearch();
       }
+    });
+  }
+  if (el.folderSearchClearBtn) {
+    el.folderSearchClearBtn.addEventListener('click', () => {
+      if (el.folderSearchInput) {
+        el.folderSearchInput.value = '';
+        el.folderSearchInput.focus();
+      }
+      updateFolderSearchClearBtn();
     });
   }
   [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {

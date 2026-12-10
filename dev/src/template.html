@@ -116,7 +116,10 @@
       <button type="button" class="fs-close-btn" id="folderSearchCloseBtn" title="閉じる (Esc)" aria-label="閉じる">✕</button>
     </div>
     <div class="fs-search-row">
-      <input type="text" class="search-input fs-query-input" id="folderSearchInput" placeholder="検索キーワード (スペース=AND / OR / &quot;...&quot;=フレーズ / -除外)">
+      <div class="fs-query-wrap">
+        <input type="text" class="search-input fs-query-input" id="folderSearchInput" placeholder="検索キーワード (スペース=AND / OR / &quot;...&quot;=フレーズ / -除外)">
+        <button type="button" class="fs-query-clear hidden" id="folderSearchClearBtn" title="検索キーワードを消去" aria-label="検索キーワードを消去">✕</button>
+      </div>
       <button type="button" class="primary" id="folderSearchRunBtn">🔍 検索</button>
       <button type="button" id="folderSearchStopBtn" style="display:none;">⏹ 中止</button>
     </div>

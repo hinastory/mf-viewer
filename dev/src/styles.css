@@ -3263,11 +3263,45 @@
     gap: 8px;
     flex-shrink: 0;
   }
-  .fs-query-input {
+  .fs-query-wrap {
+    position: relative;
     flex: 1;
     min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+  .fs-query-input {
+    width: 100%;
+    min-width: 0;
     font-size: 14px;
-    padding: 8px 12px;
+    padding: 8px 34px 8px 12px;
+  }
+  .fs-query-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .fs-query-clear:hover {
+    background: rgba(128, 128, 128, 0.14);
+    color: var(--text);
+  }
+  .fs-query-clear.hidden {
+    display: none;
   }
   .fs-options-row {
     display: flex;
