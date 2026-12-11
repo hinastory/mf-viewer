@@ -1071,20 +1071,26 @@
   }
   .config-col-val {
     width: 1%;
-    max-width: 480px;
+    white-space: nowrap;
     font-family: Consolas, "Cascadia Code", monospace;
     font-size: 12.5px;
-    word-break: break-word;
   }
   .config-container.hide-comments .config-col-val {
     width: auto;
-    max-width: none;
   }
   .config-val-wrap {
     display: flex;
     align-items: baseline;
     gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .config-val-wrap:has(.config-str-toggle) {
     flex-wrap: wrap;
+  }
+  .config-col-val :not(.config-str-clamped):has(+ .config-str-toggle) {
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-width: 56ch;
   }
   .config-str-clamped {
     display: inline-block;
