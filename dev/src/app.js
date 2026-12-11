@@ -3658,8 +3658,74 @@
 
   let presPreviewTarget = null;
   let presPreviewSeq = 0;
+  let presPreviewAnimSeq = 0;
+  let presPreviewCloseTimer = null;
+  let lastPresPreviewOrigin = null;
   let presPreviewStyleEl = null;
   let presPreviewResizeObs = null;
+
+  function getLinkOriginPoint(targetEl, event) {
+    if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
+      return { x: event.clientX, y: event.clientY };
+    }
+    if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
+      const rect = targetEl.getBoundingClientRect();
+      if (rect.width > 0 || rect.height > 0) {
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }
+    }
+    return null;
+  }
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function animatePresPreviewOpen(origin) {
+    const modal = el.presPreviewModal;
+    const card = modal && modal.querySelector('.pres-preview-card');
+    if (!modal || !card) return;
+    if (prefersReducedMotion()) {
+      modal.classList.remove('is-closing');
+      modal.classList.add('visible', 'is-open');
+      card.style.transform = '';
+      card.style.opacity = '';
+      card.style.transition = '';
+      return;
+    }
+    const animId = ++presPreviewAnimSeq;
+    modal.classList.remove('is-closing', 'is-open');
+    modal.classList.add('visible');
+    card.style.transition = 'none';
+    card.style.transform = 'none';
+    card.style.opacity = '0';
+    const rect = card.getBoundingClientRect();
+    let dx = 0;
+    let dy = 16;
+    let startScale = 0.92;
+    if (origin && rect.width > 0 && rect.height > 0) {
+      dx = origin.x - (rect.left + rect.width / 2);
+      dy = origin.y - (rect.top + rect.height / 2);
+      startScale = 0.16;
+    }
+    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${startScale})`;
+    card.style.opacity = '0';
+    void card.offsetWidth;
+    card.style.transition = '';
+    requestAnimationFrame(() => {
+      if (animId !== presPreviewAnimSeq) return;
+      modal.classList.add('is-open');
+      card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      card.style.opacity = '1';
+    });
+    const cleanup = () => {
+      if (animId !== presPreviewAnimSeq) return;
+      card.style.transform = '';
+      card.style.opacity = '';
+    };
+    card.addEventListener('transitionend', cleanup, { once: true });
+    setTimeout(cleanup, 340);
+  }
 
   function clearPresPreviewResources() {
     if (presPreviewResizeObs) {
@@ -3675,27 +3741,84 @@
     }
   }
 
-  function closePresPreviewModal() {
+  function closePresPreviewModal(immediate = false) {
     presPreviewSeq++;
-    clearPresPreviewResources();
-    if (el.presPreviewModal) el.presPreviewModal.classList.remove('visible');
-    if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
-    presPreviewTarget = null;
+    presPreviewAnimSeq++;
+    if (presPreviewCloseTimer) {
+      clearTimeout(presPreviewCloseTimer);
+      presPreviewCloseTimer = null;
+    }
+    const modal = el.presPreviewModal;
+    const card = modal && modal.querySelector('.pres-preview-card');
+    if (!modal || !modal.classList.contains('visible') || immediate === true || prefersReducedMotion() || !card) {
+      clearPresPreviewResources();
+      if (modal) modal.classList.remove('visible', 'is-open', 'is-closing');
+      if (card) {
+        card.style.transform = '';
+        card.style.opacity = '';
+        card.style.transition = '';
+      }
+      if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
+      presPreviewTarget = null;
+      lastPresPreviewOrigin = null;
+      return;
+    }
+    const closeSeq = presPreviewSeq;
+    const rect = card.getBoundingClientRect();
+    let dx = 0;
+    let dy = 12;
+    let endScale = 0.92;
+    if (lastPresPreviewOrigin && rect.width > 0 && rect.height > 0) {
+      dx = lastPresPreviewOrigin.x - (rect.left + rect.width / 2);
+      dy = lastPresPreviewOrigin.y - (rect.top + rect.height / 2);
+      endScale = 0.16;
+    }
+    modal.classList.remove('is-open');
+    modal.classList.add('is-closing');
+    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${endScale})`;
+    card.style.opacity = '0';
+    const finishClose = () => {
+      if (closeSeq !== presPreviewSeq) return;
+      presPreviewCloseTimer = null;
+      clearPresPreviewResources();
+      modal.classList.remove('visible', 'is-open', 'is-closing');
+      card.style.transform = '';
+      card.style.opacity = '';
+      card.style.transition = '';
+      if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
+      presPreviewTarget = null;
+      lastPresPreviewOrigin = null;
+    };
+    card.addEventListener('transitionend', finishClose, { once: true });
+    presPreviewCloseTimer = setTimeout(finishClose, 220);
   }
 
-  async function openPresPreviewModal(filePath, anchor = '') {
+  async function openPresPreviewModal(filePath, anchor = '', origin = null) {
     const info = state.files.get(filePath);
     if (!info || !el.presPreviewModal || !el.presPreviewBody) return;
+    if (presPreviewCloseTimer) {
+      clearTimeout(presPreviewCloseTimer);
+      presPreviewCloseTimer = null;
+    }
+    const wasVisible = el.presPreviewModal.classList.contains('visible') && !el.presPreviewModal.classList.contains('is-closing');
     const seq = ++presPreviewSeq;
     clearPresPreviewResources();
     presPreviewTarget = { path: filePath, anchor };
+    if (!wasVisible) {
+      lastPresPreviewOrigin = origin;
+    }
     const fname = filePath.split('/').pop() || filePath;
     if (el.presPreviewTitle) el.presPreviewTitle.textContent = fname;
     if (el.presPreviewPath) el.presPreviewPath.textContent = anchor ? `${filePath}#${anchor}` : filePath;
     if (el.presPreviewBadge) el.presPreviewBadge.textContent = (info.ext || 'FILE').toUpperCase();
     el.presPreviewBody.innerHTML = '<div class="viewer-loading"><div class="loading-spinner"></div><div>プレビューを読み込み中...</div></div>';
     el.presPreviewBody.scrollTop = 0;
-    el.presPreviewModal.classList.add('visible');
+    if (!wasVisible) {
+      animatePresPreviewOpen(origin);
+    } else {
+      el.presPreviewModal.classList.remove('is-closing');
+      el.presPreviewModal.classList.add('visible', 'is-open');
+    }
 
     try {
       if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg'].includes(info.ext)) {
@@ -3869,7 +3992,7 @@
     el.presPreviewOpenBtn.addEventListener('click', async () => {
       if (!presPreviewTarget) return;
       const { path, anchor } = presPreviewTarget;
-      closePresPreviewModal();
+      closePresPreviewModal(true);
       const parts = path.split('/');
       for (let i = 0; i < parts.length - 1; i++) {
         state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
@@ -3922,7 +4045,7 @@
     });
   }
 
-  async function navigateToHref(rawHref) {
+  async function navigateToHref(rawHref, origin = null) {
     if (!rawHref) return;
     if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
       openExternalHref(rawHref);
@@ -3943,7 +4066,7 @@
     }
     const { resolved, decoded, hashPart } = resolveLinkTarget(rawHref);
     if (state.files.has(resolved)) {
-      await openPresPreviewModal(resolved, hashPart);
+      await openPresPreviewModal(resolved, hashPart, origin);
     } else if (el.currentFileMeta) {
       const prev = el.currentFileMeta.innerHTML;
       el.currentFileMeta.textContent = `リンク先が見つかりません: ${resolved || decoded}`;
@@ -3962,7 +4085,7 @@
       if (!rawHref) return;
       e.preventDefault();
       e.stopPropagation();
-      await navigateToHref(rawHref);
+      await navigateToHref(rawHref, getLinkOriginPoint(a, e));
       return;
     }
 
@@ -4113,7 +4236,7 @@
         item.title = lk.href + slideNote;
         const sub = lk.slideIdx !== undefined ? `<span class="outline-link-sub">P${lk.slideIdx + 1}</span>` : '';
         item.innerHTML = `<span class="outline-slide-num">§</span><span class="outline-item-text">${escapeHtml(lk.label)}</span>${sub}`;
-        item.onclick = () => navigateToHref(lk.href);
+        item.onclick = (e) => navigateToHref(lk.href, getLinkOriginPoint(item, e));
         ancBody.appendChild(item);
       });
     }
@@ -4128,7 +4251,7 @@
         const icon = lk.missing ? '⚠' : '📄';
         const sub = lk.slideIdx !== undefined ? `<span class="outline-link-sub">P${lk.slideIdx + 1}</span>` : '';
         item.innerHTML = `<span class="outline-slide-num">${icon}</span><span class="outline-item-text">${escapeHtml(lk.label)}</span>${sub}`;
-        item.onclick = () => navigateToHref(lk.href);
+        item.onclick = (e) => navigateToHref(lk.href, getLinkOriginPoint(item, e));
         relBody.appendChild(item);
       });
     }
@@ -4141,7 +4264,7 @@
         const slideNote = lk.slideIdx !== undefined ? ` (スライド${lk.slideIdx + 1})` : '';
         item.title = lk.href + slideNote;
         item.innerHTML = `<span class="outline-item-text">${escapeHtml(lk.label)}</span>${lk.host ? `<span class="outline-link-sub">${escapeHtml(lk.host)}</span>` : ''}`;
-        item.onclick = () => navigateToHref(lk.href);
+        item.onclick = (e) => navigateToHref(lk.href, getLinkOriginPoint(item, e));
         extBody.appendChild(item);
       });
     }
