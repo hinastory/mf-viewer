@@ -1,0 +1,42 @@
+# TOML 設定ファイルサンプル
+title = "MF Viewer Config"
+created_at = 2026-12-11T09:30:00Z # RFC 3339 日時
+
+# サーバー設定
+[server]
+host = "localhost" # バインド先ホスト
+port = 8080
+tls_enabled = true
+workers = 4
+docs_url = "https://toml.io/en/v1.0.0"
+banner = """
+複数行テキストの
+サンプル表示"""
+
+[database]
+# 接続プール設定
+max_pool = 10_000
+timeout = 2.5
+ports = [
+  5432, # プライマリ
+  5433, # レプリカ
+]
+options = { sslmode = "require", connect_timeout = 5 }
+
+# サービス一覧（テーブル配列）
+[[services]]
+name = "auth"
+port = 9001
+enabled = true # 認証サービス
+
+[[services]]
+name = "metrics"
+port = 9002
+enabled = false
+endpoint = "http://localhost:9002/metrics"
+
+[[services]]
+name = "worker"
+port = 9003
+enabled = true
+note = "バックグラウンドジョブ用ワーカーで、キューの監視と非同期処理を担当します。長い文字列の折りたたみテスト用テキストです。"

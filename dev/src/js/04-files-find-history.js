@@ -155,7 +155,8 @@
     if (ext === 'html' || ext === 'htm') return '🌐';
     if (['css','scss','less'].includes(ext)) return '🎨';
     if (ext === 'pdf') return '📕';
-    if (['txt','log','ini','conf','env'].includes(ext)) return '📄';
+    if (['ini','toml'].includes(ext)) return '⚙️';
+    if (['txt','log','conf','env'].includes(ext)) return '📄';
     return '💻';
   }
 
@@ -578,6 +579,18 @@
             if (toggleBtn) toggleBtn.textContent = '折りたたむ';
           }
           p = p.parentElement;
+        }
+      }
+      if (cur.closest('.config-container')) {
+        const sec = cur.closest('.config-section');
+        if (sec && sec.classList.contains('collapsed') && typeof sec._setCollapsed === 'function') {
+          sec._setCollapsed(false);
+        }
+        const clamped = cur.closest('.config-str-clamped');
+        if (clamped) {
+          clamped.classList.remove('config-str-clamped');
+          const toggleBtn = clamped.parentElement?.querySelector('.config-str-toggle');
+          if (toggleBtn) toggleBtn.textContent = '折りたたむ';
         }
       }
       cur.classList.add('current');
@@ -1107,6 +1120,7 @@
       state.csvHasHeader = true;
       state.csvShowRaw = !!state.showRawPref;
       state.jsonRaw = !!state.showRawPref;
+      state.configRaw = !!state.showRawPref;
       state.findQuery = '';
       if (el.findInput) el.findInput.value = '';
     }
@@ -1255,6 +1269,9 @@
     } else if (info.ext === 'json' || info.ext === 'jsonl') {
       setFindEnabled(true);
       renderJsonView(text, info.ext === 'jsonl');
+    } else if (info.ext === 'ini' || info.ext === 'toml') {
+      setFindEnabled(true);
+      renderConfigView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {
       await renderMermaidStandalone(text);
     } else if (info.ext === 'md' || info.ext === 'markdown') {

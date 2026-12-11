@@ -299,6 +299,43 @@
       overflow: visible !important;
     }
 
+    /* Config (INI / TOML) */
+    .config-toolbar,
+    .config-row-actions,
+    .config-str-toggle {
+      display: none !important;
+    }
+    .config-container,
+    .config-section {
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+    .config-section-header {
+      background: #f1f5f9 !important;
+      border-bottom-color: #cbd5e1 !important;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .config-str-clamped {
+      display: inline !important;
+      max-width: none !important;
+      white-space: pre-wrap !important;
+      overflow: visible !important;
+    }
+    table.config-table th,
+    table.config-table td {
+      font-size: 10.5px !important;
+      padding: 4px 8px !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    table.config-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
     /* Code & Raw Text */
     .code-viewer {
       background: #ffffff !important;
