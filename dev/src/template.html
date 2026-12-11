@@ -195,6 +195,25 @@
   </div>
 </div>
 
+<div class="modal-backdrop pres-preview-backdrop" id="presPreviewModal" role="dialog" aria-modal="true" aria-labelledby="presPreviewTitle">
+  <div class="modal-card pres-preview-card">
+    <div class="pres-preview-header">
+      <div class="pres-preview-title-wrap">
+        <span class="badge pres-preview-badge" id="presPreviewBadge"></span>
+        <div class="pres-preview-titles">
+          <h3 class="modal-title" id="presPreviewTitle">プレビュー</h3>
+          <div class="pres-preview-path" id="presPreviewPath"></div>
+        </div>
+      </div>
+      <div class="pres-preview-header-actions">
+        <button type="button" class="primary" id="presPreviewOpenBtn">📄 ファイルを表示</button>
+        <button type="button" class="pres-preview-close-btn" id="presPreviewCloseBtn" title="閉じる (Esc)" aria-label="閉じる">✕</button>
+      </div>
+    </div>
+    <div class="pres-preview-body" id="presPreviewBody"></div>
+  </div>
+</div>
+
 <header class="topbar">
   <div class="brand">
     <button id="toggleSidebarBtn" title="サイドバー切替">☰</button>

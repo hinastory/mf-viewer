@@ -1900,6 +1900,122 @@
     justify-content: flex-end;
     gap: 10px;
   }
+  .pres-preview-card {
+    max-width: 920px;
+    width: min(92vw, 920px);
+    max-height: 86vh;
+    padding: 16px 20px;
+    gap: 12px;
+  }
+  .pres-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .pres-preview-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 240px;
+  }
+  .pres-preview-titles {
+    min-width: 0;
+    flex: 1;
+  }
+  .pres-preview-path {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .pres-preview-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .pres-preview-close-btn {
+    padding: 5px 10px;
+    line-height: 1;
+  }
+  .pres-preview-body {
+    flex: 1 1 auto;
+    min-height: 180px;
+    overflow: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    user-select: text;
+  }
+  .pres-preview-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+  }
+  .pres-preview-media {
+    max-width: 100%;
+    max-height: 64vh;
+    display: block;
+    margin: 0 auto;
+    border-radius: 6px;
+    object-fit: contain;
+  }
+  .pres-preview-pdf {
+    width: 100%;
+    height: 64vh;
+    border: none;
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .pres-preview-pre {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: "Segoe UI", "Hiragino Sans", Consolas, monospace;
+  }
+  .pres-preview-table-wrap {
+    overflow: auto;
+    max-height: 60vh;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+  .pres-preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .pres-preview-table th,
+  .pres-preview-table td {
+    border: 1px solid var(--border);
+    padding: 5px 8px;
+    text-align: left;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pres-preview-table th {
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    font-weight: 600;
+  }
   .lightbox-modal-card {
     max-width: min(94vw, 1280px);
     width: 94vw;

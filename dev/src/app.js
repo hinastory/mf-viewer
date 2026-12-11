@@ -238,6 +238,13 @@
     mediaLightboxControls: document.getElementById('mediaLightboxControls'),
     mediaLightboxCloseBtn: document.getElementById('mediaLightboxCloseBtn'),
     mediaLightboxStage: document.getElementById('mediaLightboxStage'),
+    presPreviewModal: document.getElementById('presPreviewModal'),
+    presPreviewBadge: document.getElementById('presPreviewBadge'),
+    presPreviewTitle: document.getElementById('presPreviewTitle'),
+    presPreviewPath: document.getElementById('presPreviewPath'),
+    presPreviewOpenBtn: document.getElementById('presPreviewOpenBtn'),
+    presPreviewCloseBtn: document.getElementById('presPreviewCloseBtn'),
+    presPreviewBody: document.getElementById('presPreviewBody'),
     folderSearchBtn: document.getElementById('folderSearchBtn'),
     folderSearchModal: document.getElementById('folderSearchModal'),
     folderSearchCloseBtn: document.getElementById('folderSearchCloseBtn'),
@@ -1989,6 +1996,7 @@
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
+        (el.presPreviewModal && el.presPreviewModal.classList.contains('visible')) ||
         (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) ||
         el.fileDropdownMenu.classList.contains('visible') ||
         (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
@@ -2002,6 +2010,7 @@
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
       if (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) closeMediaLightbox();
+      if (el.presPreviewModal && el.presPreviewModal.classList.contains('visible')) closePresPreviewModal();
       if (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) closeFolderSearchModal();
       closeFileDropdown();
       closeTopbarMoreMenu();
@@ -3628,13 +3637,13 @@
     }
   }
 
-  function resolveLinkTarget(rawHref) {
+  function resolveLinkTarget(rawHref, basePath = state.activePath || '') {
     const hashIdx = rawHref.indexOf('#');
     const pathPart = (hashIdx >= 0 ? rawHref.slice(0, hashIdx) : rawHref).split('?')[0];
     const hashPart = hashIdx >= 0 ? rawHref.slice(hashIdx + 1) : '';
     let decoded = pathPart;
     try { decoded = decodeURIComponent(pathPart); } catch (_) {}
-    let resolved = resolveRelativeFilePath(decoded, state.activePath || '');
+    let resolved = resolveRelativeFilePath(decoded, basePath);
     if (!state.files.has(resolved)) {
       const clean = decoded.replace(/^(\.\/|\/)+/, '');
       for (const k of state.files.keys()) {
@@ -3645,6 +3654,178 @@
       }
     }
     return { resolved, decoded, hashPart };
+  }
+
+  let presPreviewTarget = null;
+  let presPreviewSeq = 0;
+
+  function closePresPreviewModal() {
+    presPreviewSeq++;
+    if (el.presPreviewModal) el.presPreviewModal.classList.remove('visible');
+    if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
+    presPreviewTarget = null;
+  }
+
+  async function openPresPreviewModal(filePath, anchor = '') {
+    const info = state.files.get(filePath);
+    if (!info || !el.presPreviewModal || !el.presPreviewBody) return;
+    const seq = ++presPreviewSeq;
+    presPreviewTarget = { path: filePath, anchor };
+    const fname = filePath.split('/').pop() || filePath;
+    if (el.presPreviewTitle) el.presPreviewTitle.textContent = fname;
+    if (el.presPreviewPath) el.presPreviewPath.textContent = anchor ? `${filePath}#${anchor}` : filePath;
+    if (el.presPreviewBadge) el.presPreviewBadge.textContent = (info.ext || 'FILE').toUpperCase();
+    el.presPreviewBody.innerHTML = '<div class="viewer-loading"><div class="loading-spinner"></div><div>プレビューを読み込み中...</div></div>';
+    el.presPreviewBody.scrollTop = 0;
+    el.presPreviewModal.classList.add('visible');
+
+    try {
+      if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg'].includes(info.ext)) {
+        let url = state.blobUrls.get(filePath);
+        if (!url) {
+          url = URL.createObjectURL(info.file);
+          state.blobUrls.set(filePath, url);
+        }
+        el.presPreviewBody.innerHTML = `<img class="pres-preview-media" src="${url}" alt="${escapeHtml(fname)}">`;
+        return;
+      }
+      if (info.ext === 'pdf') {
+        let url = state.blobUrls.get(filePath);
+        if (!url) {
+          url = URL.createObjectURL(info.file);
+          state.blobUrls.set(filePath, url);
+        }
+        el.presPreviewBody.innerHTML = `<iframe class="pres-preview-pdf" src="${url}" title="${escapeHtml(fname)}"></iframe>`;
+        return;
+      }
+      if (info.ext === 'csv' || info.ext === 'tsv') {
+        const buf = await info.file.arrayBuffer();
+        if (seq !== presPreviewSeq) return;
+        const decoder = new TextDecoder(state.csvEncoding || 'utf-8');
+        const text = decoder.decode(buf);
+        const parsed = Papa.parse(text, { delimiter: info.ext === 'tsv' ? '\t' : '', skipEmptyLines: true });
+        const rows = parsed.data || [];
+        const maxRows = 50;
+        const slice = rows.slice(0, maxRows);
+        let html = '';
+        if (rows.length > maxRows) {
+          html += `<div class="pres-preview-note">先頭 ${maxRows} 行のみ表示中（全 ${rows.length} 行）。全体・検索・ソートは「ファイルを表示」から開けます。</div>`;
+        }
+        if (slice.length === 0) {
+          html += '<div class="pres-preview-note">データがありません。</div>';
+        } else {
+          const header = slice[0];
+          const bodyRows = slice.slice(1);
+          html += '<div class="pres-preview-table-wrap"><table class="pres-preview-table"><thead><tr>' + header.map(c => `<th>${escapeHtml(String(c ?? ''))}</th>`).join('') + '</tr></thead><tbody>' + bodyRows.map(r => '<tr>' + header.map((_, i) => `<td>${escapeHtml(String(r[i] ?? ''))}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+        }
+        el.presPreviewBody.innerHTML = html;
+        return;
+      }
+      const text = await info.file.text();
+      if (seq !== presPreviewSeq) return;
+      if (info.ext === 'md' || info.ext === 'markdown') {
+        const { meta, body } = parseFrontmatter(text);
+        const isMarp = meta.marp === 'true';
+        const noteHtml = isMarp ? '<div class="pres-preview-note">Marp スライド資料の簡易プレビューです（スライド表示は「ファイルを表示」から開けます）。</div>' : '';
+        const mdHtml = renderMdToHtml(body, filePath);
+        el.presPreviewBody.innerHTML = `${noteHtml}<div class="md-body">${mdHtml}</div>`;
+        await finalizeDiagramsAndMath(el.presPreviewBody);
+        if (seq !== presPreviewSeq) return;
+        if (anchor) {
+          const decodedAnchor = safeDecodeHashPart(anchor);
+          const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`);
+          if (targetEl) targetEl.scrollIntoView({ block: 'start' });
+        }
+        return;
+      }
+      if (info.ext === 'mmd' || info.ext === 'mermaid') {
+        el.presPreviewBody.innerHTML = `<div class="mermaid">${escapeHtml(text)}</div>`;
+        await finalizeDiagramsAndMath(el.presPreviewBody);
+        return;
+      }
+      let displayText = text;
+      if (info.ext === 'json') {
+        try { displayText = JSON.stringify(JSON.parse(text), null, 2); } catch (_) {}
+      }
+      const lines = displayText.split(/\r?\n/);
+      const maxLines = 300;
+      const maxChars = 60000;
+      let truncated = false;
+      if (lines.length > maxLines) {
+        displayText = lines.slice(0, maxLines).join('\n');
+        truncated = true;
+      }
+      if (displayText.length > maxChars) {
+        displayText = displayText.slice(0, maxChars);
+        truncated = true;
+      }
+      const noteHtml = truncated ? `<div class="pres-preview-note">先頭部分のみ表示中（全 ${lines.length} 行）。全体は「ファイルを表示」から開けます。</div>` : '';
+      let codeHtml = escapeHtml(displayText);
+      if (typeof hljs !== 'undefined') {
+        try {
+          if (info.ext && hljs.getLanguage(info.ext)) {
+            codeHtml = hljs.highlight(displayText, { language: info.ext }).value;
+          } else {
+            codeHtml = hljs.highlightAuto(displayText).value;
+          }
+        } catch (_) {}
+      }
+      el.presPreviewBody.innerHTML = `${noteHtml}<pre class="pres-preview-pre"><code>${codeHtml}</code></pre>`;
+    } catch (err) {
+      if (seq !== presPreviewSeq) return;
+      el.presPreviewBody.innerHTML = `<div class="pres-preview-note">プレビューの読み込みに失敗しました: ${escapeHtml(err && err.message ? err.message : String(err))}</div>`;
+    }
+  }
+
+  if (el.presPreviewCloseBtn) {
+    el.presPreviewCloseBtn.addEventListener('click', closePresPreviewModal);
+  }
+  if (el.presPreviewModal) {
+    el.presPreviewModal.addEventListener('click', (e) => {
+      if (e.target === el.presPreviewModal) closePresPreviewModal();
+    });
+  }
+  if (el.presPreviewOpenBtn) {
+    el.presPreviewOpenBtn.addEventListener('click', async () => {
+      if (!presPreviewTarget) return;
+      const { path, anchor } = presPreviewTarget;
+      closePresPreviewModal();
+      const parts = path.split('/');
+      for (let i = 0; i < parts.length - 1; i++) {
+        state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
+      }
+      const wasPres = !!state.presentationMode;
+      if (wasPres) {
+        saveScrollStateToHistory();
+        exitPresentationMode();
+      }
+      await openFile(path, { anchor, skipPreSaveScroll: wasPres });
+    });
+  }
+  if (el.presPreviewBody) {
+    el.presPreviewBody.addEventListener('click', async (e) => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const rawHref = (a.getAttribute('href') || '').trim();
+      if (!rawHref) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
+        window.open(rawHref, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      if (rawHref.startsWith('#')) {
+        const anchor = safeDecodeHashPart(rawHref.slice(1));
+        const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`);
+        if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      const base = (presPreviewTarget && presPreviewTarget.path) || state.activePath || '';
+      const { resolved, hashPart } = resolveLinkTarget(rawHref, base);
+      if (state.files.has(resolved)) {
+        await openPresPreviewModal(resolved, hashPart);
+      }
+    });
   }
 
   async function navigateToHref(rawHref) {
@@ -3668,16 +3849,15 @@
     }
     const { resolved, decoded, hashPart } = resolveLinkTarget(rawHref);
     if (state.files.has(resolved)) {
+      if (state.presentationMode) {
+        await openPresPreviewModal(resolved, hashPart);
+        return;
+      }
       const parts = resolved.split('/');
       for (let i = 0; i < parts.length - 1; i++) {
         state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
       }
-      const wasPres = !!state.presentationMode;
-      if (wasPres) {
-        saveScrollStateToHistory();
-        exitPresentationMode();
-      }
-      await openFile(resolved, { anchor: hashPart, skipPreSaveScroll: wasPres });
+      await openFile(resolved, { anchor: hashPart });
     } else if (el.currentFileMeta) {
       const prev = el.currentFileMeta.innerHTML;
       el.currentFileMeta.textContent = `リンク先が見つかりません: ${resolved || decoded}`;
