@@ -12,7 +12,7 @@
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
 | `COPYRIGHT.md` | 著作権表示・利用許諾（配布対象） |
 | `THIRD_PARTY_LICENSES.md` | 使用サードパーティ OSS のライセンス一覧・著作権表示（配布対象・ビルド時に `viewer.html` へ埋め込み） |
-| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_telemetry.jsonl`, `07_large_sample.csv`, `08_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `others/`, `slides/`, `workbook/datapackage.json`） |
+| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `data/`（`metrics.csv`, `large_sample.csv`, `schema.json`, `telemetry.jsonl`, `workbook/datapackage.json`）, `others/`, `settings/`（`sample.ini`, `sample.toml`, `sample.yaml`）, `slides/`） |
 | `dev/eval/` | 機能検証用の評価サンプル（`overflow_test.md`, `md_style_test.md`, `md_style_test.css`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`css/`（`01-*.css`〜`06-*.css` の機能別スタイルシート）、`js/`（`01-*.js`〜`09-*.js` の機能別アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
@@ -34,7 +34,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.18"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.18` → `0.9.19`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.19"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.19` → `0.9.20`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -100,7 +100,7 @@ print("node --check passed")
   * 右下の吹き出しボタンからモードレスの発表者ノートポップアップが開閉し、スライド移動に追従すること（履歴表示パネルを開いているときは自動で左へ避けて重ならないこと）。
   * 一覧グリッド表示（`🗂️ 一覧表示`）が中央寄せで表示され、`960×540` の比例縮小により縦スクロールバーや配置崩れがないこと（カードクリックでは一覧が解除されず、発表者ノートがあるスライドは右下にノートアイコンが表示されてクリックでトグル開閉でき、右下の常設 FAB は非表示になること）。
 * **比較表示（`⚖️ 比較表示`・2画面ファイル比較）**:
-  * Markdown / Marp / Mermaid / CSV / JSON / SVG で左にプレビュー・右にRaw表示が並び、境界線ドラッグで比率調整できること。
+  * Markdown / Marp / Mermaid / CSV / JSON / 設定ファイル（INI / TOML / YAML）/ SVG で左にプレビュー・右にRaw表示が並び、境界線ドラッグで比率調整できること。
   * 左ペインファイル行のホバー `◫` ボタンや右ペインヘッダーの `📄 別のファイルを選ぶ...`（`#comparePickModal`）から別ファイルを並べて比較でき、`📝 Raw` / `✨ プレビュー` 切替・`⇄ 入替`・`✕` が動作すること。
   * 本体の表示モード切替（Raw表示・一覧表示・折り返し等）やリロード時（URLハッシュ `#file=...&compare=...` / `mv_last_compare`）にも比較用右ペインが維持されること。
   * 比較表示パネルが右から滑らかにスライド開閉し、右ペインのコードビューで横スクロールバーが常に画面下端に表示されること。
@@ -124,7 +124,8 @@ print("node --check passed")
   * 「📁 ファイル ▾」→「🔍 全文検索」（または `Ctrl+Shift+F` / `Cmd+Shift+F`）で `#folderSearchModal` が開き、検索窓右端の `✕` クリアボタン、AND（スペース）／`OR`／`|`／`"..."` フレーズ／`-語句` 除外検索、4分類（ドキュメント / 設定・レンダリング用・データ・言語）のホバー拡張子ポップアップ、`.gitignore に従う`（デフォルトON）、`Aa 大文字/小文字を区別` が機能すること。
   * 右ペインの簡易プレビューでコード行番号・ハイライト・該当行スクロール、`.md` / `.markdown` での `✨ プレビュー` / `📝 Raw表示` 切替（Marp スライドの見切れなし正確なジャンプ、ヒットした発表者ノート `.fs-marp-notes` の自動展開、通常 Markdown での見出し・Mermaid 図内ノードへの正確なジャンプ、Mermaid `<foreignObject>`・SVG `<text>` ハイライト、数式ブロック強調含む）、および `↗ 本体で開く` による検索語引き継ぎが動作すること。
   * 本体のドキュメント内検索（`Ctrl+F` / `Cmd+F`）でも Mermaid `<foreignObject>` の `<mark>` ハイライト、SVG `<text>` の背面矩形＋文字色強調（`.current` でオレンジ切替）、および数式ブロック強調が順送り対象になること。
-* **CSV / Mermaid / 画像 / JSON・JSONL / Data Package**: CSV 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン、Raw表示が正常に動作すること。`05_schema.json` でツリー行全体クリック開閉・階層指定（1〜3）・ホバー時パス/値コピー・JSONPathバー・キー/値絞り込みが動作し、`06_telemetry.jsonl`（2,000行）でデフォルト `📊 テーブル` 表示（仮想スクロール・ソート・`✕ ソート解除`・列幅リサイズ・`#` 行詳細／セル詳細モーダル・印刷展開）および `🌳 ツリー` 切替時の 200 件チャンク展開・遅延 DOM 生成が動作すること。また `datapackage.json` で `🧩 JSONソース` → `📝 Raw表示` に切り替えても `📊 シート表示` ボタンが維持されてシート表示へ戻れること。
+* **CSV / Mermaid / 画像 / JSON・JSONL / Data Package**: CSV 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン、Raw表示が正常に動作すること。`data/schema.json` でツリー行全体クリック開閉・階層指定（1〜3）・ホバー時パス/値コピー・JSONPathバー・キー/値絞り込みが動作し、`data/telemetry.jsonl`（2,000行）でデフォルト `📊 テーブル` 表示（仮想スクロール・ソート・`✕ ソート解除`・列幅リサイズ・`#` 行詳細／セル詳細モーダル・印刷展開）および `🌳 ツリー` 切替時の 200 件チャンク展開・遅延 DOM 生成が動作すること。また `data/workbook/datapackage.json` で `🧩 JSONソース` → `📝 Raw表示` に切り替えても `📊 シート表示` ボタンが維持されてシート表示へ戻れること。
+* **設定ファイル（`settings/sample.{ini,toml,yaml}`）**: セクション折りたたみ、`[[...]]` 配列テーブルの表形式表示、型/YAMLタグバッジ（`.config-type-badge` / `.config-tag-badge`）、コメント・型列トグル、絞り込み入力欄（`width: 240px` でプレースホルダが途切れないこと）、`📋 JSONコピー`、セル/行ダブルクリック詳細モーダル、YAML 複数行スカラー・タグ・マージキー（`<<:`）・複数ドキュメント（`---` / `...`）、Raw表示切替、2画面比較が動作すること。
 
 ---
 
