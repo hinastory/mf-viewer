@@ -53,8 +53,8 @@
 }
 
 .marp-slide.theme-organization:not(.class-toc):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > blockquote:last-child {
-  margin-top: 12px;
-  margin-bottom: 18px;
+  margin-top: 8px;
+  margin-bottom: 8px;
 }
 
 .marp-slide.theme-organization .marp-inner h1 {
@@ -268,8 +268,8 @@
 .marp-slide.theme-organization .marp-inner table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.84em;
-  margin: 8px 0;
+  font-size: 0.82em;
+  margin: 4px 0;
 }
 
 .marp-slide.theme-organization .marp-inner th {
@@ -290,7 +290,7 @@
 
 .marp-slide.theme-organization.class-focus-table .marp-inner th,
 .marp-slide.theme-organization.class-focus-table .marp-inner td {
-  padding: 12px 12px;
+  padding: 8px 10px;
 }
 
 .marp-slide.theme-organization.class-focus-table .marp-inner th:last-child {
