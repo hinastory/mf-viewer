@@ -159,6 +159,7 @@
     border-radius: 8px;
     overflow-x: auto;
     text-align: center;
+    line-height: 1.4;
   }
   .mermaid-wrap svg { max-width: 100%; height: auto; }
   .md-body img,

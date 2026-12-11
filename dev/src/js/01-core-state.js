@@ -3,7 +3,18 @@
  * 依存: なし（IIFEの先頭ファイル。02〜09のすべてのファイルから参照される）
  */
 (() => {
-  mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'default',
+    securityLevel: 'loose',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
+    flowchart: { wrappingWidth: 420 },
+    state: { wrappingWidth: 420 },
+    themeCSS: [
+      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: #f8fafc !important; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }',
+      '.edgeLabel span.edgeLabel, .edgeLabel p { line-height: 1.45; margin: 0; }'
+    ].join('\n')
+  });
 
   const storage = {
     get(key, fallback = null) {
