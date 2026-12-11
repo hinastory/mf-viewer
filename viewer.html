@@ -1777,6 +1777,35 @@
     background: #ca8a04;
     color: #ffffff;
   }
+  .json-view-toggle {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .json-view-toggle button {
+    border: none;
+    border-radius: 0;
+    border-right: 1px solid var(--border);
+    padding: 4px 10px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .json-view-toggle button:last-child {
+    border-right: none;
+  }
+  .json-view-toggle button:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .json-view-toggle button.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
   .json-depth-group {
     display: inline-flex;
     align-items: center;
@@ -1987,6 +2016,33 @@
   .json-summary {
     color: var(--text-muted);
     font-size: 12px;
+  }
+  .json-table-wrap {
+    display: none;
+    overflow: auto;
+    max-height: calc(100vh - 230px);
+  }
+  table.json-table th {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12.5px;
+  }
+  table.json-table td.json-table-obj {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  table.json-table td.json-table-undef {
+    color: var(--text-muted);
+  }
+  table.json-table td.json-table-empty {
+    text-align: center;
+    padding: 20px 12px;
+    height: auto;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .compare-right-body .json-table-wrap {
+    max-height: calc(100vh - 230px);
   }
 
   /* Image View */
@@ -4783,6 +4839,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       padding: 10px 12px !important;
       font-size: 11px !important;
     }
+    .json-table-wrap {
+      max-height: none !important;
+      overflow: visible !important;
+    }
 
     /* Code & Raw Text */
     .code-viewer {
@@ -5005,7 +5065,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.17.20261212015653</div>
+    <div class="about-meta">Version 0.9.17.20261212020057</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -13045,7 +13105,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.17.20261212015653\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.17.20261212020057\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17526,6 +17586,29 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       copyTextWithBtnFeedback(pretty, copyPrettyBtn, '✅ コピー済み');
     };
 
+    const canTable = Array.isArray(data) && data.length > 0
+      && data.some(item => item !== null && typeof item === 'object' && !Array.isArray(item));
+    let viewMode = 'tree';
+
+    let viewToggleWrap = null;
+    let treeViewBtn = null;
+    let tableViewBtn = null;
+    if (canTable) {
+      viewToggleWrap = document.createElement('div');
+      viewToggleWrap.className = 'json-view-toggle';
+      treeViewBtn = document.createElement('button');
+      treeViewBtn.type = 'button';
+      treeViewBtn.className = 'active';
+      treeViewBtn.textContent = '🌳 ツリー';
+      treeViewBtn.title = 'ツリー形式で表示';
+      tableViewBtn = document.createElement('button');
+      tableViewBtn.type = 'button';
+      tableViewBtn.textContent = '📊 テーブル';
+      tableViewBtn.title = 'テーブル形式で表示（ソート・セル詳細表示）';
+      viewToggleWrap.append(treeViewBtn, tableViewBtn);
+      leftGroup.append(viewToggleWrap);
+    }
+
     leftGroup.append(filterWrap, filterCountEl, expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn);
 
     const statsEl = document.createElement('span');
@@ -17585,6 +17668,246 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
     treeBody.appendChild(rootNode);
 
+    let tableWrap = null;
+    let tableInit = false;
+    let tableColumns = [];
+    let tableSortCol = null;
+    let tableSortAsc = true;
+    let tableFilteredRows = [];
+    let tableTbody = null;
+    let tableTheadRow = null;
+
+    function isPlainObject(v) {
+      return v !== null && typeof v === 'object' && !Array.isArray(v);
+    }
+
+    function formatTableCellSearchText(val) {
+      if (val === undefined) return '';
+      if (val === null) return 'null';
+      if (typeof val === 'object') {
+        try { return JSON.stringify(val); } catch (_) { return String(val); }
+      }
+      return String(val);
+    }
+
+    function compareTableCellValues(a, b, asc) {
+      const aUndef = a === undefined;
+      const bUndef = b === undefined;
+      if (aUndef && bUndef) return 0;
+      if (aUndef) return 1;
+      if (bUndef) return -1;
+      const aNull = a === null;
+      const bNull = b === null;
+      if (aNull && bNull) return 0;
+      if (aNull) return 1;
+      if (bNull) return -1;
+      if (typeof a === 'number' && typeof b === 'number') return (a - b) * asc;
+      if (typeof a === 'boolean' && typeof b === 'boolean') return ((a ? 1 : 0) - (b ? 1 : 0)) * asc;
+      const sa = typeof a === 'object' ? formatTableCellSearchText(a) : String(a);
+      const sb = typeof b === 'object' ? formatTableCellSearchText(b) : String(b);
+      return sa.localeCompare(sb, 'ja') * asc;
+    }
+
+    function highlightPlainTextToHtml(str, query) {
+      if (!query) return escapeHtml(str);
+      const re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      let out = '';
+      let last = 0;
+      let m;
+      while ((m = re.exec(str)) !== null) {
+        if (m.index > last) out += escapeHtml(str.slice(last, m.index));
+        out += `<mark class="json-filter-hl">${escapeHtml(m[0])}</mark>`;
+        last = m.index + m[0].length;
+        if (!m[0].length) break;
+      }
+      if (last < str.length) out += escapeHtml(str.slice(last));
+      return out;
+    }
+
+    function initJsonTable() {
+      if (tableInit || !canTable) return;
+      tableInit = true;
+      const seenKeys = new Set();
+      let hasNonObj = false;
+      for (const item of data) {
+        if (isPlainObject(item)) {
+          for (const k of Object.keys(item)) {
+            if (!seenKeys.has(k)) seenKeys.add(k);
+          }
+        } else {
+          hasNonObj = true;
+        }
+      }
+      tableColumns = Array.from(seenKeys).map(k => ({ key: k, label: k, isRawValue: false }));
+      if (hasNonObj) {
+        tableColumns.push({ key: null, label: '(値)', isRawValue: true });
+      }
+
+      tableWrap = document.createElement('div');
+      tableWrap.className = 'json-table-wrap';
+      const table = document.createElement('table');
+      table.className = 'csv-table json-table';
+      const thead = document.createElement('thead');
+      tableTheadRow = document.createElement('tr');
+      const rnTh = document.createElement('th');
+      rnTh.className = 'csv-rn-th';
+      rnTh.textContent = '#';
+      rnTh.title = '配列インデックス ($[i])';
+      tableTheadRow.appendChild(rnTh);
+
+      tableColumns.forEach((col, colIdx) => {
+        const th = document.createElement('th');
+        th.dataset.col = String(colIdx);
+        th.title = `${col.label}\nクリックでソート（昇順 → 降順 → 解除）`;
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = col.label;
+        const sortIcon = document.createElement('span');
+        sortIcon.className = 'csv-sort-icon';
+        sortIcon.textContent = '⇅';
+        th.append(labelSpan, sortIcon);
+        th.onclick = () => {
+          if (tableSortCol !== colIdx) {
+            tableSortCol = colIdx;
+            tableSortAsc = true;
+          } else if (tableSortAsc) {
+            tableSortAsc = false;
+          } else {
+            tableSortCol = null;
+            tableSortAsc = true;
+          }
+          renderJsonTableBody();
+        };
+        tableTheadRow.appendChild(th);
+      });
+      thead.appendChild(tableTheadRow);
+      tableTbody = document.createElement('tbody');
+      tableTbody.addEventListener('dblclick', (e) => {
+        const td = e.target.closest('td');
+        if (!td) return;
+        const tr = td.parentElement;
+        const rowPos = Number(tr?.dataset?.rowPos);
+        if (!Number.isInteger(rowPos) || !tableFilteredRows[rowPos]) return;
+        const entry = tableFilteredRows[rowPos];
+        if (td.classList.contains('csv-rn')) {
+          openCellModal(`📋 インデックス $[${entry.origIdx}]`, JSON.stringify(entry.item, null, 2));
+          return;
+        }
+        const colIdx = td.cellIndex - 1;
+        const col = tableColumns[colIdx];
+        if (!col) return;
+        const val = col.isRawValue
+          ? (isPlainObject(entry.item) ? undefined : entry.item)
+          : (isPlainObject(entry.item) && Object.prototype.hasOwnProperty.call(entry.item, col.key) ? entry.item[col.key] : undefined);
+        if (val === undefined) return;
+        const titlePath = col.isRawValue
+          ? `$[${entry.origIdx}]`
+          : formatJsonChildPath(`$[${entry.origIdx}]`, col.key, false);
+        const detail = (typeof val === 'object' && val !== null) ? JSON.stringify(val, null, 2) : String(val);
+        openCellModal(`📋 ${titlePath}`, detail);
+      });
+
+      table.append(thead, tableTbody);
+      tableWrap.appendChild(table);
+      container.appendChild(tableWrap);
+    }
+
+    function getRowCellValue(item, col) {
+      if (col.isRawValue) return isPlainObject(item) ? undefined : item;
+      return isPlainObject(item) && Object.prototype.hasOwnProperty.call(item, col.key) ? item[col.key] : undefined;
+    }
+
+    function renderJsonTableBody() {
+      if (!tableInit) initJsonTable();
+      if (!tableTbody || !tableTheadRow) return;
+
+      const rawQ = (filterInput.value || '').trim();
+      const needle = rawQ.toLowerCase();
+
+      tableTheadRow.querySelectorAll('th[data-col]').forEach(th => {
+        const c = Number(th.dataset.col);
+        const icon = th.querySelector('.csv-sort-icon');
+        const isSorted = tableSortCol === c;
+        th.classList.toggle('sorted', isSorted);
+        if (icon) icon.textContent = isSorted ? (tableSortAsc ? '▲' : '▼') : '⇅';
+      });
+
+      let list = data.map((item, origIdx) => ({ item, origIdx }));
+      if (needle) {
+        list = list.filter(({ item, origIdx }) => {
+          if (`[${origIdx}]`.includes(needle) || `$[${origIdx}]`.includes(needle) || String(origIdx).includes(needle)) {
+            return true;
+          }
+          for (const col of tableColumns) {
+            const val = getRowCellValue(item, col);
+            if (val === undefined) continue;
+            if (formatTableCellSearchText(val).toLowerCase().includes(needle)) return true;
+          }
+          return false;
+        });
+      }
+
+      if (tableSortCol !== null && tableColumns[tableSortCol]) {
+        const sortCol = tableColumns[tableSortCol];
+        const asc = tableSortAsc ? 1 : -1;
+        list = [...list].sort((a, b) => compareTableCellValues(getRowCellValue(a.item, sortCol), getRowCellValue(b.item, sortCol), asc));
+      }
+
+      tableFilteredRows = list;
+      if (rawQ) {
+        filterCountEl.textContent = list.length > 0
+          ? `${list.length.toLocaleString()} / ${data.length.toLocaleString()} 行`
+          : '該当なし';
+      } else {
+        filterCountEl.textContent = '';
+      }
+
+      if (!list.length) {
+        tableTbody.innerHTML = `<tr><td colspan="${tableColumns.length + 1}" class="json-table-empty">「${escapeHtml(rawQ)}」に一致する行はありません</td></tr>`;
+        return;
+      }
+
+      const maxRows = 2000;
+      const limit = Math.min(list.length, maxRows);
+      const parts = [];
+      for (let r = 0; r < limit; r++) {
+        const { item, origIdx } = list[r];
+        const idxText = String(origIdx);
+        const idxHtml = rawQ ? highlightPlainTextToHtml(idxText, rawQ) : escapeHtml(idxText);
+        const cells = [`<td class="csv-rn" title="元のインデックス: $[${origIdx}]&#10;ダブルクリックで行全体のJSONを表示">${idxHtml}</td>`];
+        for (const col of tableColumns) {
+          const val = getRowCellValue(item, col);
+          if (val === undefined) {
+            cells.push('<td class="json-table-undef" title="未定義"></td>');
+            continue;
+          }
+          const rawText = formatTableCellSearchText(val);
+          const hlText = rawQ ? highlightPlainTextToHtml(rawText, rawQ) : escapeHtml(rawText);
+          let cls = '';
+          let inner = hlText;
+          if (val === null) {
+            cls = 'json-null';
+          } else if (typeof val === 'boolean') {
+            cls = 'json-bool';
+          } else if (typeof val === 'number') {
+            cls = 'json-num';
+          } else if (typeof val === 'string') {
+            cls = 'json-str';
+          } else {
+            cls = 'json-table-obj';
+          }
+          const titleText = (typeof val === 'object' && val !== null)
+            ? (rawText.length > 200 ? `${rawText.slice(0, 200)}…` : rawText)
+            : rawText;
+          cells.push(`<td class="${cls}" title="${escapeHtml(titleText)}&#10;ダブルクリックで詳細を表示">${inner}</td>`);
+        }
+        parts.push(`<tr data-row-pos="${r}">${cells.join('')}</tr>`);
+      }
+      if (list.length > maxRows) {
+        parts.push(`<tr><td colspan="${tableColumns.length + 1}" class="json-table-empty">※ 表示負荷軽減のため先頭 ${maxRows.toLocaleString()} 行のみ表示しています（全 ${list.length.toLocaleString()} 行）</td></tr>`);
+      }
+      tableTbody.innerHTML = parts.join('');
+    }
+
     let savedCollapseMap = null;
     function clearFilterMarks() {
       treeBody.querySelectorAll('mark.json-filter-hl').forEach(m => {
@@ -17631,7 +17954,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       });
     }
 
-    function applyJsonFilter(rawQuery) {
+    function applyTreeFilter(rawQuery) {
       clearFilterMarks();
       const q = (rawQuery || '').trim();
       if (!q) {
@@ -17715,6 +18038,43 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         empty.textContent = `「${q}」に一致するキー・値はありません`;
         treeBody.appendChild(empty);
       }
+    }
+
+    function applyJsonFilter(rawQuery) {
+      const q = (rawQuery || '').trim();
+      filterClearBtn.style.display = q ? 'inline-flex' : 'none';
+      if (viewMode === 'table') {
+        if (!q && savedCollapseMap) applyTreeFilter('');
+        renderJsonTableBody();
+      } else {
+        applyTreeFilter(rawQuery);
+      }
+    }
+
+    function setJsonViewMode(nextMode) {
+      if (!canTable || nextMode === viewMode) return;
+      viewMode = nextMode;
+      const isTable = viewMode === 'table';
+      treeViewBtn.classList.toggle('active', !isTable);
+      tableViewBtn.classList.toggle('active', isTable);
+      expandAllBtn.style.display = isTable ? 'none' : '';
+      collapseAllBtn.style.display = isTable ? 'none' : '';
+      depthGroup.style.display = isTable ? 'none' : '';
+      pathBar.style.display = isTable ? 'none' : '';
+      treeBody.style.display = isTable ? 'none' : '';
+      if (isTable) {
+        initJsonTable();
+        tableWrap.style.display = 'block';
+        applyJsonFilter(filterInput.value);
+      } else {
+        if (tableWrap) tableWrap.style.display = 'none';
+        applyJsonFilter(filterInput.value);
+      }
+    }
+
+    if (canTable) {
+      treeViewBtn.onclick = () => setJsonViewMode('tree');
+      tableViewBtn.onclick = () => setJsonViewMode('table');
     }
 
     let filterComposing = false;

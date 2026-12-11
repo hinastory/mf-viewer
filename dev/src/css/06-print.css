@@ -294,6 +294,10 @@
       padding: 10px 12px !important;
       font-size: 11px !important;
     }
+    .json-table-wrap {
+      max-height: none !important;
+      overflow: visible !important;
+    }
 
     /* Code & Raw Text */
     .code-viewer {

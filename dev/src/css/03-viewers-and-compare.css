@@ -223,6 +223,35 @@
     background: #ca8a04;
     color: #ffffff;
   }
+  .json-view-toggle {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .json-view-toggle button {
+    border: none;
+    border-radius: 0;
+    border-right: 1px solid var(--border);
+    padding: 4px 10px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .json-view-toggle button:last-child {
+    border-right: none;
+  }
+  .json-view-toggle button:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .json-view-toggle button.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
   .json-depth-group {
     display: inline-flex;
     align-items: center;
@@ -433,6 +462,33 @@
   .json-summary {
     color: var(--text-muted);
     font-size: 12px;
+  }
+  .json-table-wrap {
+    display: none;
+    overflow: auto;
+    max-height: calc(100vh - 230px);
+  }
+  table.json-table th {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12.5px;
+  }
+  table.json-table td.json-table-obj {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  table.json-table td.json-table-undef {
+    color: var(--text-muted);
+  }
+  table.json-table td.json-table-empty {
+    text-align: center;
+    padding: 20px 12px;
+    height: auto;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .compare-right-body .json-table-wrap {
+    max-height: calc(100vh - 230px);
   }
 
   /* Image View */
