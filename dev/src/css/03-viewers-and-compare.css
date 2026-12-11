@@ -262,6 +262,9 @@
     padding: 1px 6px 1px 2px;
     border-radius: 4px;
   }
+  .json-row-expandable {
+    cursor: pointer;
+  }
   .json-row:hover {
     background: var(--accent-soft);
   }

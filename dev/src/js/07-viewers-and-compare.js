@@ -955,7 +955,11 @@
       footer.style.display = collapsed ? 'none' : 'block';
     };
     node._setCollapsed = setCollapsed;
-    toggle.onclick = (e) => { e.stopPropagation(); setCollapsed(!collapsed); };
+    row.classList.add('json-row-expandable');
+    row.onclick = () => {
+      if (window.getSelection && String(window.getSelection())) return;
+      setCollapsed(!collapsed);
+    };
 
     row.append(toggle, main, actions);
     node.append(row, children, footer);
