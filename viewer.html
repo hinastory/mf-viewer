@@ -2424,9 +2424,15 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    width: fit-content;
+    min-width: min(100%, 660px);
+    max-width: 100%;
+  }
+  .compare-right-body .config-container {
+    min-width: 100%;
   }
   .config-toolbar {
-    padding: 10px 16px;
+    padding: 9px 14px;
     border-bottom: 1px solid var(--border);
     background: var(--surface-2);
     display: flex;
@@ -2459,7 +2465,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     white-space: nowrap;
   }
   .config-error-banner {
-    padding: 10px 16px;
+    padding: 10px 14px;
     background: #fef2f2;
     border-bottom: 1px solid #fecaca;
     color: #991b1b;
@@ -2481,10 +2487,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     font-size: 12px;
   }
   .config-body {
-    padding: 14px 16px;
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
   .config-section {
     border: 1px solid var(--border);
@@ -2496,7 +2502,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     background: var(--surface-2);
     border-bottom: 1px solid var(--border);
     cursor: pointer;
@@ -2551,12 +2557,13 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   }
   table.config-table {
     width: 100%;
+    table-layout: auto;
     border-collapse: collapse;
     font-size: 13px;
   }
   table.config-table th {
     text-align: left;
-    padding: 6px 12px;
+    padding: 5px 10px;
     font-size: 11.5px;
     font-weight: 600;
     color: var(--text-muted);
@@ -2570,11 +2577,11 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     border-right: none;
   }
   table.config-table td {
-    padding: 7px 12px;
+    padding: 6px 10px;
     border-bottom: 1px solid var(--border);
     border-right: 1px solid var(--border);
     vertical-align: top;
-    line-height: 1.5;
+    line-height: 1.45;
   }
   table.config-table tbody tr:last-child td {
     border-bottom: none;
@@ -2583,13 +2590,13 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     background: var(--accent-soft);
   }
   .config-col-key {
-    width: 24%;
-    min-width: 150px;
+    width: 1%;
+    white-space: nowrap;
+    position: relative;
   }
   .config-key-cell {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    align-items: center;
     gap: 6px;
   }
   .config-key {
@@ -2597,29 +2604,43 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     font-size: 12.5px;
     font-weight: 600;
     color: #2563eb;
-    word-break: break-word;
   }
   [data-theme="dark"] .config-key {
     color: #93c5fd;
   }
   .config-row-actions {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
+    gap: 3px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14);
     opacity: 0;
+    pointer-events: none;
     transition: opacity 0.1s;
     user-select: none;
+    z-index: 2;
   }
   table.config-table tr:hover .config-row-actions,
   .config-row-actions:focus-within {
     opacity: 1;
+    pointer-events: auto;
   }
   .config-col-val {
-    width: 38%;
+    width: 1%;
+    max-width: 480px;
     font-family: Consolas, "Cascadia Code", monospace;
     font-size: 12.5px;
     word-break: break-word;
+  }
+  .config-container.hide-comments .config-col-val {
+    width: auto;
+    max-width: none;
   }
   .config-val-wrap {
     display: flex;
@@ -2653,6 +2674,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   }
   .config-date {
     color: #0284c7;
+    white-space: nowrap;
   }
   [data-theme="dark"] .config-date {
     color: #7dd3fc;
@@ -2662,8 +2684,9 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     white-space: pre-wrap;
   }
   .config-col-type {
-    width: 72px;
+    width: 1%;
     white-space: nowrap;
+    text-align: center;
   }
   .config-type-badge {
     display: inline-block;
@@ -2691,13 +2714,15 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   [data-theme="dark"] .config-type-badge.type-array,
   [data-theme="dark"] .config-type-badge.type-table { color: #cbd5e1; background: rgba(148, 163, 184, 0.15); border-color: rgba(148, 163, 184, 0.3); }
   .config-col-cmt {
+    width: auto;
     color: var(--text-muted);
     font-size: 12.5px;
     white-space: pre-wrap;
     word-break: break-word;
   }
   .config-col-idx {
-    width: 40px;
+    width: 1%;
+    white-space: nowrap;
     text-align: right;
     color: var(--text-muted);
     font-family: Consolas, "Cascadia Code", monospace;
@@ -5442,7 +5467,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.18.20261212023559</div>
+    <div class="about-meta">Version 0.9.18.20261212024545</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -13484,7 +13509,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.18.20261212023559\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.18.20261212024545\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
