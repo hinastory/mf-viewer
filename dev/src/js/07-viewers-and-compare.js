@@ -956,8 +956,15 @@
     };
     node._setCollapsed = setCollapsed;
     row.classList.add('json-row-expandable');
-    row.onclick = () => {
-      if (window.getSelection && String(window.getSelection())) return;
+    let downX = 0;
+    let downY = 0;
+    row.addEventListener('mousedown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      if (e.detail > 1) e.preventDefault();
+    });
+    row.onclick = (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) return;
       setCollapsed(!collapsed);
     };
 
