@@ -179,8 +179,7 @@
   async function openVcsDiff({ oldBytes, newBytes, oldLabel, newLabel, oldOid = null, newOid = null, newIsWorktree = false, path, commit = null, isDirty = false }, options = {}) {
     const prevPath = state.activePath;
     state.activePath = path;
-    if (el.currentPath) el.currentPath.textContent = path;
-    updateDocumentTitle();
+    updateCurrentPathDisplay();
     try { localStorage.setItem('mv_last_file', path); } catch (_) {}
     if (prevPath !== path) {
       const parts = path.split('/');

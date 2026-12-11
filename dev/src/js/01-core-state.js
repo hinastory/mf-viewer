@@ -162,6 +162,7 @@
     fileList: document.getElementById('fileList'),
     subbar: document.getElementById('subbar'),
     currentPath: document.getElementById('currentPath'),
+    currentBreadcrumb: document.getElementById('currentBreadcrumb'),
     currentTypeBadge: document.getElementById('currentTypeBadge'),
     marpOverflowBadge: document.getElementById('marpOverflowBadge'),
     currentFileMeta: document.getElementById('currentFileMeta'),
@@ -668,16 +669,29 @@
 
   function updateCurrentPathDisplay() {
     updateDocumentTitle();
-    if (!el.currentPath) return;
     const p = state.activePath || '';
-    if (!p) {
-      el.currentPath.textContent = '';
-      el.currentPath.title = '';
-      return;
+    if (el.currentPath) {
+      if (!p) {
+        el.currentPath.textContent = '';
+        el.currentPath.title = '';
+      } else {
+        el.currentPath.textContent = p.split('/').pop() || p;
+        el.currentPath.title = state.activeSlideTitle ? `${p} (${state.activeSlideTitle})` : p;
+      }
     }
-    const display = state.fileViewMode ? (p.split('/').pop() || p) : p;
-    el.currentPath.textContent = display;
-    el.currentPath.title = state.activeSlideTitle ? `${p} (${state.activeSlideTitle})` : p;
+    if (el.currentBreadcrumb) {
+      if (!p) {
+        el.currentBreadcrumb.innerHTML = '';
+        el.currentBreadcrumb.title = '';
+      } else {
+        const parts = p.split('/').filter(Boolean);
+        el.currentBreadcrumb.innerHTML = parts.map((seg, idx) => {
+          const isLast = idx === parts.length - 1;
+          return `<span class="subbar-bc-seg${isLast ? ' is-file' : ''}">${escapeHtml(seg)}</span>`;
+        }).join('<span class="subbar-bc-sep" aria-hidden="true">&gt;</span>');
+        el.currentBreadcrumb.title = p;
+      }
+    }
   }
 
   function setMenuCheckBtnState(btn, label, isActive) {

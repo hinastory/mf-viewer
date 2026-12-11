@@ -275,10 +275,13 @@
   <main class="viewer-main">
     <div class="subbar" id="subbar" style="display:none;">
       <div class="subbar-left">
-        <span class="current-path" id="currentPath"></span>
-        <span class="badge" id="currentTypeBadge"></span>
-        <button type="button" class="badge marp-overflow-summary-badge" id="marpOverflowBadge" style="display:none;"></button>
-        <span class="file-meta-info" id="currentFileMeta"></span>
+        <div class="subbar-title-row">
+          <span class="badge" id="currentTypeBadge"></span>
+          <span class="current-path" id="currentPath"></span>
+          <button type="button" class="badge marp-overflow-summary-badge" id="marpOverflowBadge" style="display:none;"></button>
+          <span class="file-meta-info" id="currentFileMeta"></span>
+        </div>
+        <div class="subbar-breadcrumb" id="currentBreadcrumb"></div>
       </div>
       <div class="subbar-center">
         <div class="find-bar" id="findBar" role="search">
