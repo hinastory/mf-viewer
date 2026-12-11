@@ -5158,7 +5158,12 @@
       row.addEventListener('click', (e) => {
         if (e.target.closest('button, a')) return;
         if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) return;
+        const beforeTop = row.getBoundingClientRect().top;
         setCollapsed(!collapsed);
+        const delta = row.getBoundingClientRect().top - beforeTop;
+        if (Math.abs(delta) >= 0.5) {
+          treePane.scrollTop += delta;
+        }
       });
       if (isRightPane) {
         row.addEventListener('dblclick', (e) => {

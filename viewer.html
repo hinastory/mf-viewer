@@ -2911,6 +2911,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     flex: 1 1 0;
     min-width: 0;
     overflow: auto;
+    overflow-anchor: none;
     padding: 12px 16px;
     font-family: Consolas, "Cascadia Code", monospace;
     font-size: 13px;
@@ -5963,7 +5964,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.19.20261212081331</div>
+    <div class="about-meta">Version 0.9.19.20261212081829</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14012,7 +14013,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.19.20261212081331\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.19.20261212081829\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -23142,7 +23143,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       row.addEventListener('click', (e) => {
         if (e.target.closest('button, a')) return;
         if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) return;
+        const beforeTop = row.getBoundingClientRect().top;
         setCollapsed(!collapsed);
+        const delta = row.getBoundingClientRect().top - beforeTop;
+        if (Math.abs(delta) >= 0.5) {
+          treePane.scrollTop += delta;
+        }
       });
       if (isRightPane) {
         row.addEventListener('dblclick', (e) => {
