@@ -677,6 +677,24 @@
     const leftGroup = document.createElement('div');
     leftGroup.className = 'json-toolbar-group';
 
+    const filterWrap = document.createElement('div');
+    filterWrap.className = 'json-filter-wrap';
+    const filterInput = document.createElement('input');
+    filterInput.type = 'text';
+    filterInput.className = 'search-input json-filter-input';
+    filterInput.placeholder = 'キー・値を絞り込み...';
+    filterInput.title = 'キー名・値・JSONPath（$.〜）でツリーを絞り込み';
+    const filterClearBtn = document.createElement('button');
+    filterClearBtn.type = 'button';
+    filterClearBtn.className = 'json-filter-clear';
+    filterClearBtn.textContent = '✕';
+    filterClearBtn.title = '絞り込みをクリア';
+    filterClearBtn.setAttribute('aria-label', '絞り込みをクリア');
+    filterWrap.append(filterInput, filterClearBtn);
+
+    const filterCountEl = document.createElement('span');
+    filterCountEl.className = 'json-filter-count';
+
     const expandAllBtn = document.createElement('button');
     expandAllBtn.type = 'button';
     expandAllBtn.textContent = 'すべて展開';
@@ -711,7 +729,7 @@
       copyTextWithBtnFeedback(pretty, copyPrettyBtn, '✅ コピー済み');
     };
 
-    leftGroup.append(expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn);
+    leftGroup.append(filterWrap, filterCountEl, expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn);
 
     const statsEl = document.createElement('span');
     statsEl.className = 'json-stats';
@@ -769,6 +787,165 @@
       }
     });
     treeBody.appendChild(rootNode);
+
+    let savedCollapseMap = null;
+    function clearFilterMarks() {
+      treeBody.querySelectorAll('mark.json-filter-hl').forEach(m => {
+        const p = m.parentNode;
+        if (p) {
+          m.replaceWith(document.createTextNode(m.textContent));
+          try { p.normalize(); } catch (_) {}
+        }
+      });
+      const emptyEl = treeBody.querySelector('.json-filter-empty');
+      if (emptyEl) emptyEl.remove();
+    }
+
+    function highlightNodeText(rowMain, re) {
+      if (!rowMain) return;
+      const targets = rowMain.querySelectorAll('.json-key, .json-index, .json-str, .json-num, .json-bool, .json-null');
+      targets.forEach(elTarget => {
+        const walker = document.createTreeWalker(elTarget, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        let n;
+        while ((n = walker.nextNode()) !== null) {
+          if (n.nodeValue) textNodes.push(n);
+        }
+        for (const tNode of textNodes) {
+          const str = tNode.nodeValue;
+          re.lastIndex = 0;
+          if (!re.test(str)) continue;
+          re.lastIndex = 0;
+          const frag = document.createDocumentFragment();
+          let last = 0;
+          let m;
+          while ((m = re.exec(str)) !== null) {
+            if (m.index > last) frag.appendChild(document.createTextNode(str.slice(last, m.index)));
+            const mk = document.createElement('mark');
+            mk.className = 'json-filter-hl';
+            mk.textContent = m[0];
+            frag.appendChild(mk);
+            last = m.index + m[0].length;
+            if (!m[0].length) break;
+          }
+          if (last < str.length) frag.appendChild(document.createTextNode(str.slice(last)));
+          tNode.parentNode.replaceChild(frag, tNode);
+        }
+      });
+    }
+
+    function applyJsonFilter(rawQuery) {
+      clearFilterMarks();
+      const q = (rawQuery || '').trim();
+      if (!q) {
+        filterClearBtn.style.display = 'none';
+        filterCountEl.textContent = '';
+        treeBody.querySelectorAll('.json-node').forEach(node => {
+          node.style.display = '';
+        });
+        if (savedCollapseMap) {
+          savedCollapseMap.forEach((wasCollapsed, node) => {
+            if (node.isConnected && typeof node._setCollapsed === 'function') {
+              node._setCollapsed(wasCollapsed);
+            }
+          });
+          savedCollapseMap = null;
+        }
+        return;
+      }
+
+      if (!savedCollapseMap) {
+        savedCollapseMap = new Map();
+        treeBody.querySelectorAll('.json-node').forEach(node => {
+          if (typeof node._isCollapsed === 'function') {
+            savedCollapseMap.set(node, node._isCollapsed());
+          }
+        });
+      }
+
+      filterClearBtn.style.display = 'inline-flex';
+      const needle = q.toLowerCase();
+      const isPathQuery = q.startsWith('$.') || q.startsWith('$[') || q.includes('.') || q.includes('[');
+      const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      let matchCount = 0;
+
+      function walkFilter(node, ancestorMatched) {
+        const keyMatch = !!(node._searchKey && node._searchKey.toLowerCase().includes(needle));
+        const valMatch = !!(node._searchVal && node._searchVal.toLowerCase().includes(needle));
+        const pathMatch = !!(isPathQuery && node._searchPath && node._searchPath.toLowerCase().includes(needle));
+        const selfMatch = keyMatch || valMatch || pathMatch;
+        if (selfMatch) matchCount++;
+
+        const childrenWrap = node.querySelector(':scope > .json-children');
+        if (childrenWrap) {
+          let anyChildVisible = false;
+          for (const ch of Array.from(childrenWrap.children)) {
+            if (walkFilter(ch, ancestorMatched || selfMatch)) anyChildVisible = true;
+          }
+          const visible = ancestorMatched || selfMatch || anyChildVisible;
+          node.style.display = visible ? '' : 'none';
+          if ((anyChildVisible || selfMatch) && typeof node._setCollapsed === 'function') {
+            node._setCollapsed(false);
+          }
+          if (selfMatch) {
+            highlightNodeText(node.querySelector(':scope > .json-row > .json-row-main'), re);
+          }
+          return visible;
+        }
+
+        const visible = ancestorMatched || selfMatch;
+        node.style.display = visible ? '' : 'none';
+        if (selfMatch) {
+          const rowMain = node.querySelector(':scope > .json-row > .json-row-main');
+          highlightNodeText(rowMain, re);
+          if (valMatch && rowMain) {
+            const clampedEl = rowMain.querySelector('.json-str-clamped');
+            if (clampedEl) {
+              clampedEl.classList.remove('json-str-clamped');
+              const tBtn = rowMain.querySelector('.json-str-toggle');
+              if (tBtn) tBtn.textContent = '折りたたむ';
+            }
+          }
+        }
+        return visible;
+      }
+
+      const anyVisible = walkFilter(rootNode, false);
+      filterCountEl.textContent = matchCount > 0 ? `${matchCount.toLocaleString()} 件一致` : '該当なし';
+      if (!anyVisible) {
+        const empty = document.createElement('div');
+        empty.className = 'json-filter-empty';
+        empty.textContent = `「${q}」に一致するキー・値はありません`;
+        treeBody.appendChild(empty);
+      }
+    }
+
+    let filterComposing = false;
+    filterInput.addEventListener('compositionstart', () => { filterComposing = true; });
+    filterInput.addEventListener('compositionend', (e) => {
+      filterComposing = false;
+      applyJsonFilter(e.target.value);
+    });
+    filterInput.addEventListener('input', (e) => {
+      if (filterComposing || e.isComposing) return;
+      applyJsonFilter(e.target.value);
+    });
+    filterInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (filterInput.value) {
+          filterInput.value = '';
+          applyJsonFilter('');
+        } else {
+          filterInput.blur();
+        }
+      }
+    });
+    filterClearBtn.onclick = () => {
+      filterInput.value = '';
+      applyJsonFilter('');
+      filterInput.focus();
+    };
 
     container.append(toolbar, pathBar, treeBody);
     return container;
@@ -836,6 +1013,8 @@
     const node = document.createElement('div');
     node.className = 'json-node';
     node._depth = depth;
+    node._searchKey = key !== null ? (ctx.isArrayItem ? `[${key}]` : String(key)) : '';
+    node._searchPath = nodePath;
 
     const row = document.createElement('div');
     row.className = 'json-row';
@@ -876,6 +1055,7 @@
       : null;
 
     if (!isExpandable || !entries.length) {
+      node._searchVal = !isExpandable ? (val === null ? 'null' : String(val)) : '';
       const spacer = document.createElement('span');
       spacer.className = 'json-leaf-spacer';
       const main = document.createElement('span');
@@ -917,6 +1097,7 @@
       return node;
     }
 
+    node._searchVal = '';
     const isArr = Array.isArray(val);
     const openCh = isArr ? '[' : '{';
     const closeCh = isArr ? ']' : '}';
@@ -955,6 +1136,7 @@
       footer.style.display = collapsed ? 'none' : 'block';
     };
     node._setCollapsed = setCollapsed;
+    node._isCollapsed = () => collapsed;
     row.classList.add('json-row-expandable');
     let downX = 0;
     let downY = 0;
