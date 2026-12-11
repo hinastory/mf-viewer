@@ -3,8 +3,8 @@
 {"timestamp":"2026-12-12T01:42:33Z","event":"diagram_render","path":"03_architecture.mmd","format":"mermaid","duration_ms":95,"success":true,"meta":{"nodes":12,"edges":15}}
 {"timestamp":"2026-12-12T01:43:18Z","event":"table_sort","path":"04_metrics.csv","format":"csv","duration_ms":14,"success":true,"sort_col":"latency_ms","order":"desc"}
 {"timestamp":"2026-12-12T01:44:02Z","event":"json_filter","path":"05_schema.json","format":"json","duration_ms":6,"success":true,"query":"mermaid","matches":3}
-{"timestamp":"2026-12-12T01:45:49Z","event":"csv_parse","path":"06_large_sample.csv","format":"csv","duration_ms":310,"success":true,"rows":5000,"encoding":"utf-8"}
-{"timestamp":"2026-12-12T01:46:11Z","event":"vcs_diff","path":"07_version_control.md","format":"markdown","duration_ms":58,"success":true,"vcs":"jj","rev":"61923700"}
+{"timestamp":"2026-12-12T01:45:49Z","event":"csv_parse","path":"07_large_sample.csv","format":"csv","duration_ms":310,"success":true,"rows":5000,"encoding":"utf-8"}
+{"timestamp":"2026-12-12T01:46:11Z","event":"vcs_diff","path":"08_version_control.md","format":"markdown","duration_ms":58,"success":true,"vcs":"jj","rev":"61923700"}
 {"timestamp":"2026-12-12T01:47:20Z","event":"theme_fetch","path":"slides/custom.css","format":"css","duration_ms":null,"success":false,"error":"Theme file not found","docs_url":"https://marp.app/"}
 {"timestamp":"2026-12-12T01:48:04Z","event":"export_print","path":"02_slide.md","format":"marp","duration_ms":215,"success":true,"orientation":"landscape","slides":18}
-{"timestamp":"2026-12-12T01:49:30Z","event":"compare_open","path":"05_schema.json","format":"json","duration_ms":19,"success":true,"right_pane":"05_telemetry.jsonl"}
+{"timestamp":"2026-12-12T01:49:30Z","event":"compare_open","path":"05_schema.json","format":"json","duration_ms":19,"success":true,"right_pane":"06_telemetry.jsonl"}

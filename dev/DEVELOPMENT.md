@@ -12,7 +12,7 @@
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
 | `COPYRIGHT.md` | 著作権表示・利用許諾（配布対象） |
 | `THIRD_PARTY_LICENSES.md` | 使用サードパーティ OSS のライセンス一覧・著作権表示（配布対象・ビルド時に `viewer.html` へ埋め込み） |
-| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `catalog/`（高品質カタログ見本）, `others/`, `slides/`, `workbook/datapackage.json`） |
+| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_telemetry.jsonl`, `07_large_sample.csv`, `08_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `others/`, `slides/`, `workbook/datapackage.json`） |
 | `dev/eval/` | 機能検証用の評価サンプル（`overflow_test.md`, `md_style_test.md`, `md_style_test.css`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`css/`（`01-*.css`〜`06-*.css` の機能別スタイルシート）、`js/`（`01-*.js`〜`09-*.js` の機能別アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |

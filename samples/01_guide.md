@@ -238,7 +238,7 @@ Markdown・Marp スライド・Mermaid 図・CSV・JSON・SVG ファイルでは
   * **左端の行番号をダブルクリック**: その行の全項目を縦並びの表で確認し、CSV 形式でコピーできます。
 * **文字コードとヘッダー**: 文字化けする場合は「表示モード ▾」メニューから `UTF-8` と `SHIFT_JIS` を切り替えられます。1行目が項目名ではないデータでは「1行目: ヘッダー OFF」に切り替えられます。
 * **複数シートブック**: `datapackage.json` を開くと、関連する複数の CSV を画面下部のシートタブで Excel のように切り替えて閲覧できます。
-* **サンプル**: 通常の表は [04_metrics.csv](./04_metrics.csv)、数万行の大容量データは [06_large_sample.csv](./06_large_sample.csv)、複数シートブックは [workbook/datapackage.json](./workbook/datapackage.json) から開けます。
+* **サンプル**: 通常の表は [04_metrics.csv](./04_metrics.csv)、数万行の大容量データは [07_large_sample.csv](./07_large_sample.csv)、複数シートブックは [workbook/datapackage.json](./workbook/datapackage.json) から開けます。
 
 ### 4.5 画像・図表・PDF・その他テキスト
 
@@ -445,8 +445,8 @@ SVG 画像も同様に埋め込めます。
 * ビジネス向け Marp スライド集（カスタムテーマ `organization` 使用）: [01_企画提案書](./slides/01_企画提案書/slide.md) / [02_四半期KPIレビュー](./slides/02_四半期KPIレビュー/slide.md) / [03_プロジェクト進捗報告](./slides/03_プロジェクト進捗報告/slide.md) / [04_DX業務改善提案](./slides/04_DX業務改善提案/slide.md) / [05_社内勉強会](./slides/05_社内勉強会/slide.md)
 * 図表単体の見本（Mermaid）: [03_architecture.mmd](./03_architecture.mmd)
 * 表データの見本（CSV）: [04_metrics.csv](./04_metrics.csv)
-* 大容量表データの見本（数万行テスト）: [06_large_sample.csv](./06_large_sample.csv)
-* 構造化データの見本（JSON）: [05_schema.json](./05_schema.json)
+* 大容量表データの見本（数万行テスト）: [07_large_sample.csv](./07_large_sample.csv)
+* 構造化データの見本（JSON / JSONL）: [05_schema.json](./05_schema.json) / [06_telemetry.jsonl](./06_telemetry.jsonl)
 * 複数シートブックの見本（Data Package）: [workbook/datapackage.json](./workbook/datapackage.json)
 * 画像ファイルの単体表示（PNG）: [assets/sample_arch.png](./assets/sample_arch.png)
 * ベクター画像の単体表示（SVG）: [assets/sample.svg](./assets/sample.svg)
