@@ -1,0 +1,70 @@
+<!--
+  MF Viewer HTML断片（フラグメント）DOMビューア サンプル
+  先頭に <!DOCTYPE> / <html> / <head> / <body> が無いため、
+  <template> 経由の断片パースでルート要素をそのままツリー表示します。
+  確認できる項目:
+  - 複数ルート兄弟要素（<header> / <section> / <aside>）
+  - 閉じタグ省略（<p> / <li> / <dt> / <dd> / <tr> / <td> / <option>）
+  - void要素（<br> / <hr> / <input> / <img>）
+  - 交差ネストのHTML5自動修復（<b>...<i>...</b>...</i>）
+  - 160文字超テキスト折りたたみ & 80文字超属性値
+-->
+<header class="fragment-header" data-component="release-card" data-long-meta="mf-viewer-html-fragment-sample-parsed-via-template-element-without-html-head-body-wrapper-nodes">
+  <h2>HTML断片サンプル（&lt;template&gt; 経由パース）</h2>
+  <p>このファイルは &lt;html&gt; や &lt;body&gt; を持たない部分HTML（テンプレート部品）です。
+  <p>段落の閉じタグを省略して書いても、HTML5パーサーが自動的に2つの独立した &lt;p&gt; 要素として構造化します。
+  <hr>
+</header>
+
+<section id="omitted-tags" class="card" data-kind="lenient-html">
+  <h3>1. 閉じタグ省略・void要素・自動修復</h3>
+
+  <!-- リスト項目の </li> 省略 -->
+  <ul class="checklist">
+    <li data-status="ok">HTML断片のまま表示され、余計な &lt;html&gt; / &lt;head&gt; / &lt;body&gt; は補完されない
+    <li data-status="ok">void要素（&lt;br&gt;・&lt;hr&gt;・&lt;input&gt;）が閉じタグなしで正しく認識される
+    <li data-status="ok">閉じタグ省略やネストの崩れもブラウザのHTML5仕様どおりに修復される
+  </ul>
+
+  <!-- 定義リストの </dt> </dd> 省略と <br> 改行 -->
+  <dl>
+    <dt>パース方式
+    <dd>createHTMLDocument('') + &lt;template&gt;.innerHTML<br>ルート直下の childNodes をそのままツリー化します。
+    <dt>崩れたインライン入れ子（自動修復）
+    <dd><b>太字と<i>斜体が交差</b>したマークアップ</i>もエラーにせずツリーを構築します。
+  </dl>
+
+  <!-- 160文字超の長文テキスト（折りたたみ & 検索自動展開の確認用） -->
+  <p class="long-note">この段落はHTML断片ファイル内での長文テキスト折りたたみ機能を確認するためのダミー文章です。部分HTMLをコンポーネント単位やメールテンプレート単位で管理している場合でも、DOMビューアなら160文字を超えるテキストノードを自動的に省略表示し、「全文」ボタンのクリックやテキスト検索でのヒット時に展開して中身を素早く確認できます。右側の詳細パネルを使えば、属性一覧やCSSセレクタ・XPathのコピーもそのまま行えます。
+</section>
+
+<section id="table-and-form" class="card" data-kind="structured-fragment">
+  <h3>2. 閉じタグ省略テーブルとフォーム断片</h3>
+
+  <!-- </tr> </td> を省略したテーブル -->
+  <table class="mini-table" data-rows="3">
+    <thead>
+      <tr><th>ノード種別<th>記述例<th>DOMツリー上の扱い
+    <tbody>
+      <tr><td>void要素<td>&lt;br&gt; / &lt;hr&gt;<td>子を持たない単一要素として表示
+      <tr><td>省略閉じタグ<td>&lt;p&gt; / &lt;li&gt; / &lt;td&gt;<td>HTML5ルールで自動クローズ
+      <tr><td>空の通常要素<td>&lt;div class="slot"&gt;&lt;/div&gt;<td>空要素として1行表示
+  </table>
+
+  <form class="quick-filter" action="#preview">
+    <label for="fragMode">モード</label>
+    <select id="fragMode" name="mode">
+      <option value="dom" selected>DOMツリー
+      <option value="compare">比較表示（DOM + Raw）
+      <option value="raw">Rawテキスト
+    </select>
+    <input id="fragCheck" type="checkbox" checked>
+    <label for="fragCheck">コメントを表示</label>
+    <img src="../assets/sample.svg" alt="MF Viewer アイコン" width="24" height="24">
+  </form>
+  <div class="slot-empty" data-slot="footer"></div>
+</section>
+
+<aside class="fragment-note" aria-label="比較表示のヒント">
+  <p>比較表示（⚖️）を開くと、左側のDOMツリーと右側のRawソースを並べて、省略された閉じタグがどう補完・構造化されたか一目で確認できます。
+</aside>
