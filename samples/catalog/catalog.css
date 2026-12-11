@@ -1,0 +1,154 @@
+/* LUMINA Edge AI Series 2027 — Product Catalog Stylesheet */
+
+body {
+  font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+
+.hero-banner {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #2563eb 100%);
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 28px 32px;
+  margin: 0 0 20px 0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+}
+
+.hero-banner .hero-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #93c5fd;
+  margin: 0 0 6px 0;
+}
+
+.hero-banner h1 {
+  color: #ffffff;
+  border: none;
+  padding: 0;
+  margin: 0 0 8px 0;
+  font-size: 1.85em;
+  line-height: 1.25;
+}
+
+.hero-banner p {
+  color: #dbeafe;
+  margin: 0;
+  font-size: 0.98em;
+  line-height: 1.6;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 16px 0 22px 0;
+}
+
+.kpi-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-top: 3px solid #2563eb;
+  border-radius: 8px;
+  padding: 12px 14px;
+  text-align: center;
+}
+
+.kpi-card p {
+  margin: 0;
+  font-size: 0.88em;
+  color: var(--text-muted);
+}
+
+.kpi-card strong {
+  display: block;
+  font-size: 1.45em;
+  color: var(--accent);
+  margin: 2px 0 4px 0;
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 14px 0 18px 0;
+}
+
+.spec-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.spec-card > :first-child { margin-top: 0; }
+.spec-card > :last-child { margin-bottom: 0; }
+
+.spec-card h3 {
+  margin: 0 0 8px 0;
+  font-size: 1.05em;
+  color: var(--accent);
+}
+
+.section-title {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 4px;
+}
+
+.badge-new,
+.badge-rec,
+.badge-spec {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 700;
+  vertical-align: middle;
+  margin: 0 2px;
+}
+
+.badge-new {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.badge-rec {
+  background: #059669;
+  color: #ffffff;
+}
+
+.badge-spec {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.catalog-footer-note {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.9em;
+}
+
+.catalog-footer-note > :first-child { margin-top: 0; }
+.catalog-footer-note > :last-child { margin-bottom: 0; }
+
+@media print {
+  .hero-banner {
+    background: #1e3a8a !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    padding: 20px 24px !important;
+    margin-bottom: 14px !important;
+    break-inside: avoid;
+  }
+  .kpi-card,
+  .spec-card,
+  .catalog-footer-note {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
