@@ -320,7 +320,12 @@
       if (lang.trim().toLowerCase() === 'mermaid') {
         return `<div class="mermaid-wrap"><div class="mermaid">${escapeHtml(rawCode)}</div></div>`;
       }
-      return origCode(code, infostring, escaped);
+      const html = origCode(code, infostring, escaped);
+      const cleanLang = lang.trim().split(/\s+/)[0];
+      if (cleanLang) {
+        return html.replace(/^<pre>/, `<pre class="has-lang" data-lang="${escapeHtml(cleanLang)}">`);
+      }
+      return html;
     };
     renderer.image = function(href, title, text) {
       let url = typeof href === 'object' ? href.href : href;

@@ -1027,6 +1027,29 @@
     font-size: 0.9em;
   }
   .md-body pre code { background: transparent; padding: 0; color: inherit; }
+  .md-body pre.has-lang,
+  .marp-inner pre.has-lang {
+    position: relative;
+    padding-top: 32px;
+  }
+  .md-body pre.has-lang::before,
+  .marp-inner pre.has-lang::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.03em;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.1);
+    border-bottom-right-radius: 6px;
+    border-top-left-radius: 8px;
+    user-select: none;
+    pointer-events: none;
+  }
   .md-body table {
     border-collapse: collapse;
     width: 100%;
@@ -4672,7 +4695,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.17.20261211162159</div>
+    <div class="about-meta">Version 0.9.17.20261211162522</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -12695,7 +12718,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.17.20261211162159\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.17.20261211162522\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14804,7 +14827,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (lang.trim().toLowerCase() === 'mermaid') {
         return `<div class="mermaid-wrap"><div class="mermaid">${escapeHtml(rawCode)}</div></div>`;
       }
-      return origCode(code, infostring, escaped);
+      const html = origCode(code, infostring, escaped);
+      const cleanLang = lang.trim().split(/\s+/)[0];
+      if (cleanLang) {
+        return html.replace(/^<pre>/, `<pre class="has-lang" data-lang="${escapeHtml(cleanLang)}">`);
+      }
+      return html;
     };
     renderer.image = function(href, title, text) {
       let url = typeof href === 'object' ? href.href : href;
