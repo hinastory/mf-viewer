@@ -1,12 +1,140 @@
-# サンプル設定ファイル
-viewer:
-  name: Multi-Format Local Viewer
-  offline: true
-  default_encoding: utf-8
-supported_categories:
-  - markdown
-  - marp
-  - mermaid
-  - csv
-  - json
-  - code
+# MF Viewer YAMLパーサ 全対応記法サンプル
+# 基本スカラー・複数行スカラー・タグ・アンカー/マージ・配列テーブル・マルチドキュメントを確認できます
+
+# --- 1. トップレベル (Global) と基本スカラー型 ---
+app_name: "MF Viewer"          # ダブルクォート文字列
+version: '2.5.0'               # シングルクォート文字列
+enabled: true                  # 真偽値 (true / True / TRUE / false)
+retry_count: 3                 # 10進整数
+hex_mask: 0xff                 # 16進整数
+oct_perm: 0o755                # 8進整数
+timeout_sec: 12.5              # 浮動小数点
+sci_num: 1.5e3                 # 指数表記
+special_float: .inf            # 特殊浮動小数点 (.inf / -.inf / .nan)
+nullable_val: ~                # Null (~ / null / 空値)
+updated_at: 2026-12-12T03:00:00+09:00  # ISO-8601 日時
+hash_in_str: "color: #3b82f6"  # クォート内の # はコメントにならない
+
+# --- 2. 複数行スカラー（ブロック / クォート / プレーン） ---
+multiline:
+  # リテラルブロック (|): 改行をそのまま保持
+  literal_block: |
+    1行目
+    2行目
+      インデント付き3行目
+  # 折り畳みブロック (>): 単一改行を空白に折り畳み、空行は改行として保持
+  folded_block: >
+    長い説明文を複数行に
+    分けて記述しても1段落になります。
+
+    空行を挟むと段落が分かれます。
+  # チョッピング (|- / |+) と明示インデント (|2)
+  strip_block: |-
+    末尾改行を除去
+  keep_block: |+
+    末尾改行を保持
+
+  indent_block: |2
+      先頭2スペースを保持
+  # 複数行ダブルクォート（空行維持・行末\で改行なし連結・\Uエスケープ・閉じ行コメント）
+  double_quoted: "line1
+    line2
+
+    para2\
+    joined \U0001F600" # 閉じ行のインラインコメント
+  # 複数行シングルクォート（'' で ' を表現）
+  single_quoted: 'hello
+    world''s
+
+    next paragraph'
+  # 複数行プレーンスカラー（インライン開始・次行開始）
+  plain_inline: first line
+    second line
+
+    third paragraph
+  plain_next_line:
+    次行から始まる
+    プレーンスカラー
+
+# --- 3. フローコレクション（インライン配列・マップ） ---
+flow:
+  tags_list: [yaml, toml, ini]
+  multiline_list: [
+    "alpha",
+    "beta",
+    "gamma"
+  ]
+  inline_map: { host: 127.0.0.1, port: 8080, tls: false }
+  flow_with_props: [!Ref BucketA, !!str 99, &flow_item cached, *flow_item]
+
+# --- 4. アンカー・エイリアス・マージキー (<<) ---
+defaults: &base_defaults
+  host: localhost
+  port: 8080
+  log_level: info
+
+extra_defaults: &extra_defaults
+  timeout: 30
+  log_level: warn
+
+# 単一マージ＋後続キーによる上書き（重複行にならず port=443 のみ表示）
+production:
+  <<: *base_defaults
+  port: 443
+  tls: true
+
+# 複数マージの配列指定（先勝ち仕様により base_defaults の log_level=info を維持）
+staging:
+  <<: [*base_defaults, *extra_defaults]
+  port: 8443
+
+# --- 5. YAMLタグ（標準タグの型強制 & カスタムタグ保持） ---
+tags_demo:
+  # 標準タグによる型強制
+  force_str_num: !!str 123
+  force_str_bool: !!str true
+  non_specific_str: ! 007
+  force_int: !!int "42"
+  force_float: !!float "3.14"
+  force_bool: !!bool "true"
+  force_null: !!null ignored
+  verbatim_str: !<tag:yaml.org,2002:str> 999
+  # カスタムタグ（CloudFormation / GitLab CI / Home Assistant 風）
+  cfn_ref: !Ref MyS3Bucket
+  cfn_sub_block: !Sub
+    - "arn:aws:s3:::${BucketName}/*"
+    - BucketName: my-bucket
+  gitlab_ref: !reference [.base_job, script]
+  ha_secret: !secret api_token
+
+# --- 6. ネストしたマップ（ドット連結）と配列 ---
+nested:
+  database:
+    primary:
+      host: db1.internal
+      port: 5432
+  supported_categories:
+    - markdown
+    - marp
+    - mermaid
+    - csv
+    - json
+    - yaml
+
+# --- 7. マップ配列（[[services]] テーブル表示） ---
+services:
+  - name: api # APIサーバ
+    port: 8080
+    public: true
+  - name: worker
+    port: 9090
+    public: false
+  - name: scheduler
+    image: cron:latest
+    public: false
+...
+---
+# --- 8. マルチドキュメント (Doc#2) ---
+secondary_doc:
+  mode: multi-document
+  note: "`---` と `...` で区切られた2つ目のドキュメントも自動展開されます"
