@@ -3599,8 +3599,252 @@
     return { text: tmp, mathTokens };
   }
 
+  const MD_ALERT_DEFS = {
+    note: { label: 'Note', icon: 'ℹ️' },
+    info: { label: 'Info', icon: 'ℹ️', alertClass: 'note' },
+    tip: { label: 'Tip', icon: '💡' },
+    important: { label: 'Important', icon: '❗' },
+    warning: { label: 'Warning', icon: '⚠️' },
+    caution: { label: 'Caution', icon: '🛑' }
+  };
+
+  function parseMarkdownAttrList(attrStr) {
+    const classes = [];
+    let id = '';
+    const styles = [];
+    const tokenRe = /#([a-zA-Z0-9_-]+)|\.([a-zA-Z0-9_-]+)|(width|height)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'}]+))/gi;
+    let m;
+    while ((m = tokenRe.exec(attrStr)) !== null) {
+      if (m[1]) id = m[1];
+      else if (m[2]) classes.push(m[2]);
+      else if (m[3]) {
+        const prop = m[3].toLowerCase();
+        const rawVal = (m[4] || m[5] || m[6] || '').trim();
+        if (/^\d+(?:\.\d+)?(?:px|%|em|rem|vw|vh|cm|mm|in|pt)?$/i.test(rawVal)) {
+          const val = /^\d+(?:\.\d+)?$/.test(rawVal) ? `${rawVal}px` : rawVal;
+          styles.push(`${prop}:${val}`);
+        }
+      }
+    }
+    return { id, classes, styles };
+  }
+
+  function applyMarkdownAttrsToEl(targetEl, attrs) {
+    if (!targetEl || !attrs) return;
+    if (attrs.id) targetEl.id = attrs.id;
+    if (attrs.classes && attrs.classes.length) {
+      attrs.classes.forEach(c => targetEl.classList.add(c));
+    }
+    if (attrs.styles && attrs.styles.length) {
+      const prev = (targetEl.getAttribute('style') || '').trim();
+      const sep = prev && !prev.endsWith(';') ? ';' : '';
+      targetEl.setAttribute('style', `${prev}${sep}${attrs.styles.join(';')};`);
+    }
+  }
+
+  function preprocessFencedDivs(md) {
+    const lines = md.split(/\r?\n/);
+    const out = [];
+    const stack = [];
+    let fenceChar = '';
+    let fenceLen = 0;
+    for (const line of lines) {
+      const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})(.*)$/);
+      if (fenceMatch) {
+        const fc = fenceMatch[1][0];
+        const fl = fenceMatch[1].length;
+        if (!fenceChar) {
+          fenceChar = fc;
+          fenceLen = fl;
+        } else if (fc === fenceChar && fl >= fenceLen && fenceMatch[2].trim() === '') {
+          fenceChar = '';
+          fenceLen = 0;
+        }
+        out.push(line);
+        continue;
+      }
+      if (fenceChar) {
+        out.push(line);
+        continue;
+      }
+      const closeMatch = line.match(/^\s{0,3}:::\s*$/);
+      if (closeMatch && stack.length > 0) {
+        const top = stack.pop();
+        out.push('');
+        out.push(top.isAlert ? '</div></div>' : '</div>');
+        out.push('');
+        continue;
+      }
+      const openMatch = line.match(/^\s{0,3}:::+\s*(.+?)\s*$/);
+      if (openMatch) {
+        const spec = openMatch[1].trim();
+        const alertMatch = spec.match(/^(note|info|tip|important|warning|caution)(?:\s+(.*))?$/i);
+        if (alertMatch) {
+          const key = alertMatch[1].toLowerCase();
+          const def = MD_ALERT_DEFS[key];
+          const kind = def.alertClass || key;
+          const titleText = (alertMatch[2] || '').trim() || def.label;
+          stack.push({ isAlert: true });
+          out.push(`<div class="md-alert md-alert-${kind}">`);
+          out.push(`<div class="md-alert-title">${def.icon} ${escapeHtml(titleText)}</div>`);
+          out.push('<div class="md-alert-body">');
+          out.push('');
+          continue;
+        }
+        let attrs;
+        if (spec.startsWith('{') && spec.endsWith('}')) {
+          attrs = parseMarkdownAttrList(spec.slice(1, -1));
+        } else {
+          const cls = spec.split(/\s+/).map(s => s.replace(/^\./, '')).filter(s => /^[a-zA-Z0-9_-]+$/.test(s));
+          attrs = { id: '', classes: cls, styles: [] };
+        }
+        const idAttr = attrs.id ? ` id="${escapeHtml(attrs.id)}"` : '';
+        const clsAttr = attrs.classes.length ? ` class="${escapeHtml(attrs.classes.join(' '))}"` : '';
+        stack.push({ isAlert: false });
+        out.push(`<div${idAttr}${clsAttr}>`);
+        out.push('');
+        continue;
+      }
+      out.push(line);
+    }
+    while (stack.length > 0) {
+      const top = stack.pop();
+      out.push('');
+      out.push(top.isAlert ? '</div></div>' : '</div>');
+    }
+    return out.join('\n');
+  }
+
+  function enhanceRenderedMarkdownHtml(html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+
+    // 1. GitHub Alerts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]
+    tmp.querySelectorAll('blockquote').forEach(bq => {
+      const firstP = bq.querySelector(':scope > p:first-child');
+      if (!firstP) return;
+      const m = firstP.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s*<br\s*\/?>|\r?\n|\s+|$)([\s\S]*)$/i);
+      if (!m) return;
+      const key = m[1].toLowerCase();
+      const def = MD_ALERT_DEFS[key];
+      if (!def) return;
+      const restHtml = (m[2] || '').trim();
+      if (restHtml) firstP.innerHTML = restHtml;
+      else firstP.remove();
+      const wrap = document.createElement('div');
+      wrap.className = `md-alert md-alert-${def.alertClass || key}`;
+      const titleEl = document.createElement('div');
+      titleEl.className = 'md-alert-title';
+      titleEl.textContent = `${def.icon} ${def.label}`;
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'md-alert-body';
+      while (bq.firstChild) bodyEl.appendChild(bq.firstChild);
+      wrap.append(titleEl, bodyEl);
+      bq.replaceWith(wrap);
+    });
+
+    // 2. Pandoc-style image attributes: ![alt](url){width=60% .center}
+    tmp.querySelectorAll('img').forEach(img => {
+      const next = img.nextSibling;
+      if (!next || next.nodeType !== Node.TEXT_NODE) return;
+      const m = next.nodeValue.match(/^\s*\{([^}\n]+)\}(.*)$/);
+      if (!m) return;
+      const attrs = parseMarkdownAttrList(m[1]);
+      if (!attrs.id && !attrs.classes.length && !attrs.styles.length) return;
+      applyMarkdownAttrsToEl(img, attrs);
+      next.nodeValue = m[2];
+    });
+
+    // 3. Heading & paragraph trailing attributes: ## Title {.highlight #sec1}
+    tmp.querySelectorAll('h1, h2, h3, h4, h5, h6, p').forEach(node => {
+      const last = node.lastChild;
+      if (!last || last.nodeType !== Node.TEXT_NODE) return;
+      const m = last.nodeValue.match(/^(.*?)\s+\{([^}\n]+)\}\s*$/);
+      if (!m) return;
+      const attrs = parseMarkdownAttrList(m[2]);
+      if (!attrs.id && !attrs.classes.length) return;
+      applyMarkdownAttrsToEl(node, attrs);
+      last.nodeValue = m[1];
+    });
+
+    // 4. Inline bracketed spans: [text]{.class #id}
+    const walker = document.createTreeWalker(tmp, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let tn;
+    while ((tn = walker.nextNode())) {
+      if (!tn.nodeValue || !tn.nodeValue.includes(']{')) continue;
+      if (tn.parentElement && tn.parentElement.closest('code, pre, script, style')) continue;
+      textNodes.push(tn);
+    }
+    textNodes.forEach(node => {
+      const val = node.nodeValue;
+      const re = /\[([^\[\]\n]+)\]\{([.#a-zA-Z0-9_\s-]+)\}/g;
+      let match;
+      let lastIdx = 0;
+      const frag = document.createDocumentFragment();
+      let changed = false;
+      while ((match = re.exec(val)) !== null) {
+        const attrs = parseMarkdownAttrList(match[2]);
+        if (!attrs.id && !attrs.classes.length) continue;
+        changed = true;
+        if (match.index > lastIdx) {
+          frag.appendChild(document.createTextNode(val.slice(lastIdx, match.index)));
+        }
+        const span = document.createElement('span');
+        span.textContent = match[1];
+        applyMarkdownAttrsToEl(span, attrs);
+        frag.appendChild(span);
+        lastIdx = re.lastIndex;
+      }
+      if (changed) {
+        if (lastIdx < val.length) frag.appendChild(document.createTextNode(val.slice(lastIdx)));
+        node.parentNode.replaceChild(frag, node);
+      }
+    });
+
+    return tmp.innerHTML;
+  }
+
+  async function loadDocumentCssFiles(cssMeta, baseFilePath) {
+    if (!cssMeta) return '';
+    const rawItems = String(cssMeta)
+      .split(/\r?\n|,/)
+      .map(s => s.trim().replace(/^[-*]\s*/, '').replace(/^["']|["']$/g, '').trim())
+      .filter(Boolean);
+    if (!rawItems.length) return '';
+    let result = '';
+    for (const item of rawItems) {
+      const { resolved } = resolveLinkTarget(item, baseFilePath || '');
+      let entry = resolved ? state.files.get(resolved) : null;
+      if (!entry) {
+        const targetName = item.split('/').pop().toLowerCase();
+        for (const [k, info] of state.files.entries()) {
+          if (info.ext === 'css' && k.split('/').pop().toLowerCase() === targetName) {
+            entry = info;
+            break;
+          }
+        }
+      }
+      if (entry && entry.file) {
+        try {
+          const text = await entry.file.text();
+          if (text) result += (result ? '\n' : '') + text;
+        } catch (_) {}
+      }
+    }
+    return result;
+  }
+
+  function scopeDocumentCss(cssText, scopeSelector = '.md-body') {
+    if (!cssText) return '';
+    if (cssText.includes(scopeSelector)) return cssText;
+    const normalized = cssText.replace(/(^|[,}\s])(html|body|:root)(?=[\s,{:.\[#])/gi, '$1:scope');
+    return `@scope (${scopeSelector}) {\n${normalized}\n}`;
+  }
+
   function renderMdToHtml(mdRaw, filePath) {
-    const { text, mathTokens } = protectMathAndMermaid(mdRaw);
+    const withDivs = preprocessFencedDivs(mdRaw);
+    const { text, mathTokens } = protectMathAndMermaid(withDivs);
     const renderer = new marked.Renderer();
     const origCode = renderer.code.bind(renderer);
     renderer.code = function(code, infostring, escaped) {
@@ -3624,6 +3868,7 @@
       return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" style="${style}">`;
     };
     let html = marked.parse(text, { renderer, gfm: true, breaks: false });
+    html = enhanceRenderedMarkdownHtml(html);
     html = html.replace(/@@MATH_(\d+)@@/g, (_, i) => escapeHtml(mathTokens[Number(i)]));
     return html;
   }
@@ -4040,6 +4285,19 @@
             }
           }
           return;
+        }
+        let docCss = '';
+        if (meta.css) {
+          docCss += await loadDocumentCssFiles(meta.css, filePath);
+          if (seq !== presPreviewSeq) return;
+        }
+        if (meta.style) {
+          docCss += (docCss ? '\n' : '') + meta.style;
+        }
+        if (docCss) {
+          presPreviewStyleEl = document.createElement('style');
+          presPreviewStyleEl.textContent = scopeDocumentCss(docCss, '#presPreviewBody .md-body');
+          document.head.appendChild(presPreviewStyleEl);
         }
         const mdHtml = renderMdToHtml(body, filePath);
         el.presPreviewBody.innerHTML = `<div class="md-body">${mdHtml}</div>`;
@@ -4784,8 +5042,16 @@
       combinedCss += await loadMarpThemeCss(meta.theme, filePath);
       if (state.activePath !== filePath) return;
     }
+    if (!state.mdShowRaw && meta.css) {
+      const docCss = await loadDocumentCssFiles(meta.css, filePath);
+      if (state.activePath !== filePath) return;
+      if (docCss) {
+        combinedCss += (combinedCss ? '\n' : '') + (useSlide ? docCss : scopeDocumentCss(docCss, '.md-body'));
+      }
+    }
     if (!state.mdShowRaw && meta.style) {
-      combinedCss += (combinedCss ? '\n' : '') + meta.style;
+      const inlineStyle = useSlide ? meta.style : scopeDocumentCss(meta.style, '.md-body');
+      combinedCss += (combinedCss ? '\n' : '') + inlineStyle;
     }
 
     const canReuseSingleSlideUi = !!(
