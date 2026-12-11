@@ -886,6 +886,10 @@
     gap: 6px;
     flex-wrap: wrap;
   }
+  .config-toolbar .json-filter-input {
+    width: 240px;
+    max-width: 100%;
+  }
   .config-toolbar button {
     padding: 4px 9px;
     font-size: 12px;
