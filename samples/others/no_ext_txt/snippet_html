@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>拡張子なし HTML サンプル</title>
+</head>
+<body>
+  <main>
+    <h1>拡張子なし HTML</h1>
+    <p>先頭の DOCTYPE から HTML と自動判定されます。</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest version="1.0">
+  <metadata>
+    <title>拡張子なし XML サンプル</title>
+    <detectedBy>XML declaration</detectedBy>
+  </metadata>
+  <items>
+    <item id="1" kind="sample">DOM ビューアで表示されます</item>
+    <item id="2" kind="note">拡張子がなくても XML として開けます</item>
+  </items>
+</manifest>

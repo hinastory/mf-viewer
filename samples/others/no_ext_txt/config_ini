@@ -1,0 +1,15 @@
+# INI 形式の拡張子なし設定ファイルサンプル
+[server]
+host = 127.0.0.1
+port = 8080
+workers = 4
+tls_enabled = false
+
+[logging]
+level = info
+format = json
+rotate = true
+
+[features]
+auto_detect = true
+show_hidden = false

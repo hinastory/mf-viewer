@@ -1,0 +1,14 @@
+{
+  "name": "no-ext-json-sample",
+  "version": "1.0.0",
+  "detectedFromContent": true,
+  "features": [
+    "extensionless",
+    "json-tree-viewer",
+    "auto-detect"
+  ],
+  "meta": {
+    "author": "MF Viewer",
+    "encoding": "UTF-8"
+  }
+}
