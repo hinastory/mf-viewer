@@ -1050,6 +1050,22 @@
   }
   .md-body .card > :first-child { margin-top: 0; }
   .md-body .card > :last-child { margin-bottom: 0; }
+  .md-body .page-break {
+    position: relative;
+    border-top: 1px dashed var(--border);
+    margin: 22px 0;
+    height: 0;
+  }
+  .md-body .page-break::after {
+    content: "改ページ";
+    position: absolute;
+    top: -9px;
+    right: 8px;
+    padding: 0 6px;
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--surface);
+  }
 
   /* GitHub Alerts / Callouts ([!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]) */
   .md-alert {
@@ -4246,9 +4262,23 @@
     .md-body pre,
     .md-body blockquote,
     .md-body .mermaid-wrap,
-    .md-body img {
+    .md-body img,
+    .md-body .md-alert,
+    .md-body .card,
+    .md-body tr {
       break-inside: avoid;
       page-break-inside: avoid;
+    }
+    .md-body .page-break {
+      break-before: page;
+      page-break-before: always;
+      border: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: 0 !important;
+    }
+    .md-body .page-break::after {
+      display: none !important;
     }
     .md-body pre {
       background: #f8fafc !important;
