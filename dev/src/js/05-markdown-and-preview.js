@@ -745,6 +745,9 @@
       if (!presPreviewTarget) return;
       const { path, anchor } = presPreviewTarget;
       closePresPreviewModal(true);
+      if (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) {
+        closeFolderSearchModal();
+      }
       const parts = path.split('/');
       for (let i = 0; i < parts.length - 1; i++) {
         state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));

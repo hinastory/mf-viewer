@@ -999,6 +999,42 @@
       }
     });
   }
+  if (el.folderSearchPreviewBody) {
+    el.folderSearchPreviewBody.addEventListener('click', async (e) => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const rawHref = (a.getAttribute('href') || '').trim();
+      if (!rawHref) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
+        openExternalHref(rawHref);
+        return;
+      }
+      if (rawHref.startsWith('#')) {
+        const rawAnchor = rawHref.slice(1);
+        let decoded = rawAnchor;
+        try { decoded = decodeURIComponent(rawAnchor); } catch (_) {}
+        const targetSlug = slugifyHeading(decoded);
+        const targetCompact = targetSlug.replace(/-/g, '');
+        const candidates = el.folderSearchPreviewBody.querySelectorAll('[id], .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6, .marp-inner h1, .marp-inner h2, .marp-inner h3');
+        for (const node of candidates) {
+          const txt = (node.textContent || '').trim();
+          const nodeSlug = slugifyHeading(txt);
+          if (node.id === decoded || txt === decoded || (targetSlug && nodeSlug === targetSlug) || (targetCompact && nodeSlug.replace(/-/g, '') === targetCompact)) {
+            node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            break;
+          }
+        }
+        return;
+      }
+      const base = state.folderSearch.selectedPath || state.activePath || '';
+      const { resolved, hashPart } = resolveLinkTarget(rawHref, base);
+      if (state.files.has(resolved)) {
+        await openPresPreviewModal(resolved, hashPart, getLinkOriginPoint(a, e));
+      }
+    });
+  }
   if (el.folderSearchOpenMainBtn) {
     el.folderSearchOpenMainBtn.addEventListener('click', async () => {
       const targetPath = state.folderSearch.selectedPath;
