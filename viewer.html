@@ -2713,6 +2713,19 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   .config-type-badge.type-array,
   .config-type-badge.type-table { color: #475569; background: rgba(100, 116, 139, 0.1); border-color: rgba(100, 116, 139, 0.25); }
   .config-type-badge.type-null { color: #64748b; background: rgba(100, 116, 139, 0.08); border-color: rgba(100, 116, 139, 0.22); }
+  .config-tag-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    margin-right: 4px;
+    border-radius: 4px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: #4f46e5;
+    background: rgba(79, 70, 229, 0.1);
+    border: 1px solid rgba(79, 70, 229, 0.28);
+    vertical-align: middle;
+  }
   [data-theme="dark"] .config-type-badge.type-str { color: #86efac; background: rgba(134, 239, 172, 0.12); border-color: rgba(134, 239, 172, 0.3); }
   [data-theme="dark"] .config-type-badge.type-int,
   [data-theme="dark"] .config-type-badge.type-float { color: #fcd34d; background: rgba(252, 211, 77, 0.12); border-color: rgba(252, 211, 77, 0.3); }
@@ -2721,6 +2734,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   [data-theme="dark"] .config-type-badge.type-array,
   [data-theme="dark"] .config-type-badge.type-table { color: #cbd5e1; background: rgba(148, 163, 184, 0.15); border-color: rgba(148, 163, 184, 0.3); }
   [data-theme="dark"] .config-type-badge.type-null { color: #94a3b8; background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.25); }
+  [data-theme="dark"] .config-tag-badge { color: #a5b4fc; background: rgba(129, 140, 248, 0.16); border-color: rgba(129, 140, 248, 0.35); }
   .config-col-cmt {
     width: auto;
     color: var(--text-muted);
@@ -5475,7 +5489,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.18.20261212025251</div>
+    <div class="about-meta">Version 0.9.18.20261212030725</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -13517,7 +13531,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.18.20261212025251\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.18.20261212030725\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -19727,60 +19741,236 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return -1;
     }
 
+    function foldDoubleQuotedInner(inner) {
+      let out = '';
+      let safeLen = 0;
+      let i = 0;
+      const n = inner.length;
+      while (i < n) {
+        const ch = inner[i];
+        if (ch === '\\') {
+          if (i + 1 >= n) { out += '\\'; break; }
+          const esc = inner[i + 1];
+          if (esc === '\r' || esc === '\n') {
+            i += 2;
+            if (esc === '\r' && inner[i] === '\n') i++;
+            let emptyLines = 0;
+            while (i < n) {
+              let j = i;
+              while (j < n && (inner[j] === ' ' || inner[j] === '\t')) j++;
+              if (j < n && (inner[j] === '\r' || inner[j] === '\n')) {
+                emptyLines++;
+                i = j + 1;
+                if (inner[j] === '\r' && inner[i] === '\n') i++;
+              } else {
+                i = j;
+                break;
+              }
+            }
+            if (emptyLines > 0) out += '\n'.repeat(emptyLines);
+            safeLen = out.length;
+            continue;
+          }
+          i += 2;
+          switch (esc) {
+            case '"': out += '"'; break;
+            case '\\': out += '\\'; break;
+            case '/': out += '/'; break;
+            case 'b': out += '\b'; break;
+            case 'f': out += '\f'; break;
+            case 'n': out += '\n'; break;
+            case 'r': out += '\r'; break;
+            case 't': out += '\t'; break;
+            case '0': out += '\0'; break;
+            case ' ': out += ' '; break;
+            case 'x': {
+              const hex = inner.slice(i, i + 2);
+              if (/^[0-9a-fA-F]{2}$/.test(hex)) { out += String.fromCodePoint(parseInt(hex, 16)); i += 2; }
+              else out += '\\x';
+              break;
+            }
+            case 'u': {
+              const hex = inner.slice(i, i + 4);
+              if (/^[0-9a-fA-F]{4}$/.test(hex)) { out += String.fromCodePoint(parseInt(hex, 16)); i += 4; }
+              else out += '\\u';
+              break;
+            }
+            case 'U': {
+              const hex = inner.slice(i, i + 8);
+              if (/^[0-9a-fA-F]{8}$/.test(hex)) { out += String.fromCodePoint(parseInt(hex, 16)); i += 8; }
+              else out += '\\U';
+              break;
+            }
+            default: out += esc;
+          }
+          safeLen = out.length;
+          continue;
+        }
+        if (ch === '\r' || ch === '\n') {
+          let trimEnd = out.length;
+          while (trimEnd > safeLen && (out[trimEnd - 1] === ' ' || out[trimEnd - 1] === '\t')) trimEnd--;
+          if (trimEnd < out.length) out = out.slice(0, trimEnd);
+          i++;
+          if (ch === '\r' && inner[i] === '\n') i++;
+          let emptyLines = 0;
+          while (i < n) {
+            let j = i;
+            while (j < n && (inner[j] === ' ' || inner[j] === '\t')) j++;
+            if (j < n && (inner[j] === '\r' || inner[j] === '\n')) {
+              emptyLines++;
+              i = j + 1;
+              if (inner[j] === '\r' && inner[i] === '\n') i++;
+            } else {
+              i = j;
+              break;
+            }
+          }
+          out += emptyLines > 0 ? '\n'.repeat(emptyLines) : ' ';
+          safeLen = out.length;
+          continue;
+        }
+        out += ch;
+        i++;
+      }
+      return out;
+    }
+
+    function foldSingleQuotedInner(inner) {
+      if (!inner.includes('\n') && !inner.includes('\r')) {
+        return inner.replace(/''/g, "'");
+      }
+      let out = '';
+      let i = 0;
+      const n = inner.length;
+      while (i < n) {
+        const ch = inner[i];
+        if (ch === "'" && inner[i + 1] === "'") {
+          out += "'";
+          i += 2;
+          continue;
+        }
+        if (ch === '\r' || ch === '\n') {
+          out = out.replace(/[ \t]+$/, '');
+          i++;
+          if (ch === '\r' && inner[i] === '\n') i++;
+          let emptyLines = 0;
+          while (i < n) {
+            let j = i;
+            while (j < n && (inner[j] === ' ' || inner[j] === '\t')) j++;
+            if (j < n && (inner[j] === '\r' || inner[j] === '\n')) {
+              emptyLines++;
+              i = j + 1;
+              if (inner[j] === '\r' && inner[i] === '\n') i++;
+            } else {
+              i = j;
+              break;
+            }
+          }
+          out += emptyLines > 0 ? '\n'.repeat(emptyLines) : ' ';
+          continue;
+        }
+        out += ch;
+        i++;
+      }
+      return out;
+    }
+
     function unquoteYamlString(s) {
       const t = s.trim();
       if (t.length >= 2 && t[0] === '"' && t[t.length - 1] === '"') {
-        const inner = t.slice(1, -1);
-        return inner.replace(/\\(["\\\/bfnrt0 ]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})/g, (_, esc) => {
-          switch (esc[0]) {
-            case '"': return '"';
-            case '\\': return '\\';
-            case '/': return '/';
-            case 'b': return '\b';
-            case 'f': return '\f';
-            case 'n': return '\n';
-            case 'r': return '\r';
-            case 't': return '\t';
-            case '0': return '\0';
-            case ' ': return ' ';
-            case 'x':
-            case 'u': return String.fromCodePoint(parseInt(esc.slice(1), 16));
-            default: return esc;
-          }
-        });
+        return foldDoubleQuotedInner(t.slice(1, -1));
       }
       if (t.length >= 2 && t[0] === "'" && t[t.length - 1] === "'") {
-        return t.slice(1, -1).replace(/''/g, "'");
+        return foldSingleQuotedInner(t.slice(1, -1));
       }
       return t;
     }
 
-    function parseScalarValue(rawVal) {
+    function normalizeYamlTag(tag) {
+      if (!tag) return '';
+      if (tag === '!' || tag === '!!str' || tag === '!<tag:yaml.org,2002:str>') return 'str';
+      if (tag === '!!int' || tag === '!<tag:yaml.org,2002:int>') return 'int';
+      if (tag === '!!float' || tag === '!<tag:yaml.org,2002:float>') return 'float';
+      if (tag === '!!bool' || tag === '!<tag:yaml.org,2002:bool>') return 'bool';
+      if (tag === '!!null' || tag === '!<tag:yaml.org,2002:null>') return 'null';
+      if (tag === '!!map' || tag === '!<tag:yaml.org,2002:map>') return 'map';
+      if (tag === '!!seq' || tag === '!<tag:yaml.org,2002:seq>') return 'seq';
+      return 'custom';
+    }
+
+    function applyTagToNode(node, tag) {
+      if (!node || !tag) return node;
+      const norm = normalizeYamlTag(tag);
+      if (norm === 'str' && node.kind === 'scalar' && node.type !== 'str') {
+        node.value = node.value === null ? '' : String(node.value);
+        node.type = 'str';
+      } else if (norm === 'null' && node.kind === 'scalar') {
+        node.value = null;
+        node.type = 'null';
+      }
+      node.tag = tag;
+      return node;
+    }
+
+    function parseScalarValue(rawVal, tag = '') {
       const t = rawVal.trim();
+      const normTag = normalizeYamlTag(tag);
+      const isQuoted = (t.startsWith('"') && t.endsWith('"') && t.length >= 2) ||
+          (t.startsWith("'") && t.endsWith("'") && t.length >= 2);
+      const tagProps = tag ? { tag } : {};
+
+      if (normTag === 'str') {
+        return { kind: 'scalar', value: isQuoted ? unquoteYamlString(t) : t, type: 'str', ...tagProps };
+      }
+      if (normTag === 'null') {
+        return { kind: 'scalar', value: null, type: 'null', ...tagProps };
+      }
+      if (normTag === 'bool') {
+        const bStr = (isQuoted ? unquoteYamlString(t) : t).toLowerCase();
+        if (bStr === 'true') return { kind: 'scalar', value: true, type: 'bool', ...tagProps };
+        if (bStr === 'false') return { kind: 'scalar', value: false, type: 'bool', ...tagProps };
+      }
+      if (normTag === 'int') {
+        const iStr = isQuoted ? unquoteYamlString(t) : t;
+        if (/^0x[0-9a-fA-F]+$/.test(iStr)) return { kind: 'scalar', value: parseInt(iStr.slice(2), 16), type: 'int', ...tagProps };
+        if (/^0o[0-7]+$/.test(iStr)) return { kind: 'scalar', value: parseInt(iStr.slice(2), 8), type: 'int', ...tagProps };
+        if (/^[+-]?[0-9]+$/.test(iStr)) {
+          const n = Number(iStr);
+          if (Number.isSafeInteger(n)) return { kind: 'scalar', value: n, type: 'int', ...tagProps };
+        }
+      }
+      if (normTag === 'float') {
+        const fStr = isQuoted ? unquoteYamlString(t) : t;
+        if (/^[+-]?(?:\.inf|\.Inf|\.INF|\.nan|\.NaN|\.NAN)$/.test(fStr)) return { kind: 'scalar', value: fStr, type: 'float', ...tagProps };
+        if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(fStr)) {
+          const n = Number(fStr);
+          if (Number.isFinite(n)) return { kind: 'scalar', value: n, type: 'float', ...tagProps };
+        }
+      }
+
       if (t === '' || t === 'null' || t === 'Null' || t === 'NULL' || t === '~') {
-        return { kind: 'scalar', value: null, type: 'null' };
+        return { kind: 'scalar', value: null, type: 'null', ...tagProps };
       }
-      if ((t.startsWith('"') && t.endsWith('"') && t.length >= 2) ||
-          (t.startsWith("'") && t.endsWith("'") && t.length >= 2)) {
-        return { kind: 'scalar', value: unquoteYamlString(t), type: 'str' };
+      if (isQuoted) {
+        return { kind: 'scalar', value: unquoteYamlString(t), type: 'str', ...tagProps };
       }
-      if (t === 'true' || t === 'True' || t === 'TRUE') return { kind: 'scalar', value: true, type: 'bool' };
-      if (t === 'false' || t === 'False' || t === 'FALSE') return { kind: 'scalar', value: false, type: 'bool' };
-      if (/^[+-]?(?:\.inf|\.Inf|\.INF|\.nan|\.NaN|\.NAN)$/.test(t)) return { kind: 'scalar', value: t, type: 'float' };
+      if (t === 'true' || t === 'True' || t === 'TRUE') return { kind: 'scalar', value: true, type: 'bool', ...tagProps };
+      if (t === 'false' || t === 'False' || t === 'FALSE') return { kind: 'scalar', value: false, type: 'bool', ...tagProps };
+      if (/^[+-]?(?:\.inf|\.Inf|\.INF|\.nan|\.NaN|\.NAN)$/.test(t)) return { kind: 'scalar', value: t, type: 'float', ...tagProps };
       if (/^\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})?)?$/.test(t)) {
-        return { kind: 'scalar', value: t, type: 'date' };
+        return { kind: 'scalar', value: t, type: 'date', ...tagProps };
       }
-      if (/^0x[0-9a-fA-F]+$/.test(t)) return { kind: 'scalar', value: parseInt(t.slice(2), 16), type: 'int' };
-      if (/^0o[0-7]+$/.test(t)) return { kind: 'scalar', value: parseInt(t.slice(2), 8), type: 'int' };
+      if (/^0x[0-9a-fA-F]+$/.test(t)) return { kind: 'scalar', value: parseInt(t.slice(2), 16), type: 'int', ...tagProps };
+      if (/^0o[0-7]+$/.test(t)) return { kind: 'scalar', value: parseInt(t.slice(2), 8), type: 'int', ...tagProps };
       if (/^[+-]?(?:0|[1-9]\d*)$/.test(t)) {
         const n = Number(t);
-        if (Number.isSafeInteger(n)) return { kind: 'scalar', value: n, type: 'int' };
+        if (Number.isSafeInteger(n)) return { kind: 'scalar', value: n, type: 'int', ...tagProps };
       }
       if (/^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(t) && (t.includes('.') || /[eE]/.test(t))) {
         const n = Number(t);
-        if (Number.isFinite(n)) return { kind: 'scalar', value: n, type: 'float' };
+        if (Number.isFinite(n)) return { kind: 'scalar', value: n, type: 'float', ...tagProps };
       }
-      return { kind: 'scalar', value: t, type: 'str' };
+      return { kind: 'scalar', value: t, type: 'str', ...tagProps };
     }
 
     function parseFlowCollection(str, lineNum) {
@@ -19800,65 +19990,102 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         }
         return unquoteYamlString(str.slice(start, p));
       }
+      function readFlowProps() {
+        let anchorName = '';
+        let tag = '';
+        while (p < n) {
+          skipFlowWs();
+          if (str[p] === '&') {
+            p++;
+            const s = p;
+            while (p < n && !/[\s,\]\}\[\{]/.test(str[p])) p++;
+            anchorName = str.slice(s, p);
+          } else if (str[p] === '!') {
+            const s = p;
+            if (str[p + 1] === '<') {
+              p += 2;
+              while (p < n && str[p] !== '>') p++;
+              if (str[p] === '>') p++;
+            } else {
+              p++;
+              while (p < n && !/[\s,\]\}\[\{]/.test(str[p])) p++;
+            }
+            tag = str.slice(s, p);
+          } else {
+            break;
+          }
+        }
+        return { anchorName, tag };
+      }
       function readFlowValue() {
         skipFlowWs();
         if (p >= n) return { kind: 'scalar', value: null, type: 'null', line: lineNum };
-        const ch = str[p];
-        if (ch === '[') {
-          p++;
-          const items = [];
-          while (p < n) {
-            skipFlowWs();
-            if (str[p] === ']') { p++; return { kind: 'seq', items, type: 'array', line: lineNum }; }
-            const valNode = readFlowValue();
-            items.push({ valNode, comment: '', line: lineNum });
-            skipFlowWs();
-            if (str[p] === ',') { p++; continue; }
-            if (str[p] === ']') { p++; return { kind: 'seq', items, type: 'array', line: lineNum }; }
-            throw new Error('フロー配列内の区切り文字 , または ] が必要です');
-          }
-          throw new Error('フロー配列 [ が閉じられていません');
-        }
-        if (ch === '{') {
-          p++;
-          const entries = [];
-          while (p < n) {
-            skipFlowWs();
-            if (str[p] === '}') { p++; return { kind: 'map', entries, type: 'table', line: lineNum }; }
-            let k;
-            if (str[p] === '"' || str[p] === "'") k = readFlowString(str[p]);
-            else {
-              const ks = p;
-              while (p < n && str[p] !== ':' && str[p] !== ',' && str[p] !== '}') p++;
-              k = str.slice(ks, p).trim();
+        const { anchorName, tag } = readFlowProps();
+        skipFlowWs();
+        let node;
+        if (p >= n) {
+          node = { kind: 'scalar', value: normalizeYamlTag(tag) === 'str' ? '' : null, type: normalizeYamlTag(tag) === 'str' ? 'str' : 'null', line: lineNum };
+        } else {
+          const ch = str[p];
+          if (ch === '[') {
+            p++;
+            const items = [];
+            while (p < n) {
+              skipFlowWs();
+              if (str[p] === ']') { p++; node = { kind: 'seq', items, type: 'array', line: lineNum }; break; }
+              const valNode = readFlowValue();
+              items.push({ valNode, comment: '', line: lineNum });
+              skipFlowWs();
+              if (str[p] === ',') { p++; continue; }
+              if (str[p] === ']') { p++; node = { kind: 'seq', items, type: 'array', line: lineNum }; break; }
+              throw new Error('フロー配列内の区切り文字 , または ] が必要です');
             }
-            skipFlowWs();
-            let valNode;
-            if (str[p] === ':') {
-              p++;
-              valNode = readFlowValue();
+            if (!node) throw new Error('フロー配列 [ が閉じられていません');
+          } else if (ch === '{') {
+            p++;
+            const entries = [];
+            while (p < n) {
+              skipFlowWs();
+              if (str[p] === '}') { p++; node = { kind: 'map', entries, type: 'table', line: lineNum }; break; }
+              let k;
+              if (str[p] === '"' || str[p] === "'") k = readFlowString(str[p]);
+              else {
+                const ks = p;
+                while (p < n && str[p] !== ':' && str[p] !== ',' && str[p] !== '}') p++;
+                k = str.slice(ks, p).trim();
+              }
+              skipFlowWs();
+              let valNode;
+              if (str[p] === ':') {
+                p++;
+                valNode = readFlowValue();
+              } else {
+                valNode = { kind: 'scalar', value: null, type: 'null', line: lineNum };
+              }
+              entries.push({ key: k, valNode, comment: '', line: lineNum });
+              skipFlowWs();
+              if (str[p] === ',') { p++; continue; }
+              if (str[p] === '}') { p++; node = { kind: 'map', entries, type: 'table', line: lineNum }; break; }
+              throw new Error('フローマップ内の区切り文字 , または } が必要です');
+            }
+            if (!node) throw new Error('フローマップ { が閉じられていません');
+          } else if (ch === '"' || ch === "'") {
+            node = { kind: 'scalar', value: readFlowString(ch), type: 'str', line: lineNum };
+          } else {
+            const vs = p;
+            while (p < n && str[p] !== ',' && str[p] !== ']' && str[p] !== '}' && str[p] !== '\n') p++;
+            const tok = str.slice(vs, p).trim();
+            if (tok.startsWith('*')) {
+              const aliasName = tok.slice(1).trim();
+              node = anchors.has(aliasName) ? cloneYamlNode(anchors.get(aliasName)) : { kind: 'scalar', value: tok, type: 'str', line: lineNum };
             } else {
-              valNode = { kind: 'scalar', value: null, type: 'null', line: lineNum };
+              node = { ...parseScalarValue(tok, tag), line: lineNum };
             }
-            entries.push({ key: k, valNode, comment: '', line: lineNum });
-            skipFlowWs();
-            if (str[p] === ',') { p++; continue; }
-            if (str[p] === '}') { p++; return { kind: 'map', entries, type: 'table', line: lineNum }; }
-            throw new Error('フローマップ内の区切り文字 , または } が必要です');
           }
-          throw new Error('フローマップ { が閉じられていません');
         }
-        if (ch === '"' || ch === "'") {
-          return { kind: 'scalar', value: readFlowString(ch), type: 'str', line: lineNum };
-        }
-        const vs = p;
-        while (p < n && str[p] !== ',' && str[p] !== ']' && str[p] !== '}' && str[p] !== '\n') p++;
-        const tok = str.slice(vs, p).trim();
-        if (tok.startsWith('*')) {
-          const aliasName = tok.slice(1).trim();
-          if (anchors.has(aliasName)) return cloneYamlNode(anchors.get(aliasName));
-        }
-        return { ...parseScalarValue(tok), line: lineNum };
+        if (tag && !node.tag) applyTagToNode(node, tag);
+        if (anchorName) anchors.set(anchorName, cloneYamlNode(node));
+        return node;
       }
       return readFlowValue();
     }
@@ -19892,13 +20119,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     function stripAnchorTag(valStr) {
       let s = valStr.trim();
       let anchorName = '';
+      let tag = '';
       while (s.startsWith('&') || s.startsWith('!')) {
-        const m = s.match(/^([&!][^\s]+)\s*(.*)$/);
+        const m = s.match(/^(&[^\s]+|!<[^>]+>|![^\s]*)\s*(.*)$/);
         if (!m) break;
         if (m[1].startsWith('&')) anchorName = m[1].slice(1);
+        else tag = m[1];
         s = m[2].trim();
       }
-      return { rest: s, anchorName };
+      return { rest: s, anchorName, tag };
     }
 
     function collectFlowLines(startIdx, initialStr) {
@@ -20021,9 +20250,88 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         return null;
       }
 
+      function collectQuotedScalarLines(startIdx, initialStr) {
+        const q = initialStr[0];
+        let buf = initialStr;
+        let cIdx = startIdx;
+        let scanPos = 1;
+        while (true) {
+          while (scanPos < buf.length) {
+            const ch = buf[scanPos];
+            if (q === '"') {
+              if (ch === '\\') {
+                if (scanPos + 1 >= buf.length) break;
+                scanPos += 2;
+                continue;
+              }
+              if (ch === '"') {
+                const rawQuoted = buf.slice(0, scanPos + 1);
+                const trailing = buf.slice(scanPos + 1);
+                const { inlineComment } = splitInlineCommentYaml(trailing);
+                return { rawQuoted, inlineComment, endIdx: cIdx };
+              }
+            } else {
+              if (ch === "'") {
+                if (scanPos + 1 < buf.length && buf[scanPos + 1] === "'") { scanPos += 2; continue; }
+                const rawQuoted = buf.slice(0, scanPos + 1);
+                const trailing = buf.slice(scanPos + 1);
+                const { inlineComment } = splitInlineCommentYaml(trailing);
+                return { rawQuoted, inlineComment, endIdx: cIdx };
+              }
+            }
+            scanPos++;
+          }
+          if (cIdx + 1 >= docEnd) {
+            errors.push({ line: startIdx + 1, message: `クォート文字列 (${q}) が閉じられていません` });
+            return { rawQuoted: buf, inlineComment: '', endIdx: cIdx };
+          }
+          cIdx++;
+          buf += '\n' + rawLines[cIdx];
+        }
+      }
+
+      function collectPlainScalarLines(startIdx, parentIndent, initialStr) {
+        const lines = [initialStr];
+        let endIdx = startIdx;
+        let j = startIdx + 1;
+        let emptyCount = 0;
+        while (j < docEnd) {
+          const rawL = rawLines[j];
+          const t = rawL.trim();
+          if (!t) { emptyCount++; j++; continue; }
+          if (t[0] === '#') break;
+          const ind = getIndent(rawL);
+          if (ind <= parentIndent) break;
+          if (ind === 0 && (t === '---' || t === '...')) break;
+          if (t === '-' || t.startsWith('- ')) break;
+          const { valPart } = splitInlineCommentYaml(t);
+          if (!valPart || findMappingColon(valPart) !== -1) break;
+          for (let e = 0; e < emptyCount; e++) lines.push('');
+          emptyCount = 0;
+          lines.push(valPart.trim());
+          endIdx = j;
+          j++;
+        }
+        if (lines.length === 1) return { text: initialStr, endIdx };
+        let out = '';
+        let k = 0;
+        while (k < lines.length) {
+          if (lines[k] === '') {
+            let empties = 0;
+            while (k < lines.length && lines[k] === '') { empties++; k++; }
+            if (k < lines.length) out += '\n'.repeat(empties);
+          } else {
+            if (out && !out.endsWith('\n')) out += ' ';
+            out += lines[k];
+            k++;
+          }
+        }
+        return { text: out, endIdx };
+      }
+
       function parseValueFromInline(valStr, lineIdx, parentIndent) {
         const lineNum = lineIdx + 1;
-        const { rest, anchorName } = stripAnchorTag(valStr);
+        const { rest, anchorName, tag } = stripAnchorTag(valStr);
         let node;
         if (rest === '|' || rest === '>' || /^[|>][+-]?\d*$/.test(rest) || /^[|>]\d+[+-]?$/.test(rest)) {
           const blk = parseBlockScalar(lineIdx, parentIndent, rest);
@@ -20046,10 +20354,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           } else {
             node = { kind: 'scalar', value: rest, type: 'str', line: lineNum };
           }
+        } else if (rest.startsWith('"') || rest.startsWith("'")) {
+          const qRes = collectQuotedScalarLines(lineIdx, rest);
+          idx = qRes.endIdx + 1;
+          node = { ...parseScalarValue(qRes.rawQuoted, tag), line: lineNum };
+          if (qRes.inlineComment) node._trailingComment = qRes.inlineComment;
         } else {
-          idx = lineIdx + 1;
-          node = { ...parseScalarValue(rest), line: lineNum };
+          const pRes = collectPlainScalarLines(lineIdx, parentIndent, rest);
+          idx = pRes.endIdx + 1;
+          node = { ...parseScalarValue(pRes.text, tag), line: lineNum };
         }
+        if (tag && !node.tag) applyTagToNode(node, tag);
         if (anchorName) anchors.set(anchorName, cloneYamlNode(node));
         return node;
       }
@@ -20063,7 +20378,32 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           return parseSequence(first.indent);
         }
         if (first.indent < minIndent) return null;
+        const { valPart } = splitInlineCommentYaml(first.trimmed);
+        if (findMappingColon(valPart) === -1) return null;
         return parseMapping(first.indent);
+      }
+
+      function parseNextLineValue(parentIndent, lineNum, inheritedAnchor = '', inheritedTag = '') {
+        const nxt = peekNextMeaningful(idx);
+        let valNode = null;
+        if (nxt && (nxt.indent > parentIndent || (nxt.indent === parentIndent && (nxt.trimmed === '-' || nxt.trimmed.startsWith('- '))))) {
+          const isSeq = nxt.trimmed === '-' || nxt.trimmed.startsWith('- ');
+          const { valPart: nxtVal, inlineComment: nxtCmt } = splitInlineCommentYaml(nxt.raw.slice(nxt.indent));
+          if (isSeq || findMappingColon(nxtVal) !== -1) {
+            valNode = parseBlock(parentIndent, true);
+          } else if (nxt.indent > parentIndent) {
+            valNode = parseValueFromInline(nxtVal, nxt.idx, parentIndent);
+            if (nxtCmt && !valNode._trailingComment) valNode._trailingComment = nxtCmt;
+          }
+        }
+        if (!valNode) {
+          valNode = normalizeYamlTag(inheritedTag) === 'str'
+            ? { kind: 'scalar', value: '', type: 'str', line: lineNum }
+            : { kind: 'scalar', value: null, type: 'null', line: lineNum };
+        }
+        if (inheritedTag) applyTagToNode(valNode, inheritedTag);
+        if (inheritedAnchor) anchors.set(inheritedAnchor, cloneYamlNode(valNode));
+        return valNode;
       }
 
       function parseSequence(seqIndent) {
@@ -20089,40 +20429,43 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           let valNode = null;
           if (!valTrim) {
             idx++;
-            const nxt = peekNextMeaningful(idx);
-            if (nxt && nxt.indent > seqIndent) {
-              valNode = parseBlock(nxt.indent, true);
-            }
-            if (!valNode) valNode = { kind: 'scalar', value: null, type: 'null', line: itemLine };
+            valNode = parseNextLineValue(seqIndent, itemLine);
+            if (valNode._trailingComment) cmtParts.push(valNode._trailingComment);
           } else {
-            const { rest, anchorName } = stripAnchorTag(valTrim);
-            const colonIdx = findMappingColon(rest);
-            if (colonIdx !== -1) {
-              // Inline mapping inside sequence item: `- key: val`
-              const itemMapIndent = ind + 2;
-              const k = unquoteYamlString(rest.slice(0, colonIdx).trim());
-              const vRest = rest.slice(colonIdx + 1).trim();
-              const entries = [];
-              let firstValNode;
-              if (!vRest) {
-                idx++;
-                const nxt = peekNextMeaningful(idx);
-                if (nxt && (nxt.indent > itemMapIndent || (nxt.indent === itemMapIndent && (nxt.trimmed === '-' || nxt.trimmed.startsWith('- '))))) {
-                  firstValNode = parseBlock(itemMapIndent, true);
-                }
-                if (!firstValNode) firstValNode = { kind: 'scalar', value: null, type: 'null', line: itemLine };
-              } else {
-                firstValNode = parseValueFromInline(vRest, idx, itemMapIndent);
-              }
-              entries.push({ key: k, valNode: firstValNode, comment: inlineComment, line: itemLine });
-              const restMap = parseMapping(itemMapIndent, true);
-              if (restMap && restMap.entries.length) {
-                entries.push(...restMap.entries);
-              }
-              valNode = { kind: 'map', entries, type: 'table', line: itemLine };
-              if (anchorName) anchors.set(anchorName, cloneYamlNode(valNode));
+            const { rest, anchorName, tag } = stripAnchorTag(valTrim);
+            if (!rest) {
+              idx++;
+              valNode = parseNextLineValue(seqIndent, itemLine, anchorName, tag);
+              if (valNode._trailingComment) cmtParts.push(valNode._trailingComment);
             } else {
-              valNode = parseValueFromInline(valTrim, idx, seqIndent);
+              const colonIdx = findMappingColon(rest);
+              if (colonIdx !== -1) {
+                // Inline mapping inside sequence item: `- key: val`
+                const itemMapIndent = ind + 2;
+                const k = unquoteYamlString(rest.slice(0, colonIdx).trim());
+                const vRest = rest.slice(colonIdx + 1).trim();
+                const entries = [];
+                let firstValNode;
+                const vStripped = stripAnchorTag(vRest);
+                if (!vRest || !vStripped.rest) {
+                  idx++;
+                  firstValNode = parseNextLineValue(itemMapIndent, itemLine, vStripped.anchorName, vStripped.tag);
+                } else {
+                  firstValNode = parseValueFromInline(vRest, idx, itemMapIndent);
+                }
+                const firstCmt = [inlineComment, firstValNode._trailingComment].filter(Boolean).join('\n');
+                entries.push({ key: k, valNode: firstValNode, comment: firstCmt, line: itemLine });
+                const restMap = parseMapping(itemMapIndent, true);
+                if (restMap && restMap.entries.length) {
+                  entries.push(...restMap.entries);
+                }
+                valNode = { kind: 'map', entries, type: 'table', line: itemLine };
+                if (tag) applyTagToNode(valNode, tag);
+                if (anchorName) anchors.set(anchorName, cloneYamlNode(valNode));
+              } else {
+                valNode = parseValueFromInline(valTrim, idx, seqIndent);
+                if (valNode._trailingComment) cmtParts.push(valNode._trailingComment);
+              }
             }
           }
           items.push({ valNode, comment: cmtParts.join('\n'), line: itemLine });
@@ -20164,18 +20507,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           pendingComments = [];
 
           let valNode = null;
-          if (!afterColon || afterColon.startsWith('&') && stripAnchorTag(afterColon).rest === '') {
-            const anchorName = afterColon.startsWith('&') ? stripAnchorTag(afterColon).anchorName : '';
+          const stripped = stripAnchorTag(afterColon);
+          if (!afterColon || !stripped.rest) {
             idx++;
-            const nxt = peekNextMeaningful(idx);
-            if (nxt && (nxt.indent > mapIndent || (nxt.indent === mapIndent && (nxt.trimmed === '-' || nxt.trimmed.startsWith('- '))))) {
-              valNode = parseBlock(mapIndent, true);
-            }
-            if (!valNode) valNode = { kind: 'scalar', value: null, type: 'null', line: keyLine };
-            if (anchorName) anchors.set(anchorName, cloneYamlNode(valNode));
+            valNode = parseNextLineValue(mapIndent, keyLine, stripped.anchorName, stripped.tag);
           } else {
             valNode = parseValueFromInline(afterColon, idx, mapIndent);
           }
+          if (valNode._trailingComment) cmtParts.push(valNode._trailingComment);
 
           if (key === '<<') {
             const mergeSources = valNode.kind === 'seq'
@@ -20185,7 +20524,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
               if (srcNode && srcNode.kind === 'map') {
                 for (const mEnt of srcNode.entries) {
                   if (!entries.some(e => e.key === mEnt.key)) {
-                    entries.push({ ...mEnt, valNode: cloneYamlNode(mEnt.valNode) });
+                    entries.push({ ...mEnt, valNode: cloneYamlNode(mEnt.valNode), _fromMerge: true });
                   }
                 }
               }
@@ -20193,7 +20532,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             continue;
           }
 
-          entries.push({ key, valNode, comment: cmtParts.join('\n'), line: keyLine });
+          const nextEntry = { key, valNode, comment: cmtParts.join('\n'), line: keyLine };
+          const mergeIdx = entries.findIndex(e => e.key === key && e._fromMerge);
+          if (mergeIdx !== -1) entries[mergeIdx] = nextEntry;
+          else entries.push(nextEntry);
         }
         return { kind: 'map', entries, type: 'table' };
       }
@@ -20210,7 +20552,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       for (const ent of mapNode.entries) {
         const keyName = prefix ? `${prefix}.${ent.key}` : ent.key;
         const vn = ent.valNode;
-        if (vn.kind === 'map' && vn.entries.length > 0) {
+        if (vn.kind === 'map' && vn.entries.length > 0 && !vn.tag) {
           flattenMapEntries(vn, keyName, outEntries);
         } else {
           const plainVal = nodeToPlain(vn);
@@ -20221,6 +20563,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             rawValue: String(plainVal),
             value: plainVal,
             type,
+            tag: vn.tag || '',
             comment: ent.comment || '',
             line: ent.line
           });
@@ -20251,7 +20594,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         for (const ent of rootNode.entries) {
           const vn = ent.valNode;
           const secKey = docPrefix ? `${docPrefix}.${ent.key}` : ent.key;
-          if (vn.kind === 'seq' && vn.items.length > 0 && vn.items.every(it => it.valNode.kind === 'map')) {
+          if (vn.kind === 'seq' && !vn.tag && vn.items.length > 0 && vn.items.every(it => it.valNode.kind === 'map')) {
             vn.items.forEach((it, arrIdx) => {
               const rowEntries = [];
               flattenMapEntries(it.valNode, '', rowEntries);
@@ -20267,7 +20610,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
                 entries: rowEntries
               });
             });
-          } else if (vn.kind === 'map' && vn.entries.length > 0) {
+          } else if (vn.kind === 'map' && !vn.tag && vn.entries.length > 0) {
             const subEntries = [];
             flattenMapEntries(vn, '', subEntries);
             subEntries.forEach(se => { se.fullKey = `${secKey}.${se.key}`; });
@@ -20291,6 +20634,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
               rawValue: String(plainVal),
               value: plainVal,
               type,
+              tag: vn.tag || '',
               comment: ent.comment || '',
               line: ent.line
             });
@@ -20330,6 +20674,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
               rawValue: JSON.stringify(plainArr),
               value: plainArr,
               type: 'array',
+              tag: rootNode.tag || '',
               comment: '',
               line: 1
             }]
@@ -20666,6 +21011,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
           const tdType = document.createElement('td');
           tdType.className = 'config-col-type';
+          if (ent.tag) {
+            const tagBadge = document.createElement('span');
+            tagBadge.className = 'config-tag-badge';
+            tagBadge.textContent = ent.tag;
+            tagBadge.title = `YAMLタグ: ${ent.tag}`;
+            tdType.appendChild(tagBadge);
+          }
           const typeBadge = document.createElement('span');
           typeBadge.className = `config-type-badge type-${ent.type}`;
           typeBadge.textContent = ent.type;
@@ -20686,13 +21038,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
               const detail = typeof ent.value === 'object' ? JSON.stringify(ent.value, null, 2) : String(ent.value);
               openCellModal(`⚙️ ${ent.fullKey}`, detail);
             } else {
-              const headers = ['Key', 'Full Path', 'Value', 'Type', 'Comment', 'Line'];
+              const headers = ent.tag ? ['Key', 'Full Path', 'Value', 'Tag', 'Type', 'Comment', 'Line'] : ['Key', 'Full Path', 'Value', 'Type', 'Comment', 'Line'];
               const valStr = typeof ent.value === 'object' ? JSON.stringify(ent.value, null, 2) : String(ent.value);
-              openRowModal(`⚙️ ${ent.fullKey}`, headers, [ent.key, ent.fullKey, valStr, ent.type, ent.comment || '', `L${ent.line}`]);
+              const rowVals = ent.tag
+                ? [ent.key, ent.fullKey, valStr, ent.tag, ent.type, ent.comment || '', `L${ent.line}`]
+                : [ent.key, ent.fullKey, valStr, ent.type, ent.comment || '', `L${ent.line}`];
+              openRowModal(`⚙️ ${ent.fullKey}`, headers, rowVals);
             }
           });
 
-          tr._searchText = `${ent.key}\n${ent.fullKey}\n${formatValueText(ent.value)}\n${ent.comment}`.toLowerCase();
+          tr._searchText = `${ent.key}\n${ent.fullKey}\n${formatValueText(ent.value)}\n${ent.tag || ''}\n${ent.comment}`.toLowerCase();
           tr.append(tdKey, tdVal, tdType, tdCmt);
           tbody.appendChild(tr);
           rowEntries.push(tr);
