@@ -13,7 +13,7 @@ flowchart TB
     Loader --> Router[openFile Dispatcher]
     Router --> MD[Markdown / Marp<br/>Marked + Mermaid + MathJax + hljs]
     Router --> CSV[CSV / TSV / Data Package<br/>PapaParse + Virtual Scroll]
-    Router --> JSON[JSON / JSONL<br/>Interactive Tree]
+    Router --> JSON[JSON / JSONL<br/>Lazy Tree & Virtual Table]
     Router --> CODE[Code / Text / HTML<br/>highlight.js + Sandbox iframe]
     Router --> MEDIA[Images / PDF<br/>Blob URL + Native Renderer]
     State[(Browser Storage<br/>localStorage + IndexedDB)] -.-> Input
@@ -122,11 +122,15 @@ flowchart TB
 * **詳細モーダル・印刷展開**: データセルのダブルクリックで `openCellModal`、行番号セル（`td.csv-rn`）のダブルクリックで `openRowModal`（テーブル表示＋`Papa.unparse` によるCSVコピー）を起動します。印刷時は `state.csvPrintApi`（`expandForPrint()` / `restoreAfterPrint()`）により先頭最大2,000行を一時展開します。
 * **Raw表示 (`highlightCsvText`)**: `state.csvShowRaw` で `📝 Raw表示` へ切り替え可能。1行目ヘッダー（「1行目がヘッダー」チェック項目 `state.csvHasHeader` 連動で `.csv-header` ゴールド太字）、区切り文字（`.csv-delim` オレンジ太字）、複数行対応のクォート文字列、数値を色分け表示します。
 
-### 4.3 Mermaid / JSON / 画像ビューアと汎用コードビュー (`renderCodeView`, `initPanZoomStage`)
+### 4.3 Mermaid / JSON・JSONL / 画像ビューアと汎用コードビュー (`renderCodeView`, `initPanZoomStage`, `buildJsonContainer`)
 
 * **Mermaid (`.mmd` / `.mermaid`)**: プレビュー時は `<svg>` の `viewBox` / 実寸法を取得して `initPanZoomStage` によるズーム・パン表示を行い、`state.mmdShowRaw` による Raw表示切替時は `highlightMermaidText` がキーワード・矢印演算子・文字列・数値・`%%` コメントをワンパストークナイズで色分けします。
 * **画像ビューア (`renderImagePanZoom`)**: `<img>` の `naturalWidth` / `naturalHeight` を取得してサイズ表示し、`initPanZoomStage` により 10%〜800% のカーソル中心ホイールズーム・`PointerEvent` によるドラッグ移動・ダブルクリック切替を提供します。
-* **JSON / JSONL (`renderJsonView`)**: `state.jsonRaw` による `📝 Raw表示` 切替時に `renderCodeView(text, 'json', false)` を呼び出し、`highlight.js` による色分けと行番号・コピー・折り返し機能を提供します。`onRedraw` / `afterMenu` オプションを受け取ることで、`datapackage.json` の `🧩 JSONソース` から `📝 Raw表示` へ切り替えてもサブバーメニュー内の `📊 シート表示` ボタンを保持し、いつでもシート表示へ復帰できます。
+* **JSON / JSONL (`renderJsonView`, `buildJsonContainer`, `buildJsonNode`)**:
+  * **ツリー表示と大容量向け遅延 DOM 生成**: `depth >= 2` の折りたたみノードは展開時まで子要素の DOM 生成を遅延し（`_ensureChildren()`）、各階層は `CHUNK_SIZE = 200` 件単位のチャンク描画（`.json-more-row` の `+200 件を表示` / `すべて表示`）を行います。行全体のクリック（`e.detail > 1` 抑止＋ドラッグ判定）で開閉でき、値横のホバーボタンで JSONPath・値をコピーできるほか、ツールバーの「すべて展開」「すべて折りたたむ」「階層 1・2・3」「📋 整形コピー」および上部のクリックコピー対応 `JSONPath:` バーを備えています。
+  * **ツリー絞り込み (`applyTreeFilter`, `jsonValMatchesNeedle`)**: キー・値・JSONPath（`$.〜`）のリアルタイム絞り込みに対応し、IME 変換確定前の中断を防止します。未生成のサブツリーは生データ走査（`jsonValMatchesNeedle`）で非該当枝をスキップし、一致枝のみを展開・ハイライトして、クリア時は絞り込み前の開閉状態（`savedCollapseMap`）へ復元します。
+  * **テーブル表示 (`initJsonTable`, `renderVisibleTableRows`)**: 要素にオブジェクトを含む配列（`canTable`）では `🌳 ツリー` / `📊 テーブル` を切り替え可能で、JSONL（`isJsonl`）はデフォルトで `📊 テーブル` で開きます。CSV ビューアに準拠した仮想スクロール（`TABLE_ROW_H = 31`、`TABLE_OVERSCAN = 15`、`.csv-vspacer`、`ResizeObserver`、`rAF` スクロール間引き）、列クリックソート＋`✕ ソート解除`、列幅ドラッグリサイズ（ダブルクリックでリセット）、表示行範囲表示（`.json-visible-range`）、`#` 列ダブルクリックによる `openRowModal`、セルダブルクリックによる `openCellModal`、および印刷時展開（`state.csvPrintApi`、最大 2,000 行、`isRightPane: true` 時は非登録）を提供します。
+  * **Raw表示**: `state.jsonRaw` による `📝 Raw表示` 切替時は `renderCodeView(text, 'json', false)` を呼び出し、`highlight.js` による色分けと行番号・コピー・折り返し・`✨ 整形表示` トグルを提供します。`onRedraw` / `afterMenu` オプションにより `datapackage.json` の `🧩 JSONソース` → `📝 Raw表示` からも `📊 シート表示` へ復帰できます。
 
 ### 4.4 Frictionless Data Package (`renderDataPackageView`)
 
