@@ -777,25 +777,41 @@
   if (el.presPreviewBody) {
     el.presPreviewBody.addEventListener('click', async (e) => {
       const a = e.target.closest('a[href]');
-      if (!a) return;
-      const rawHref = (a.getAttribute('href') || '').trim();
-      if (!rawHref) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
-        openExternalHref(rawHref);
+      if (a) {
+        const rawHref = (a.getAttribute('href') || '').trim();
+        if (!rawHref) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
+          openExternalHref(rawHref);
+          return;
+        }
+        if (rawHref.startsWith('#')) {
+          const anchor = safeDecodeHashPart(rawHref.slice(1));
+          const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`);
+          if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        const base = (presPreviewTarget && presPreviewTarget.path) || state.activePath || '';
+        const { resolved, hashPart } = resolveLinkTarget(rawHref, base);
+        if (state.files.has(resolved)) {
+          await openPresPreviewModal(resolved, hashPart);
+        }
         return;
       }
-      if (rawHref.startsWith('#')) {
-        const anchor = safeDecodeHashPart(rawHref.slice(1));
-        const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`);
-        if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (e.target.closest('.panzoom-stage, .slide-grid-notes-btn, .slide-controls, .code-viewer')) return;
+      const mmdWrap = e.target.closest('.md-body .mermaid-wrap, .marp-inner .mermaid-wrap');
+      if (mmdWrap && mmdWrap.querySelector('svg')) {
+        e.preventDefault();
+        e.stopPropagation();
+        openMediaLightboxForMermaid(mmdWrap, e);
         return;
       }
-      const base = (presPreviewTarget && presPreviewTarget.path) || state.activePath || '';
-      const { resolved, hashPart } = resolveLinkTarget(rawHref, base);
-      if (state.files.has(resolved)) {
-        await openPresPreviewModal(resolved, hashPart);
+      const imgEl = e.target.closest('.md-body img, .marp-inner img, img.pres-preview-media');
+      if (imgEl) {
+        e.preventDefault();
+        e.stopPropagation();
+        openMediaLightboxForImg(imgEl, e);
       }
     });
   }

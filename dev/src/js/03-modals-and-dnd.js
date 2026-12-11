@@ -690,6 +690,7 @@
         (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
         (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')) ||
         (csvColMenuEl && csvColMenuEl.classList.contains('visible'));
+      const mediaLightboxOpen = !!(el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible'));
       const presPreviewOpen = !!(el.presPreviewModal && el.presPreviewModal.classList.contains('visible'));
       if (el.openFileModal.classList.contains('visible')) closeFileModal();
       if (el.cellDetailModal.classList.contains('visible')) closeCellModal();
@@ -698,9 +699,13 @@
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
-      if (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) closeMediaLightbox();
-      if (presPreviewOpen) closePresPreviewModal();
-      if (!presPreviewOpen && el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) closeFolderSearchModal();
+      if (mediaLightboxOpen) {
+        closeMediaLightbox();
+      } else if (presPreviewOpen) {
+        closePresPreviewModal();
+      } else if (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) {
+        closeFolderSearchModal();
+      }
       closeFileDropdown();
       closeTopbarMoreMenu();
       closeSubbarMoreMenu();
