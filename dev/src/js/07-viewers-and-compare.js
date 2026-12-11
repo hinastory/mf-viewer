@@ -1248,6 +1248,9 @@
     };
 
     container.append(toolbar, pathBar, treeBody);
+    if (isJsonl && canTable) {
+      setJsonViewMode('table');
+    }
     return container;
   }
 
