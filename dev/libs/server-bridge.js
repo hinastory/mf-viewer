@@ -1,6 +1,6 @@
 /*!
  * MF Viewer - Read-Only Server Bridge
- * MF Viewer proprietary code (not third-party OSS). Copyright (c) hinastory.
+ * MF Viewer core module (MIT License). Copyright (c) 2026 hinastory.
  */
 (() => {
   'use strict';
