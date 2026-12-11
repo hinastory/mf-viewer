@@ -523,14 +523,14 @@
     const list = getFavItems();
     el.favItemsContainer.innerHTML = '';
     if (!list.length) {
-      el.favItemsContainer.innerHTML = '<div class="dropdown-empty">お気に入りはまだありません</div>';
+      el.favItemsContainer.innerHTML = '<div class="dropdown-empty">お気に入りフォルダはまだありません</div>';
       return;
     }
     for (const item of list) {
       const btn = document.createElement('button');
       btn.className = 'dropdown-item';
       btn.title = item.path || item.name;
-      btn.innerHTML = `<span>⭐</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">お気に入り</span><span class="recent-del" title="お気に入りから削除" aria-label="お気に入りから削除">✕</span>`;
+      btn.innerHTML = `<span>⭐</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">フォルダ</span><span class="recent-del" title="お気に入りから削除" aria-label="お気に入りから削除">✕</span>`;
       const delBtn = btn.querySelector('.recent-del');
       if (delBtn) {
         delBtn.onclick = (e) => {
