@@ -4248,7 +4248,7 @@
     if (!inner) return { overflowY: 0, overflowX: 0, hasOverflow: false };
     const dy = Math.ceil(inner.scrollHeight - inner.clientHeight);
     let dx = Math.ceil(inner.scrollWidth - inner.clientWidth);
-    inner.querySelectorAll('pre, table, .mermaid-wrap').forEach(child => {
+    inner.querySelectorAll('pre, pre code, .hljs, table, .mermaid-wrap').forEach(child => {
       const cdx = Math.ceil(child.scrollWidth - child.clientWidth);
       if (cdx > dx) dx = cdx;
     });
