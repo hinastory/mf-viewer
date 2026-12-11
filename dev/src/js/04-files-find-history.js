@@ -3,7 +3,13 @@
    * 依存: 01-core-state.js, 03-modals-and-dnd.js
    */
   function getExt(name) {
-    const m = name.toLowerCase().match(/\.([a-z0-9]+)$/);
+    const base = String(name || '').split('/').pop() || '';
+    if (/^\.[^.]+$/.test(base)) {
+      const dotName = base.slice(1).toLowerCase();
+      if (dotName === 'env') return 'env';
+      return '';
+    }
+    const m = base.toLowerCase().match(/\.([a-z0-9]+)$/);
     return m ? m[1] : '';
   }
 
@@ -21,6 +27,137 @@
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
 
+  function isLikelyTextBytes(bytes) {
+    if (!bytes || bytes.length === 0) return true;
+    if (bytes.length >= 2 && ((bytes[0] === 0xFF && bytes[1] === 0xFE) || (bytes[0] === 0xFE && bytes[1] === 0xFF))) {
+      return true;
+    }
+    if (bytes.length >= 4) {
+      const b0 = bytes[0], b1 = bytes[1], b2 = bytes[2], b3 = bytes[3];
+      if ((b0 === 0x50 && b1 === 0x4B && b2 === 0x03 && b3 === 0x04) ||
+          (b0 === 0x89 && b1 === 0x50 && b2 === 0x4E && b3 === 0x47) ||
+          (b0 === 0x7F && b1 === 0x45 && b2 === 0x4C && b3 === 0x46) ||
+          (b0 === 0xCF && b1 === 0xFA && b2 === 0xED && b3 === 0xFE) ||
+          (b0 === 0xFE && b1 === 0xED && b2 === 0xFA && b3 === 0xCF) ||
+          (b0 === 0xCA && b1 === 0xFE && b2 === 0xBA && b3 === 0xBE) ||
+          (b0 === 0x00 && b1 === 0x00 && b2 === 0x00 && b3 === 0x01)) {
+        return false;
+      }
+    }
+    let ctrlCount = 0;
+    for (let i = 0; i < bytes.length; i++) {
+      const b = bytes[i];
+      if (b === 0x00) return false;
+      if (b < 0x20 && b !== 0x09 && b !== 0x0A && b !== 0x0D && b !== 0x0C && b !== 0x1B) {
+        ctrlCount++;
+      }
+    }
+    return (ctrlCount / bytes.length) <= 0.05;
+  }
+
+  async function detectTextFormatFromContent(baseName, sampleText, file) {
+    const lower = String(baseName || '').toLowerCase();
+    const text = String(sampleText || '').replace(/^\uFEFF/, '');
+    const firstLine = (text.split(/\r?\n/, 1)[0] || '').trim();
+
+    if (firstLine.startsWith('#!')) {
+      if (/\b(bash|sh|zsh|ksh|dash)\b/i.test(firstLine)) return 'sh';
+      if (/\bpython[23]?\b/i.test(firstLine)) return 'py';
+      if (/\b(node|nodejs|deno|bun)\b/i.test(firstLine)) return 'js';
+      if (/\bruby\b/i.test(firstLine)) return 'rb';
+      if (/\bphp\b/i.test(firstLine)) return 'php';
+      return 'sh';
+    }
+
+    if (lower === 'dockerfile' || lower.startsWith('dockerfile.')) return 'dockerfile';
+    if (lower === 'makefile' || lower === 'gnumakefile' || lower.startsWith('makefile.')) return 'makefile';
+    if (lower === '.env' || lower.startsWith('.env.')) return 'env';
+    if (lower === '.editorconfig' || lower === '.gitconfig' || lower === '.gitmodules') return 'ini';
+    if (lower === '.bashrc' || lower === '.zshrc' || lower === '.profile' || lower === '.bash_profile' || lower === '.zprofile') return 'sh';
+    if (lower === '.gitignore' || lower === '.dockerignore' || lower === '.npmignore' || lower === '.eslintignore') return 'txt';
+
+    const trimmed = text.trimStart();
+    if (!trimmed) return 'txt';
+
+    if (/^<\?xml\b/i.test(trimmed)) return 'xml';
+    if (/^(?:<!doctype\s+html\b|<html[\s>])/i.test(trimmed)) return 'html';
+    if ((trimmed[0] === '{' || trimmed[0] === '[') && file && file.size <= 512 * 1024) {
+      try {
+        const full = file.size <= 8192 ? text : await file.text();
+        JSON.parse(full.replace(/^\uFEFF/, ''));
+        return 'json';
+      } catch (_) {}
+    }
+
+    const lines = text.split(/\r?\n/);
+    let sectionLines = 0;
+    let kvLines = 0;
+    let meaningfulLines = 0;
+    let hasCodeFence = false;
+    for (const rawL of lines) {
+      const t = rawL.trim();
+      if (!t || t.startsWith('#') || t.startsWith(';')) continue;
+      if (/^```/.test(t)) { hasCodeFence = true; break; }
+      meaningfulLines++;
+      if (/^\[[^\]\r\n]+\]\s*(?:[;#].*)?$/.test(t)) {
+        sectionLines++;
+      } else if (/^[A-Za-z0-9_.\-/:\s]+\s*=\s*.*$/.test(t) && !t.startsWith('=')) {
+        kvLines++;
+      }
+    }
+    if (!hasCodeFence && sectionLines >= 1 && kvLines >= 1 && meaningfulLines > 0 && ((sectionLines + kvLines) / meaningfulLines) >= 0.7) {
+      return 'ini';
+    }
+
+    if (/^---\r?\n[\s\S]*?\r?\n---\r?\n\s*\S/.test(text)) {
+      return 'md';
+    }
+    let mdScore = 0;
+    if (/^#{1,6}\s+\S/m.test(text)) mdScore += 2;
+    if (/^\s*```/m.test(text)) mdScore += 2;
+    if (/\[[^\]\n]{1,120}\]\([^)\n]+\)/.test(text)) mdScore += 2;
+    if (/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/m.test(text)) mdScore += 2;
+    if (/\*\*[^*\n]{2,80}\*\*/.test(text) || /`[^`\n]{1,60}`/.test(text)) mdScore += 1;
+    if (/^[-*+]\s+\S/m.test(text) || /^>\s+\S/m.test(text)) mdScore += 1;
+    if (mdScore >= 3) return 'md';
+
+    return 'txt';
+  }
+
+  async function classifyFileEntry(norm, file) {
+    const baseName = String(norm || '').split('/').pop() || '';
+    const rawExt = getExt(norm);
+
+    if (SUPPORTED_EXTS.has(rawExt)) {
+      const isMarp = (rawExt === 'md' || rawExt === 'markdown') ? await detectMarpFile(file) : false;
+      return { file, ext: rawExt, rawExt, supported: true, isMarp, detectedFromContent: false };
+    }
+
+    const isExtensionlessOrDotfile =
+      !baseName.includes('.') ||
+      /^\.[^.]+$/.test(baseName) ||
+      /^\.env\./i.test(baseName) ||
+      /^(?:dockerfile|makefile)\./i.test(baseName);
+
+    if (!isExtensionlessOrDotfile) {
+      return { file, ext: rawExt, rawExt, supported: false, isMarp: false, detectedFromContent: false };
+    }
+
+    try {
+      const buf = await file.slice(0, 8192).arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      if (!isLikelyTextBytes(bytes)) {
+        return { file, ext: rawExt, rawExt, supported: false, isMarp: false, detectedFromContent: false };
+      }
+      const sampleText = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      const detectedExt = await detectTextFormatFromContent(baseName, sampleText, file);
+      const isMarp = (detectedExt === 'md' || detectedExt === 'markdown') ? await detectMarpFile(file) : false;
+      return { file, ext: detectedExt, rawExt, supported: true, isMarp, detectedFromContent: true };
+    } catch (_) {
+      return { file, ext: rawExt, rawExt, supported: false, isMarp: false, detectedFromContent: false };
+    }
+  }
+
   async function loadFileEntries(entries, append = false, preferPath = null, options = {}) {
     if (!append) {
       for (const url of state.blobUrls.values()) URL.revokeObjectURL(url);
@@ -36,6 +173,7 @@
       }
     }
     let firstViewable = null;
+    let firstSupported = null;
 
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     const gitignoreRaw = [];
@@ -44,20 +182,21 @@
       if (norm === '.gitignore' || norm.endsWith('/.gitignore')) {
         gitignoreRaw.push({ norm, file });
       }
-      const ext = getExt(norm);
-      if (!SUPPORTED_EXTS.has(ext)) continue;
-      const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
-      state.files.set(norm, { file, ext, isMarp });
+      const info = await classifyFileEntry(norm, file);
+      state.files.set(norm, info);
       if (handle) state.fileHandles.set(norm, handle);
-      if (IMG_EXTS.has(ext)) {
+      if (info.supported && IMG_EXTS.has(info.ext)) {
         const url = URL.createObjectURL(file);
         state.blobUrls.set(norm, url);
       }
-      if (!firstViewable && !IMG_EXTS.has(ext)) firstViewable = norm;
+      if (info.supported) {
+        if (!firstSupported) firstSupported = norm;
+        if (!firstViewable && !IMG_EXTS.has(info.ext)) firstViewable = norm;
+      }
     }
     state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
-    if (!firstViewable && entries.length) {
-      firstViewable = Array.from(state.files.keys())[0];
+    if (!firstViewable) {
+      firstViewable = firstSupported || (state.showAllFiles ? Array.from(state.files.keys())[0] : null);
     }
     const hashTarget = parseViewerHash(window.location.hash);
     const useHashFile = !preferPath && hashTarget.file && state.files.has(hashTarget.file);
@@ -144,7 +283,8 @@
     });
   }
 
-  function getFileIcon(ext, isMarp = false, isPkg = false) {
+  function getFileIcon(ext, isMarp = false, isPkg = false, supported = true) {
+    if (!supported) return '📎';
     if (isPkg) return '📚';
     if (isMarp || ext === 'marp') return '🎞️';
     if (ext === 'md' || ext === 'markdown') return '📝';
@@ -171,6 +311,7 @@
     // Build nested tree
     const root = { dirs: new Map(), files: [] };
     for (const [path, info] of state.files.entries()) {
+      if (!state.showAllFiles && !info.supported) continue;
       if (q && !path.toLowerCase().includes(q)) continue;
       const parts = path.split('/');
       let node = root;
@@ -182,7 +323,7 @@
         node = node.dirs.get(dName);
       }
       const fname = parts[parts.length - 1];
-      node.files.push({ name: fname, path, ext: info.ext, isMarp: !!info.isMarp, isPkg: fname.toLowerCase() === 'datapackage.json' });
+      node.files.push({ name: fname, path, ext: info.ext, rawExt: info.rawExt || '', supported: info.supported !== false, isMarp: !!info.isMarp, isPkg: fname.toLowerCase() === 'datapackage.json' });
     }
 
     function renderNode(node, depth) {
@@ -190,16 +331,19 @@
       for (const f of sortedFiles) {
         const row = document.createElement('div');
         const isRightCmp = f.path === state.compareRightPath;
-        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '');
+        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '');
         row.dataset.path = f.path;
         row.style.paddingLeft = `${depth * 14 + 22}px`;
-        const labelExt = f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : f.ext);
+        const labelExt = !f.supported ? (f.rawExt || 'BIN') : (f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : f.ext));
+        const cmpBtnHtml = f.supported
+          ? `<button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>`
+          : '';
         row.innerHTML = `
           <div class="tree-label">
-            <span class="tree-icon">${getFileIcon(f.ext, f.isMarp, f.isPkg)}</span>
+            <span class="tree-icon">${getFileIcon(f.ext, f.isMarp, f.isPkg, f.supported)}</span>
             <span class="tree-name" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span>
           </div>
-          <button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>
+          ${cmpBtnHtml}
           <span class="file-ext">${escapeHtml(labelExt)}</span>
         `;
         state.visibleTreeItems.push({ type: 'file', path: f.path, parentPath: node.path || null });
@@ -1146,9 +1290,7 @@
 
     let info = state.files.get(path);
     if (isVirtual) {
-      const ext = getExt(path);
-      const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(options.virtualFile) : false;
-      info = { file: options.virtualFile, ext, isMarp };
+      info = await classifyFileEntry(path, options.virtualFile);
     }
     if (!info) return;
     if (state.vcsOpen && !isVirtual && !preserve) {
@@ -1164,7 +1306,7 @@
     }
     if (!preserve) hideMarpNotesUI();
     clearFindHighlights();
-    if (state.presentationMode && info.ext !== 'md' && info.ext !== 'markdown') {
+    if (state.presentationMode && (!info.supported || (info.ext !== 'md' && info.ext !== 'markdown'))) {
       state.presentationMode = false;
       state.fileViewMode = true;
       try {
@@ -1176,12 +1318,35 @@
     el.subbar.style.display = 'flex';
     applyPresentationMode();
     applyFileViewMode();
-    el.currentTypeBadge.textContent = info.ext.toUpperCase();
+    el.currentTypeBadge.textContent = info.supported
+      ? (info.ext ? info.ext.toUpperCase() : 'TXT')
+      : (info.rawExt ? `${info.rawExt.toUpperCase()} (未対応)` : '未対応');
+    el.currentTypeBadge.title = (info.supported && info.detectedFromContent)
+      ? `中身から自動判定: ${info.ext.toUpperCase()}`
+      : '';
     updateFileMeta(info.file.size, null);
     resetSubbarAll();
     clearOutline();
     state.activeDocPrintHeader = true;
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
+
+    if (!info.supported) {
+      setFindEnabled(false);
+      closeSubbarMoreMenu();
+      if (el.subbarMoreBtn) el.subbarMoreBtn.disabled = !state.fileViewMode;
+      const fname = path.split('/').pop() || path;
+      el.contentArea.innerHTML = `
+        <div class="unsupported-wrap">
+          <div class="empty-state unsupported-state">
+            <div class="unsupported-icon" aria-hidden="true">📎</div>
+            <h2>このファイルはプレビューに対応していません</h2>
+            <p class="unsupported-name">${escapeHtml(fname)}</p>
+            <p>未対応のファイル形式、またはバイナリファイルのため表示できません。</p>
+          </div>
+        </div>
+      `;
+      return;
+    }
 
     const LARGE_FILE_THRESHOLD = 50 * 1024;
     if (!preserve && info.file.size >= LARGE_FILE_THRESHOLD && info.ext !== 'pdf') {

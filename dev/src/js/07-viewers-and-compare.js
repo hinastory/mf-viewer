@@ -5906,7 +5906,25 @@
       return;
     }
     const fname = rightPath.split('/').pop() || rightPath;
-    const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json');
+    if (!info.supported) {
+      headerEl.innerHTML = '';
+      const titleDiv = document.createElement('div');
+      titleDiv.className = 'compare-right-title';
+      titleDiv.title = rightPath;
+      titleDiv.innerHTML = `<span style="flex-shrink:0;">📎</span><span class="compare-right-name">${escapeHtml(fname)}</span>`;
+      const actionsDiv = document.createElement('div');
+      actionsDiv.className = 'compare-right-actions';
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '✕';
+      closeBtn.title = '右ペインを閉じる';
+      closeBtn.onclick = () => closeCompareRightPane();
+      actionsDiv.appendChild(closeBtn);
+      headerEl.append(titleDiv, actionsDiv);
+      bodyEl.innerHTML = `<div class="unsupported-wrap"><div class="empty-state unsupported-state"><div class="unsupported-icon" aria-hidden="true">📎</div><h2>このファイルはプレビューに対応していません</h2><p class="unsupported-name">${escapeHtml(fname)}</p><p>未対応のファイル形式、またはバイナリファイルのため表示できません。</p></div></div>`;
+      return;
+    }
+    const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported);
     const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'svg'].includes(info.ext);
 
     headerEl.innerHTML = '';

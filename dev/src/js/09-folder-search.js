@@ -802,7 +802,7 @@
     const candidates = [];
     let skippedBigOrIgnored = 0;
     for (const [path, info] of state.files.entries()) {
-      if (FS_BINARY_EXTS.has(info.ext)) continue;
+      if (!info.supported || FS_BINARY_EXTS.has(info.ext)) continue;
       if (!enabledCats[getFolderSearchCategory(info.ext)]) continue;
       if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
         skippedBigOrIgnored++;

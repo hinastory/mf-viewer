@@ -278,6 +278,13 @@
     flex-shrink: 0;
   }
   .tree-row:hover { background: var(--surface-2); }
+  .tree-row.unsupported {
+    opacity: 0.62;
+  }
+  .tree-row.unsupported:hover,
+  .tree-row.unsupported.active {
+    opacity: 1;
+  }
   .tree-row.active {
     background: var(--accent-soft);
     color: var(--accent);
@@ -991,6 +998,43 @@
   }
   .empty-state h2 { margin-top: 0; font-size: 20px; }
   .empty-state p { color: var(--text-muted); line-height: 1.6; font-size: 14px; }
+  .unsupported-wrap {
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .empty-state.unsupported-state {
+    margin: 0;
+    max-width: 500px;
+    width: 100%;
+    border-style: solid;
+    border-width: 1px;
+    padding: 36px 28px;
+    box-shadow: var(--shadow);
+  }
+  .unsupported-icon {
+    font-size: 40px;
+    line-height: 1;
+    margin-bottom: 14px;
+    opacity: 0.85;
+  }
+  .unsupported-state h2 {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .unsupported-name {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 13px;
+    color: var(--text) !important;
+    background: var(--surface-2);
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin: 4px 0 12px;
+    word-break: break-all;
+  }
   .drop-overlay {
     position: fixed;
     inset: 0;

@@ -39,6 +39,7 @@
     const q = (el.comparePickFilter ? el.comparePickFilter.value : '').trim().toLowerCase();
     const items = [];
     for (const [path, info] of state.files.entries()) {
+      if (!info.supported) continue;
       if (q && !path.toLowerCase().includes(q)) continue;
       items.push({ path, info });
     }
@@ -429,6 +430,26 @@
     else checkAutoReload();
   });
 
+  function applyShowAllFilesBtn() {
+    if (!el.showAllFilesBtn) return;
+    el.showAllFilesBtn.setAttribute('aria-checked', String(state.showAllFiles));
+    const chk = el.showAllFilesBtn.querySelector('.show-all-files-check');
+    if (chk) chk.textContent = state.showAllFiles ? '✓' : '';
+  }
+  applyShowAllFilesBtn();
+
+  if (el.showAllFilesBtn) {
+    el.showAllFilesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.showAllFiles = !state.showAllFiles;
+      applyShowAllFilesBtn();
+      try { localStorage.setItem('mv_show_all_files', String(state.showAllFiles)); } catch (_) {}
+      const flScroll = el.fileList ? el.fileList.scrollTop : 0;
+      renderFileList();
+      if (el.fileList) el.fileList.scrollTop = flScroll;
+    });
+  }
+
   function setPermRegrantVisible(show) {
     if (el.permRegrantBtn) el.permRegrantBtn.style.display = show ? 'inline-flex' : 'none';
   }
@@ -478,9 +499,7 @@
           if (norm === '.gitignore' || norm.endsWith('/.gitignore')) {
             gitignoreRaw.push({ norm, file });
           }
-          const ext = getExt(norm);
-          if (!SUPPORTED_EXTS.has(ext)) continue;
-          nextMap.set(norm, { file, ext });
+          nextMap.set(norm, { file });
         }
         state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
         let treeChanged = nextMap.size !== state.files.size;
@@ -492,11 +511,11 @@
           if (!prev) {
             treeChanged = true;
             updatedPaths.push(norm);
-            if (nextInfo.ext === 'css') cssUpdated = true;
+            if (getExt(norm) === 'css') cssUpdated = true;
           } else if (prev.file.lastModified !== nextInfo.file.lastModified || prev.file.size !== nextInfo.file.size) {
             updatedPaths.push(norm);
-            if (IMG_EXTS.has(nextInfo.ext)) imgUpdated = true;
-            if (nextInfo.ext === 'css') cssUpdated = true;
+            if (IMG_EXTS.has(prev.ext)) imgUpdated = true;
+            if (prev.ext === 'css') cssUpdated = true;
           }
         }
         if (!treeChanged && updatedPaths.length === 0) return;
@@ -504,13 +523,13 @@
         const rebuilt = new Map();
         const sortedKeys = Array.from(nextMap.keys()).sort((a, b) => a.localeCompare(b, 'ja'));
         for (const norm of sortedKeys) {
-          const { file, ext } = nextMap.get(norm);
+          const { file } = nextMap.get(norm);
           const prev = state.files.get(norm);
           const unchanged = prev && prev.file.lastModified === file.lastModified && prev.file.size === file.size;
-          const isMarp = unchanged ? prev.isMarp : ((ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false);
-          if (prev && prev.isMarp !== isMarp) treeChanged = true;
-          rebuilt.set(norm, { file, ext, isMarp });
-          if (IMG_EXTS.has(ext) && !unchanged) {
+          const info = unchanged ? prev : await classifyFileEntry(norm, file);
+          if (prev && (prev.isMarp !== info.isMarp || prev.ext !== info.ext || prev.supported !== info.supported)) treeChanged = true;
+          rebuilt.set(norm, info);
+          if (info.supported && IMG_EXTS.has(info.ext) && !unchanged) {
             const oldUrl = state.blobUrls.get(norm);
             if (oldUrl) URL.revokeObjectURL(oldUrl);
             state.blobUrls.set(norm, URL.createObjectURL(file));
@@ -560,10 +579,9 @@
           const file = await handle.getFile();
           const prev = state.files.get(norm);
           if (!prev || prev.file.lastModified !== file.lastModified || prev.file.size !== file.size) {
-            const ext = getExt(norm);
-            const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
-            state.files.set(norm, { file, ext, isMarp });
-            if (IMG_EXTS.has(ext)) {
+            const info = await classifyFileEntry(norm, file);
+            state.files.set(norm, info);
+            if (info.supported && IMG_EXTS.has(info.ext)) {
               const oldUrl = state.blobUrls.get(norm);
               if (oldUrl) URL.revokeObjectURL(oldUrl);
               state.blobUrls.set(norm, URL.createObjectURL(file));

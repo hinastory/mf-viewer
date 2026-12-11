@@ -57,6 +57,7 @@
     fileHandles: new Map(),
     autoReload: true,
     autoReloadRunning: false,
+    showAllFiles: storage.getBool('mv_show_all_files', false),
     rootFolderName: '',
     collapsedDirs: new Set(),
     selectedTreePath: null,
@@ -151,6 +152,7 @@
     findNextBtn: document.getElementById('findNextBtn'),
     findClearBtn: document.getElementById('findClearBtn'),
     autoReloadBtn: document.getElementById('autoReloadBtn'),
+    showAllFilesBtn: document.getElementById('showAllFilesBtn'),
     restoreBanner: document.getElementById('restoreBanner'),
     openFilesBtn: document.getElementById('openFilesBtn'),
     folderInput: document.getElementById('folderInput'),
@@ -645,6 +647,7 @@
     if (el.subbarMoreTopItems) el.subbarMoreTopItems.innerHTML = '';
     if (el.subbarMoreFormatItems) el.subbarMoreFormatItems.innerHTML = '';
     if (el.subbarMoreDropdown) el.subbarMoreDropdown.style.display = 'inline-block';
+    if (el.subbarMoreBtn) el.subbarMoreBtn.disabled = false;
   }
   function resetSubbarAll() {
     el.subbarControls.innerHTML = '';

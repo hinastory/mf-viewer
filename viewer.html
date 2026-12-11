@@ -287,6 +287,13 @@
     flex-shrink: 0;
   }
   .tree-row:hover { background: var(--surface-2); }
+  .tree-row.unsupported {
+    opacity: 0.62;
+  }
+  .tree-row.unsupported:hover,
+  .tree-row.unsupported.active {
+    opacity: 1;
+  }
   .tree-row.active {
     background: var(--accent-soft);
     color: var(--accent);
@@ -1000,6 +1007,43 @@
   }
   .empty-state h2 { margin-top: 0; font-size: 20px; }
   .empty-state p { color: var(--text-muted); line-height: 1.6; font-size: 14px; }
+  .unsupported-wrap {
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .empty-state.unsupported-state {
+    margin: 0;
+    max-width: 500px;
+    width: 100%;
+    border-style: solid;
+    border-width: 1px;
+    padding: 36px 28px;
+    box-shadow: var(--shadow);
+  }
+  .unsupported-icon {
+    font-size: 40px;
+    line-height: 1;
+    margin-bottom: 14px;
+    opacity: 0.85;
+  }
+  .unsupported-state h2 {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .unsupported-name {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 13px;
+    color: var(--text) !important;
+    background: var(--surface-2);
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin: 4px 0 12px;
+    word-break: break-all;
+  }
   .drop-overlay {
     position: fixed;
     inset: 0;
@@ -5919,7 +5963,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.19.20261212070954</div>
+    <div class="about-meta">Version 0.9.19.20261212072508</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -6082,6 +6126,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <button class="dropdown-item" id="folderSearchBtn">🔍 全文検索</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="autoReloadBtn" role="menuitemcheckbox" aria-checked="true" title="フォルダ・ファイルの自動更新（2.5秒ごと）を切り替えます"><span class="auto-reload-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">✓</span><span>⚡ 自動更新</span></button>
+        <button class="dropdown-item" id="showAllFilesBtn" role="menuitemcheckbox" aria-checked="false" title="未対応のファイルも含めて左のツリーにすべて表示します"><span class="show-all-files-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>👁️ 全ファイル表示</span></button>
         <div class="dropdown-divider"></div>
         <div class="dropdown-section-label">★ お気に入りフォルダ</div>
         <div id="favItemsContainer"></div>
@@ -12181,6 +12226,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     fileHandles: new Map(),
     autoReload: true,
     autoReloadRunning: false,
+    showAllFiles: storage.getBool('mv_show_all_files', false),
     rootFolderName: '',
     collapsedDirs: new Set(),
     selectedTreePath: null,
@@ -12275,6 +12321,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     findNextBtn: document.getElementById('findNextBtn'),
     findClearBtn: document.getElementById('findClearBtn'),
     autoReloadBtn: document.getElementById('autoReloadBtn'),
+    showAllFilesBtn: document.getElementById('showAllFilesBtn'),
     restoreBanner: document.getElementById('restoreBanner'),
     openFilesBtn: document.getElementById('openFilesBtn'),
     folderInput: document.getElementById('folderInput'),
@@ -12769,6 +12816,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (el.subbarMoreTopItems) el.subbarMoreTopItems.innerHTML = '';
     if (el.subbarMoreFormatItems) el.subbarMoreFormatItems.innerHTML = '';
     if (el.subbarMoreDropdown) el.subbarMoreDropdown.style.display = 'inline-block';
+    if (el.subbarMoreBtn) el.subbarMoreBtn.disabled = false;
   }
   function resetSubbarAll() {
     el.subbarControls.innerHTML = '';
@@ -13671,6 +13719,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const q = (el.comparePickFilter ? el.comparePickFilter.value : '').trim().toLowerCase();
     const items = [];
     for (const [path, info] of state.files.entries()) {
+      if (!info.supported) continue;
       if (q && !path.toLowerCase().includes(q)) continue;
       items.push({ path, info });
     }
@@ -13963,7 +14012,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.19.20261212070954\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.19.20261212072508\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14061,6 +14110,26 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     else checkAutoReload();
   });
 
+  function applyShowAllFilesBtn() {
+    if (!el.showAllFilesBtn) return;
+    el.showAllFilesBtn.setAttribute('aria-checked', String(state.showAllFiles));
+    const chk = el.showAllFilesBtn.querySelector('.show-all-files-check');
+    if (chk) chk.textContent = state.showAllFiles ? '✓' : '';
+  }
+  applyShowAllFilesBtn();
+
+  if (el.showAllFilesBtn) {
+    el.showAllFilesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.showAllFiles = !state.showAllFiles;
+      applyShowAllFilesBtn();
+      try { localStorage.setItem('mv_show_all_files', String(state.showAllFiles)); } catch (_) {}
+      const flScroll = el.fileList ? el.fileList.scrollTop : 0;
+      renderFileList();
+      if (el.fileList) el.fileList.scrollTop = flScroll;
+    });
+  }
+
   function setPermRegrantVisible(show) {
     if (el.permRegrantBtn) el.permRegrantBtn.style.display = show ? 'inline-flex' : 'none';
   }
@@ -14110,9 +14179,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           if (norm === '.gitignore' || norm.endsWith('/.gitignore')) {
             gitignoreRaw.push({ norm, file });
           }
-          const ext = getExt(norm);
-          if (!SUPPORTED_EXTS.has(ext)) continue;
-          nextMap.set(norm, { file, ext });
+          nextMap.set(norm, { file });
         }
         state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
         let treeChanged = nextMap.size !== state.files.size;
@@ -14124,11 +14191,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           if (!prev) {
             treeChanged = true;
             updatedPaths.push(norm);
-            if (nextInfo.ext === 'css') cssUpdated = true;
+            if (getExt(norm) === 'css') cssUpdated = true;
           } else if (prev.file.lastModified !== nextInfo.file.lastModified || prev.file.size !== nextInfo.file.size) {
             updatedPaths.push(norm);
-            if (IMG_EXTS.has(nextInfo.ext)) imgUpdated = true;
-            if (nextInfo.ext === 'css') cssUpdated = true;
+            if (IMG_EXTS.has(prev.ext)) imgUpdated = true;
+            if (prev.ext === 'css') cssUpdated = true;
           }
         }
         if (!treeChanged && updatedPaths.length === 0) return;
@@ -14136,13 +14203,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const rebuilt = new Map();
         const sortedKeys = Array.from(nextMap.keys()).sort((a, b) => a.localeCompare(b, 'ja'));
         for (const norm of sortedKeys) {
-          const { file, ext } = nextMap.get(norm);
+          const { file } = nextMap.get(norm);
           const prev = state.files.get(norm);
           const unchanged = prev && prev.file.lastModified === file.lastModified && prev.file.size === file.size;
-          const isMarp = unchanged ? prev.isMarp : ((ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false);
-          if (prev && prev.isMarp !== isMarp) treeChanged = true;
-          rebuilt.set(norm, { file, ext, isMarp });
-          if (IMG_EXTS.has(ext) && !unchanged) {
+          const info = unchanged ? prev : await classifyFileEntry(norm, file);
+          if (prev && (prev.isMarp !== info.isMarp || prev.ext !== info.ext || prev.supported !== info.supported)) treeChanged = true;
+          rebuilt.set(norm, info);
+          if (info.supported && IMG_EXTS.has(info.ext) && !unchanged) {
             const oldUrl = state.blobUrls.get(norm);
             if (oldUrl) URL.revokeObjectURL(oldUrl);
             state.blobUrls.set(norm, URL.createObjectURL(file));
@@ -14192,10 +14259,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           const file = await handle.getFile();
           const prev = state.files.get(norm);
           if (!prev || prev.file.lastModified !== file.lastModified || prev.file.size !== file.size) {
-            const ext = getExt(norm);
-            const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
-            state.files.set(norm, { file, ext, isMarp });
-            if (IMG_EXTS.has(ext)) {
+            const info = await classifyFileEntry(norm, file);
+            state.files.set(norm, info);
+            if (info.supported && IMG_EXTS.has(info.ext)) {
               const oldUrl = state.blobUrls.get(norm);
               if (oldUrl) URL.revokeObjectURL(oldUrl);
               state.blobUrls.set(norm, URL.createObjectURL(file));
@@ -14497,7 +14563,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
    * 依存: 01-core-state.js, 03-modals-and-dnd.js
    */
   function getExt(name) {
-    const m = name.toLowerCase().match(/\.([a-z0-9]+)$/);
+    const base = String(name || '').split('/').pop() || '';
+    if (/^\.[^.]+$/.test(base)) {
+      const dotName = base.slice(1).toLowerCase();
+      if (dotName === 'env') return 'env';
+      return '';
+    }
+    const m = base.toLowerCase().match(/\.([a-z0-9]+)$/);
     return m ? m[1] : '';
   }
 
@@ -14515,6 +14587,137 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
 
+  function isLikelyTextBytes(bytes) {
+    if (!bytes || bytes.length === 0) return true;
+    if (bytes.length >= 2 && ((bytes[0] === 0xFF && bytes[1] === 0xFE) || (bytes[0] === 0xFE && bytes[1] === 0xFF))) {
+      return true;
+    }
+    if (bytes.length >= 4) {
+      const b0 = bytes[0], b1 = bytes[1], b2 = bytes[2], b3 = bytes[3];
+      if ((b0 === 0x50 && b1 === 0x4B && b2 === 0x03 && b3 === 0x04) ||
+          (b0 === 0x89 && b1 === 0x50 && b2 === 0x4E && b3 === 0x47) ||
+          (b0 === 0x7F && b1 === 0x45 && b2 === 0x4C && b3 === 0x46) ||
+          (b0 === 0xCF && b1 === 0xFA && b2 === 0xED && b3 === 0xFE) ||
+          (b0 === 0xFE && b1 === 0xED && b2 === 0xFA && b3 === 0xCF) ||
+          (b0 === 0xCA && b1 === 0xFE && b2 === 0xBA && b3 === 0xBE) ||
+          (b0 === 0x00 && b1 === 0x00 && b2 === 0x00 && b3 === 0x01)) {
+        return false;
+      }
+    }
+    let ctrlCount = 0;
+    for (let i = 0; i < bytes.length; i++) {
+      const b = bytes[i];
+      if (b === 0x00) return false;
+      if (b < 0x20 && b !== 0x09 && b !== 0x0A && b !== 0x0D && b !== 0x0C && b !== 0x1B) {
+        ctrlCount++;
+      }
+    }
+    return (ctrlCount / bytes.length) <= 0.05;
+  }
+
+  async function detectTextFormatFromContent(baseName, sampleText, file) {
+    const lower = String(baseName || '').toLowerCase();
+    const text = String(sampleText || '').replace(/^\uFEFF/, '');
+    const firstLine = (text.split(/\r?\n/, 1)[0] || '').trim();
+
+    if (firstLine.startsWith('#!')) {
+      if (/\b(bash|sh|zsh|ksh|dash)\b/i.test(firstLine)) return 'sh';
+      if (/\bpython[23]?\b/i.test(firstLine)) return 'py';
+      if (/\b(node|nodejs|deno|bun)\b/i.test(firstLine)) return 'js';
+      if (/\bruby\b/i.test(firstLine)) return 'rb';
+      if (/\bphp\b/i.test(firstLine)) return 'php';
+      return 'sh';
+    }
+
+    if (lower === 'dockerfile' || lower.startsWith('dockerfile.')) return 'dockerfile';
+    if (lower === 'makefile' || lower === 'gnumakefile' || lower.startsWith('makefile.')) return 'makefile';
+    if (lower === '.env' || lower.startsWith('.env.')) return 'env';
+    if (lower === '.editorconfig' || lower === '.gitconfig' || lower === '.gitmodules') return 'ini';
+    if (lower === '.bashrc' || lower === '.zshrc' || lower === '.profile' || lower === '.bash_profile' || lower === '.zprofile') return 'sh';
+    if (lower === '.gitignore' || lower === '.dockerignore' || lower === '.npmignore' || lower === '.eslintignore') return 'txt';
+
+    const trimmed = text.trimStart();
+    if (!trimmed) return 'txt';
+
+    if (/^<\?xml\b/i.test(trimmed)) return 'xml';
+    if (/^(?:<!doctype\s+html\b|<html[\s>])/i.test(trimmed)) return 'html';
+    if ((trimmed[0] === '{' || trimmed[0] === '[') && file && file.size <= 512 * 1024) {
+      try {
+        const full = file.size <= 8192 ? text : await file.text();
+        JSON.parse(full.replace(/^\uFEFF/, ''));
+        return 'json';
+      } catch (_) {}
+    }
+
+    const lines = text.split(/\r?\n/);
+    let sectionLines = 0;
+    let kvLines = 0;
+    let meaningfulLines = 0;
+    let hasCodeFence = false;
+    for (const rawL of lines) {
+      const t = rawL.trim();
+      if (!t || t.startsWith('#') || t.startsWith(';')) continue;
+      if (/^```/.test(t)) { hasCodeFence = true; break; }
+      meaningfulLines++;
+      if (/^\[[^\]\r\n]+\]\s*(?:[;#].*)?$/.test(t)) {
+        sectionLines++;
+      } else if (/^[A-Za-z0-9_.\-/:\s]+\s*=\s*.*$/.test(t) && !t.startsWith('=')) {
+        kvLines++;
+      }
+    }
+    if (!hasCodeFence && sectionLines >= 1 && kvLines >= 1 && meaningfulLines > 0 && ((sectionLines + kvLines) / meaningfulLines) >= 0.7) {
+      return 'ini';
+    }
+
+    if (/^---\r?\n[\s\S]*?\r?\n---\r?\n\s*\S/.test(text)) {
+      return 'md';
+    }
+    let mdScore = 0;
+    if (/^#{1,6}\s+\S/m.test(text)) mdScore += 2;
+    if (/^\s*```/m.test(text)) mdScore += 2;
+    if (/\[[^\]\n]{1,120}\]\([^)\n]+\)/.test(text)) mdScore += 2;
+    if (/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/m.test(text)) mdScore += 2;
+    if (/\*\*[^*\n]{2,80}\*\*/.test(text) || /`[^`\n]{1,60}`/.test(text)) mdScore += 1;
+    if (/^[-*+]\s+\S/m.test(text) || /^>\s+\S/m.test(text)) mdScore += 1;
+    if (mdScore >= 3) return 'md';
+
+    return 'txt';
+  }
+
+  async function classifyFileEntry(norm, file) {
+    const baseName = String(norm || '').split('/').pop() || '';
+    const rawExt = getExt(norm);
+
+    if (SUPPORTED_EXTS.has(rawExt)) {
+      const isMarp = (rawExt === 'md' || rawExt === 'markdown') ? await detectMarpFile(file) : false;
+      return { file, ext: rawExt, rawExt, supported: true, isMarp, detectedFromContent: false };
+    }
+
+    const isExtensionlessOrDotfile =
+      !baseName.includes('.') ||
+      /^\.[^.]+$/.test(baseName) ||
+      /^\.env\./i.test(baseName) ||
+      /^(?:dockerfile|makefile)\./i.test(baseName);
+
+    if (!isExtensionlessOrDotfile) {
+      return { file, ext: rawExt, rawExt, supported: false, isMarp: false, detectedFromContent: false };
+    }
+
+    try {
+      const buf = await file.slice(0, 8192).arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      if (!isLikelyTextBytes(bytes)) {
+        return { file, ext: rawExt, rawExt, supported: false, isMarp: false, detectedFromContent: false };
+      }
+      const sampleText = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      const detectedExt = await detectTextFormatFromContent(baseName, sampleText, file);
+      const isMarp = (detectedExt === 'md' || detectedExt === 'markdown') ? await detectMarpFile(file) : false;
+      return { file, ext: detectedExt, rawExt, supported: true, isMarp, detectedFromContent: true };
+    } catch (_) {
+      return { file, ext: rawExt, rawExt, supported: false, isMarp: false, detectedFromContent: false };
+    }
+  }
+
   async function loadFileEntries(entries, append = false, preferPath = null, options = {}) {
     if (!append) {
       for (const url of state.blobUrls.values()) URL.revokeObjectURL(url);
@@ -14530,6 +14733,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
     }
     let firstViewable = null;
+    let firstSupported = null;
 
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     const gitignoreRaw = [];
@@ -14538,20 +14742,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (norm === '.gitignore' || norm.endsWith('/.gitignore')) {
         gitignoreRaw.push({ norm, file });
       }
-      const ext = getExt(norm);
-      if (!SUPPORTED_EXTS.has(ext)) continue;
-      const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(file) : false;
-      state.files.set(norm, { file, ext, isMarp });
+      const info = await classifyFileEntry(norm, file);
+      state.files.set(norm, info);
       if (handle) state.fileHandles.set(norm, handle);
-      if (IMG_EXTS.has(ext)) {
+      if (info.supported && IMG_EXTS.has(info.ext)) {
         const url = URL.createObjectURL(file);
         state.blobUrls.set(norm, url);
       }
-      if (!firstViewable && !IMG_EXTS.has(ext)) firstViewable = norm;
+      if (info.supported) {
+        if (!firstSupported) firstSupported = norm;
+        if (!firstViewable && !IMG_EXTS.has(info.ext)) firstViewable = norm;
+      }
     }
     state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
-    if (!firstViewable && entries.length) {
-      firstViewable = Array.from(state.files.keys())[0];
+    if (!firstViewable) {
+      firstViewable = firstSupported || (state.showAllFiles ? Array.from(state.files.keys())[0] : null);
     }
     const hashTarget = parseViewerHash(window.location.hash);
     const useHashFile = !preferPath && hashTarget.file && state.files.has(hashTarget.file);
@@ -14638,7 +14843,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
-  function getFileIcon(ext, isMarp = false, isPkg = false) {
+  function getFileIcon(ext, isMarp = false, isPkg = false, supported = true) {
+    if (!supported) return '📎';
     if (isPkg) return '📚';
     if (isMarp || ext === 'marp') return '🎞️';
     if (ext === 'md' || ext === 'markdown') return '📝';
@@ -14665,6 +14871,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     // Build nested tree
     const root = { dirs: new Map(), files: [] };
     for (const [path, info] of state.files.entries()) {
+      if (!state.showAllFiles && !info.supported) continue;
       if (q && !path.toLowerCase().includes(q)) continue;
       const parts = path.split('/');
       let node = root;
@@ -14676,7 +14883,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         node = node.dirs.get(dName);
       }
       const fname = parts[parts.length - 1];
-      node.files.push({ name: fname, path, ext: info.ext, isMarp: !!info.isMarp, isPkg: fname.toLowerCase() === 'datapackage.json' });
+      node.files.push({ name: fname, path, ext: info.ext, rawExt: info.rawExt || '', supported: info.supported !== false, isMarp: !!info.isMarp, isPkg: fname.toLowerCase() === 'datapackage.json' });
     }
 
     function renderNode(node, depth) {
@@ -14684,16 +14891,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       for (const f of sortedFiles) {
         const row = document.createElement('div');
         const isRightCmp = f.path === state.compareRightPath;
-        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '');
+        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '');
         row.dataset.path = f.path;
         row.style.paddingLeft = `${depth * 14 + 22}px`;
-        const labelExt = f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : f.ext);
+        const labelExt = !f.supported ? (f.rawExt || 'BIN') : (f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : f.ext));
+        const cmpBtnHtml = f.supported
+          ? `<button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>`
+          : '';
         row.innerHTML = `
           <div class="tree-label">
-            <span class="tree-icon">${getFileIcon(f.ext, f.isMarp, f.isPkg)}</span>
+            <span class="tree-icon">${getFileIcon(f.ext, f.isMarp, f.isPkg, f.supported)}</span>
             <span class="tree-name" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span>
           </div>
-          <button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>
+          ${cmpBtnHtml}
           <span class="file-ext">${escapeHtml(labelExt)}</span>
         `;
         state.visibleTreeItems.push({ type: 'file', path: f.path, parentPath: node.path || null });
@@ -15640,9 +15850,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     let info = state.files.get(path);
     if (isVirtual) {
-      const ext = getExt(path);
-      const isMarp = (ext === 'md' || ext === 'markdown') ? await detectMarpFile(options.virtualFile) : false;
-      info = { file: options.virtualFile, ext, isMarp };
+      info = await classifyFileEntry(path, options.virtualFile);
     }
     if (!info) return;
     if (state.vcsOpen && !isVirtual && !preserve) {
@@ -15658,7 +15866,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     if (!preserve) hideMarpNotesUI();
     clearFindHighlights();
-    if (state.presentationMode && info.ext !== 'md' && info.ext !== 'markdown') {
+    if (state.presentationMode && (!info.supported || (info.ext !== 'md' && info.ext !== 'markdown'))) {
       state.presentationMode = false;
       state.fileViewMode = true;
       try {
@@ -15670,12 +15878,35 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.subbar.style.display = 'flex';
     applyPresentationMode();
     applyFileViewMode();
-    el.currentTypeBadge.textContent = info.ext.toUpperCase();
+    el.currentTypeBadge.textContent = info.supported
+      ? (info.ext ? info.ext.toUpperCase() : 'TXT')
+      : (info.rawExt ? `${info.rawExt.toUpperCase()} (未対応)` : '未対応');
+    el.currentTypeBadge.title = (info.supported && info.detectedFromContent)
+      ? `中身から自動判定: ${info.ext.toUpperCase()}`
+      : '';
     updateFileMeta(info.file.size, null);
     resetSubbarAll();
     clearOutline();
     state.activeDocPrintHeader = true;
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
+
+    if (!info.supported) {
+      setFindEnabled(false);
+      closeSubbarMoreMenu();
+      if (el.subbarMoreBtn) el.subbarMoreBtn.disabled = !state.fileViewMode;
+      const fname = path.split('/').pop() || path;
+      el.contentArea.innerHTML = `
+        <div class="unsupported-wrap">
+          <div class="empty-state unsupported-state">
+            <div class="unsupported-icon" aria-hidden="true">📎</div>
+            <h2>このファイルはプレビューに対応していません</h2>
+            <p class="unsupported-name">${escapeHtml(fname)}</p>
+            <p>未対応のファイル形式、またはバイナリファイルのため表示できません。</p>
+          </div>
+        </div>
+      `;
+      return;
+    }
 
     const LARGE_FILE_THRESHOLD = 50 * 1024;
     if (!preserve && info.file.size >= LARGE_FILE_THRESHOLD && info.ext !== 'pdf') {
@@ -23657,7 +23888,25 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
     const fname = rightPath.split('/').pop() || rightPath;
-    const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json');
+    if (!info.supported) {
+      headerEl.innerHTML = '';
+      const titleDiv = document.createElement('div');
+      titleDiv.className = 'compare-right-title';
+      titleDiv.title = rightPath;
+      titleDiv.innerHTML = `<span style="flex-shrink:0;">📎</span><span class="compare-right-name">${escapeHtml(fname)}</span>`;
+      const actionsDiv = document.createElement('div');
+      actionsDiv.className = 'compare-right-actions';
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '✕';
+      closeBtn.title = '右ペインを閉じる';
+      closeBtn.onclick = () => closeCompareRightPane();
+      actionsDiv.appendChild(closeBtn);
+      headerEl.append(titleDiv, actionsDiv);
+      bodyEl.innerHTML = `<div class="unsupported-wrap"><div class="empty-state unsupported-state"><div class="unsupported-icon" aria-hidden="true">📎</div><h2>このファイルはプレビューに対応していません</h2><p class="unsupported-name">${escapeHtml(fname)}</p><p>未対応のファイル形式、またはバイナリファイルのため表示できません。</p></div></div>`;
+      return;
+    }
+    const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported);
     const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'svg'].includes(info.ext);
 
     headerEl.innerHTML = '';
@@ -26377,7 +26626,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const candidates = [];
     let skippedBigOrIgnored = 0;
     for (const [path, info] of state.files.entries()) {
-      if (FS_BINARY_EXTS.has(info.ext)) continue;
+      if (!info.supported || FS_BINARY_EXTS.has(info.ext)) continue;
       if (!enabledCats[getFolderSearchCategory(info.ext)]) continue;
       if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
         skippedBigOrIgnored++;
