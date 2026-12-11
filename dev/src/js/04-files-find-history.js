@@ -334,7 +334,7 @@
         row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '');
         row.dataset.path = f.path;
         row.style.paddingLeft = `${depth * 14 + 22}px`;
-        const displayExt = f.ext === 'dockerfile' ? 'DOCKER' : f.ext;
+        const displayExt = f.ext === 'dockerfile' ? 'DOCKER' : (f.ext === 'makefile' ? 'MAKE' : f.ext);
         const labelExt = !f.supported ? (f.rawExt || 'BIN') : (f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : displayExt));
         const cmpBtnHtml = f.supported
           ? `<button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>`
@@ -1319,7 +1319,7 @@
     el.subbar.style.display = 'flex';
     applyPresentationMode();
     applyFileViewMode();
-    const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext ? info.ext.toUpperCase() : 'TXT');
+    const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext ? info.ext.toUpperCase() : 'TXT'));
     el.currentTypeBadge.textContent = info.supported
       ? badgeExtLabel
       : (info.rawExt ? `${info.rawExt.toUpperCase()} (未対応)` : '未対応');
