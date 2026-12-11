@@ -5148,18 +5148,24 @@
       nodeEl._isCollapsed = () => collapsed;
       nodeEl._ensureChildren = ensureChildren;
 
-      toggle.addEventListener('click', (e) => {
-        e.stopPropagation();
+      let downX = 0;
+      let downY = 0;
+      row.addEventListener('mousedown', (e) => {
+        downX = e.clientX;
+        downY = e.clientY;
+        if (e.detail > 1) e.preventDefault();
+      });
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button, a')) return;
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) return;
         setCollapsed(!collapsed);
       });
-      row.addEventListener('dblclick', (e) => {
-        e.stopPropagation();
-        if (isRightPane) {
+      if (isRightPane) {
+        row.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
           openCellModal(`🧩 <${item.tagName}>`, formatDomItemPretty(item, parsed.isXml, 0));
-        } else {
-          setCollapsed(!collapsed);
-        }
-      });
+        });
+      }
 
       row.append(toggle, main, actions);
       nodeEl.append(row, childrenWrap, footer);
