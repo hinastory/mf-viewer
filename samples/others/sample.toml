@@ -1,6 +1,9 @@
-# TOML 設定ファイルサンプル
+# TOML 設定ファイルサンプル（全対応記法網羅）
 title = "MF Viewer Config"
 created_at = 2026-12-11T09:30:00Z # RFC 3339 日時
+local_datetime = 2026-12-12 03:00:00 # スペース区切りローカル日時
+release_date = 2026-12-12 # ローカル日付
+daily_backup = 03:15:00 # ローカル時刻
 
 # サーバー設定
 [server]
@@ -12,22 +15,51 @@ docs_url = "https://toml.io/en/v1.0.0"
 banner = """
 複数行テキストの
 サンプル表示"""
+continued_msg = """\
+  行末バックスラッシュで\
+  空白と改行を連結して\
+  1行にできます"""
+
+[server.tls]
+# サブテーブルとリテラル文字列・エスケープ
+cert_path = 'C:\certs\server.pem' # リテラル文字列（\ を展開しない）
+regex_rule = '''^\d{4}-\d{2}-\d{2}$''' # 複数行リテラル文字列
+unicode_sample = "タブ:\t 絵文字:\U0001F600 記号:\u2713"
+
+[numbers]
+# 各種数値表記
+negative_int = -42
+hex_mask = 0xdead_beef
+oct_perm = 0o755
+bin_flags = 0b1101_0110
+sci_float = 1.5e6
+neg_exp = -2.5e-3
+special_inf = inf
+special_nan = nan
 
 [database]
-# 接続プール設定
+# 接続プール・ドットキー・クォートキー・インラインテーブル
 max_pool = 10_000
 timeout = 2.5
+pool.min = 2 # ドット区切りキー
+pool.max = 20
+"127.0.0.1" = "loopback" # クォート付きキー
+'key with spaces' = "spaced"
 ports = [
   5432, # プライマリ
   5433, # レプリカ
 ]
-options = { sslmode = "require", connect_timeout = 5 }
+options = { sslmode = "require", connect_timeout = 5, retry.max = 3 }
 
 # サービス一覧（テーブル配列）
 [[services]]
 name = "auth"
 port = 9001
 enabled = true # 認証サービス
+
+[[services.endpoints]]
+path = "/login"
+method = "POST"
 
 [[services]]
 name = "metrics"
