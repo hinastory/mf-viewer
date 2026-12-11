@@ -33,7 +33,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.6"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.6` → `0.9.7`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.7"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.7` → `0.9.8`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -98,10 +98,12 @@ print("node --check passed")
   * 本体の表示モード切替（Raw表示・一覧表示・折り返し等）やリロード時（URLハッシュ `#file=...&compare=...` / `mv_last_compare`）にも比較用右ペインが維持されること。
   * 比較表示パネルが右から滑らかにスライド開閉し、右ペインのコードビューで横スクロールバーが常に画面下端に表示されること。
   * スライド比較時に左ペインを狭めても最小幅 `480px` で比例縮小＋横スクロールになり崩れないこと。
-* **プレゼン表示（Markdown / Marp）**:
+* **プレゼン表示（Markdown / Marp）・リンク簡易プレビュー**:
   * サブバー「表示モード ▾」→「📽️ プレゼン表示」でブラウザ全画面表示になり、スライドが `960×540` 比率のまま画面サイズに比例拡大されること。アウトラインは折りたたみ状態で `›` ボタンから引き出せること。
   * 左下のツールボタン（`#presToolBtn`）からレーザー／ペン（7色）／蛍光ペン（黄色・乗算合成）／消しゴム／描画消去を切り替えられ、ポインタ形状も切り替わること。
   * 左下の戻るアイコン（`#presExitBtn`）押下で終了確認プルダウン（「🚪 プレゼンを終了」）が開き、選択または `Esc` キーで「📄 ファイル表示」モードへ移行すること。
+  * 通常表示・プレゼン表示ともに、相対リンクをクリックすると `#presPreviewModal` が開き、Marp スライドはテーマ CSS 付きのスライドカードで表示され、モーダル内の相対リンクも続けて切り替えられること。「📄 ファイルを表示」押下で実ファイル（プレゼン中からはファイル表示モード）へ遷移し、ブラウザバックで元のページ・スライド位置（プレゼン状態含む）へ戻ること。
+  * プレゼン表示中に `http:` / `https:` の外部リンクをクリックすると、新しいタブではなく独立したポップアップウィンドウで開くこと（Windows では全画面の上に重なり、macOS の OS フルスクリーンでは通常 Space へ切り替わる）。
 * **ペイン間フォーカス・表示モードメニュー**:
   * 左ペインでファイル選択中に `→` / `Space` で右ペインへ移動し、`Esc` で左ペインへ戻ること。
   * サブバー右端「表示モード ▾」→「📄 ファイル表示」で上部バー・左ペインが隠れ、その状態では `Esc` に反応しないこと。
@@ -126,3 +128,7 @@ print("node --check passed")
 * **Mermaid 描画の直列化と `.marp-slide-frame` 幅上限**: `mermaid.run()` を複数箇所（サムネイルと印刷用デッキ等）から並列呼び出しすると描画競合で生テキストになるため、必ず `runMermaidSerialized()`（`mermaidRenderQueue`）を経由すること。また `.marp-slide-frame` は CSS で `max-width: 960px` を持つため、通常プレビュー拡大時は `updatePresentationSlideScale()` 内で `frameEl.style.maxWidth = 'none'` を指定して上書きしている。
 * **`file-view-mode` の高さ計算**: `body.file-view-mode` 時は `header.topbar`（`52px`）が非表示になるため、CSV・画像・PanZoom・コード・PDF・HTMLプレビューの `calc(100vh - ...)` を個別に上書きしています。新しいフルハイト要素を追加する場合は `body.file-view-mode` 側の高さ調整も合わせて定義してください。
 * **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_favorite_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_split_compare`, `mv_show_raw`, `mv_slide_grid`, `mv_mini_preview`, `mv_code_wrap`, `mv_compare_ratio`, `mv_last_compare`, `mv_vcs_width`, `mv_vcs_open`, `mv_fs_gitignore`, `mv_fs_case`, `mv_fs_cat_doc`, `mv_fs_cat_render`, `mv_fs_cat_data`, `mv_fs_cat_lang`, `mv_fs_left_w`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
+* **相対リンク簡易プレビューモーダル（`#presPreviewModal`）とプレゼン履歴復元**:
+  * プレビュー中に Marp のカスタムテーマ CSS を読み込む際、背景の `state.customStyleEl` を上書きせず `state.customStyleEl.disabled = true` としたうえで専用の `presPreviewStyleEl` を挿入し、`closePresPreviewModal()` 時に破棄・再有効化する。テーマ CSS の排他制御を変更する場合は背景スライドとの干渉に注意すること。
+  * プレゼンモードから「📄 ファイルを表示」で遷移する際は、`exitPresentationMode()` の前に `saveScrollStateToHistory()` を呼び、かつ `openFile(..., { skipPreSaveScroll: true })` と `updateViewerHistory(..., skipPreSaveScroll)` によって元の `history.state.presentationMode = true` が上書きされないよう保護している。同一ファイル内の別アンカーへの遷移でも履歴上書きを防ぐため、この制御を維持すること。
+  * プレゼンモード中の外部リンク（`http:` / `https:`）は `openExternalHref()` で `popup=yes` 指定の中央配置ウィンドウを開く。macOS の OS フルスクリーンは別 Space に分離される OS 仕様のため、フルスクリーン中に別ウィンドウを開くと通常 Space へ切り替わる点（Windows は前面に重なる）は仕様どおりの挙動である。
