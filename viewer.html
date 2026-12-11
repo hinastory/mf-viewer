@@ -2712,6 +2712,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   .config-type-badge.type-date { color: #0284c7; background: rgba(2, 132, 199, 0.08); border-color: rgba(2, 132, 199, 0.25); }
   .config-type-badge.type-array,
   .config-type-badge.type-table { color: #475569; background: rgba(100, 116, 139, 0.1); border-color: rgba(100, 116, 139, 0.25); }
+  .config-type-badge.type-null { color: #64748b; background: rgba(100, 116, 139, 0.08); border-color: rgba(100, 116, 139, 0.22); }
   [data-theme="dark"] .config-type-badge.type-str { color: #86efac; background: rgba(134, 239, 172, 0.12); border-color: rgba(134, 239, 172, 0.3); }
   [data-theme="dark"] .config-type-badge.type-int,
   [data-theme="dark"] .config-type-badge.type-float { color: #fcd34d; background: rgba(252, 211, 77, 0.12); border-color: rgba(252, 211, 77, 0.3); }
@@ -2719,6 +2720,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   [data-theme="dark"] .config-type-badge.type-date { color: #7dd3fc; background: rgba(125, 211, 252, 0.12); border-color: rgba(125, 211, 252, 0.3); }
   [data-theme="dark"] .config-type-badge.type-array,
   [data-theme="dark"] .config-type-badge.type-table { color: #cbd5e1; background: rgba(148, 163, 184, 0.15); border-color: rgba(148, 163, 184, 0.3); }
+  [data-theme="dark"] .config-type-badge.type-null { color: #94a3b8; background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.25); }
   .config-col-cmt {
     width: auto;
     color: var(--text-muted);
@@ -5473,7 +5475,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.18.20261212024746</div>
+    <div class="about-meta">Version 0.9.18.20261212025251</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -13515,7 +13517,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.18.20261212024746\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.18.20261212025251\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14201,7 +14203,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (ext === 'html' || ext === 'htm') return '🌐';
     if (['css','scss','less'].includes(ext)) return '🎨';
     if (ext === 'pdf') return '📕';
-    if (['ini','toml'].includes(ext)) return '⚙️';
+    if (['ini','toml','yaml','yml'].includes(ext)) return '⚙️';
     if (['txt','log','conf','env'].includes(ext)) return '📄';
     return '💻';
   }
@@ -15315,7 +15317,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     } else if (info.ext === 'json' || info.ext === 'jsonl') {
       setFindEnabled(true);
       renderJsonView(text, info.ext === 'jsonl');
-    } else if (info.ext === 'ini' || info.ext === 'toml') {
+    } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {
@@ -19651,6 +19653,702 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return { format: 'toml', sections, data, errors };
   }
 
+  function parseYamlWithComments(text) {
+    const rawLines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+    const totalLines = rawLines.length;
+    const errors = [];
+    const anchors = new Map();
+
+    function getIndent(lineStr) {
+      let i = 0;
+      while (i < lineStr.length && lineStr[i] === ' ') i++;
+      return i;
+    }
+
+    function splitInlineCommentYaml(s) {
+      let quote = '';
+      let escaped = false;
+      let flowDepth = 0;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (escaped) { escaped = false; continue; }
+        if (quote === '"') {
+          if (ch === '\\') escaped = true;
+          else if (ch === '"') quote = '';
+          continue;
+        }
+        if (quote === "'") {
+          if (ch === "'") {
+            if (s[i + 1] === "'") { i++; continue; }
+            quote = '';
+          }
+          continue;
+        }
+        if (ch === '"' || ch === "'") { quote = ch; continue; }
+        if (ch === '[' || ch === '{') { flowDepth++; continue; }
+        if (ch === ']' || ch === '}') { if (flowDepth > 0) flowDepth--; continue; }
+        if (ch === '#' && flowDepth === 0 && (i === 0 || s[i - 1] === ' ' || s[i - 1] === '\t')) {
+          return {
+            valPart: s.slice(0, i).trimEnd(),
+            inlineComment: s.slice(i + 1).trim()
+          };
+        }
+      }
+      return { valPart: s.trimEnd(), inlineComment: '' };
+    }
+
+    function findMappingColon(s) {
+      let quote = '';
+      let escaped = false;
+      let flowDepth = 0;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (escaped) { escaped = false; continue; }
+        if (quote === '"') {
+          if (ch === '\\') escaped = true;
+          else if (ch === '"') quote = '';
+          continue;
+        }
+        if (quote === "'") {
+          if (ch === "'") {
+            if (s[i + 1] === "'") { i++; continue; }
+            quote = '';
+          }
+          continue;
+        }
+        if (ch === '"' || ch === "'") { quote = ch; continue; }
+        if (ch === '[' || ch === '{') { flowDepth++; continue; }
+        if (ch === ']' || ch === '}') { if (flowDepth > 0) flowDepth--; continue; }
+        if (ch === ':' && flowDepth === 0) {
+          const nxt = s[i + 1];
+          if (nxt === undefined || nxt === ' ' || nxt === '\t') return i;
+        }
+      }
+      return -1;
+    }
+
+    function unquoteYamlString(s) {
+      const t = s.trim();
+      if (t.length >= 2 && t[0] === '"' && t[t.length - 1] === '"') {
+        const inner = t.slice(1, -1);
+        return inner.replace(/\\(["\\\/bfnrt0 ]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})/g, (_, esc) => {
+          switch (esc[0]) {
+            case '"': return '"';
+            case '\\': return '\\';
+            case '/': return '/';
+            case 'b': return '\b';
+            case 'f': return '\f';
+            case 'n': return '\n';
+            case 'r': return '\r';
+            case 't': return '\t';
+            case '0': return '\0';
+            case ' ': return ' ';
+            case 'x':
+            case 'u': return String.fromCodePoint(parseInt(esc.slice(1), 16));
+            default: return esc;
+          }
+        });
+      }
+      if (t.length >= 2 && t[0] === "'" && t[t.length - 1] === "'") {
+        return t.slice(1, -1).replace(/''/g, "'");
+      }
+      return t;
+    }
+
+    function parseScalarValue(rawVal) {
+      const t = rawVal.trim();
+      if (t === '' || t === 'null' || t === 'Null' || t === 'NULL' || t === '~') {
+        return { kind: 'scalar', value: null, type: 'null' };
+      }
+      if ((t.startsWith('"') && t.endsWith('"') && t.length >= 2) ||
+          (t.startsWith("'") && t.endsWith("'") && t.length >= 2)) {
+        return { kind: 'scalar', value: unquoteYamlString(t), type: 'str' };
+      }
+      if (t === 'true' || t === 'True' || t === 'TRUE') return { kind: 'scalar', value: true, type: 'bool' };
+      if (t === 'false' || t === 'False' || t === 'FALSE') return { kind: 'scalar', value: false, type: 'bool' };
+      if (/^[+-]?(?:\.inf|\.Inf|\.INF|\.nan|\.NaN|\.NAN)$/.test(t)) return { kind: 'scalar', value: t, type: 'float' };
+      if (/^\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})?)?$/.test(t)) {
+        return { kind: 'scalar', value: t, type: 'date' };
+      }
+      if (/^0x[0-9a-fA-F]+$/.test(t)) return { kind: 'scalar', value: parseInt(t.slice(2), 16), type: 'int' };
+      if (/^0o[0-7]+$/.test(t)) return { kind: 'scalar', value: parseInt(t.slice(2), 8), type: 'int' };
+      if (/^[+-]?(?:0|[1-9]\d*)$/.test(t)) {
+        const n = Number(t);
+        if (Number.isSafeInteger(n)) return { kind: 'scalar', value: n, type: 'int' };
+      }
+      if (/^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(t) && (t.includes('.') || /[eE]/.test(t))) {
+        const n = Number(t);
+        if (Number.isFinite(n)) return { kind: 'scalar', value: n, type: 'float' };
+      }
+      return { kind: 'scalar', value: t, type: 'str' };
+    }
+
+    function parseFlowCollection(str, lineNum) {
+      let p = 0;
+      const n = str.length;
+      function skipFlowWs() {
+        while (p < n && (str[p] === ' ' || str[p] === '\t' || str[p] === '\r' || str[p] === '\n')) p++;
+      }
+      function readFlowString(q) {
+        const start = p;
+        p++;
+        while (p < n) {
+          if (q === '"' && str[p] === '\\') { p += 2; continue; }
+          if (q === "'" && str[p] === "'" && str[p + 1] === "'") { p += 2; continue; }
+          if (str[p] === q) { p++; break; }
+          p++;
+        }
+        return unquoteYamlString(str.slice(start, p));
+      }
+      function readFlowValue() {
+        skipFlowWs();
+        if (p >= n) return { kind: 'scalar', value: null, type: 'null', line: lineNum };
+        const ch = str[p];
+        if (ch === '[') {
+          p++;
+          const items = [];
+          while (p < n) {
+            skipFlowWs();
+            if (str[p] === ']') { p++; return { kind: 'seq', items, type: 'array', line: lineNum }; }
+            const valNode = readFlowValue();
+            items.push({ valNode, comment: '', line: lineNum });
+            skipFlowWs();
+            if (str[p] === ',') { p++; continue; }
+            if (str[p] === ']') { p++; return { kind: 'seq', items, type: 'array', line: lineNum }; }
+            throw new Error('フロー配列内の区切り文字 , または ] が必要です');
+          }
+          throw new Error('フロー配列 [ が閉じられていません');
+        }
+        if (ch === '{') {
+          p++;
+          const entries = [];
+          while (p < n) {
+            skipFlowWs();
+            if (str[p] === '}') { p++; return { kind: 'map', entries, type: 'table', line: lineNum }; }
+            let k;
+            if (str[p] === '"' || str[p] === "'") k = readFlowString(str[p]);
+            else {
+              const ks = p;
+              while (p < n && str[p] !== ':' && str[p] !== ',' && str[p] !== '}') p++;
+              k = str.slice(ks, p).trim();
+            }
+            skipFlowWs();
+            let valNode;
+            if (str[p] === ':') {
+              p++;
+              valNode = readFlowValue();
+            } else {
+              valNode = { kind: 'scalar', value: null, type: 'null', line: lineNum };
+            }
+            entries.push({ key: k, valNode, comment: '', line: lineNum });
+            skipFlowWs();
+            if (str[p] === ',') { p++; continue; }
+            if (str[p] === '}') { p++; return { kind: 'map', entries, type: 'table', line: lineNum }; }
+            throw new Error('フローマップ内の区切り文字 , または } が必要です');
+          }
+          throw new Error('フローマップ { が閉じられていません');
+        }
+        if (ch === '"' || ch === "'") {
+          return { kind: 'scalar', value: readFlowString(ch), type: 'str', line: lineNum };
+        }
+        const vs = p;
+        while (p < n && str[p] !== ',' && str[p] !== ']' && str[p] !== '}' && str[p] !== '\n') p++;
+        const tok = str.slice(vs, p).trim();
+        if (tok.startsWith('*')) {
+          const aliasName = tok.slice(1).trim();
+          if (anchors.has(aliasName)) return cloneYamlNode(anchors.get(aliasName));
+        }
+        return { ...parseScalarValue(tok), line: lineNum };
+      }
+      return readFlowValue();
+    }
+
+    function cloneYamlNode(node) {
+      if (!node) return node;
+      if (node.kind === 'scalar') return { ...node };
+      if (node.kind === 'seq') {
+        return { ...node, items: node.items.map(it => ({ ...it, valNode: cloneYamlNode(it.valNode) })) };
+      }
+      if (node.kind === 'map') {
+        return { ...node, entries: node.entries.map(e => ({ ...e, valNode: cloneYamlNode(e.valNode) })) };
+      }
+      return node;
+    }
+
+    function nodeToPlain(node) {
+      if (!node) return null;
+      if (node.kind === 'scalar') return node.value;
+      if (node.kind === 'seq') return node.items.map(it => nodeToPlain(it.valNode));
+      if (node.kind === 'map') {
+        const obj = {};
+        for (const ent of node.entries) {
+          obj[ent.key] = nodeToPlain(ent.valNode);
+        }
+        return obj;
+      }
+      return null;
+    }
+
+    function stripAnchorTag(valStr) {
+      let s = valStr.trim();
+      let anchorName = '';
+      while (s.startsWith('&') || s.startsWith('!')) {
+        const m = s.match(/^([&!][^\s]+)\s*(.*)$/);
+        if (!m) break;
+        if (m[1].startsWith('&')) anchorName = m[1].slice(1);
+        s = m[2].trim();
+      }
+      return { rest: s, anchorName };
+    }
+
+    function collectFlowLines(startIdx, initialStr) {
+      let buf = initialStr;
+      let idx = startIdx;
+      let balance = 0;
+      let quote = '';
+      let escaped = false;
+      function scan(s) {
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          if (escaped) { escaped = false; continue; }
+          if (quote === '"') {
+            if (ch === '\\') escaped = true;
+            else if (ch === '"') quote = '';
+            continue;
+          }
+          if (quote === "'") {
+            if (ch === "'") {
+              if (s[i + 1] === "'") { i++; continue; }
+              quote = '';
+            }
+            continue;
+          }
+          if (ch === '"' || ch === "'") { quote = ch; continue; }
+          if (ch === '#') {
+            if (i === 0 || s[i - 1] === ' ' || s[i - 1] === '\t') break;
+          }
+          if (ch === '[' || ch === '{') balance++;
+          else if (ch === ']' || ch === '}') balance--;
+        }
+      }
+      scan(initialStr);
+      while (balance > 0 && idx + 1 < totalLines) {
+        idx++;
+        const nextLine = rawLines[idx];
+        const { valPart } = splitInlineCommentYaml(nextLine);
+        buf += '\n' + valPart;
+        scan(valPart);
+      }
+      return { text: buf, endIdx: idx };
+    }
+
+    function parseBlockScalar(startIdx, parentIndent, header) {
+      const isFolded = header[0] === '>';
+      let chomp = 'clip';
+      let explicitIndent = 0;
+      for (let i = 1; i < header.length; i++) {
+        if (header[i] === '-') chomp = 'strip';
+        else if (header[i] === '+') chomp = 'keep';
+        else if (/[1-9]/.test(header[i])) explicitIndent = Number(header[i]);
+      }
+      let idx = startIdx + 1;
+      let blockIndent = explicitIndent ? parentIndent + explicitIndent : -1;
+      const collected = [];
+      while (idx < totalLines) {
+        const lineStr = rawLines[idx];
+        if (!lineStr.trim()) {
+          collected.push('');
+          idx++;
+          continue;
+        }
+        const ind = getIndent(lineStr);
+        if (blockIndent === -1) {
+          if (ind <= parentIndent) break;
+          blockIndent = ind;
+        } else if (ind < blockIndent) {
+          break;
+        }
+        collected.push(lineStr.slice(blockIndent));
+        idx++;
+      }
+      while (collected.length && collected[collected.length - 1] === '' && chomp !== 'keep') {
+        collected.pop();
+      }
+      let result;
+      if (isFolded) {
+        result = collected.reduce((acc, cur, i) => {
+          if (i === 0) return cur;
+          if (cur === '' || collected[i - 1] === '') return acc + '\n' + cur;
+          return acc + ' ' + cur;
+        }, '');
+      } else {
+        result = collected.join('\n');
+      }
+      if (chomp === 'keep' && collected.length) result += '\n';
+      return { value: result, nextIdx: idx };
+    }
+
+    // Split into documents on --- at indent 0
+    const docs = [];
+    let curDocStart = 0;
+    for (let i = 0; i < totalLines; i++) {
+      const t = rawLines[i].trim();
+      if (getIndent(rawLines[i]) === 0 && (t === '---' || t.startsWith('--- '))) {
+        if (i > curDocStart) {
+          docs.push({ start: curDocStart, end: i });
+        }
+        curDocStart = i + 1;
+      } else if (getIndent(rawLines[i]) === 0 && t === '...') {
+        docs.push({ start: curDocStart, end: i });
+        curDocStart = i + 1;
+      }
+    }
+    if (curDocStart < totalLines) {
+      docs.push({ start: curDocStart, end: totalLines });
+    }
+    if (!docs.length) docs.push({ start: 0, end: totalLines });
+
+    function parseDocumentRange(docStart, docEnd) {
+      let idx = docStart;
+      let pendingComments = [];
+
+      function peekNextMeaningful(fromIdx) {
+        for (let i = fromIdx; i < docEnd; i++) {
+          const t = rawLines[i].trim();
+          if (!t || t[0] === '#') continue;
+          return { idx: i, indent: getIndent(rawLines[i]), trimmed: t, raw: rawLines[i] };
+        }
+        return null;
+      }
+
+      function parseValueFromInline(valStr, lineIdx, parentIndent) {
+        const lineNum = lineIdx + 1;
+        const { rest, anchorName } = stripAnchorTag(valStr);
+        let node;
+        if (rest === '|' || rest === '>' || /^[|>][+-]?\d*$/.test(rest) || /^[|>]\d+[+-]?$/.test(rest)) {
+          const blk = parseBlockScalar(lineIdx, parentIndent, rest);
+          idx = blk.nextIdx;
+          node = { kind: 'scalar', value: blk.value, type: 'str', line: lineNum };
+        } else if (rest.startsWith('[') || rest.startsWith('{')) {
+          const col = collectFlowLines(lineIdx, rest);
+          idx = col.endIdx + 1;
+          try {
+            node = parseFlowCollection(col.text, lineNum);
+          } catch (err) {
+            errors.push({ line: lineNum, message: err.message });
+            node = { kind: 'scalar', value: col.text, type: 'str', line: lineNum };
+          }
+        } else if (rest.startsWith('*')) {
+          const aliasName = rest.slice(1).trim();
+          idx = lineIdx + 1;
+          if (anchors.has(aliasName)) {
+            node = cloneYamlNode(anchors.get(aliasName));
+          } else {
+            node = { kind: 'scalar', value: rest, type: 'str', line: lineNum };
+          }
+        } else {
+          idx = lineIdx + 1;
+          node = { ...parseScalarValue(rest), line: lineNum };
+        }
+        if (anchorName) anchors.set(anchorName, cloneYamlNode(node));
+        return node;
+      }
+
+      function parseBlock(minIndent, allowSameIndentSeq = false) {
+        const first = peekNextMeaningful(idx);
+        if (!first) return null;
+        const isSeqStart = first.trimmed === '-' || first.trimmed.startsWith('- ');
+        if (isSeqStart) {
+          if (first.indent < minIndent && !(allowSameIndentSeq && first.indent === minIndent)) return null;
+          return parseSequence(first.indent);
+        }
+        if (first.indent < minIndent) return null;
+        return parseMapping(first.indent);
+      }
+
+      function parseSequence(seqIndent) {
+        const items = [];
+        while (idx < docEnd) {
+          const lineStr = rawLines[idx];
+          const trimmed = lineStr.trim();
+          if (!trimmed) { pendingComments = []; idx++; continue; }
+          if (trimmed[0] === '#') { pendingComments.push(trimmed.slice(1).trim()); idx++; continue; }
+          const ind = getIndent(lineStr);
+          if (ind < seqIndent) break;
+          if (ind > seqIndent) break;
+          if (!(trimmed === '-' || trimmed.startsWith('- '))) break;
+
+          const itemLine = idx + 1;
+          const afterDashRaw = lineStr.slice(ind + 1);
+          const { valPart, inlineComment } = splitInlineCommentYaml(afterDashRaw);
+          const cmtParts = [...pendingComments];
+          if (inlineComment) cmtParts.push(inlineComment);
+          pendingComments = [];
+          const valTrim = valPart.trim();
+
+          let valNode = null;
+          if (!valTrim) {
+            idx++;
+            const nxt = peekNextMeaningful(idx);
+            if (nxt && nxt.indent > seqIndent) {
+              valNode = parseBlock(nxt.indent, true);
+            }
+            if (!valNode) valNode = { kind: 'scalar', value: null, type: 'null', line: itemLine };
+          } else {
+            const { rest, anchorName } = stripAnchorTag(valTrim);
+            const colonIdx = findMappingColon(rest);
+            if (colonIdx !== -1) {
+              // Inline mapping inside sequence item: `- key: val`
+              const itemMapIndent = ind + 2;
+              const k = unquoteYamlString(rest.slice(0, colonIdx).trim());
+              const vRest = rest.slice(colonIdx + 1).trim();
+              const entries = [];
+              let firstValNode;
+              if (!vRest) {
+                idx++;
+                const nxt = peekNextMeaningful(idx);
+                if (nxt && (nxt.indent > itemMapIndent || (nxt.indent === itemMapIndent && (nxt.trimmed === '-' || nxt.trimmed.startsWith('- '))))) {
+                  firstValNode = parseBlock(itemMapIndent, true);
+                }
+                if (!firstValNode) firstValNode = { kind: 'scalar', value: null, type: 'null', line: itemLine };
+              } else {
+                firstValNode = parseValueFromInline(vRest, idx, itemMapIndent);
+              }
+              entries.push({ key: k, valNode: firstValNode, comment: inlineComment, line: itemLine });
+              const restMap = parseMapping(itemMapIndent, true);
+              if (restMap && restMap.entries.length) {
+                entries.push(...restMap.entries);
+              }
+              valNode = { kind: 'map', entries, type: 'table', line: itemLine };
+              if (anchorName) anchors.set(anchorName, cloneYamlNode(valNode));
+            } else {
+              valNode = parseValueFromInline(valTrim, idx, seqIndent);
+            }
+          }
+          items.push({ valNode, comment: cmtParts.join('\n'), line: itemLine });
+        }
+        return { kind: 'seq', items, type: 'array' };
+      }
+
+      function parseMapping(mapIndent, stopOnDash = false) {
+        const entries = [];
+        while (idx < docEnd) {
+          const lineStr = rawLines[idx];
+          const trimmed = lineStr.trim();
+          if (!trimmed) { pendingComments = []; idx++; continue; }
+          if (trimmed[0] === '#') { pendingComments.push(trimmed.slice(1).trim()); idx++; continue; }
+          const ind = getIndent(lineStr);
+          if (ind < mapIndent) break;
+          if (ind > mapIndent) {
+            errors.push({ line: idx + 1, message: `予期しないインデントです (${ind} spaces)` });
+            pendingComments = [];
+            idx++;
+            continue;
+          }
+          if (stopOnDash && (trimmed === '-' || trimmed.startsWith('- '))) break;
+
+          const { valPart, inlineComment } = splitInlineCommentYaml(lineStr.slice(ind));
+          const colonIdx = findMappingColon(valPart);
+          if (colonIdx === -1) {
+            errors.push({ line: idx + 1, message: `キーと値の区切り : が見つかりません: ${trimmed.slice(0, 60)}` });
+            pendingComments = [];
+            idx++;
+            continue;
+          }
+
+          const keyLine = idx + 1;
+          const key = unquoteYamlString(valPart.slice(0, colonIdx).trim());
+          const afterColon = valPart.slice(colonIdx + 1).trim();
+          const cmtParts = [...pendingComments];
+          if (inlineComment) cmtParts.push(inlineComment);
+          pendingComments = [];
+
+          let valNode = null;
+          if (!afterColon || afterColon.startsWith('&') && stripAnchorTag(afterColon).rest === '') {
+            const anchorName = afterColon.startsWith('&') ? stripAnchorTag(afterColon).anchorName : '';
+            idx++;
+            const nxt = peekNextMeaningful(idx);
+            if (nxt && (nxt.indent > mapIndent || (nxt.indent === mapIndent && (nxt.trimmed === '-' || nxt.trimmed.startsWith('- '))))) {
+              valNode = parseBlock(mapIndent, true);
+            }
+            if (!valNode) valNode = { kind: 'scalar', value: null, type: 'null', line: keyLine };
+            if (anchorName) anchors.set(anchorName, cloneYamlNode(valNode));
+          } else {
+            valNode = parseValueFromInline(afterColon, idx, mapIndent);
+          }
+
+          if (key === '<<') {
+            const mergeSources = valNode.kind === 'seq'
+              ? valNode.items.map(it => it.valNode)
+              : [valNode];
+            for (const srcNode of mergeSources) {
+              if (srcNode && srcNode.kind === 'map') {
+                for (const mEnt of srcNode.entries) {
+                  if (!entries.some(e => e.key === mEnt.key)) {
+                    entries.push({ ...mEnt, valNode: cloneYamlNode(mEnt.valNode) });
+                  }
+                }
+              }
+            }
+            continue;
+          }
+
+          entries.push({ key, valNode, comment: cmtParts.join('\n'), line: keyLine });
+        }
+        return { kind: 'map', entries, type: 'table' };
+      }
+
+      const first = peekNextMeaningful(idx);
+      if (!first) return null;
+      return parseBlock(first.indent, true);
+    }
+
+    const sections = [];
+    const dataDocs = [];
+
+    function flattenMapEntries(mapNode, prefix, outEntries) {
+      for (const ent of mapNode.entries) {
+        const keyName = prefix ? `${prefix}.${ent.key}` : ent.key;
+        const vn = ent.valNode;
+        if (vn.kind === 'map' && vn.entries.length > 0) {
+          flattenMapEntries(vn, keyName, outEntries);
+        } else {
+          const plainVal = nodeToPlain(vn);
+          const type = vn.kind === 'seq' ? 'array' : (vn.kind === 'map' ? 'table' : vn.type);
+          outEntries.push({
+            key: keyName,
+            fullKey: keyName,
+            rawValue: String(plainVal),
+            value: plainVal,
+            type,
+            comment: ent.comment || '',
+            line: ent.line
+          });
+        }
+      }
+    }
+
+    function addRootNodeAsSections(rootNode, docPrefix) {
+      if (!rootNode) return;
+      if (rootNode.kind === 'map') {
+        let globalSec = null;
+        function ensureGlobal(lineNum) {
+          if (!globalSec) {
+            globalSec = {
+              name: docPrefix ? `${docPrefix}.(Global)` : '',
+              displayName: docPrefix ? `${docPrefix} / (Global)` : '(Global)',
+              isArrayTable: false,
+              arrayPath: '',
+              arrayIndex: 0,
+              comment: '',
+              line: lineNum,
+              entries: []
+            };
+            sections.push(globalSec);
+          }
+          return globalSec;
+        }
+        for (const ent of rootNode.entries) {
+          const vn = ent.valNode;
+          const secKey = docPrefix ? `${docPrefix}.${ent.key}` : ent.key;
+          if (vn.kind === 'seq' && vn.items.length > 0 && vn.items.every(it => it.valNode.kind === 'map')) {
+            vn.items.forEach((it, arrIdx) => {
+              const rowEntries = [];
+              flattenMapEntries(it.valNode, '', rowEntries);
+              rowEntries.forEach(re => { re.fullKey = `${secKey}[${arrIdx}].${re.key}`; });
+              sections.push({
+                name: secKey,
+                displayName: `[[${secKey}]]`,
+                isArrayTable: true,
+                arrayPath: secKey,
+                arrayIndex: arrIdx,
+                comment: arrIdx === 0 ? [ent.comment, it.comment].filter(Boolean).join('\n') : (it.comment || ''),
+                line: it.line,
+                entries: rowEntries
+              });
+            });
+          } else if (vn.kind === 'map' && vn.entries.length > 0) {
+            const subEntries = [];
+            flattenMapEntries(vn, '', subEntries);
+            subEntries.forEach(se => { se.fullKey = `${secKey}.${se.key}`; });
+            sections.push({
+              name: secKey,
+              displayName: secKey,
+              isArrayTable: false,
+              arrayPath: '',
+              arrayIndex: 0,
+              comment: ent.comment || '',
+              line: ent.line,
+              entries: subEntries
+            });
+          } else {
+            const gSec = ensureGlobal(ent.line);
+            const plainVal = nodeToPlain(vn);
+            const type = vn.kind === 'seq' ? 'array' : (vn.kind === 'map' ? 'table' : vn.type);
+            gSec.entries.push({
+              key: ent.key,
+              fullKey: secKey,
+              rawValue: String(plainVal),
+              value: plainVal,
+              type,
+              comment: ent.comment || '',
+              line: ent.line
+            });
+          }
+        }
+      } else if (rootNode.kind === 'seq') {
+        const arrPath = docPrefix || 'items';
+        if (rootNode.items.length > 0 && rootNode.items.every(it => it.valNode.kind === 'map')) {
+          rootNode.items.forEach((it, arrIdx) => {
+            const rowEntries = [];
+            flattenMapEntries(it.valNode, '', rowEntries);
+            rowEntries.forEach(re => { re.fullKey = `${arrPath}[${arrIdx}].${re.key}`; });
+            sections.push({
+              name: arrPath,
+              displayName: `[[${arrPath}]]`,
+              isArrayTable: true,
+              arrayPath: arrPath,
+              arrayIndex: arrIdx,
+              comment: it.comment || '',
+              line: it.line,
+              entries: rowEntries
+            });
+          });
+        } else {
+          const plainArr = nodeToPlain(rootNode);
+          sections.push({
+            name: docPrefix || '',
+            displayName: docPrefix ? `${docPrefix} / (Root)` : '(Root)',
+            isArrayTable: false,
+            arrayPath: '',
+            arrayIndex: 0,
+            comment: '',
+            line: 1,
+            entries: [{
+              key: '(items)',
+              fullKey: arrPath,
+              rawValue: JSON.stringify(plainArr),
+              value: plainArr,
+              type: 'array',
+              comment: '',
+              line: 1
+            }]
+          });
+        }
+      }
+    }
+
+    const parsedDocs = docs.map(d => parseDocumentRange(d.start, d.end)).filter(Boolean);
+    parsedDocs.forEach((rootNode, dIdx) => {
+      const docPrefix = parsedDocs.length > 1 ? `Doc#${dIdx + 1}` : '';
+      addRootNodeAsSections(rootNode, docPrefix);
+      dataDocs.push(nodeToPlain(rootNode));
+    });
+
+    const data = dataDocs.length === 1 ? dataDocs[0] : (dataDocs.length === 0 ? {} : dataDocs);
+    return { format: 'yaml', sections, data, errors };
+  }
+
   function buildConfigContainer(parsed, options = {}) {
     const container = document.createElement('div');
     container.className = 'config-container';
@@ -19766,6 +20464,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       wrap.className = 'config-val-wrap';
       const str = formatValueText(val);
 
+      if (type === 'null') {
+        const span = document.createElement('span');
+        span.className = 'json-null';
+        span.textContent = 'null';
+        wrap.appendChild(span);
+        return wrap;
+      }
       if (type === 'bool') {
         const span = document.createElement('span');
         span.className = `json-bool config-val-bool-${val ? 'true' : 'false'}`;
@@ -20233,7 +20938,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
 
       el.currentTypeBadge.textContent = label;
-      const parsed = ext === 'ini' ? parseIniWithComments(text) : parseTomlWithComments(text);
+      const parsed = ext === 'ini'
+        ? parseIniWithComments(text)
+        : (ext === 'toml' ? parseTomlWithComments(text) : parseYamlWithComments(text));
       const wrap = buildConfigContainer(parsed);
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(wrap);
@@ -20610,7 +21317,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     const fname = rightPath.split('/').pop() || rightPath;
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json');
-    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'svg'].includes(info.ext);
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'svg'].includes(info.ext);
 
     headerEl.innerHTML = '';
     const titleDiv = document.createElement('div');
@@ -20707,8 +21414,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    if (info.ext === 'ini' || info.ext === 'toml') {
-      const parsed = info.ext === 'ini' ? parseIniWithComments(text) : parseTomlWithComments(text);
+    if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
+      const parsed = info.ext === 'ini'
+        ? parseIniWithComments(text)
+        : (info.ext === 'toml' ? parseTomlWithComments(text) : parseYamlWithComments(text));
       bodyEl.replaceChildren(buildConfigContainer(parsed, { isRightPane: true }));
       return;
     }

@@ -155,7 +155,7 @@
     if (ext === 'html' || ext === 'htm') return '🌐';
     if (['css','scss','less'].includes(ext)) return '🎨';
     if (ext === 'pdf') return '📕';
-    if (['ini','toml'].includes(ext)) return '⚙️';
+    if (['ini','toml','yaml','yml'].includes(ext)) return '⚙️';
     if (['txt','log','conf','env'].includes(ext)) return '📄';
     return '💻';
   }
@@ -1269,7 +1269,7 @@
     } else if (info.ext === 'json' || info.ext === 'jsonl') {
       setFindEnabled(true);
       renderJsonView(text, info.ext === 'jsonl');
-    } else if (info.ext === 'ini' || info.ext === 'toml') {
+    } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {

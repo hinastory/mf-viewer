@@ -1150,6 +1150,7 @@
   .config-type-badge.type-date { color: #0284c7; background: rgba(2, 132, 199, 0.08); border-color: rgba(2, 132, 199, 0.25); }
   .config-type-badge.type-array,
   .config-type-badge.type-table { color: #475569; background: rgba(100, 116, 139, 0.1); border-color: rgba(100, 116, 139, 0.25); }
+  .config-type-badge.type-null { color: #64748b; background: rgba(100, 116, 139, 0.08); border-color: rgba(100, 116, 139, 0.22); }
   [data-theme="dark"] .config-type-badge.type-str { color: #86efac; background: rgba(134, 239, 172, 0.12); border-color: rgba(134, 239, 172, 0.3); }
   [data-theme="dark"] .config-type-badge.type-int,
   [data-theme="dark"] .config-type-badge.type-float { color: #fcd34d; background: rgba(252, 211, 77, 0.12); border-color: rgba(252, 211, 77, 0.3); }
@@ -1157,6 +1158,7 @@
   [data-theme="dark"] .config-type-badge.type-date { color: #7dd3fc; background: rgba(125, 211, 252, 0.12); border-color: rgba(125, 211, 252, 0.3); }
   [data-theme="dark"] .config-type-badge.type-array,
   [data-theme="dark"] .config-type-badge.type-table { color: #cbd5e1; background: rgba(148, 163, 184, 0.15); border-color: rgba(148, 163, 184, 0.3); }
+  [data-theme="dark"] .config-type-badge.type-null { color: #94a3b8; background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.25); }
   .config-col-cmt {
     width: auto;
     color: var(--text-muted);
