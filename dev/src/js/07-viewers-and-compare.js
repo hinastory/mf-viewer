@@ -650,92 +650,316 @@
   }
 
   // --- JSON Tree Viewer ---
-  function renderJsonView(text, isJsonl, options = {}) {
-    resetSubbarAll();
-    addCompareAndRawMenuItems({
-      isRaw: state.jsonRaw,
-      onRedraw: options.onRedraw || (() => renderJsonView(text, isJsonl, options))
-    });
-    if (options.afterMenu) options.afterMenu();
-
-    if (state.jsonRaw) {
-      if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
-        el.currentTypeBadge.textContent = isJsonl ? 'JSONL (RAW)' : 'JSON (RAW)';
-      }
-      renderCodeView(text, 'json', false);
-      restoreOrMountCompareRightPane();
-      return;
-    }
-    if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
-      el.currentTypeBadge.textContent = isJsonl ? 'JSONL' : 'JSON';
-    }
-
-    try {
-      const data = isJsonl
-        ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
-        : JSON.parse(text);
-      const wrap = document.createElement('div');
-      wrap.className = 'json-container';
-      wrap.appendChild(buildJsonNode(null, data, 0));
-      el.contentArea.innerHTML = '';
-      el.contentArea.appendChild(wrap);
-      if (state.splitCompare) wrapCompareWithRaw(text, 'json');
-    } catch (err) {
-      el.contentArea.innerHTML = `<div class="json-container"><p style="color:#dc2626;">JSONパースエラー: ${escapeHtml(err.message)}</p><pre>${escapeHtml(text)}</pre></div>`;
-    }
-    restoreOrMountCompareRightPane();
+  function formatJsonChildPath(parentPath, key, isArrayItem) {
+    if (isArrayItem) return `${parentPath}[${key}]`;
+    const k = String(key);
+    return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k)
+      ? `${parentPath}.${k}`
+      : `${parentPath}["${k.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`;
   }
 
-  function buildJsonNode(key, val, depth) {
-    const row = document.createElement('div');
-    if (depth > 0) row.className = 'json-node';
-    const keyHtml = key !== null ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '';
+  function copyTextWithBtnFeedback(text, btn, doneLabel = '✓') {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = doneLabel;
+      setTimeout(() => { if (btn.isConnected) btn.textContent = prev; }, 1200);
+    }).catch(() => {});
+  }
 
-    if (val === null) {
-      row.innerHTML = `${keyHtml}<span class="json-null">null</span>`;
-    } else if (typeof val === 'boolean') {
-      row.innerHTML = `${keyHtml}<span class="json-bool">${val}</span>`;
-    } else if (typeof val === 'number') {
-      row.innerHTML = `${keyHtml}<span class="json-num">${val}</span>`;
-    } else if (typeof val === 'string') {
-      row.innerHTML = `${keyHtml}<span class="json-str">"${escapeHtml(val)}"</span>`;
-    } else if (Array.isArray(val) || typeof val === 'object') {
-      const isArr = Array.isArray(val);
-      const entries = isArr ? val.map((v, i) => [null, v]) : Object.entries(val);
-      const openCh = isArr ? '[' : '{';
-      const closeCh = isArr ? ']' : '}';
-      if (!entries.length) {
-        row.innerHTML = `${keyHtml}${openCh}${closeCh}`;
-        return row;
-      }
-      let collapsed = depth >= 2;
-      const toggle = document.createElement('span');
-      toggle.className = 'json-toggle';
-      toggle.textContent = collapsed ? '▶' : '▼';
+  function buildJsonContainer(data, options = {}) {
+    const isJsonl = !!options.isJsonl;
+    const container = document.createElement('div');
+    container.className = 'json-container';
 
-      const header = document.createElement('span');
-      header.innerHTML = `${keyHtml}${openCh}<span class="json-summary" style="color:var(--text-muted);font-size:12px;">${collapsed ? ` ... (${entries.length}件) ${closeCh}` : ''}</span>`;
+    const toolbar = document.createElement('div');
+    toolbar.className = 'json-toolbar';
+    const leftGroup = document.createElement('div');
+    leftGroup.className = 'json-toolbar-group';
 
-      const children = document.createElement('div');
-      children.style.display = collapsed ? 'none' : 'block';
-      for (const [k, v] of entries) {
-        children.appendChild(buildJsonNode(k, v, depth + 1));
-      }
-      const footer = document.createElement('div');
-      footer.textContent = closeCh;
-      footer.style.display = collapsed ? 'none' : 'block';
+    const expandAllBtn = document.createElement('button');
+    expandAllBtn.type = 'button';
+    expandAllBtn.textContent = 'すべて展開';
+    expandAllBtn.title = 'すべての階層を展開';
 
-      toggle.onclick = () => {
-        collapsed = !collapsed;
-        toggle.textContent = collapsed ? '▶' : '▼';
-        header.querySelector('.json-summary').textContent = collapsed ? ` ... (${entries.length}件) ${closeCh}` : '';
-        children.style.display = collapsed ? 'none' : 'block';
-        footer.style.display = collapsed ? 'none' : 'block';
-      };
+    const collapseAllBtn = document.createElement('button');
+    collapseAllBtn.type = 'button';
+    collapseAllBtn.textContent = 'すべて折りたたむ';
+    collapseAllBtn.title = 'ルート以外を折りたたむ';
 
-      row.append(toggle, header, children, footer);
+    const depthGroup = document.createElement('div');
+    depthGroup.className = 'json-depth-group';
+    const depthLabel = document.createElement('span');
+    depthLabel.className = 'json-depth-label';
+    depthLabel.textContent = '階層';
+    depthGroup.appendChild(depthLabel);
+    [1, 2, 3].forEach(d => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = String(d);
+      b.title = `深さ ${d} まで展開`;
+      b.onclick = () => setTreeDepth(d);
+      depthGroup.appendChild(b);
+    });
+
+    const copyPrettyBtn = document.createElement('button');
+    copyPrettyBtn.type = 'button';
+    copyPrettyBtn.textContent = '📋 整形コピー';
+    copyPrettyBtn.title = '整形済みJSONをクリップボードにコピー';
+    copyPrettyBtn.onclick = () => {
+      const pretty = JSON.stringify(data, null, 2);
+      copyTextWithBtnFeedback(pretty, copyPrettyBtn, '✅ コピー済み');
+    };
+
+    leftGroup.append(expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn);
+
+    const statsEl = document.createElement('span');
+    statsEl.className = 'json-stats';
+    if (isJsonl && Array.isArray(data)) {
+      statsEl.textContent = `JSONL (${data.length.toLocaleString()} 行)`;
+    } else if (Array.isArray(data)) {
+      statsEl.textContent = `配列 (${data.length.toLocaleString()} 件)`;
+    } else if (data && typeof data === 'object') {
+      statsEl.textContent = `オブジェクト (${Object.keys(data).length.toLocaleString()} キー)`;
+    } else {
+      statsEl.textContent = typeof data;
     }
-    return row;
+    toolbar.append(leftGroup, statsEl);
+
+    const pathBar = document.createElement('div');
+    pathBar.className = 'json-path-bar';
+    const pathLabel = document.createElement('span');
+    pathLabel.className = 'json-path-label';
+    pathLabel.textContent = 'JSONPath:';
+    const pathVal = document.createElement('span');
+    pathVal.className = 'json-path-val';
+    pathVal.textContent = '$';
+    pathVal.dataset.path = '$';
+    pathVal.title = 'クリックでJSONPathをコピー';
+    pathVal.onclick = () => {
+      const p = pathVal.dataset.path || '$';
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(p).then(() => {
+        pathVal.textContent = `${p}  (コピー済み)`;
+        setTimeout(() => { if (pathVal.isConnected) pathVal.textContent = pathVal.dataset.path || '$'; }, 1200);
+      }).catch(() => {});
+    };
+    pathBar.append(pathLabel, pathVal);
+
+    const treeBody = document.createElement('div');
+    treeBody.className = 'json-tree-body';
+
+    function setTreeDepth(maxDepth) {
+      treeBody.querySelectorAll('.json-node').forEach(node => {
+        if (typeof node._setCollapsed === 'function') {
+          node._setCollapsed(node._depth >= maxDepth);
+        }
+      });
+    }
+
+    expandAllBtn.onclick = () => setTreeDepth(Infinity);
+    collapseAllBtn.onclick = () => setTreeDepth(1);
+
+    const rootNode = buildJsonNode(null, data, 0, {
+      parentPath: '$',
+      isArrayItem: false,
+      onHoverPath: (p) => {
+        pathVal.dataset.path = p;
+        pathVal.textContent = p;
+      }
+    });
+    treeBody.appendChild(rootNode);
+
+    container.append(toolbar, pathBar, treeBody);
+    return container;
+  }
+
+  function renderJsonView(text, isJsonl, options = {}) {
+    let rawPretty = false;
+    const draw = () => {
+      resetSubbarAll();
+      addCompareAndRawMenuItems({
+        isRaw: state.jsonRaw,
+        onRedraw: options.onRedraw || (() => renderJsonView(text, isJsonl, options))
+      });
+      if (options.afterMenu) options.afterMenu();
+
+      if (state.jsonRaw) {
+        if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
+          el.currentTypeBadge.textContent = isJsonl ? 'JSONL (RAW)' : 'JSON (RAW)';
+        }
+        let displayRaw = text;
+        if (rawPretty) {
+          try {
+            displayRaw = isJsonl
+              ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.stringify(JSON.parse(l), null, 2)).join('\n')
+              : JSON.stringify(JSON.parse(text), null, 2);
+          } catch (_) {}
+        }
+        renderCodeView(displayRaw, 'json', false);
+        const prettyBtn = document.createElement('button');
+        setMenuCheckBtnState(prettyBtn, '✨ 整形表示', rawPretty);
+        prettyBtn.onclick = (e) => {
+          e.stopPropagation();
+          rawPretty = !rawPretty;
+          draw();
+        };
+        addSubbarMenuBtn(prettyBtn);
+        restoreOrMountCompareRightPane();
+        return;
+      }
+      if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
+        el.currentTypeBadge.textContent = isJsonl ? 'JSONL' : 'JSON';
+      }
+
+      try {
+        const data = isJsonl
+          ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
+          : JSON.parse(text);
+        const wrap = buildJsonContainer(data, { isJsonl });
+        el.contentArea.innerHTML = '';
+        el.contentArea.appendChild(wrap);
+        if (state.splitCompare) wrapCompareWithRaw(text, 'json');
+      } catch (err) {
+        el.contentArea.innerHTML = `<div class="json-container"><div class="json-tree-body"><p style="color:#dc2626;">JSONパースエラー: ${escapeHtml(err.message)}</p><pre>${escapeHtml(text)}</pre></div></div>`;
+      }
+      restoreOrMountCompareRightPane();
+    };
+    draw();
+  }
+
+  function buildJsonNode(key, val, depth, ctx = {}) {
+    const nodePath = depth === 0
+      ? (ctx.parentPath || '$')
+      : formatJsonChildPath(ctx.parentPath || '$', key, !!ctx.isArrayItem);
+
+    const node = document.createElement('div');
+    node.className = 'json-node';
+    node._depth = depth;
+
+    const row = document.createElement('div');
+    row.className = 'json-row';
+    if (ctx.onHoverPath) {
+      row.addEventListener('mouseenter', (e) => {
+        e.stopPropagation();
+        ctx.onHoverPath(nodePath);
+      });
+    }
+
+    const keyHtml = ctx.isArrayItem
+      ? `<span class="json-index">[${escapeHtml(String(key))}]</span>: `
+      : (key !== null ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '');
+
+    const actions = document.createElement('span');
+    actions.className = 'json-row-actions';
+    const copyPathBtn = document.createElement('button');
+    copyPathBtn.type = 'button';
+    copyPathBtn.className = 'json-act-btn';
+    copyPathBtn.textContent = 'パス';
+    copyPathBtn.title = `JSONPathをコピー (${nodePath})`;
+    copyPathBtn.onclick = (e) => { e.stopPropagation(); copyTextWithBtnFeedback(nodePath, copyPathBtn); };
+    const copyValBtn = document.createElement('button');
+    copyValBtn.type = 'button';
+    copyValBtn.className = 'json-act-btn';
+    copyValBtn.textContent = 'コピー';
+    copyValBtn.title = 'この値をコピー';
+    copyValBtn.onclick = (e) => {
+      e.stopPropagation();
+      const out = typeof val === 'string' ? val : JSON.stringify(val, null, 2);
+      copyTextWithBtnFeedback(out, copyValBtn);
+    };
+    actions.append(copyPathBtn, copyValBtn);
+
+    const isExpandable = val !== null && typeof val === 'object';
+    const entries = isExpandable
+      ? (Array.isArray(val) ? val.map((v, i) => [i, v, true]) : Object.entries(val).map(([k, v]) => [k, v, false]))
+      : null;
+
+    if (!isExpandable || !entries.length) {
+      const spacer = document.createElement('span');
+      spacer.className = 'json-leaf-spacer';
+      const main = document.createElement('span');
+      main.className = 'json-row-main';
+      if (val === null) {
+        main.innerHTML = `${keyHtml}<span class="json-null">null</span>`;
+      } else if (typeof val === 'boolean') {
+        main.innerHTML = `${keyHtml}<span class="json-bool">${val}</span>`;
+      } else if (typeof val === 'number') {
+        main.innerHTML = `${keyHtml}<span class="json-num">${val}</span>`;
+      } else if (typeof val === 'string') {
+        const trimmed = val.trim();
+        const isUrl = /^https?:\/\/\S+$/i.test(trimmed);
+        const isLong = val.length > 160 || val.includes('\n');
+        const valInner = isUrl
+          ? `<a class="json-link" href="${escapeHtml(trimmed)}" target="_blank" rel="noopener noreferrer">${escapeHtml(val)}</a>`
+          : escapeHtml(val);
+        main.innerHTML = `${keyHtml}<span class="json-str${isLong ? ' json-str-clamped' : ''}">"${valInner}"</span>`;
+        if (isLong) {
+          const strEl = main.querySelector('.json-str');
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'json-str-toggle';
+          moreBtn.textContent = '全文';
+          moreBtn.onclick = (e) => {
+            e.stopPropagation();
+            const clamped = strEl.classList.toggle('json-str-clamped');
+            moreBtn.textContent = clamped ? '全文' : '折りたたむ';
+          };
+          main.appendChild(moreBtn);
+        }
+      } else {
+        const openCh = Array.isArray(val) ? '[' : '{';
+        const closeCh = Array.isArray(val) ? ']' : '}';
+        main.innerHTML = `${keyHtml}${openCh}${closeCh}`;
+      }
+      row.append(spacer, main, actions);
+      node.appendChild(row);
+      return node;
+    }
+
+    const isArr = Array.isArray(val);
+    const openCh = isArr ? '[' : '{';
+    const closeCh = isArr ? ']' : '}';
+    let collapsed = depth >= 2;
+
+    const toggle = document.createElement('span');
+    toggle.className = 'json-toggle';
+    toggle.textContent = collapsed ? '▶' : '▼';
+
+    const main = document.createElement('span');
+    main.className = 'json-row-main';
+    main.innerHTML = `${keyHtml}${openCh}<span class="json-summary">${collapsed ? ` ... (${entries.length}件) ${closeCh}` : ''}</span>`;
+    const summaryEl = main.querySelector('.json-summary');
+
+    const children = document.createElement('div');
+    children.className = 'json-children';
+    children.style.display = collapsed ? 'none' : 'block';
+    for (const [k, v, isArrItem] of entries) {
+      children.appendChild(buildJsonNode(k, v, depth + 1, {
+        parentPath: nodePath,
+        isArrayItem: isArrItem,
+        onHoverPath: ctx.onHoverPath
+      }));
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'json-footer';
+    footer.textContent = closeCh;
+    footer.style.display = collapsed ? 'none' : 'block';
+
+    const setCollapsed = (next) => {
+      collapsed = !!next;
+      toggle.textContent = collapsed ? '▶' : '▼';
+      summaryEl.textContent = collapsed ? ` ... (${entries.length}件) ${closeCh}` : '';
+      children.style.display = collapsed ? 'none' : 'block';
+      footer.style.display = collapsed ? 'none' : 'block';
+    };
+    node._setCollapsed = setCollapsed;
+    toggle.onclick = (e) => { e.stopPropagation(); setCollapsed(!collapsed); };
+
+    row.append(toggle, main, actions);
+    node.append(row, children, footer);
+    return node;
   }
 
   // --- Code & Raw Text Viewer ---
@@ -1191,17 +1415,11 @@
     }
 
     if (info.ext === 'json' || info.ext === 'jsonl') {
-      const container = document.createElement('div');
-      container.className = 'json-container';
       try {
-        if (info.ext === 'jsonl') {
-          const lines = text.split(/\r?\n/).filter(l => l.trim());
-          const arr = lines.map(l => JSON.parse(l));
-          container.appendChild(buildJsonNode(null, arr, 0));
-        } else {
-          container.appendChild(buildJsonNode(null, JSON.parse(text), 0));
-        }
-        bodyEl.replaceChildren(container);
+        const data = info.ext === 'jsonl'
+          ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
+          : JSON.parse(text);
+        bodyEl.replaceChildren(buildJsonContainer(data, { isJsonl: info.ext === 'jsonl' }));
       } catch (e) {
         renderRightCodeTable(text, info.ext, bodyEl);
       }

@@ -565,6 +565,21 @@
     el.contentArea.querySelectorAll('mark.find-hl.current, .find-diagram-hit.current, .svg-find-hit.current, .svg-find-bg.current').forEach(m => m.classList.remove('current'));
     const cur = state.findMatches[state.findIndex];
     if (cur && cur.isConnected) {
+      if (cur.closest('.json-container')) {
+        let p = cur.parentElement;
+        while (p && !p.classList.contains('json-container')) {
+          if (p.classList.contains('json-children') && p.style.display === 'none') {
+            const jNode = p.parentElement;
+            if (jNode && typeof jNode._setCollapsed === 'function') jNode._setCollapsed(false);
+          }
+          if (p.classList.contains('json-str-clamped')) {
+            p.classList.remove('json-str-clamped');
+            const toggleBtn = p.parentElement?.querySelector('.json-str-toggle');
+            if (toggleBtn) toggleBtn.textContent = '折りたたむ';
+          }
+          p = p.parentElement;
+        }
+      }
       cur.classList.add('current');
       if (cur.previousElementSibling && cur.previousElementSibling.classList.contains('svg-find-bg')) {
         cur.previousElementSibling.classList.add('current');

@@ -143,29 +143,240 @@
     border-radius: 10px;
     box-shadow: var(--shadow);
     border: 1px solid var(--border);
-    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .json-toolbar {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+  .json-toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .json-toolbar button {
+    padding: 4px 9px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .json-depth-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .json-depth-label {
+    padding: 0 7px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    border-right: 1px solid var(--border);
+    user-select: none;
+  }
+  .json-depth-group button {
+    border: none;
+    border-radius: 0;
+    border-right: 1px solid var(--border);
+    padding: 4px 8px;
+    background: transparent;
+  }
+  .json-depth-group button:last-child {
+    border-right: none;
+  }
+  .json-depth-group button:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .json-path-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    min-height: 30px;
+  }
+  .json-path-label {
+    flex-shrink: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .json-path-val {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    cursor: pointer;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .json-path-val:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .json-stats {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .json-tree-body {
+    padding: 14px 18px;
     font-family: Consolas, "Cascadia Code", monospace;
     font-size: 13px;
-    line-height: 1.6;
+    line-height: 1.65;
+    overflow-x: auto;
   }
-  .json-node { margin-left: 18px; }
+  .json-node {
+    position: relative;
+  }
+  .json-children {
+    margin-left: 7px;
+    padding-left: 15px;
+    border-left: 1px solid var(--border);
+    transition: border-color 0.12s;
+  }
+  .json-node:hover > .json-children {
+    border-left-color: var(--accent);
+  }
+  .json-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 1px 6px 1px 2px;
+    border-radius: 4px;
+  }
+  .json-row:hover {
+    background: var(--accent-soft);
+  }
+  .json-row-main {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .json-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.1s;
+    user-select: none;
+    margin-left: 8px;
+  }
+  .json-row:hover .json-row-actions,
+  .json-row-actions:focus-within {
+    opacity: 1;
+  }
+  .json-act-btn {
+    padding: 0 6px;
+    height: 20px;
+    line-height: 18px;
+    font-size: 11px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .json-act-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--surface);
+  }
   .json-toggle {
     cursor: pointer;
     user-select: none;
     color: var(--text-muted);
-    margin-right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 21px;
+    flex-shrink: 0;
+    font-size: 11px;
+  }
+  .json-toggle:hover {
+    color: var(--accent);
+  }
+  .json-leaf-spacer {
     display: inline-block;
     width: 14px;
+    flex-shrink: 0;
+  }
+  .json-footer {
+    padding-left: 18px;
+    color: var(--text-muted);
   }
   .json-key { color: #2563eb; font-weight: 600; }
   [data-theme="dark"] .json-key { color: #93c5fd; }
+  .json-index {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  [data-theme="dark"] .json-index { color: #94a3b8; }
   .json-str { color: #15803d; }
   [data-theme="dark"] .json-str { color: #86efac; }
+  .json-str-clamped {
+    display: inline-block;
+    max-width: 68ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  .json-str-toggle {
+    margin-left: 5px;
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    user-select: none;
+  }
+  .json-str-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .json-link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .json-link:hover {
+    color: var(--accent);
+  }
   .json-num { color: #b45309; }
   [data-theme="dark"] .json-num { color: #fcd34d; }
   .json-bool { color: #9333ea; font-weight: 600; }
   [data-theme="dark"] .json-bool { color: #d8b4fe; }
   .json-null { color: #64748b; font-style: italic; }
+  .json-summary {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
 
   /* Image View */
   .image-viewer {

@@ -55,6 +55,10 @@
     .drop-overlay,
     .slide-controls,
     .csv-toolbar,
+    .json-toolbar,
+    .json-path-bar,
+    .json-row-actions,
+    .json-str-toggle,
     .sheet-tabs-bar,
     .compare-right-actions,
     .vcs-diff-toolbar,
@@ -283,10 +287,12 @@
     .json-container {
       box-shadow: none !important;
       border: 1px solid #cbd5e1 !important;
-      padding: 10px 12px !important;
-      font-size: 11px !important;
       background: #ffffff !important;
       color: #0f172a !important;
+    }
+    .json-tree-body {
+      padding: 10px 12px !important;
+      font-size: 11px !important;
     }
 
     /* Code & Raw Text */

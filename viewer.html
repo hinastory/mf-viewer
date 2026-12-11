@@ -1697,29 +1697,240 @@
     border-radius: 10px;
     box-shadow: var(--shadow);
     border: 1px solid var(--border);
-    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .json-toolbar {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+  .json-toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .json-toolbar button {
+    padding: 4px 9px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .json-depth-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .json-depth-label {
+    padding: 0 7px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    border-right: 1px solid var(--border);
+    user-select: none;
+  }
+  .json-depth-group button {
+    border: none;
+    border-radius: 0;
+    border-right: 1px solid var(--border);
+    padding: 4px 8px;
+    background: transparent;
+  }
+  .json-depth-group button:last-child {
+    border-right: none;
+  }
+  .json-depth-group button:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .json-path-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    min-height: 30px;
+  }
+  .json-path-label {
+    flex-shrink: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .json-path-val {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    cursor: pointer;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .json-path-val:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .json-stats {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .json-tree-body {
+    padding: 14px 18px;
     font-family: Consolas, "Cascadia Code", monospace;
     font-size: 13px;
-    line-height: 1.6;
+    line-height: 1.65;
+    overflow-x: auto;
   }
-  .json-node { margin-left: 18px; }
+  .json-node {
+    position: relative;
+  }
+  .json-children {
+    margin-left: 7px;
+    padding-left: 15px;
+    border-left: 1px solid var(--border);
+    transition: border-color 0.12s;
+  }
+  .json-node:hover > .json-children {
+    border-left-color: var(--accent);
+  }
+  .json-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 1px 6px 1px 2px;
+    border-radius: 4px;
+  }
+  .json-row:hover {
+    background: var(--accent-soft);
+  }
+  .json-row-main {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .json-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.1s;
+    user-select: none;
+    margin-left: 8px;
+  }
+  .json-row:hover .json-row-actions,
+  .json-row-actions:focus-within {
+    opacity: 1;
+  }
+  .json-act-btn {
+    padding: 0 6px;
+    height: 20px;
+    line-height: 18px;
+    font-size: 11px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .json-act-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--surface);
+  }
   .json-toggle {
     cursor: pointer;
     user-select: none;
     color: var(--text-muted);
-    margin-right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 21px;
+    flex-shrink: 0;
+    font-size: 11px;
+  }
+  .json-toggle:hover {
+    color: var(--accent);
+  }
+  .json-leaf-spacer {
     display: inline-block;
     width: 14px;
+    flex-shrink: 0;
+  }
+  .json-footer {
+    padding-left: 18px;
+    color: var(--text-muted);
   }
   .json-key { color: #2563eb; font-weight: 600; }
   [data-theme="dark"] .json-key { color: #93c5fd; }
+  .json-index {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  [data-theme="dark"] .json-index { color: #94a3b8; }
   .json-str { color: #15803d; }
   [data-theme="dark"] .json-str { color: #86efac; }
+  .json-str-clamped {
+    display: inline-block;
+    max-width: 68ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  .json-str-toggle {
+    margin-left: 5px;
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    user-select: none;
+  }
+  .json-str-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .json-link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .json-link:hover {
+    color: var(--accent);
+  }
   .json-num { color: #b45309; }
   [data-theme="dark"] .json-num { color: #fcd34d; }
   .json-bool { color: #9333ea; font-weight: 600; }
   [data-theme="dark"] .json-bool { color: #d8b4fe; }
   .json-null { color: #64748b; font-style: italic; }
+  .json-summary {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
 
   /* Image View */
   .image-viewer {
@@ -4276,6 +4487,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     .drop-overlay,
     .slide-controls,
     .csv-toolbar,
+    .json-toolbar,
+    .json-path-bar,
+    .json-row-actions,
+    .json-str-toggle,
     .sheet-tabs-bar,
     .compare-right-actions,
     .vcs-diff-toolbar,
@@ -4504,10 +4719,12 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     .json-container {
       box-shadow: none !important;
       border: 1px solid #cbd5e1 !important;
-      padding: 10px 12px !important;
-      font-size: 11px !important;
       background: #ffffff !important;
       color: #0f172a !important;
+    }
+    .json-tree-body {
+      padding: 10px 12px !important;
+      font-size: 11px !important;
     }
 
     /* Code & Raw Text */
@@ -4731,7 +4948,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.17.20261212004246</div>
+    <div class="about-meta">Version 0.9.17.20261212014101</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -12771,7 +12988,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.17.20261212004246\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.17.20261212014101\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -13867,6 +14084,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.contentArea.querySelectorAll('mark.find-hl.current, .find-diagram-hit.current, .svg-find-hit.current, .svg-find-bg.current').forEach(m => m.classList.remove('current'));
     const cur = state.findMatches[state.findIndex];
     if (cur && cur.isConnected) {
+      if (cur.closest('.json-container')) {
+        let p = cur.parentElement;
+        while (p && !p.classList.contains('json-container')) {
+          if (p.classList.contains('json-children') && p.style.display === 'none') {
+            const jNode = p.parentElement;
+            if (jNode && typeof jNode._setCollapsed === 'function') jNode._setCollapsed(false);
+          }
+          if (p.classList.contains('json-str-clamped')) {
+            p.classList.remove('json-str-clamped');
+            const toggleBtn = p.parentElement?.querySelector('.json-str-toggle');
+            if (toggleBtn) toggleBtn.textContent = '折りたたむ';
+          }
+          p = p.parentElement;
+        }
+      }
       cur.classList.add('current');
       if (cur.previousElementSibling && cur.previousElementSibling.classList.contains('svg-find-bg')) {
         cur.previousElementSibling.classList.add('current');
@@ -17158,92 +17390,316 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   // --- JSON Tree Viewer ---
-  function renderJsonView(text, isJsonl, options = {}) {
-    resetSubbarAll();
-    addCompareAndRawMenuItems({
-      isRaw: state.jsonRaw,
-      onRedraw: options.onRedraw || (() => renderJsonView(text, isJsonl, options))
-    });
-    if (options.afterMenu) options.afterMenu();
-
-    if (state.jsonRaw) {
-      if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
-        el.currentTypeBadge.textContent = isJsonl ? 'JSONL (RAW)' : 'JSON (RAW)';
-      }
-      renderCodeView(text, 'json', false);
-      restoreOrMountCompareRightPane();
-      return;
-    }
-    if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
-      el.currentTypeBadge.textContent = isJsonl ? 'JSONL' : 'JSON';
-    }
-
-    try {
-      const data = isJsonl
-        ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
-        : JSON.parse(text);
-      const wrap = document.createElement('div');
-      wrap.className = 'json-container';
-      wrap.appendChild(buildJsonNode(null, data, 0));
-      el.contentArea.innerHTML = '';
-      el.contentArea.appendChild(wrap);
-      if (state.splitCompare) wrapCompareWithRaw(text, 'json');
-    } catch (err) {
-      el.contentArea.innerHTML = `<div class="json-container"><p style="color:#dc2626;">JSONパースエラー: ${escapeHtml(err.message)}</p><pre>${escapeHtml(text)}</pre></div>`;
-    }
-    restoreOrMountCompareRightPane();
+  function formatJsonChildPath(parentPath, key, isArrayItem) {
+    if (isArrayItem) return `${parentPath}[${key}]`;
+    const k = String(key);
+    return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k)
+      ? `${parentPath}.${k}`
+      : `${parentPath}["${k.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`;
   }
 
-  function buildJsonNode(key, val, depth) {
-    const row = document.createElement('div');
-    if (depth > 0) row.className = 'json-node';
-    const keyHtml = key !== null ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '';
+  function copyTextWithBtnFeedback(text, btn, doneLabel = '✓') {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = doneLabel;
+      setTimeout(() => { if (btn.isConnected) btn.textContent = prev; }, 1200);
+    }).catch(() => {});
+  }
 
-    if (val === null) {
-      row.innerHTML = `${keyHtml}<span class="json-null">null</span>`;
-    } else if (typeof val === 'boolean') {
-      row.innerHTML = `${keyHtml}<span class="json-bool">${val}</span>`;
-    } else if (typeof val === 'number') {
-      row.innerHTML = `${keyHtml}<span class="json-num">${val}</span>`;
-    } else if (typeof val === 'string') {
-      row.innerHTML = `${keyHtml}<span class="json-str">"${escapeHtml(val)}"</span>`;
-    } else if (Array.isArray(val) || typeof val === 'object') {
-      const isArr = Array.isArray(val);
-      const entries = isArr ? val.map((v, i) => [null, v]) : Object.entries(val);
-      const openCh = isArr ? '[' : '{';
-      const closeCh = isArr ? ']' : '}';
-      if (!entries.length) {
-        row.innerHTML = `${keyHtml}${openCh}${closeCh}`;
-        return row;
-      }
-      let collapsed = depth >= 2;
-      const toggle = document.createElement('span');
-      toggle.className = 'json-toggle';
-      toggle.textContent = collapsed ? '▶' : '▼';
+  function buildJsonContainer(data, options = {}) {
+    const isJsonl = !!options.isJsonl;
+    const container = document.createElement('div');
+    container.className = 'json-container';
 
-      const header = document.createElement('span');
-      header.innerHTML = `${keyHtml}${openCh}<span class="json-summary" style="color:var(--text-muted);font-size:12px;">${collapsed ? ` ... (${entries.length}件) ${closeCh}` : ''}</span>`;
+    const toolbar = document.createElement('div');
+    toolbar.className = 'json-toolbar';
+    const leftGroup = document.createElement('div');
+    leftGroup.className = 'json-toolbar-group';
 
-      const children = document.createElement('div');
-      children.style.display = collapsed ? 'none' : 'block';
-      for (const [k, v] of entries) {
-        children.appendChild(buildJsonNode(k, v, depth + 1));
-      }
-      const footer = document.createElement('div');
-      footer.textContent = closeCh;
-      footer.style.display = collapsed ? 'none' : 'block';
+    const expandAllBtn = document.createElement('button');
+    expandAllBtn.type = 'button';
+    expandAllBtn.textContent = 'すべて展開';
+    expandAllBtn.title = 'すべての階層を展開';
 
-      toggle.onclick = () => {
-        collapsed = !collapsed;
-        toggle.textContent = collapsed ? '▶' : '▼';
-        header.querySelector('.json-summary').textContent = collapsed ? ` ... (${entries.length}件) ${closeCh}` : '';
-        children.style.display = collapsed ? 'none' : 'block';
-        footer.style.display = collapsed ? 'none' : 'block';
-      };
+    const collapseAllBtn = document.createElement('button');
+    collapseAllBtn.type = 'button';
+    collapseAllBtn.textContent = 'すべて折りたたむ';
+    collapseAllBtn.title = 'ルート以外を折りたたむ';
 
-      row.append(toggle, header, children, footer);
+    const depthGroup = document.createElement('div');
+    depthGroup.className = 'json-depth-group';
+    const depthLabel = document.createElement('span');
+    depthLabel.className = 'json-depth-label';
+    depthLabel.textContent = '階層';
+    depthGroup.appendChild(depthLabel);
+    [1, 2, 3].forEach(d => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = String(d);
+      b.title = `深さ ${d} まで展開`;
+      b.onclick = () => setTreeDepth(d);
+      depthGroup.appendChild(b);
+    });
+
+    const copyPrettyBtn = document.createElement('button');
+    copyPrettyBtn.type = 'button';
+    copyPrettyBtn.textContent = '📋 整形コピー';
+    copyPrettyBtn.title = '整形済みJSONをクリップボードにコピー';
+    copyPrettyBtn.onclick = () => {
+      const pretty = JSON.stringify(data, null, 2);
+      copyTextWithBtnFeedback(pretty, copyPrettyBtn, '✅ コピー済み');
+    };
+
+    leftGroup.append(expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn);
+
+    const statsEl = document.createElement('span');
+    statsEl.className = 'json-stats';
+    if (isJsonl && Array.isArray(data)) {
+      statsEl.textContent = `JSONL (${data.length.toLocaleString()} 行)`;
+    } else if (Array.isArray(data)) {
+      statsEl.textContent = `配列 (${data.length.toLocaleString()} 件)`;
+    } else if (data && typeof data === 'object') {
+      statsEl.textContent = `オブジェクト (${Object.keys(data).length.toLocaleString()} キー)`;
+    } else {
+      statsEl.textContent = typeof data;
     }
-    return row;
+    toolbar.append(leftGroup, statsEl);
+
+    const pathBar = document.createElement('div');
+    pathBar.className = 'json-path-bar';
+    const pathLabel = document.createElement('span');
+    pathLabel.className = 'json-path-label';
+    pathLabel.textContent = 'JSONPath:';
+    const pathVal = document.createElement('span');
+    pathVal.className = 'json-path-val';
+    pathVal.textContent = '$';
+    pathVal.dataset.path = '$';
+    pathVal.title = 'クリックでJSONPathをコピー';
+    pathVal.onclick = () => {
+      const p = pathVal.dataset.path || '$';
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(p).then(() => {
+        pathVal.textContent = `${p}  (コピー済み)`;
+        setTimeout(() => { if (pathVal.isConnected) pathVal.textContent = pathVal.dataset.path || '$'; }, 1200);
+      }).catch(() => {});
+    };
+    pathBar.append(pathLabel, pathVal);
+
+    const treeBody = document.createElement('div');
+    treeBody.className = 'json-tree-body';
+
+    function setTreeDepth(maxDepth) {
+      treeBody.querySelectorAll('.json-node').forEach(node => {
+        if (typeof node._setCollapsed === 'function') {
+          node._setCollapsed(node._depth >= maxDepth);
+        }
+      });
+    }
+
+    expandAllBtn.onclick = () => setTreeDepth(Infinity);
+    collapseAllBtn.onclick = () => setTreeDepth(1);
+
+    const rootNode = buildJsonNode(null, data, 0, {
+      parentPath: '$',
+      isArrayItem: false,
+      onHoverPath: (p) => {
+        pathVal.dataset.path = p;
+        pathVal.textContent = p;
+      }
+    });
+    treeBody.appendChild(rootNode);
+
+    container.append(toolbar, pathBar, treeBody);
+    return container;
+  }
+
+  function renderJsonView(text, isJsonl, options = {}) {
+    let rawPretty = false;
+    const draw = () => {
+      resetSubbarAll();
+      addCompareAndRawMenuItems({
+        isRaw: state.jsonRaw,
+        onRedraw: options.onRedraw || (() => renderJsonView(text, isJsonl, options))
+      });
+      if (options.afterMenu) options.afterMenu();
+
+      if (state.jsonRaw) {
+        if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
+          el.currentTypeBadge.textContent = isJsonl ? 'JSONL (RAW)' : 'JSON (RAW)';
+        }
+        let displayRaw = text;
+        if (rawPretty) {
+          try {
+            displayRaw = isJsonl
+              ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.stringify(JSON.parse(l), null, 2)).join('\n')
+              : JSON.stringify(JSON.parse(text), null, 2);
+          } catch (_) {}
+        }
+        renderCodeView(displayRaw, 'json', false);
+        const prettyBtn = document.createElement('button');
+        setMenuCheckBtnState(prettyBtn, '✨ 整形表示', rawPretty);
+        prettyBtn.onclick = (e) => {
+          e.stopPropagation();
+          rawPretty = !rawPretty;
+          draw();
+        };
+        addSubbarMenuBtn(prettyBtn);
+        restoreOrMountCompareRightPane();
+        return;
+      }
+      if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
+        el.currentTypeBadge.textContent = isJsonl ? 'JSONL' : 'JSON';
+      }
+
+      try {
+        const data = isJsonl
+          ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
+          : JSON.parse(text);
+        const wrap = buildJsonContainer(data, { isJsonl });
+        el.contentArea.innerHTML = '';
+        el.contentArea.appendChild(wrap);
+        if (state.splitCompare) wrapCompareWithRaw(text, 'json');
+      } catch (err) {
+        el.contentArea.innerHTML = `<div class="json-container"><div class="json-tree-body"><p style="color:#dc2626;">JSONパースエラー: ${escapeHtml(err.message)}</p><pre>${escapeHtml(text)}</pre></div></div>`;
+      }
+      restoreOrMountCompareRightPane();
+    };
+    draw();
+  }
+
+  function buildJsonNode(key, val, depth, ctx = {}) {
+    const nodePath = depth === 0
+      ? (ctx.parentPath || '$')
+      : formatJsonChildPath(ctx.parentPath || '$', key, !!ctx.isArrayItem);
+
+    const node = document.createElement('div');
+    node.className = 'json-node';
+    node._depth = depth;
+
+    const row = document.createElement('div');
+    row.className = 'json-row';
+    if (ctx.onHoverPath) {
+      row.addEventListener('mouseenter', (e) => {
+        e.stopPropagation();
+        ctx.onHoverPath(nodePath);
+      });
+    }
+
+    const keyHtml = ctx.isArrayItem
+      ? `<span class="json-index">[${escapeHtml(String(key))}]</span>: `
+      : (key !== null ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '');
+
+    const actions = document.createElement('span');
+    actions.className = 'json-row-actions';
+    const copyPathBtn = document.createElement('button');
+    copyPathBtn.type = 'button';
+    copyPathBtn.className = 'json-act-btn';
+    copyPathBtn.textContent = 'パス';
+    copyPathBtn.title = `JSONPathをコピー (${nodePath})`;
+    copyPathBtn.onclick = (e) => { e.stopPropagation(); copyTextWithBtnFeedback(nodePath, copyPathBtn); };
+    const copyValBtn = document.createElement('button');
+    copyValBtn.type = 'button';
+    copyValBtn.className = 'json-act-btn';
+    copyValBtn.textContent = 'コピー';
+    copyValBtn.title = 'この値をコピー';
+    copyValBtn.onclick = (e) => {
+      e.stopPropagation();
+      const out = typeof val === 'string' ? val : JSON.stringify(val, null, 2);
+      copyTextWithBtnFeedback(out, copyValBtn);
+    };
+    actions.append(copyPathBtn, copyValBtn);
+
+    const isExpandable = val !== null && typeof val === 'object';
+    const entries = isExpandable
+      ? (Array.isArray(val) ? val.map((v, i) => [i, v, true]) : Object.entries(val).map(([k, v]) => [k, v, false]))
+      : null;
+
+    if (!isExpandable || !entries.length) {
+      const spacer = document.createElement('span');
+      spacer.className = 'json-leaf-spacer';
+      const main = document.createElement('span');
+      main.className = 'json-row-main';
+      if (val === null) {
+        main.innerHTML = `${keyHtml}<span class="json-null">null</span>`;
+      } else if (typeof val === 'boolean') {
+        main.innerHTML = `${keyHtml}<span class="json-bool">${val}</span>`;
+      } else if (typeof val === 'number') {
+        main.innerHTML = `${keyHtml}<span class="json-num">${val}</span>`;
+      } else if (typeof val === 'string') {
+        const trimmed = val.trim();
+        const isUrl = /^https?:\/\/\S+$/i.test(trimmed);
+        const isLong = val.length > 160 || val.includes('\n');
+        const valInner = isUrl
+          ? `<a class="json-link" href="${escapeHtml(trimmed)}" target="_blank" rel="noopener noreferrer">${escapeHtml(val)}</a>`
+          : escapeHtml(val);
+        main.innerHTML = `${keyHtml}<span class="json-str${isLong ? ' json-str-clamped' : ''}">"${valInner}"</span>`;
+        if (isLong) {
+          const strEl = main.querySelector('.json-str');
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'json-str-toggle';
+          moreBtn.textContent = '全文';
+          moreBtn.onclick = (e) => {
+            e.stopPropagation();
+            const clamped = strEl.classList.toggle('json-str-clamped');
+            moreBtn.textContent = clamped ? '全文' : '折りたたむ';
+          };
+          main.appendChild(moreBtn);
+        }
+      } else {
+        const openCh = Array.isArray(val) ? '[' : '{';
+        const closeCh = Array.isArray(val) ? ']' : '}';
+        main.innerHTML = `${keyHtml}${openCh}${closeCh}`;
+      }
+      row.append(spacer, main, actions);
+      node.appendChild(row);
+      return node;
+    }
+
+    const isArr = Array.isArray(val);
+    const openCh = isArr ? '[' : '{';
+    const closeCh = isArr ? ']' : '}';
+    let collapsed = depth >= 2;
+
+    const toggle = document.createElement('span');
+    toggle.className = 'json-toggle';
+    toggle.textContent = collapsed ? '▶' : '▼';
+
+    const main = document.createElement('span');
+    main.className = 'json-row-main';
+    main.innerHTML = `${keyHtml}${openCh}<span class="json-summary">${collapsed ? ` ... (${entries.length}件) ${closeCh}` : ''}</span>`;
+    const summaryEl = main.querySelector('.json-summary');
+
+    const children = document.createElement('div');
+    children.className = 'json-children';
+    children.style.display = collapsed ? 'none' : 'block';
+    for (const [k, v, isArrItem] of entries) {
+      children.appendChild(buildJsonNode(k, v, depth + 1, {
+        parentPath: nodePath,
+        isArrayItem: isArrItem,
+        onHoverPath: ctx.onHoverPath
+      }));
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'json-footer';
+    footer.textContent = closeCh;
+    footer.style.display = collapsed ? 'none' : 'block';
+
+    const setCollapsed = (next) => {
+      collapsed = !!next;
+      toggle.textContent = collapsed ? '▶' : '▼';
+      summaryEl.textContent = collapsed ? ` ... (${entries.length}件) ${closeCh}` : '';
+      children.style.display = collapsed ? 'none' : 'block';
+      footer.style.display = collapsed ? 'none' : 'block';
+    };
+    node._setCollapsed = setCollapsed;
+    toggle.onclick = (e) => { e.stopPropagation(); setCollapsed(!collapsed); };
+
+    row.append(toggle, main, actions);
+    node.append(row, children, footer);
+    return node;
   }
 
   // --- Code & Raw Text Viewer ---
@@ -17699,17 +18155,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     if (info.ext === 'json' || info.ext === 'jsonl') {
-      const container = document.createElement('div');
-      container.className = 'json-container';
       try {
-        if (info.ext === 'jsonl') {
-          const lines = text.split(/\r?\n/).filter(l => l.trim());
-          const arr = lines.map(l => JSON.parse(l));
-          container.appendChild(buildJsonNode(null, arr, 0));
-        } else {
-          container.appendChild(buildJsonNode(null, JSON.parse(text), 0));
-        }
-        bodyEl.replaceChildren(container);
+        const data = info.ext === 'jsonl'
+          ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
+          : JSON.parse(text);
+        bodyEl.replaceChildren(buildJsonContainer(data, { isJsonl: info.ext === 'jsonl' }));
       } catch (e) {
         renderRightCodeTable(text, info.ext, bodyEl);
       }
