@@ -3658,9 +3658,26 @@
 
   let presPreviewTarget = null;
   let presPreviewSeq = 0;
+  let presPreviewStyleEl = null;
+  let presPreviewResizeObs = null;
+
+  function clearPresPreviewResources() {
+    if (presPreviewResizeObs) {
+      presPreviewResizeObs.disconnect();
+      presPreviewResizeObs = null;
+    }
+    if (presPreviewStyleEl) {
+      presPreviewStyleEl.remove();
+      presPreviewStyleEl = null;
+    }
+    if (state.customStyleEl) {
+      state.customStyleEl.disabled = false;
+    }
+  }
 
   function closePresPreviewModal() {
     presPreviewSeq++;
+    clearPresPreviewResources();
     if (el.presPreviewModal) el.presPreviewModal.classList.remove('visible');
     if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
     presPreviewTarget = null;
@@ -3670,6 +3687,7 @@
     const info = state.files.get(filePath);
     if (!info || !el.presPreviewModal || !el.presPreviewBody) return;
     const seq = ++presPreviewSeq;
+    clearPresPreviewResources();
     presPreviewTarget = { path: filePath, anchor };
     const fname = filePath.split('/').pop() || filePath;
     if (el.presPreviewTitle) el.presPreviewTitle.textContent = fname;
@@ -3726,9 +3744,71 @@
       if (info.ext === 'md' || info.ext === 'markdown') {
         const { meta, body } = parseFrontmatter(text);
         const isMarp = meta.marp === 'true';
-        const noteHtml = isMarp ? '<div class="pres-preview-note">Marp スライド資料の簡易プレビューです（スライド表示は「ファイルを表示」から開けます）。</div>' : '';
+        if (isMarp) {
+          let combinedCss = '';
+          if (meta.theme) {
+            combinedCss += await loadMarpThemeCss(meta.theme, filePath);
+            if (seq !== presPreviewSeq) return;
+          }
+          if (meta.style) {
+            combinedCss += (combinedCss ? '\n' : '') + meta.style;
+          }
+          if (state.customStyleEl) {
+            state.customStyleEl.disabled = true;
+          }
+          if (combinedCss) {
+            presPreviewStyleEl = document.createElement('style');
+            presPreviewStyleEl.textContent = combinedCss;
+            document.head.appendChild(presPreviewStyleEl);
+          }
+          const slidesRaw = splitMarpSlides(body);
+          if (el.presPreviewBadge) el.presPreviewBadge.textContent = `MARP (${slidesRaw.length}枚)`;
+          const grid = document.createElement('div');
+          grid.className = 'slide-deck-grid pres-preview-slide-grid';
+          slidesRaw.forEach((sRaw, idx) => {
+            const card = document.createElement('div');
+            card.className = 'slide-grid-card';
+            const stage = document.createElement('div');
+            stage.className = 'slide-grid-stage';
+            stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
+            card.appendChild(stage);
+            grid.appendChild(card);
+          });
+          el.presPreviewBody.innerHTML = '';
+          el.presPreviewBody.appendChild(grid);
+          const updateGridScales = () => {
+            grid.querySelectorAll('.slide-grid-card').forEach(c => {
+              const w = c.clientWidth;
+              const st = c.firstElementChild;
+              if (st && w > 0) st.style.transform = `scale(${w / 960})`;
+            });
+          };
+          updateGridScales();
+          requestAnimationFrame(updateGridScales);
+          if (window.ResizeObserver) {
+            presPreviewResizeObs = new ResizeObserver(updateGridScales);
+            presPreviewResizeObs.observe(grid);
+          }
+          await finalizeDiagramsAndMath(grid);
+          if (seq !== presPreviewSeq) return;
+          if (anchor) {
+            const decodedAnchor = safeDecodeHashPart(anchor);
+            const slideMatch = decodedAnchor.match(/^slide-(\d+)$/i);
+            if (slideMatch) {
+              const idx = Math.max(0, Math.min(slidesRaw.length - 1, parseInt(slideMatch[1], 10) - 1));
+              const cards = grid.querySelectorAll('.slide-grid-card');
+              if (cards[idx]) cards[idx].scrollIntoView({ block: 'start' });
+            } else {
+              const targetEl = grid.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || grid.querySelector(`[id="${CSS.escape(anchor)}"]`);
+              const card = targetEl && targetEl.closest('.slide-grid-card');
+              if (card) card.scrollIntoView({ block: 'start' });
+              else if (targetEl) targetEl.scrollIntoView({ block: 'start' });
+            }
+          }
+          return;
+        }
         const mdHtml = renderMdToHtml(body, filePath);
-        el.presPreviewBody.innerHTML = `${noteHtml}<div class="md-body">${mdHtml}</div>`;
+        el.presPreviewBody.innerHTML = `<div class="md-body">${mdHtml}</div>`;
         await finalizeDiagramsAndMath(el.presPreviewBody);
         if (seq !== presPreviewSeq) return;
         if (anchor) {

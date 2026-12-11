@@ -2016,6 +2016,14 @@
     z-index: 1;
     font-weight: 600;
   }
+  .pres-preview-slide-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .pres-preview-slide-grid .slide-grid-stage {
+    pointer-events: auto;
+    user-select: text;
+  }
   .lightbox-modal-card {
     max-width: min(94vw, 1280px);
     width: 94vw;
