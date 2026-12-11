@@ -1,16 +1,121 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MF Viewer XML DOMサンプル -->
-<knowledgeBase xmlns="https://example.com/kb" xmlns:meta="https://example.com/meta" version="1.0">
-  <meta:info updated="2026-12-11" offline="true" />
-  <formats>
-    <format id="md" editableByAI="true">Markdown / Marp</format>
-    <format id="mmd" editableByAI="true">Mermaid Diagram</format>
-    <format id="csv" editableByAI="true">Tabular CSV</format>
-    <format id="xml" editableByAI="true">Structured XML</format>
-    <format id="png" editableByAI="false">Raster Image</format>
-  </formats>
+<?mf-viewer mode="dom" defaultDepth="3" inspector="toggle"?>
+<!--
+  MF Viewer XML DOMビューア 総合サンプル
+  確認できる項目:
+  - 処理命令 (PI) / 複数行コメント / インラインコメント
+  - デフォルト名前空間 + 複数プレフィックス (meta:, dc:, xlink:)
+  - 4〜5階層のネストと繰り返し兄弟要素 (CSS :nth-of-type / XPath 検証用)
+  - 80文字超の属性値・多属性要素 (属性省略トグル & 詳細パネル確認)
+  - 160文字超テキストの折りたたみ (「全文」トグル & 検索自動展開)
+  - 単行・複数行 CDATA セクション / xml:space="preserve" / 自己終了空要素
+-->
+<knowledgeBase
+  xmlns="urn:mf-viewer:kb"
+  xmlns:meta="urn:mf-viewer:meta"
+  xmlns:dc="urn:mf-viewer:dc"
+  xmlns:xlink="urn:mf-viewer:xlink"
+  id="kb-mf-viewer"
+  version="1.0"
+  schema="mf-kb-v1"
+  lang="ja"
+  summary="MF ViewerのXML DOMビューアにおける名前空間・XPath・CDATA・処理命令・長文折りたたみ・属性省略などの全機能を一度に検証するための総合サンプルデータセットです。">
+
+  <meta:info updated="2026-12-11" offline="true" owner="mf-viewer-team" status="active">
+    <dc:title>MF Viewer 対応フォーマットとDOMビューア仕様カタログ</dc:title>
+    <dc:creator>MF Viewer Contributors</dc:creator>
+    <dc:subject>XML DOM Viewer / XPath / Namespaces / CDATA</dc:subject>
+    <meta:reference xlink:type="simple" xlink:href="./docs/xml-dom-viewer.html" xlink:title="XML DOMビューア設計メモ" />
+    <meta:flags readonly="true" strictXml="true" preserveComments="true" />
+  </meta:info>
+
+  <!-- 繰り返し要素と深いネスト（深さ4〜5階層・XPath集計の確認用） -->
+  <catalog name="supported-formats" count="6">
+    <formats>
+      <format id="md" category="document" editableByAI="true" priority="1">
+        <name>Markdown / Marp</name>
+        <extensions>
+          <ext primary="true">.md</ext>
+          <ext primary="false">.markdown</ext>
+        </extensions>
+        <capabilities preview="rich" compare="true" outline="true" />
+        <description>プレーンテキストで構造化文書やスライドを記述できる主要フォーマットです。MF ViewerではGFM記法・数式・Mermaid図・Marpスライド表示に対応しており、AIによる生成・差分レビュー・ナレッジ蓄積の中心となる形式として位置づけています。この説明文は160文字を超えるように記述しているため、DOMツリー上では自動的に省略表示され、「全文」ボタンまたは検索ヒット時の自動展開で全文を確認できます。</description>
+      </format>
+
+      <format id="html" category="markup" editableByAI="true" priority="2">
+        <name>HTML Document / Fragment</name>
+        <extensions>
+          <ext primary="true">.html</ext>
+          <ext primary="false">.htm</ext>
+        </extensions>
+        <capabilities preview="dom" compare="true" outline="false" />
+        <description>完全なHTML文書だけでなく、tr・td・optionなどのHTML断片もtemplate経由で安全にDOMツリー化します。</description>
+      </format>
+
+      <format id="xml" category="markup" editableByAI="true" priority="3">
+        <name>Structured XML</name>
+        <extensions>
+          <ext primary="true">.xml</ext>
+          <ext primary="false">.svg</ext>
+        </extensions>
+        <capabilities preview="dom" compare="true" outline="false" />
+        <description>XML名前空間・処理命令・CDATAセクション・コメントを保持したままツリー表示し、XPathで直接検索できます。</description>
+      </format>
+
+      <format id="mmd" category="diagram" editableByAI="true" priority="4">
+        <name>Mermaid Diagram</name>
+        <extensions>
+          <ext primary="true">.mmd</ext>
+        </extensions>
+        <capabilities preview="svg" compare="true" outline="false" />
+        <description>フローチャートやシーケンス図をテキストベースで管理する図表フォーマットです。</description>
+      </format>
+
+      <format id="csv" category="data" editableByAI="true" priority="5">
+        <name>Tabular CSV / TSV</name>
+        <extensions>
+          <ext primary="true">.csv</ext>
+          <ext primary="false">.tsv</ext>
+        </extensions>
+        <capabilities preview="table" compare="true" outline="false" />
+        <description>表形式データをフィルタ・ソート付きテーブルで閲覧できます。</description>
+      </format>
+
+      <format id="png" category="media" editableByAI="false" priority="6">
+        <name>Raster Image</name>
+        <extensions>
+          <ext primary="true">.png</ext>
+          <ext primary="false">.webp</ext>
+        </extensions>
+        <capabilities preview="image" compare="true" outline="false" />
+        <description>スクリーンショットや図版のバイナリ画像フォーマットです。</description>
+      </format>
+    </formats>
+  </catalog>
+
+  <!-- CDATAセクション（単行・複数行）と空白保持テキスト -->
   <notes>
-    <![CDATA[CDATAセクションでは <tag> や & 記号をエスケープせずに記述できます。]]>
+    <note id="cdata-inline" type="cdata">
+      <![CDATA[CDATAセクションでは <tag attr="1"> や & 記号をエスケープせずに記述できます。]]>
+    </note>
+    <note id="cdata-multiline" type="cdata">
+      <![CDATA[
+// XPath & CSS 検索テスト用メモ
+// 例1: //*[local-name()='format'][@editableByAI='true']
+// 例2: count(//*[local-name()='ext'])
+// 例3: //*[local-name()='format']/@id
+const rule = (a < b && b > 0) ? "valid" : "invalid";
+      ]]>
+    </note>
+    <note id="preserved-whitespace" xml:space="preserve">  先頭インデントと
+    2行目のスペース、
+      3行目の階層インデントを xml:space="preserve" で保持します。</note>
   </notes>
-  <viewer offline="true" browser="Edge" />
+
+  <!-- 自己終了の空要素グループ（詳細パネルとノード種別確認用） -->
+  <environment>
+    <viewer offline="true" browser="Edge" fileSystemAccess="supported" domViewer="enabled" />
+    <placeholder />
+    <meta:checkpoint name="dom-sample-v1" verified="true" />
+  </environment>
 </knowledgeBase>

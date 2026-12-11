@@ -1,27 +1,168 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-app="mf-viewer" data-version="0.9.19" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HTML DOMビューア サンプル</title>
+  <meta name="description" content="MF Viewer の HTML DOM ビューア機能を網羅的に確認するためのサンプルドキュメントです。ツリー展開・CSSセレクタ検索・XPath検索・詳細パネル・属性省略などを試せます。">
+  <title>MF Viewer HTML DOM ビューア 総合サンプル</title>
+  <link rel="stylesheet" href="./theme.css" media="screen">
   <style>
-    body { font-family: sans-serif; padding: 24px; background: #f8fafc; color: #0f172a; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; max-width: 480px; }
+    :root { --accent: #2563eb; --surface: #ffffff; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
   </style>
 </head>
 <body>
-  <!-- メインコンテンツ領域 -->
-  <main id="app" data-theme="light">
-    <section class="card primary" aria-labelledby="card-title">
-      <h2 id="card-title">HTML DOM サンプル</h2>
-      <p class="lead">ツリー展開・CSSセレクタ検索・XPath検索・詳細パネルでDOM構造を確認できます。</p>
-      <ul class="feature-list">
-        <li data-key="search">テキスト / CSS / XPath 検索</li>
-        <li data-key="inspector">トグル開閉の詳細パネル</li>
-        <li data-key="copy">CSSセレクタ・XPath・outerHTML コピー</li>
+  <!--
+    MF Viewer HTML DOM ビューア確認用サンプル
+    ・テキスト / CSS / XPath 検索（例: .tip-item, [data-status="ready"], //tbody/tr[2]/td[1]）
+    ・階層ボタン（1〜4）、💬 コメント表示切替、🏷️ 属性省略、🔍 詳細パネル開閉
+    ・⚖️ 比較表示での左右スクロール同期
+  -->
+  <header id="page-header" class="site-header sticky" role="banner">
+    <h1 id="main-title" class="title">MF Viewer DOM ビューア 総合サンプル</h1>
+    <nav id="primary-nav" aria-label="メインナビゲーション">
+      <ul class="nav-list">
+        <li class="nav-item active"><a href="#overview" data-nav="overview">概要</a></li>
+        <li class="nav-item"><a href="#matrix" data-nav="matrix">対応表</a></li>
+        <li class="nav-item"><a href="#playground" data-nav="playground">フォーム＆SVG</a></li>
       </ul>
-      <button id="actionBtn" type="button" data-action="run">サンプルボタン</button>
+    </nav>
+  </header>
+
+  <main id="app" class="container" data-env="offline">
+    <!-- セクション1: 概要と長文テキスト・空要素・Void要素 -->
+    <section id="overview" class="card primary" aria-labelledby="overview-heading">
+      <h2 id="overview-heading">1. 概要とノード種別</h2>
+      <p class="lead">短いインラインテキストは開始タグと終了タグのあいだに1行で表示されます。</p>
+      <p id="long-description" class="prose">
+        こちらは160文字を超える長文テキストノードのサンプルです。DOMツリー上では見やすさを保つために自動的に省略表示され、右側の「全文」ボタンで展開・折りたたみを切り替えられます。また、ページ内検索（Ctrl+F / Cmd+F）やツールバーのテキスト検索で省略部分の中のキーワードにヒットすると、自動的に折りたたみが解除されて該当箇所までジャンプします。
+      </p>
+      <div class="media-preview" data-kind="void-elements" data-caption="Void要素と長い属性値の確認用コンテナ" data-long-meta="mode=inspector;highlight=true;compare=split;lang=ja;expandDepth=3;compactAttrs=false;syncScroll=enabled">
+        <img src="./diagram.png" alt="DOMツリー構成図" width="640" height="360" loading="lazy">
+        <br>
+        <hr class="divider">
+      </div>
+      <!-- 空の非Void要素 -->
+      <div id="empty-mount-point" class="slot" data-placeholder="true"></div>
+      <span class="badge-slot"></span>
     </section>
+
+    <!-- セクション2: 深いネストとテーブル（CSS :nth-of-type / XPath確認向け） -->
+    <section id="matrix" class="card" aria-labelledby="matrix-heading">
+      <h2 id="matrix-heading">2. 機能マトリクス（テーブル構造）</h2>
+      <div class="table-wrap">
+        <table id="feature-table" class="data-table" data-sortable="true">
+          <caption>DOM ビューア主要機能一覧</caption>
+          <thead>
+            <tr>
+              <th scope="col">機能</th>
+              <th scope="col">対応方式</th>
+              <th scope="col">ステータス</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-row="1" data-status="ready">
+              <td>ツリー表示＆遅延チャンク</td>
+              <td>200件単位の段階描画・階層指定（1〜4）</td>
+              <td><span class="badge ok">実装済み</span></td>
+            </tr>
+            <tr data-row="2" data-status="ready">
+              <td>CSSセレクタ検索</td>
+              <td><code>querySelectorAll</code> によるハイライト抽出</td>
+              <td><span class="badge ok">実装済み</span></td>
+            </tr>
+            <tr data-row="3" data-status="ready">
+              <td>XPath検索</td>
+              <td><code>document.evaluate</code>（ノード集合・スカラー結果対応）</td>
+              <td><span class="badge ok">実装済み</span></td>
+            </tr>
+            <tr data-row="4" data-status="beta">
+              <td>断片HTMLパース</td>
+              <td><code>&lt;template&gt;</code> 経由で <code>&lt;tr&gt;</code> 単体等も保持</td>
+              <td><span class="badge info">対応済み</span></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3">合計 4 機能（すべてオフライン動作）</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- セクション3: フォーム・プリフォーマット・インラインSVG・template -->
+    <section id="playground" class="card" aria-labelledby="playground-heading">
+      <h2 id="playground-heading">3. フォーム・コード・SVG・Template</h2>
+      <form id="sample-form" action="#result" method="get" autocomplete="off" novalidate>
+        <fieldset>
+          <legend>検索クエリ例</legend>
+          <div class="form-group">
+            <label for="query-input">クエリ文字列</label>
+            <input id="query-input" name="q" type="text" value="//tr[@data-status='ready']" placeholder="CSS または XPath を入力" required>
+          </div>
+          <div class="form-group">
+            <label for="mode-select">検索モード</label>
+            <select id="mode-select" name="mode">
+              <option value="text">テキスト</option>
+              <option value="css" selected>CSSセレクタ</option>
+              <option value="xpath">XPath</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" name="showComments" checked>
+              コメントを表示する
+            </label>
+          </div>
+          <div class="form-group">
+            <label for="memo-area">メモ（複数行テキスト）</label>
+            <textarea id="memo-area" name="memo" rows="3" readonly>1行目: HTML5パーサーで自動補正
+2行目: 詳細パネルでouterHTMLを確認可能
+3行目: 比較表示ではRawと連動スクロール</textarea>
+          </div>
+          <div class="form-actions">
+            <button id="run-btn" type="submit" class="btn primary">実行</button>
+            <button id="disabled-btn" type="button" class="btn" disabled>無効ボタン</button>
+          </div>
+        </fieldset>
+      </form>
+
+      <pre class="code-sample"><code>// CSS検索の例:
+#feature-table tbody > tr[data-status="ready"]
+// XPath検索の例:
+count(//tr[@data-status="ready"])</code></pre>
+
+      <!-- インラインSVG（名前空間確認用） -->
+      <figure class="svg-demo">
+        <svg id="mini-badge" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 32" width="120" height="32" role="img" aria-label="DOM OK バッジ">
+          <rect x="1" y="1" width="118" height="30" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"></rect>
+          <text x="60" y="21" text-anchor="middle" font-size="13" fill="#1d4ed8">DOM OK</text>
+        </svg>
+        <figcaption>HTML内のインラインSVG（名前空間URIも詳細パネルで確認できます）</figcaption>
+      </figure>
+
+      <template id="item-row-template">
+        <tr class="dynamic-row">
+          <td data-col="name"></td>
+          <td data-col="value"></td>
+        </tr>
+      </template>
+    </section>
+
+    <aside id="tips" class="sidebar-note" aria-label="ヒント">
+      <h3>操作ヒント</h3>
+      <ul class="tips-list">
+        <li class="tip-item" data-key="click">ノードをクリックすると右側の詳細パネルに属性・テキスト・outerHTMLを表示</li>
+        <li class="tip-item" data-key="dblclick">要素をダブルクリックで開閉（比較右ペインでは詳細モーダルを表示）</li>
+        <li class="tip-item" data-key="path">上部パスバーの CSS / XPath はクリックでそのままコピー可能</li>
+      </ul>
+    </aside>
   </main>
+
+  <footer id="page-footer" class="site-footer">
+    <p><small>&copy; 2026 MF Viewer Sample Document</small></p>
+  </footer>
 </body>
 </html>
