@@ -573,7 +573,7 @@
       return;
     }
 
-    el.currentTypeBadge.textContent = `DATA PKG (${resources.length}シート)`;
+    el.currentTypeBadge.textContent = 'DATA PKG';
     let activeIndex = 0;
     let showJsonSource = false;
 

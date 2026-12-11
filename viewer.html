@@ -4731,7 +4731,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.17.20261212003229</div>
+    <div class="about-meta">Version 0.9.17.20261212003610</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -12771,7 +12771,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.17.20261212003229\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.17.20261212003610\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16143,7 +16143,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (anchorIdx >= 0) state.slideIndex = anchorIdx;
     }
     state.activeMarpSlides = { slidesRaw, rawText, filePath, meta };
-    el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
 
     if (state.slideGrid) {
       clearPrintMarpDeck();
@@ -17082,7 +17081,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    el.currentTypeBadge.textContent = `DATA PKG (${resources.length}シート)`;
+    el.currentTypeBadge.textContent = 'DATA PKG';
     let activeIndex = 0;
     let showJsonSource = false;
 

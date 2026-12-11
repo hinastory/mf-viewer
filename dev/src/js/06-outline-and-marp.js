@@ -696,7 +696,6 @@
       if (anchorIdx >= 0) state.slideIndex = anchorIdx;
     }
     state.activeMarpSlides = { slidesRaw, rawText, filePath, meta };
-    el.currentTypeBadge.textContent = `MARP (${slidesRaw.length}枚)`;
 
     if (state.slideGrid) {
       clearPrintMarpDeck();
