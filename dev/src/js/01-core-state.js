@@ -8,11 +8,12 @@
     theme: 'default',
     securityLevel: 'loose',
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
-    flowchart: { wrappingWidth: 420 },
-    state: { wrappingWidth: 420 },
+    flowchart: { wrappingWidth: 420, nodeSpacing: 70, rankSpacing: 65 },
+    state: { wrappingWidth: 420, nodeSpacing: 90, rankSpacing: 70 },
     themeCSS: [
-      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: #f8fafc !important; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }',
-      '.edgeLabel span.edgeLabel, .edgeLabel p { line-height: 1.45; margin: 0; }'
+      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: #ffffff !important; border: 1px solid #cbd5e1; border-radius: 5px; padding: 2px 8px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); white-space: nowrap; }',
+      '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 13px; line-height: 1.4; white-space: nowrap; }',
+      '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; white-space: nowrap; }'
     ].join('\n')
   });
 
