@@ -6403,10 +6403,78 @@
     });
   }
 
+  function highlightDockerfileText(text) {
+    const instrRe = /^(\s*)(FROM|RUN|CMD|LABEL|MAINTAINER|EXPOSE|ENV|ADD|COPY|ENTRYPOINT|VOLUME|USER|WORKDIR|ARG|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL)\b/i;
+    const tokenRe = /("(?:\\.|[^"])*"|'(?:\\.|[^'])*')|(\$\{[A-Za-z_][A-Za-z0-9_]*(?:[:?+-][^}]*)?\}|\$[A-Za-z_][A-Za-z0-9_]*)|((?:^|\s)--[a-zA-Z0-9_-]+=?)|(#.*$)|(\b\d+(?:\.\d+)?\b)|(\\$)/g;
+    let inContinuation = false;
+    return String(text || '').split(/\r?\n/).map(line => {
+      if (/^\s*#\s*(?:syntax|escape)\s*=/i.test(line)) {
+        return `<span class="hljs-meta">${escapeHtml(line)}</span>`;
+      }
+      if (/^\s*#/.test(line)) {
+        return `<span class="hljs-comment">${escapeHtml(line)}</span>`;
+      }
+      let out = '';
+      let cursor = 0;
+      let isFromLine = false;
+      if (!inContinuation) {
+        const mInstr = line.match(instrRe);
+        if (mInstr) {
+          out += escapeHtml(mInstr[1]) + `<span class="hljs-keyword">${escapeHtml(mInstr[2])}</span>`;
+          cursor = mInstr[0].length;
+          const kwUpper = mInstr[2].toUpperCase();
+          if (kwUpper === 'FROM') isFromLine = true;
+          if (kwUpper === 'ONBUILD') {
+            const rest = line.slice(cursor);
+            const mSub = rest.match(instrRe);
+            if (mSub) {
+              out += escapeHtml(mSub[1]) + `<span class="hljs-keyword">${escapeHtml(mSub[2])}</span>`;
+              cursor += mSub[0].length;
+            }
+          }
+        }
+      }
+      const restLine = line.slice(cursor);
+      let last = 0;
+      tokenRe.lastIndex = 0;
+      let m;
+      while ((m = tokenRe.exec(restLine)) !== null) {
+        if (m.index > last) {
+          let plain = escapeHtml(restLine.slice(last, m.index));
+          if (isFromLine) plain = plain.replace(/\b(AS)\b/gi, '<span class="hljs-keyword">$1</span>');
+          out += plain;
+        }
+        if (m[1]) {
+          out += `<span class="hljs-string">${escapeHtml(m[1])}</span>`;
+        } else if (m[2]) {
+          out += `<span class="hljs-variable">${escapeHtml(m[2])}</span>`;
+        } else if (m[3]) {
+          const leadWs = m[3].match(/^\s*/)[0];
+          out += escapeHtml(leadWs) + `<span class="hljs-attr">${escapeHtml(m[3].slice(leadWs.length))}</span>`;
+        } else if (m[4]) {
+          out += `<span class="hljs-comment">${escapeHtml(m[4])}</span>`;
+        } else if (m[5]) {
+          out += `<span class="hljs-number">${escapeHtml(m[5])}</span>`;
+        } else if (m[6]) {
+          out += `<span class="hljs-operator">${escapeHtml(m[6])}</span>`;
+        }
+        last = m.index + m[0].length;
+      }
+      if (last < restLine.length) {
+        let plain = escapeHtml(restLine.slice(last));
+        if (isFromLine) plain = plain.replace(/\b(AS)\b/gi, '<span class="hljs-keyword">$1</span>');
+        out += plain;
+      }
+      inContinuation = /\\\s*$/.test(line) && !/^\s*#/.test(line);
+      return out;
+    });
+  }
+
   function highlightCodeLines(text, lang) {
     if (lang === 'markdown') return highlightMarkdownText(text);
     if (lang === 'mermaid') return highlightMermaidText(text);
     if (lang === 'csv' || lang === 'tsv') return highlightCsvText(text, lang === 'tsv');
+    if (lang === 'dockerfile') return highlightDockerfileText(text);
     if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
       return splitHighlightedLines(hljs.highlight(text, { language: lang }).value);
     }

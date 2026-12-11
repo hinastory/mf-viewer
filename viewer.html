@@ -5963,7 +5963,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.19.20261212072824</div>
+    <div class="about-meta">Version 0.9.19.20261212075007</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14012,7 +14012,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.19.20261212072824\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.19.20261212075007\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14894,7 +14894,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '');
         row.dataset.path = f.path;
         row.style.paddingLeft = `${depth * 14 + 22}px`;
-        const labelExt = !f.supported ? (f.rawExt || 'BIN') : (f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : f.ext));
+        const displayExt = f.ext === 'dockerfile' ? 'DOCKER' : f.ext;
+        const labelExt = !f.supported ? (f.rawExt || 'BIN') : (f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : displayExt));
         const cmpBtnHtml = f.supported
           ? `<button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>`
           : '';
@@ -15878,11 +15879,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.subbar.style.display = 'flex';
     applyPresentationMode();
     applyFileViewMode();
+    const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext ? info.ext.toUpperCase() : 'TXT');
     el.currentTypeBadge.textContent = info.supported
-      ? (info.ext ? info.ext.toUpperCase() : 'TXT')
+      ? badgeExtLabel
       : (info.rawExt ? `${info.rawExt.toUpperCase()} (未対応)` : '未対応');
     el.currentTypeBadge.title = (info.supported && info.detectedFromContent)
-      ? `中身から自動判定: ${info.ext.toUpperCase()}`
+      ? `中身から自動判定: ${badgeExtLabel}`
       : '';
     updateFileMeta(info.file.size, null);
     resetSubbarAll();
@@ -24385,10 +24387,78 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
+  function highlightDockerfileText(text) {
+    const instrRe = /^(\s*)(FROM|RUN|CMD|LABEL|MAINTAINER|EXPOSE|ENV|ADD|COPY|ENTRYPOINT|VOLUME|USER|WORKDIR|ARG|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL)\b/i;
+    const tokenRe = /("(?:\\.|[^"])*"|'(?:\\.|[^'])*')|(\$\{[A-Za-z_][A-Za-z0-9_]*(?:[:?+-][^}]*)?\}|\$[A-Za-z_][A-Za-z0-9_]*)|((?:^|\s)--[a-zA-Z0-9_-]+=?)|(#.*$)|(\b\d+(?:\.\d+)?\b)|(\\$)/g;
+    let inContinuation = false;
+    return String(text || '').split(/\r?\n/).map(line => {
+      if (/^\s*#\s*(?:syntax|escape)\s*=/i.test(line)) {
+        return `<span class="hljs-meta">${escapeHtml(line)}</span>`;
+      }
+      if (/^\s*#/.test(line)) {
+        return `<span class="hljs-comment">${escapeHtml(line)}</span>`;
+      }
+      let out = '';
+      let cursor = 0;
+      let isFromLine = false;
+      if (!inContinuation) {
+        const mInstr = line.match(instrRe);
+        if (mInstr) {
+          out += escapeHtml(mInstr[1]) + `<span class="hljs-keyword">${escapeHtml(mInstr[2])}</span>`;
+          cursor = mInstr[0].length;
+          const kwUpper = mInstr[2].toUpperCase();
+          if (kwUpper === 'FROM') isFromLine = true;
+          if (kwUpper === 'ONBUILD') {
+            const rest = line.slice(cursor);
+            const mSub = rest.match(instrRe);
+            if (mSub) {
+              out += escapeHtml(mSub[1]) + `<span class="hljs-keyword">${escapeHtml(mSub[2])}</span>`;
+              cursor += mSub[0].length;
+            }
+          }
+        }
+      }
+      const restLine = line.slice(cursor);
+      let last = 0;
+      tokenRe.lastIndex = 0;
+      let m;
+      while ((m = tokenRe.exec(restLine)) !== null) {
+        if (m.index > last) {
+          let plain = escapeHtml(restLine.slice(last, m.index));
+          if (isFromLine) plain = plain.replace(/\b(AS)\b/gi, '<span class="hljs-keyword">$1</span>');
+          out += plain;
+        }
+        if (m[1]) {
+          out += `<span class="hljs-string">${escapeHtml(m[1])}</span>`;
+        } else if (m[2]) {
+          out += `<span class="hljs-variable">${escapeHtml(m[2])}</span>`;
+        } else if (m[3]) {
+          const leadWs = m[3].match(/^\s*/)[0];
+          out += escapeHtml(leadWs) + `<span class="hljs-attr">${escapeHtml(m[3].slice(leadWs.length))}</span>`;
+        } else if (m[4]) {
+          out += `<span class="hljs-comment">${escapeHtml(m[4])}</span>`;
+        } else if (m[5]) {
+          out += `<span class="hljs-number">${escapeHtml(m[5])}</span>`;
+        } else if (m[6]) {
+          out += `<span class="hljs-operator">${escapeHtml(m[6])}</span>`;
+        }
+        last = m.index + m[0].length;
+      }
+      if (last < restLine.length) {
+        let plain = escapeHtml(restLine.slice(last));
+        if (isFromLine) plain = plain.replace(/\b(AS)\b/gi, '<span class="hljs-keyword">$1</span>');
+        out += plain;
+      }
+      inContinuation = /\\\s*$/.test(line) && !/^\s*#/.test(line);
+      return out;
+    });
+  }
+
   function highlightCodeLines(text, lang) {
     if (lang === 'markdown') return highlightMarkdownText(text);
     if (lang === 'mermaid') return highlightMermaidText(text);
     if (lang === 'csv' || lang === 'tsv') return highlightCsvText(text, lang === 'tsv');
+    if (lang === 'dockerfile') return highlightDockerfileText(text);
     if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
       return splitHighlightedLines(hljs.highlight(text, { language: lang }).value);
     }
