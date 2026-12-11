@@ -1545,17 +1545,119 @@
     });
   }
 
-  function closeMediaLightbox() {
-    if (!el.mediaLightboxModal) return;
-    el.mediaLightboxModal.classList.remove('visible');
-    if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
-    if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
+  let mediaLightboxSeq = 0;
+  let mediaLightboxAnimSeq = 0;
+  let mediaLightboxCloseTimer = null;
+  let lastMediaLightboxOrigin = null;
+
+  function animateMediaLightboxOpen(origin) {
+    const modal = el.mediaLightboxModal;
+    const card = modal && modal.querySelector('.lightbox-modal-card');
+    if (!modal || !card) return;
+    if (prefersReducedMotion()) {
+      modal.classList.remove('is-closing');
+      modal.classList.add('visible', 'is-open');
+      card.style.transform = '';
+      card.style.opacity = '';
+      card.style.transition = '';
+      return;
+    }
+    const animId = ++mediaLightboxAnimSeq;
+    modal.classList.remove('is-closing', 'is-open');
+    modal.classList.add('visible');
+    card.style.transition = 'none';
+    card.style.transform = 'none';
+    card.style.opacity = '0';
+    const rect = card.getBoundingClientRect();
+    let dx = 0;
+    let dy = 16;
+    let startScale = 0.92;
+    if (origin && rect.width > 0 && rect.height > 0) {
+      dx = origin.x - (rect.left + rect.width / 2);
+      dy = origin.y - (rect.top + rect.height / 2);
+      startScale = 0.16;
+    }
+    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${startScale})`;
+    card.style.opacity = '0';
+    void card.offsetWidth;
+    card.style.transition = '';
+    requestAnimationFrame(() => {
+      if (animId !== mediaLightboxAnimSeq) return;
+      modal.classList.add('is-open');
+      card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      card.style.opacity = '1';
+    });
+    const cleanup = () => {
+      if (animId !== mediaLightboxAnimSeq) return;
+      card.style.transform = '';
+      card.style.opacity = '';
+    };
+    card.addEventListener('transitionend', cleanup, { once: true });
+    setTimeout(cleanup, 340);
   }
 
-  function openMediaLightboxForMermaid(mmdWrap) {
+  function closeMediaLightbox(immediate = false) {
+    const modal = el.mediaLightboxModal;
+    if (!modal) return;
+    mediaLightboxSeq++;
+    mediaLightboxAnimSeq++;
+    if (mediaLightboxCloseTimer) {
+      clearTimeout(mediaLightboxCloseTimer);
+      mediaLightboxCloseTimer = null;
+    }
+    const card = modal.querySelector('.lightbox-modal-card');
+    if (!modal.classList.contains('visible') || immediate === true || prefersReducedMotion() || !card) {
+      modal.classList.remove('visible', 'is-open', 'is-closing');
+      if (card) {
+        card.style.transform = '';
+        card.style.opacity = '';
+        card.style.transition = '';
+      }
+      if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
+      if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
+      lastMediaLightboxOrigin = null;
+      return;
+    }
+    const closeSeq = mediaLightboxSeq;
+    const rect = card.getBoundingClientRect();
+    let dx = 0;
+    let dy = 12;
+    let endScale = 0.92;
+    if (lastMediaLightboxOrigin && rect.width > 0 && rect.height > 0) {
+      dx = lastMediaLightboxOrigin.x - (rect.left + rect.width / 2);
+      dy = lastMediaLightboxOrigin.y - (rect.top + rect.height / 2);
+      endScale = 0.16;
+    }
+    modal.classList.remove('is-open');
+    modal.classList.add('is-closing');
+    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${endScale})`;
+    card.style.opacity = '0';
+    const finishClose = () => {
+      if (closeSeq !== mediaLightboxSeq) return;
+      mediaLightboxCloseTimer = null;
+      modal.classList.remove('visible', 'is-open', 'is-closing');
+      card.style.transform = '';
+      card.style.opacity = '';
+      card.style.transition = '';
+      if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
+      if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
+      lastMediaLightboxOrigin = null;
+    };
+    card.addEventListener('transitionend', finishClose, { once: true });
+    mediaLightboxCloseTimer = setTimeout(finishClose, 220);
+  }
+
+  function openMediaLightboxForMermaid(mmdWrap, originEvent = null) {
     if (!el.mediaLightboxModal || !el.mediaLightboxStage || !mmdWrap) return;
     const svgEl = mmdWrap.querySelector('svg');
     if (!svgEl) return;
+    if (mediaLightboxCloseTimer) {
+      clearTimeout(mediaLightboxCloseTimer);
+      mediaLightboxCloseTimer = null;
+    }
+    mediaLightboxSeq++;
+    const origin = getLinkOriginPoint(mmdWrap, originEvent);
+    lastMediaLightboxOrigin = origin;
     const svgClone = svgEl.cloneNode(true);
     let w = 0;
     let h = 0;
@@ -1578,14 +1680,21 @@
     el.mediaLightboxStage.innerHTML = '';
     el.mediaLightboxStage.appendChild(targetEl);
     if (el.mediaLightboxTitle) el.mediaLightboxTitle.textContent = '🔀 Mermaid図の拡大表示';
-    el.mediaLightboxModal.classList.add('visible');
+    animateMediaLightboxOpen(origin);
     initPanZoomStage(el.mediaLightboxStage, targetEl, w + 32, h + 32, { controlsContainer: el.mediaLightboxControls, allowUpscaleFit: true });
   }
 
-  function openMediaLightboxForImg(imgEl) {
+  function openMediaLightboxForImg(imgEl, originEvent = null) {
     if (!el.mediaLightboxModal || !el.mediaLightboxStage || !imgEl) return;
     const src = imgEl.currentSrc || imgEl.src;
     if (!src) return;
+    if (mediaLightboxCloseTimer) {
+      clearTimeout(mediaLightboxCloseTimer);
+      mediaLightboxCloseTimer = null;
+    }
+    const seq = ++mediaLightboxSeq;
+    const origin = getLinkOriginPoint(imgEl, originEvent);
+    lastMediaLightboxOrigin = origin;
     const cloneImg = document.createElement('img');
     cloneImg.src = src;
     cloneImg.alt = imgEl.alt || '';
@@ -1599,10 +1708,11 @@
     el.mediaLightboxStage.appendChild(targetEl);
     const cleanAlt = (imgEl.alt || '').trim();
     if (el.mediaLightboxTitle) el.mediaLightboxTitle.textContent = `🖼️ ${cleanAlt || '画像の拡大表示'}`;
-    el.mediaLightboxModal.classList.add('visible');
+    animateMediaLightboxOpen(origin);
 
     const startPanZoom = () => {
-      if (!el.mediaLightboxModal.classList.contains('visible')) return;
+      if (seq !== mediaLightboxSeq) return;
+      if (!el.mediaLightboxModal.classList.contains('visible') || el.mediaLightboxModal.classList.contains('is-closing')) return;
       const rect = imgEl.getBoundingClientRect();
       const w = cloneImg.naturalWidth || imgEl.naturalWidth || rect.width || 800;
       const h = cloneImg.naturalHeight || imgEl.naturalHeight || rect.height || 600;
@@ -4096,7 +4206,7 @@
     if (mmdWrap && mmdWrap.querySelector('svg')) {
       e.preventDefault();
       e.stopPropagation();
-      openMediaLightboxForMermaid(mmdWrap);
+      openMediaLightboxForMermaid(mmdWrap, e);
       return;
     }
 
@@ -4104,7 +4214,7 @@
     if (imgEl) {
       e.preventDefault();
       e.stopPropagation();
-      openMediaLightboxForImg(imgEl);
+      openMediaLightboxForImg(imgEl, e);
     }
   });
 

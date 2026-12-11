@@ -1828,6 +1828,20 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     padding: 16px;
   }
   .modal-backdrop.visible { display: flex; }
+  @keyframes mv-modal-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes mv-modal-card-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-backdrop.visible:not(.pres-preview-backdrop):not(.media-lightbox-backdrop) {
+    animation: mv-modal-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .modal-backdrop.visible:not(.pres-preview-backdrop):not(.media-lightbox-backdrop) .modal-card {
+    animation: mv-modal-card-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
   .modal-card {
     background: var(--surface);
     color: var(--text);
@@ -1944,8 +1958,16 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   }
   @media (prefers-reduced-motion: reduce) {
     .pres-preview-backdrop,
-    .pres-preview-backdrop .pres-preview-card {
+    .pres-preview-backdrop .pres-preview-card,
+    .media-lightbox-backdrop,
+    .media-lightbox-backdrop .lightbox-modal-card,
+    .pres-exit-menu,
+    .pres-tool-menu {
       transition: none !important;
+    }
+    .modal-backdrop.visible,
+    .modal-backdrop.visible .modal-card {
+      animation: none !important;
     }
   }
   .pres-preview-header {
@@ -2065,12 +2087,30 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     pointer-events: auto;
     user-select: text;
   }
+  .media-lightbox-backdrop {
+    opacity: 0;
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .media-lightbox-backdrop.is-open {
+    opacity: 1;
+  }
+  .media-lightbox-backdrop.is-closing {
+    opacity: 0;
+    transition: opacity 180ms cubic-bezier(0.4, 0, 1, 1);
+    pointer-events: none;
+  }
   .lightbox-modal-card {
     max-width: min(94vw, 1280px);
     width: 94vw;
     height: 90vh;
     padding: 14px 16px;
     gap: 10px;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out;
+  }
+  .media-lightbox-backdrop.is-closing .lightbox-modal-card {
+    transition: transform 180ms cubic-bezier(0.4, 0, 1, 1), opacity 160ms ease-in;
   }
   .lightbox-header {
     display: flex;
@@ -2384,13 +2424,20 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     border-radius: 12px;
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.28);
     padding: 6px;
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 2px;
     cursor: default;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px) scale(0.92);
+    transform-origin: bottom left;
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .pres-exit-menu.open {
-    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
   }
   .pres-tool-btn {
     position: fixed;
@@ -2446,13 +2493,20 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     border-radius: 12px;
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.28);
     padding: 8px;
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 3px;
     cursor: default;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px) scale(0.92);
+    transform-origin: bottom left;
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .pres-tool-menu.open {
-    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
   }
   .pres-tool-menu .dropdown-item.active {
     background: var(--accent-soft);
@@ -4385,7 +4439,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.8.20261211114112</div>
+    <div class="about-meta">Version 0.9.9.20261211114540</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -12131,17 +12185,119 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
-  function closeMediaLightbox() {
-    if (!el.mediaLightboxModal) return;
-    el.mediaLightboxModal.classList.remove('visible');
-    if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
-    if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
+  let mediaLightboxSeq = 0;
+  let mediaLightboxAnimSeq = 0;
+  let mediaLightboxCloseTimer = null;
+  let lastMediaLightboxOrigin = null;
+
+  function animateMediaLightboxOpen(origin) {
+    const modal = el.mediaLightboxModal;
+    const card = modal && modal.querySelector('.lightbox-modal-card');
+    if (!modal || !card) return;
+    if (prefersReducedMotion()) {
+      modal.classList.remove('is-closing');
+      modal.classList.add('visible', 'is-open');
+      card.style.transform = '';
+      card.style.opacity = '';
+      card.style.transition = '';
+      return;
+    }
+    const animId = ++mediaLightboxAnimSeq;
+    modal.classList.remove('is-closing', 'is-open');
+    modal.classList.add('visible');
+    card.style.transition = 'none';
+    card.style.transform = 'none';
+    card.style.opacity = '0';
+    const rect = card.getBoundingClientRect();
+    let dx = 0;
+    let dy = 16;
+    let startScale = 0.92;
+    if (origin && rect.width > 0 && rect.height > 0) {
+      dx = origin.x - (rect.left + rect.width / 2);
+      dy = origin.y - (rect.top + rect.height / 2);
+      startScale = 0.16;
+    }
+    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${startScale})`;
+    card.style.opacity = '0';
+    void card.offsetWidth;
+    card.style.transition = '';
+    requestAnimationFrame(() => {
+      if (animId !== mediaLightboxAnimSeq) return;
+      modal.classList.add('is-open');
+      card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      card.style.opacity = '1';
+    });
+    const cleanup = () => {
+      if (animId !== mediaLightboxAnimSeq) return;
+      card.style.transform = '';
+      card.style.opacity = '';
+    };
+    card.addEventListener('transitionend', cleanup, { once: true });
+    setTimeout(cleanup, 340);
   }
 
-  function openMediaLightboxForMermaid(mmdWrap) {
+  function closeMediaLightbox(immediate = false) {
+    const modal = el.mediaLightboxModal;
+    if (!modal) return;
+    mediaLightboxSeq++;
+    mediaLightboxAnimSeq++;
+    if (mediaLightboxCloseTimer) {
+      clearTimeout(mediaLightboxCloseTimer);
+      mediaLightboxCloseTimer = null;
+    }
+    const card = modal.querySelector('.lightbox-modal-card');
+    if (!modal.classList.contains('visible') || immediate === true || prefersReducedMotion() || !card) {
+      modal.classList.remove('visible', 'is-open', 'is-closing');
+      if (card) {
+        card.style.transform = '';
+        card.style.opacity = '';
+        card.style.transition = '';
+      }
+      if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
+      if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
+      lastMediaLightboxOrigin = null;
+      return;
+    }
+    const closeSeq = mediaLightboxSeq;
+    const rect = card.getBoundingClientRect();
+    let dx = 0;
+    let dy = 12;
+    let endScale = 0.92;
+    if (lastMediaLightboxOrigin && rect.width > 0 && rect.height > 0) {
+      dx = lastMediaLightboxOrigin.x - (rect.left + rect.width / 2);
+      dy = lastMediaLightboxOrigin.y - (rect.top + rect.height / 2);
+      endScale = 0.16;
+    }
+    modal.classList.remove('is-open');
+    modal.classList.add('is-closing');
+    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${endScale})`;
+    card.style.opacity = '0';
+    const finishClose = () => {
+      if (closeSeq !== mediaLightboxSeq) return;
+      mediaLightboxCloseTimer = null;
+      modal.classList.remove('visible', 'is-open', 'is-closing');
+      card.style.transform = '';
+      card.style.opacity = '';
+      card.style.transition = '';
+      if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
+      if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
+      lastMediaLightboxOrigin = null;
+    };
+    card.addEventListener('transitionend', finishClose, { once: true });
+    mediaLightboxCloseTimer = setTimeout(finishClose, 220);
+  }
+
+  function openMediaLightboxForMermaid(mmdWrap, originEvent = null) {
     if (!el.mediaLightboxModal || !el.mediaLightboxStage || !mmdWrap) return;
     const svgEl = mmdWrap.querySelector('svg');
     if (!svgEl) return;
+    if (mediaLightboxCloseTimer) {
+      clearTimeout(mediaLightboxCloseTimer);
+      mediaLightboxCloseTimer = null;
+    }
+    mediaLightboxSeq++;
+    const origin = getLinkOriginPoint(mmdWrap, originEvent);
+    lastMediaLightboxOrigin = origin;
     const svgClone = svgEl.cloneNode(true);
     let w = 0;
     let h = 0;
@@ -12164,14 +12320,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.mediaLightboxStage.innerHTML = '';
     el.mediaLightboxStage.appendChild(targetEl);
     if (el.mediaLightboxTitle) el.mediaLightboxTitle.textContent = '🔀 Mermaid図の拡大表示';
-    el.mediaLightboxModal.classList.add('visible');
+    animateMediaLightboxOpen(origin);
     initPanZoomStage(el.mediaLightboxStage, targetEl, w + 32, h + 32, { controlsContainer: el.mediaLightboxControls, allowUpscaleFit: true });
   }
 
-  function openMediaLightboxForImg(imgEl) {
+  function openMediaLightboxForImg(imgEl, originEvent = null) {
     if (!el.mediaLightboxModal || !el.mediaLightboxStage || !imgEl) return;
     const src = imgEl.currentSrc || imgEl.src;
     if (!src) return;
+    if (mediaLightboxCloseTimer) {
+      clearTimeout(mediaLightboxCloseTimer);
+      mediaLightboxCloseTimer = null;
+    }
+    const seq = ++mediaLightboxSeq;
+    const origin = getLinkOriginPoint(imgEl, originEvent);
+    lastMediaLightboxOrigin = origin;
     const cloneImg = document.createElement('img');
     cloneImg.src = src;
     cloneImg.alt = imgEl.alt || '';
@@ -12185,10 +12348,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.mediaLightboxStage.appendChild(targetEl);
     const cleanAlt = (imgEl.alt || '').trim();
     if (el.mediaLightboxTitle) el.mediaLightboxTitle.textContent = `🖼️ ${cleanAlt || '画像の拡大表示'}`;
-    el.mediaLightboxModal.classList.add('visible');
+    animateMediaLightboxOpen(origin);
 
     const startPanZoom = () => {
-      if (!el.mediaLightboxModal.classList.contains('visible')) return;
+      if (seq !== mediaLightboxSeq) return;
+      if (!el.mediaLightboxModal.classList.contains('visible') || el.mediaLightboxModal.classList.contains('is-closing')) return;
       const rect = imgEl.getBoundingClientRect();
       const w = cloneImg.naturalWidth || imgEl.naturalWidth || rect.width || 800;
       const h = cloneImg.naturalHeight || imgEl.naturalHeight || rect.height || 600;
@@ -12229,7 +12393,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.8.20261211114112\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.9.20261211114540\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14682,7 +14846,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (mmdWrap && mmdWrap.querySelector('svg')) {
       e.preventDefault();
       e.stopPropagation();
-      openMediaLightboxForMermaid(mmdWrap);
+      openMediaLightboxForMermaid(mmdWrap, e);
       return;
     }
 
@@ -14690,7 +14854,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (imgEl) {
       e.preventDefault();
       e.stopPropagation();
-      openMediaLightboxForImg(imgEl);
+      openMediaLightboxForImg(imgEl, e);
     }
   });
 

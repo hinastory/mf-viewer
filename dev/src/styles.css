@@ -1811,6 +1811,20 @@
     padding: 16px;
   }
   .modal-backdrop.visible { display: flex; }
+  @keyframes mv-modal-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes mv-modal-card-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-backdrop.visible:not(.pres-preview-backdrop):not(.media-lightbox-backdrop) {
+    animation: mv-modal-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .modal-backdrop.visible:not(.pres-preview-backdrop):not(.media-lightbox-backdrop) .modal-card {
+    animation: mv-modal-card-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
   .modal-card {
     background: var(--surface);
     color: var(--text);
@@ -1927,8 +1941,16 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .pres-preview-backdrop,
-    .pres-preview-backdrop .pres-preview-card {
+    .pres-preview-backdrop .pres-preview-card,
+    .media-lightbox-backdrop,
+    .media-lightbox-backdrop .lightbox-modal-card,
+    .pres-exit-menu,
+    .pres-tool-menu {
       transition: none !important;
+    }
+    .modal-backdrop.visible,
+    .modal-backdrop.visible .modal-card {
+      animation: none !important;
     }
   }
   .pres-preview-header {
@@ -2048,12 +2070,30 @@
     pointer-events: auto;
     user-select: text;
   }
+  .media-lightbox-backdrop {
+    opacity: 0;
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .media-lightbox-backdrop.is-open {
+    opacity: 1;
+  }
+  .media-lightbox-backdrop.is-closing {
+    opacity: 0;
+    transition: opacity 180ms cubic-bezier(0.4, 0, 1, 1);
+    pointer-events: none;
+  }
   .lightbox-modal-card {
     max-width: min(94vw, 1280px);
     width: 94vw;
     height: 90vh;
     padding: 14px 16px;
     gap: 10px;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out;
+  }
+  .media-lightbox-backdrop.is-closing .lightbox-modal-card {
+    transition: transform 180ms cubic-bezier(0.4, 0, 1, 1), opacity 160ms ease-in;
   }
   .lightbox-header {
     display: flex;
@@ -2367,13 +2407,20 @@
     border-radius: 12px;
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.28);
     padding: 6px;
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 2px;
     cursor: default;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px) scale(0.92);
+    transform-origin: bottom left;
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .pres-exit-menu.open {
-    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
   }
   .pres-tool-btn {
     position: fixed;
@@ -2429,13 +2476,20 @@
     border-radius: 12px;
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.28);
     padding: 8px;
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 3px;
     cursor: default;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px) scale(0.92);
+    transform-origin: bottom left;
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .pres-tool-menu.open {
-    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
   }
   .pres-tool-menu .dropdown-item.active {
     background: var(--accent-soft);
