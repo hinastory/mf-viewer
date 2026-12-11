@@ -269,7 +269,7 @@
     background: var(--accent-soft);
   }
   .json-row-main {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     word-break: break-word;
   }
@@ -281,7 +281,7 @@
     opacity: 0;
     transition: opacity 0.1s;
     user-select: none;
-    margin-left: 8px;
+    margin-left: 10px;
   }
   .json-row:hover .json-row-actions,
   .json-row-actions:focus-within {
