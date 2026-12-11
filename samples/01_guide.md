@@ -457,7 +457,7 @@ SVG 画像も同様に埋め込めます。
 * PDF ドキュメント（PDF）: [others/sample.pdf](./others/sample.pdf)
 * HTML ページ（サンドボックスプレビュー対応）: [others/sample.html](./others/sample.html)
 * プレーンテキスト（TXT）: [others/sample.txt](./others/sample.txt)
-* 設定・定義ファイル（YAML / XML）: [others/sample.yaml](./others/sample.yaml) / [others/sample.xml](./others/sample.xml)
+* 設定・定義ファイル（INI / TOML / YAML / XML）: [settings/sample.ini](./settings/sample.ini) / [settings/sample.toml](./settings/sample.toml) / [settings/sample.yaml](./settings/sample.yaml) / [others/sample.xml](./others/sample.xml)
 * プログラム・スタイル・SQL（Python / TypeScript / CSS / SQL）: [others/sample.py](./others/sample.py) / [others/sample.ts](./others/sample.ts) / [others/sample.css](./others/sample.css) / [others/sample.sql](./others/sample.sql)
 
 ### 7.2 外部参考リンク
