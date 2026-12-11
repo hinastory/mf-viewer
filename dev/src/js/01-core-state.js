@@ -83,6 +83,7 @@
     csvColWidths: null,
     jsonRaw: false,
     configRaw: savedShowRaw,
+    domRaw: savedShowRaw,
     findEnabled: false,
     findQuery: '',
     findCase: false,
@@ -756,6 +757,7 @@
     state.csvShowRaw = v;
     state.jsonRaw = v;
     state.configRaw = v;
+    state.domRaw = v;
     storage.set('mv_show_raw', v);
     if (v) setSplitCompare(false);
   }

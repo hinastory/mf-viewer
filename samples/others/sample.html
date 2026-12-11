@@ -2,19 +2,26 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>HTMLプレビューテスト</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML DOMビューア サンプル</title>
   <style>
     body { font-family: sans-serif; padding: 24px; background: #f8fafc; color: #0f172a; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; max-width: 480px; }
-    button { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>HTML サンプル</h2>
-    <p>「🌐 HTMLプレビュー」ボタンで表示確認ができます。</p>
-    <button onclick="document.getElementById('msg').textContent = 'クリックされました！'">テスト実行</button>
-    <p id="msg"></p>
-  </div>
+  <!-- メインコンテンツ領域 -->
+  <main id="app" data-theme="light">
+    <section class="card primary" aria-labelledby="card-title">
+      <h2 id="card-title">HTML DOM サンプル</h2>
+      <p class="lead">ツリー展開・CSSセレクタ検索・XPath検索・詳細パネルでDOM構造を確認できます。</p>
+      <ul class="feature-list">
+        <li data-key="search">テキスト / CSS / XPath 検索</li>
+        <li data-key="inspector">トグル開閉の詳細パネル</li>
+        <li data-key="copy">CSSセレクタ・XPath・outerHTML コピー</li>
+      </ul>
+      <button id="actionBtn" type="button" data-action="run">サンプルボタン</button>
+    </section>
+  </main>
 </body>
 </html>

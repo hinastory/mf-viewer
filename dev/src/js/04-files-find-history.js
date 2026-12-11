@@ -593,6 +593,21 @@
           if (toggleBtn) toggleBtn.textContent = '折りたたむ';
         }
       }
+      if (cur.closest('.dom-container')) {
+        let p = cur.parentElement;
+        while (p && !p.classList.contains('dom-container')) {
+          if (p.classList.contains('dom-children') && p.style.display === 'none') {
+            const dNode = p.parentElement;
+            if (dNode && typeof dNode._setCollapsed === 'function') dNode._setCollapsed(false);
+          }
+          if (p.classList.contains('dom-str-clamped')) {
+            p.classList.remove('dom-str-clamped');
+            const toggleBtn = p.parentElement?.querySelector('.dom-str-toggle');
+            if (toggleBtn) toggleBtn.textContent = '折りたたむ';
+          }
+          p = p.parentElement;
+        }
+      }
       cur.classList.add('current');
       if (cur.previousElementSibling && cur.previousElementSibling.classList.contains('svg-find-bg')) {
         cur.previousElementSibling.classList.add('current');
@@ -1121,6 +1136,7 @@
       state.csvShowRaw = !!state.showRawPref;
       state.jsonRaw = !!state.showRawPref;
       state.configRaw = !!state.showRawPref;
+      state.domRaw = !!state.showRawPref;
       state.findQuery = '';
       if (el.findInput) el.findInput.value = '';
     }
@@ -1272,6 +1288,9 @@
     } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
+    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xml') {
+      setFindEnabled(true);
+      renderDomView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {
       await renderMermaidStandalone(text);
     } else if (info.ext === 'md' || info.ext === 'markdown') {

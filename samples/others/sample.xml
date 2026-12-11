@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<knowledgeBase version="1.0">
+<!-- MF Viewer XML DOMサンプル -->
+<knowledgeBase xmlns="https://example.com/kb" xmlns:meta="https://example.com/meta" version="1.0">
+  <meta:info updated="2026-12-11" offline="true" />
   <formats>
     <format id="md" editableByAI="true">Markdown / Marp</format>
     <format id="mmd" editableByAI="true">Mermaid Diagram</format>
     <format id="csv" editableByAI="true">Tabular CSV</format>
+    <format id="xml" editableByAI="true">Structured XML</format>
     <format id="png" editableByAI="false">Raster Image</format>
   </formats>
+  <notes>
+    <![CDATA[CDATAセクションでは <tag> や & 記号をエスケープせずに記述できます。]]>
+  </notes>
   <viewer offline="true" browser="Edge" />
 </knowledgeBase>

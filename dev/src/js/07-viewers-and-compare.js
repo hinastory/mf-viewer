@@ -4005,6 +4005,1529 @@
     draw();
   }
 
+  // --- DOM Viewer (HTML / XML) ---
+  const HTML_VOID_ELEMENTS = new Set([
+    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+    'link', 'meta', 'param', 'source', 'track', 'wbr'
+  ]);
+
+  function escapeCssIdent(str) {
+    if (window.CSS && typeof window.CSS.escape === 'function') {
+      return window.CSS.escape(str);
+    }
+    return String(str).replace(/([^\w-])/g, '\\$1');
+  }
+
+  function escapeXmlAttrVal(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function escapeXmlTextVal(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function parseDomDocument(text, ext) {
+    const isXml = ext === 'xml';
+    const src = String(text || '').replace(/^\uFEFF/, '');
+    const parser = new DOMParser();
+
+    let xmlDecl = '';
+    if (isXml) {
+      const m = src.match(/^\s*(<\?xml\b[\s\S]*?\?>)/i);
+      if (m) xmlDecl = m[1];
+    }
+
+    let doc;
+    let isFragment = false;
+    let rootChildNodes;
+    let queryRoot;
+    let error = null;
+
+    if (isXml) {
+      doc = parser.parseFromString(src, 'application/xml');
+      const errNode = doc.getElementsByTagName('parsererror')[0] || doc.querySelector('parsererror');
+      if (errNode) {
+        error = (errNode.textContent || 'XML パースエラー').replace(/\s+/g, ' ').trim();
+      }
+      rootChildNodes = Array.from(doc.childNodes);
+      queryRoot = doc;
+    } else {
+      const hasDocShell = /^\s*(?:<!doctype\b|<html\b|<head\b|<body\b)/i.test(src);
+      if (hasDocShell) {
+        doc = parser.parseFromString(src, 'text/html');
+        rootChildNodes = Array.from(doc.childNodes);
+        queryRoot = doc;
+      } else {
+        isFragment = true;
+        doc = parser.parseFromString(`<!DOCTYPE html><html><body>${src}</body></html>`, 'text/html');
+        rootChildNodes = doc.body ? Array.from(doc.body.childNodes) : [];
+        queryRoot = doc.body || doc;
+      }
+    }
+
+    const namespaces = new Map();
+    const domNodeToItem = new Map();
+    const stats = {
+      elements: 0,
+      attrs: 0,
+      textNodes: 0,
+      comments: 0,
+      cdata: 0,
+      maxDepth: 0,
+      totalNodes: 0
+    };
+    let nextId = 1;
+
+    function shouldKeepWhitespaceText(parentEl) {
+      if (!parentEl) return false;
+      const tag = (parentEl.localName || parentEl.tagName || '').toLowerCase();
+      if (tag === 'pre' || tag === 'code' || tag === 'textarea' || tag === 'script' || tag === 'style') return true;
+      if (parentEl.getAttribute && parentEl.getAttribute('xml:space') === 'preserve') return true;
+      return false;
+    }
+
+    function getNodeTagName(node) {
+      return isXml ? node.nodeName : node.nodeName.toLowerCase();
+    }
+
+    function buildElementCssSegment(elNode) {
+      const tag = escapeCssIdent(getNodeTagName(elNode));
+      const idVal = elNode.getAttribute && elNode.getAttribute('id');
+      if (idVal && !/\s/.test(idVal)) {
+        return `${tag}#${escapeCssIdent(idVal)}`;
+      }
+      const parent = elNode.parentNode;
+      if (parent && parent.children) {
+        const sameTagSiblings = Array.from(parent.children).filter(c => getNodeTagName(c) === getNodeTagName(elNode));
+        if (sameTagSiblings.length > 1) {
+          const idx = sameTagSiblings.indexOf(elNode) + 1;
+          return `${tag}:nth-of-type(${idx})`;
+        }
+      }
+      return tag;
+    }
+
+    function buildXPathSegment(node, parentEl) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const name = getNodeTagName(node);
+        const siblings = parentEl
+          ? Array.from(parentEl.childNodes).filter(c => c.nodeType === Node.ELEMENT_NODE && getNodeTagName(c) === name)
+          : [node];
+        if (siblings.length > 1) {
+          return `${name}[${siblings.indexOf(node) + 1}]`;
+        }
+        return name;
+      }
+      if (node.nodeType === Node.COMMENT_NODE) {
+        const siblings = parentEl
+          ? Array.from(parentEl.childNodes).filter(c => c.nodeType === Node.COMMENT_NODE)
+          : [node];
+        return siblings.length > 1 ? `comment()[${siblings.indexOf(node) + 1}]` : 'comment()';
+      }
+      if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) {
+        const siblings = parentEl
+          ? Array.from(parentEl.childNodes).filter(c => c.nodeType === Node.TEXT_NODE || c.nodeType === Node.CDATA_SECTION_NODE)
+          : [node];
+        return siblings.length > 1 ? `text()[${siblings.indexOf(node) + 1}]` : 'text()';
+      }
+      if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
+        const target = node.target || '';
+        const siblings = parentEl
+          ? Array.from(parentEl.childNodes).filter(c => c.nodeType === Node.PROCESSING_INSTRUCTION_NODE && c.target === target)
+          : [node];
+        return siblings.length > 1
+          ? `processing-instruction('${target}')[${siblings.indexOf(node) + 1}]`
+          : `processing-instruction('${target}')`;
+      }
+      return '';
+    }
+
+    function convertNode(node, depth, parentCss, parentXPath, parentEl) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (isXml && node.localName === 'parsererror' && error) return null;
+        stats.elements++;
+        stats.totalNodes++;
+        if (depth > stats.maxDepth) stats.maxDepth = depth;
+
+        const tagName = getNodeTagName(node);
+        const colonIdx = tagName.indexOf(':');
+        const prefix = colonIdx !== -1 ? tagName.slice(0, colonIdx) : (node.prefix || '');
+        const localName = colonIdx !== -1 ? tagName.slice(colonIdx + 1) : (node.localName || tagName);
+
+        const attrs = [];
+        for (const a of Array.from(node.attributes || [])) {
+          stats.attrs++;
+          attrs.push({ name: a.name, value: a.value });
+          if (a.name === 'xmlns' && !namespaces.has('')) {
+            namespaces.set('', a.value);
+          } else if (a.name.startsWith('xmlns:')) {
+            const nsPrefix = a.name.slice(6);
+            if (!namespaces.has(nsPrefix)) namespaces.set(nsPrefix, a.value);
+          }
+        }
+        if (node.prefix && node.namespaceURI && !namespaces.has(node.prefix)) {
+          namespaces.set(node.prefix, node.namespaceURI);
+        }
+
+        const segCss = buildElementCssSegment(node);
+        const cssPath = parentCss ? `${parentCss} > ${segCss}` : segCss;
+        const segXPath = buildXPathSegment(node, parentEl);
+        const xpath = `${parentXPath}/${segXPath}`;
+
+        const rawChildren = Array.from(node.childNodes || []);
+        const keepWs = shouldKeepWhitespaceText(node);
+        const meaningfulRaw = rawChildren.filter(ch => {
+          if (ch.nodeType === Node.TEXT_NODE) {
+            return keepWs ? ch.nodeValue.length > 0 : ch.nodeValue.trim().length > 0;
+          }
+          return ch.nodeType === Node.ELEMENT_NODE
+            || ch.nodeType === Node.COMMENT_NODE
+            || ch.nodeType === Node.CDATA_SECTION_NODE
+            || ch.nodeType === Node.PROCESSING_INSTRUCTION_NODE;
+        });
+
+        let inlineText = null;
+        const children = [];
+        if (meaningfulRaw.length === 1 && meaningfulRaw[0].nodeType === Node.TEXT_NODE) {
+          const tVal = keepWs ? meaningfulRaw[0].nodeValue : meaningfulRaw[0].nodeValue.replace(/\s+/g, ' ').trim();
+          if (tVal.length <= 140 && !tVal.includes('\n')) {
+            inlineText = tVal;
+            stats.textNodes++;
+          } else {
+            const childItem = convertNode(meaningfulRaw[0], depth + 1, cssPath, xpath, node);
+            if (childItem) children.push(childItem);
+          }
+        } else {
+          for (const ch of meaningfulRaw) {
+            const childItem = convertNode(ch, depth + 1, cssPath, xpath, node);
+            if (childItem) children.push(childItem);
+          }
+        }
+
+        const attrSearch = attrs.map(a => `${a.name}="${a.value}"`).join(' ');
+        const item = {
+          id: nextId++,
+          kind: 'element',
+          domNode: node,
+          tagName,
+          prefix,
+          localName,
+          namespaceURI: node.namespaceURI || '',
+          attrs,
+          inlineText,
+          text: inlineText !== null ? inlineText : (node.textContent || ''),
+          children,
+          depth,
+          cssPath,
+          xpath,
+          isVoid: !isXml && HTML_VOID_ELEMENTS.has(tagName.toLowerCase()),
+          searchText: `${tagName} ${attrSearch} ${inlineText || ''} ${cssPath} ${xpath}`.toLowerCase()
+        };
+        domNodeToItem.set(node, item);
+        if (inlineText !== null && meaningfulRaw[0]) {
+          domNodeToItem.set(meaningfulRaw[0], item);
+        }
+        return item;
+      }
+
+      if (node.nodeType === Node.TEXT_NODE) {
+        const keepWs = shouldKeepWhitespaceText(parentEl);
+        const val = keepWs ? node.nodeValue : node.nodeValue.trim();
+        if (!val) return null;
+        stats.textNodes++;
+        stats.totalNodes++;
+        if (depth > stats.maxDepth) stats.maxDepth = depth;
+        const xpath = `${parentXPath}/${buildXPathSegment(node, parentEl)}`;
+        const item = {
+          id: nextId++,
+          kind: 'text',
+          domNode: node,
+          text: val,
+          children: [],
+          depth,
+          cssPath: parentCss || '',
+          xpath,
+          searchText: `${val} ${xpath}`.toLowerCase()
+        };
+        domNodeToItem.set(node, item);
+        return item;
+      }
+
+      if (node.nodeType === Node.COMMENT_NODE) {
+        stats.comments++;
+        stats.totalNodes++;
+        if (depth > stats.maxDepth) stats.maxDepth = depth;
+        const val = node.nodeValue || '';
+        const xpath = `${parentXPath}/${buildXPathSegment(node, parentEl)}`;
+        const item = {
+          id: nextId++,
+          kind: 'comment',
+          domNode: node,
+          text: val,
+          children: [],
+          depth,
+          cssPath: parentCss || '',
+          xpath,
+          searchText: `${val} ${xpath}`.toLowerCase()
+        };
+        domNodeToItem.set(node, item);
+        return item;
+      }
+
+      if (node.nodeType === Node.CDATA_SECTION_NODE) {
+        stats.cdata++;
+        stats.totalNodes++;
+        if (depth > stats.maxDepth) stats.maxDepth = depth;
+        const val = node.nodeValue || '';
+        const xpath = `${parentXPath}/${buildXPathSegment(node, parentEl)}`;
+        const item = {
+          id: nextId++,
+          kind: 'cdata',
+          domNode: node,
+          text: val,
+          children: [],
+          depth,
+          cssPath: parentCss || '',
+          xpath,
+          searchText: `${val} ${xpath}`.toLowerCase()
+        };
+        domNodeToItem.set(node, item);
+        return item;
+      }
+
+      if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
+        stats.totalNodes++;
+        if (depth > stats.maxDepth) stats.maxDepth = depth;
+        const target = node.target || '';
+        const data = node.data || '';
+        const xpath = `${parentXPath}/${buildXPathSegment(node, parentEl)}`;
+        const item = {
+          id: nextId++,
+          kind: 'pi',
+          domNode: node,
+          target,
+          text: data,
+          children: [],
+          depth,
+          cssPath: parentCss || '',
+          xpath,
+          searchText: `${target} ${data} ${xpath}`.toLowerCase()
+        };
+        domNodeToItem.set(node, item);
+        return item;
+      }
+
+      if (node.nodeType === Node.DOCUMENT_TYPE_NODE) {
+        stats.totalNodes++;
+        const parts = [node.name || 'html'];
+        if (node.publicId) parts.push(`PUBLIC "${node.publicId}"`);
+        if (node.systemId) parts.push(`${node.publicId ? '' : 'SYSTEM '}"${node.systemId}"`);
+        const textVal = `<!DOCTYPE ${parts.join(' ')}>`;
+        const item = {
+          id: nextId++,
+          kind: 'doctype',
+          domNode: node,
+          text: textVal,
+          children: [],
+          depth,
+          cssPath: '',
+          xpath: '/',
+          searchText: textVal.toLowerCase()
+        };
+        domNodeToItem.set(node, item);
+        return item;
+      }
+
+      return null;
+    }
+
+    const roots = [];
+    if (xmlDecl) {
+      stats.totalNodes++;
+      roots.push({
+        id: nextId++,
+        kind: 'xmldecl',
+        domNode: null,
+        text: xmlDecl,
+        children: [],
+        depth: 0,
+        cssPath: '',
+        xpath: '/',
+        searchText: xmlDecl.toLowerCase()
+      });
+    }
+
+    const rootParentEl = isFragment ? doc.body : doc;
+    for (const ch of rootChildNodes) {
+      const converted = convertNode(ch, 0, '', '', rootParentEl);
+      if (converted) roots.push(converted);
+    }
+
+    const nsResolver = (prefix) => {
+      if (namespaces.has(prefix)) return namespaces.get(prefix);
+      if (prefix === 'xml') return 'http://www.w3.org/XML/1998/namespace';
+      if (prefix === 'xmlns') return 'http://www.w3.org/2000/xmlns/';
+      return null;
+    };
+
+    return {
+      isXml,
+      ext,
+      isFragment,
+      doc,
+      queryRoot,
+      roots,
+      namespaces,
+      nsResolver,
+      domNodeToItem,
+      stats,
+      error
+    };
+  }
+
+  function formatDomItemPretty(item, isXml, indent = 0) {
+    const pad = '  '.repeat(indent);
+    if (!item) return '';
+    if (item.kind === 'xmldecl' || item.kind === 'doctype') return `${pad}${item.text}`;
+    if (item.kind === 'pi') return `${pad}<?${item.target}${item.text ? ' ' + item.text : ''}?>`;
+    if (item.kind === 'comment') return `${pad}<!--${item.text}-->`;
+    if (item.kind === 'cdata') return `${pad}<![CDATA[${item.text}]]>`;
+    if (item.kind === 'text') return `${pad}${isXml ? escapeXmlTextVal(item.text) : item.text}`;
+    if (item.kind === 'element') {
+      const attrStr = item.attrs.length
+        ? ' ' + item.attrs.map(a => `${a.name}="${escapeXmlAttrVal(a.value)}"`).join(' ')
+        : '';
+      if (item.isVoid) return `${pad}<${item.tagName}${attrStr}>`;
+      if (item.inlineText !== null) {
+        const bodyTxt = isXml ? escapeXmlTextVal(item.inlineText) : item.inlineText;
+        return `${pad}<${item.tagName}${attrStr}>${bodyTxt}</${item.tagName}>`;
+      }
+      if (!item.children.length) {
+        return isXml
+          ? `${pad}<${item.tagName}${attrStr} />`
+          : `${pad}<${item.tagName}${attrStr}></${item.tagName}>`;
+      }
+      const inner = item.children.map(ch => formatDomItemPretty(ch, isXml, indent + 1)).join('\n');
+      return `${pad}<${item.tagName}${attrStr}>\n${inner}\n${pad}</${item.tagName}>`;
+    }
+    return '';
+  }
+
+  function buildDomContainer(parsed, options = {}) {
+    const isRightPane = !!options.isRightPane;
+    const container = document.createElement('div');
+    container.className = 'dom-container';
+
+    let searchMode = 'text'; // 'text' | 'css' | 'xpath'
+    let showComments = true;
+    let compactAttrs = false;
+    let inspectorOpen = !isRightPane;
+    let selectedItem = null;
+    let selectedRowEl = null;
+
+    if (!inspectorOpen) container.classList.add('hide-inspector');
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'dom-toolbar';
+    const leftGroup = document.createElement('div');
+    leftGroup.className = 'dom-toolbar-group';
+
+    const modeToggle = document.createElement('div');
+    modeToggle.className = 'json-view-toggle dom-search-mode';
+    const modeBtns = {};
+    [
+      { id: 'text', label: 'テキスト', placeholder: 'タグ・属性・テキストを検索...' },
+      { id: 'css', label: 'CSS', placeholder: 'CSSセレクタ (例: .card > p, [id])' },
+      { id: 'xpath', label: 'XPath', placeholder: 'XPath (例: //format[@editableByAI="true"])' }
+    ].forEach(m => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = m.label;
+      b.title = `${m.label}モードで検索`;
+      if (m.id === searchMode) b.classList.add('active');
+      b.onclick = () => {
+        if (searchMode === m.id) return;
+        searchMode = m.id;
+        Object.entries(modeBtns).forEach(([k, btn]) => btn.classList.toggle('active', k === searchMode));
+        filterInput.placeholder = m.placeholder;
+        applyDomFilter(filterInput.value);
+      };
+      modeBtns[m.id] = b;
+      modeToggle.appendChild(b);
+    });
+
+    const filterWrap = document.createElement('div');
+    filterWrap.className = 'json-filter-wrap';
+    const filterInput = document.createElement('input');
+    filterInput.type = 'text';
+    filterInput.className = 'search-input json-filter-input dom-filter-input';
+    filterInput.placeholder = 'タグ・属性・テキストを検索...';
+    const filterClearBtn = document.createElement('button');
+    filterClearBtn.type = 'button';
+    filterClearBtn.className = 'json-filter-clear';
+    filterClearBtn.textContent = '✕';
+    filterClearBtn.title = '検索をクリア';
+    filterWrap.append(filterInput, filterClearBtn);
+
+    const filterCountEl = document.createElement('span');
+    filterCountEl.className = 'json-filter-count';
+
+    const expandAllBtn = document.createElement('button');
+    expandAllBtn.type = 'button';
+    expandAllBtn.textContent = 'すべて展開';
+    expandAllBtn.title = 'すべてのノードを展開';
+
+    const collapseAllBtn = document.createElement('button');
+    collapseAllBtn.type = 'button';
+    collapseAllBtn.textContent = 'すべて折りたたむ';
+    collapseAllBtn.title = 'ルート以外を折りたたむ';
+
+    const depthGroup = document.createElement('div');
+    depthGroup.className = 'json-depth-group';
+    const depthLabel = document.createElement('span');
+    depthLabel.className = 'json-depth-label';
+    depthLabel.textContent = '階層';
+    depthGroup.appendChild(depthLabel);
+    [1, 2, 3, 4].forEach(d => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = String(d);
+      b.title = `深さ ${d} まで展開`;
+      b.onclick = () => setTreeDepth(d);
+      depthGroup.appendChild(b);
+    });
+
+    const commentBtn = document.createElement('button');
+    commentBtn.type = 'button';
+    commentBtn.className = 'active';
+    commentBtn.textContent = '💬 コメント';
+    commentBtn.title = 'コメントノードの表示/非表示';
+    commentBtn.onclick = () => {
+      showComments = !showComments;
+      commentBtn.classList.toggle('active', showComments);
+      container.classList.toggle('hide-comments', !showComments);
+    };
+
+    const attrBtn = document.createElement('button');
+    attrBtn.type = 'button';
+    attrBtn.textContent = '🏷️ 属性省略';
+    attrBtn.title = 'ツリー上の属性を件数バッジに折りたたむ';
+    attrBtn.onclick = () => {
+      compactAttrs = !compactAttrs;
+      attrBtn.classList.toggle('active', compactAttrs);
+      container.classList.toggle('compact-attrs', compactAttrs);
+    };
+
+    let inspectorBtn = null;
+    if (!isRightPane) {
+      inspectorBtn = document.createElement('button');
+      inspectorBtn.type = 'button';
+      inspectorBtn.className = inspectorOpen ? 'active' : '';
+      inspectorBtn.textContent = '🔍 詳細パネル';
+      inspectorBtn.title = '右側のノード詳細パネルを開閉';
+      inspectorBtn.onclick = () => {
+        inspectorOpen = !inspectorOpen;
+        inspectorBtn.classList.toggle('active', inspectorOpen);
+        container.classList.toggle('hide-inspector', !inspectorOpen);
+      };
+    }
+
+    const copyPrettyBtn = document.createElement('button');
+    copyPrettyBtn.type = 'button';
+    copyPrettyBtn.textContent = '📋 整形コピー';
+    copyPrettyBtn.title = `整形済み${parsed.isXml ? 'XML' : 'HTML'}をクリップボードにコピー`;
+    copyPrettyBtn.onclick = () => {
+      const pretty = parsed.roots.map(r => formatDomItemPretty(r, parsed.isXml, 0)).join('\n');
+      copyTextWithBtnFeedback(pretty, copyPrettyBtn, '✅ コピー済み');
+    };
+
+    leftGroup.append(modeToggle, filterWrap, filterCountEl, expandAllBtn, collapseAllBtn, depthGroup, commentBtn, attrBtn);
+    if (inspectorBtn) leftGroup.appendChild(inspectorBtn);
+    leftGroup.appendChild(copyPrettyBtn);
+
+    const statsParts = [
+      `${parsed.stats.elements.toLocaleString()} 要素`,
+      `${parsed.stats.attrs.toLocaleString()} 属性`
+    ];
+    if (parsed.stats.comments > 0) statsParts.push(`${parsed.stats.comments.toLocaleString()} コメント`);
+    if (parsed.stats.cdata > 0) statsParts.push(`${parsed.stats.cdata.toLocaleString()} CDATA`);
+    if (parsed.error) statsParts.push('⚠️ パースエラー');
+    const statsEl = document.createElement('span');
+    statsEl.className = 'dom-stats';
+    statsEl.textContent = statsParts.join(' / ');
+    toolbar.append(leftGroup, statsEl);
+    container.appendChild(toolbar);
+
+    if (parsed.error) {
+      const errBanner = document.createElement('div');
+      errBanner.className = 'config-error-banner';
+      const errTitle = document.createElement('div');
+      errTitle.className = 'config-error-title';
+      errTitle.textContent = '⚠️ XMLパースエラーが検出されました（パースできた部分までを表示しています）';
+      const errMsg = document.createElement('div');
+      errMsg.style.fontFamily = 'Consolas, "Cascadia Code", monospace';
+      errMsg.style.fontSize = '12px';
+      errMsg.textContent = parsed.error;
+      errBanner.append(errTitle, errMsg);
+      container.appendChild(errBanner);
+    }
+
+    // Path bar (CSS Selector + XPath)
+    const pathBar = document.createElement('div');
+    pathBar.className = 'dom-path-bar';
+    const cssPathWrap = document.createElement('div');
+    cssPathWrap.className = 'dom-path-item';
+    const cssLbl = document.createElement('span');
+    cssLbl.className = 'json-path-label';
+    cssLbl.textContent = 'CSS:';
+    const cssVal = document.createElement('span');
+    cssVal.className = 'json-path-val';
+    cssVal.textContent = '—';
+    cssVal.title = 'クリックでCSSセレクタをコピー';
+    cssVal.onclick = () => {
+      const p = cssVal.dataset.path;
+      if (!p || !navigator.clipboard) return;
+      navigator.clipboard.writeText(p).then(() => {
+        cssVal.textContent = `${p}  (コピー済み)`;
+        setTimeout(() => { if (cssVal.isConnected) cssVal.textContent = cssVal.dataset.path || '—'; }, 1200);
+      }).catch(() => {});
+    };
+    cssPathWrap.append(cssLbl, cssVal);
+
+    const xpathWrap = document.createElement('div');
+    xpathWrap.className = 'dom-path-item';
+    const xpathLbl = document.createElement('span');
+    xpathLbl.className = 'json-path-label';
+    xpathLbl.textContent = 'XPath:';
+    const xpathVal = document.createElement('span');
+    xpathVal.className = 'json-path-val';
+    xpathVal.textContent = '—';
+    xpathVal.title = 'クリックでXPathをコピー';
+    xpathVal.onclick = () => {
+      const p = xpathVal.dataset.path;
+      if (!p || !navigator.clipboard) return;
+      navigator.clipboard.writeText(p).then(() => {
+        xpathVal.textContent = `${p}  (コピー済み)`;
+        setTimeout(() => { if (xpathVal.isConnected) xpathVal.textContent = xpathVal.dataset.path || '—'; }, 1200);
+      }).catch(() => {});
+    };
+    xpathWrap.append(xpathLbl, xpathVal);
+    pathBar.append(cssPathWrap, xpathWrap);
+    container.appendChild(pathBar);
+
+    function updatePathBar(item) {
+      const cssStr = item && item.cssPath ? item.cssPath : '';
+      const xpStr = item && item.xpath ? item.xpath : '';
+      cssVal.dataset.path = cssStr;
+      cssVal.textContent = cssStr || '—';
+      xpathVal.dataset.path = xpStr;
+      xpathVal.textContent = xpStr || '—';
+    }
+
+    // Workspace (Tree Pane + Resizer + Toggleable Inspector Panel)
+    const workspace = document.createElement('div');
+    workspace.className = 'dom-workspace';
+
+    const treePane = document.createElement('div');
+    treePane.className = 'dom-tree-pane';
+
+    const inspectorResizer = document.createElement('div');
+    inspectorResizer.className = 'dom-inspector-resizer';
+    inspectorResizer.title = 'ドラッグして詳細パネルの幅を調整';
+
+    const inspector = document.createElement('div');
+    inspector.className = 'dom-inspector';
+    const savedInspW = storage.getNum('mv_dom_inspector_width');
+    if (savedInspW && savedInspW >= 220 && savedInspW <= 680) {
+      inspector.style.width = `${savedInspW}px`;
+    }
+
+    const inspHeader = document.createElement('div');
+    inspHeader.className = 'dom-inspector-header';
+    const inspTitle = document.createElement('div');
+    inspTitle.className = 'dom-inspector-title';
+    const inspKindBadge = document.createElement('span');
+    inspKindBadge.className = 'dom-kind-badge';
+    inspKindBadge.textContent = 'DOM';
+    const inspName = document.createElement('span');
+    inspName.className = 'dom-inspector-name';
+    inspName.textContent = 'ノード詳細';
+    inspTitle.append(inspKindBadge, inspName);
+    const inspCloseBtn = document.createElement('button');
+    inspCloseBtn.type = 'button';
+    inspCloseBtn.className = 'dom-inspector-close';
+    inspCloseBtn.textContent = '✕';
+    inspCloseBtn.title = '詳細パネルを閉じる';
+    inspCloseBtn.onclick = () => {
+      inspectorOpen = false;
+      if (inspectorBtn) inspectorBtn.classList.remove('active');
+      container.classList.add('hide-inspector');
+    };
+    inspHeader.append(inspTitle, inspCloseBtn);
+
+    const inspBody = document.createElement('div');
+    inspBody.className = 'dom-inspector-body';
+    inspBody.innerHTML = '<div class="dom-inspector-empty">ツリー内のノードをクリックすると詳細が表示されます</div>';
+    inspector.append(inspHeader, inspBody);
+
+    // Inspector width drag resize
+    let inspDragging = false;
+    inspectorResizer.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      inspDragging = true;
+      inspectorResizer.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+      inspectorResizer.setPointerCapture(e.pointerId);
+    });
+    inspectorResizer.addEventListener('pointermove', (e) => {
+      if (!inspDragging) return;
+      const rect = workspace.getBoundingClientRect();
+      const maxW = Math.min(680, Math.max(240, rect.width - 240));
+      const nextW = Math.max(220, Math.min(maxW, Math.round(rect.right - e.clientX)));
+      inspector.style.width = `${nextW}px`;
+    });
+    const endInspResize = (e) => {
+      if (!inspDragging) return;
+      inspDragging = false;
+      inspectorResizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      try { inspectorResizer.releasePointerCapture(e.pointerId); } catch (_) {}
+      const curW = Math.round(inspector.getBoundingClientRect().width);
+      if (curW >= 220 && curW <= 680) storage.set('mv_dom_inspector_width', curW);
+    };
+    inspectorResizer.addEventListener('pointerup', endInspResize);
+    inspectorResizer.addEventListener('pointercancel', endInspResize);
+
+    const KIND_LABELS = {
+      element: 'ELEMENT',
+      text: 'TEXT',
+      comment: 'COMMENT',
+      cdata: 'CDATA',
+      pi: 'PI',
+      doctype: 'DOCTYPE',
+      xmldecl: 'XML'
+    };
+
+    function renderInspector(item) {
+      if (!item) {
+        inspKindBadge.className = 'dom-kind-badge';
+        inspKindBadge.textContent = 'DOM';
+        inspName.textContent = 'ノード詳細';
+        inspBody.innerHTML = '<div class="dom-inspector-empty">ツリー内のノードをクリックすると詳細が表示されます</div>';
+        return;
+      }
+
+      inspKindBadge.className = `dom-kind-badge kind-${item.kind}`;
+      inspKindBadge.textContent = KIND_LABELS[item.kind] || item.kind.toUpperCase();
+      inspName.textContent = item.kind === 'element'
+        ? `<${item.tagName}>`
+        : (item.kind === 'pi' ? `<?${item.target}?>` : (KIND_LABELS[item.kind] || item.kind));
+      inspBody.innerHTML = '';
+
+      // 1. Meta section
+      const metaSec = document.createElement('div');
+      metaSec.className = 'dom-insp-sec';
+      const metaHead = document.createElement('div');
+      metaHead.className = 'dom-insp-sec-head';
+      const metaTitle = document.createElement('span');
+      metaTitle.className = 'dom-insp-sec-title';
+      metaTitle.textContent = '基本情報';
+      metaHead.appendChild(metaTitle);
+      const dl = document.createElement('dl');
+      dl.className = 'dom-insp-meta';
+      const addMeta = (k, v) => {
+        const dt = document.createElement('dt');
+        dt.textContent = k;
+        const dd = document.createElement('dd');
+        dd.textContent = v;
+        dl.append(dt, dd);
+      };
+      addMeta('種別', KIND_LABELS[item.kind] || item.kind);
+      if (item.kind === 'element') {
+        addMeta('タグ名', item.tagName);
+        if (item.namespaceURI) addMeta('名前空間', item.namespaceURI);
+        const childElCount = item.children.filter(c => c.kind === 'element').length;
+        addMeta('子ノード', `${item.children.length} 件（要素 ${childElCount}）`);
+        addMeta('属性数', `${item.attrs.length} 件`);
+      } else if (item.kind === 'pi') {
+        addMeta('ターゲット', item.target);
+      }
+      addMeta('深さ', `${item.depth}`);
+      metaSec.append(metaHead, dl);
+      inspBody.appendChild(metaSec);
+
+      // 2. Paths section
+      if (item.cssPath || item.xpath) {
+        const pathSec = document.createElement('div');
+        pathSec.className = 'dom-insp-sec';
+        const pathHead = document.createElement('div');
+        pathHead.className = 'dom-insp-sec-head';
+        const pathTitle = document.createElement('span');
+        pathTitle.className = 'dom-insp-sec-title';
+        pathTitle.textContent = 'パス';
+        pathHead.appendChild(pathTitle);
+        pathSec.appendChild(pathHead);
+
+        const addPathRow = (lbl, val) => {
+          if (!val) return;
+          const row = document.createElement('div');
+          row.className = 'dom-insp-path-row';
+          const sLbl = document.createElement('span');
+          sLbl.className = 'dom-insp-path-lbl';
+          sLbl.textContent = lbl;
+          const code = document.createElement('code');
+          code.className = 'dom-insp-path-code';
+          code.textContent = val;
+          code.title = val;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'json-act-btn';
+          btn.textContent = 'コピー';
+          btn.onclick = () => copyTextWithBtnFeedback(val, btn);
+          row.append(sLbl, code, btn);
+          pathSec.appendChild(row);
+        };
+        addPathRow('CSS', item.cssPath);
+        addPathRow('XPath', item.xpath);
+        inspBody.appendChild(pathSec);
+      }
+
+      // 3. Attributes section (elements only)
+      if (item.kind === 'element') {
+        const attrSec = document.createElement('div');
+        attrSec.className = 'dom-insp-sec';
+        const attrHead = document.createElement('div');
+        attrHead.className = 'dom-insp-sec-head';
+        const attrTitle = document.createElement('span');
+        attrTitle.className = 'dom-insp-sec-title';
+        attrTitle.textContent = `属性 (${item.attrs.length})`;
+        attrHead.appendChild(attrTitle);
+        attrSec.appendChild(attrHead);
+
+        if (!item.attrs.length) {
+          const empty = document.createElement('div');
+          empty.className = 'dom-inspector-empty-sm';
+          empty.textContent = '属性はありません';
+          attrSec.appendChild(empty);
+        } else {
+          const tbl = document.createElement('table');
+          tbl.className = 'dom-insp-attr-table';
+          const tb = document.createElement('tbody');
+          for (const a of item.attrs) {
+            const tr = document.createElement('tr');
+            const tdK = document.createElement('td');
+            tdK.className = 'dom-insp-attr-k';
+            tdK.textContent = a.name;
+            const tdV = document.createElement('td');
+            tdV.className = 'dom-insp-attr-v';
+            tdV.textContent = a.value;
+            const tdAct = document.createElement('td');
+            tdAct.className = 'dom-insp-attr-act';
+            const cBtn = document.createElement('button');
+            cBtn.type = 'button';
+            cBtn.className = 'json-act-btn';
+            cBtn.textContent = '値';
+            cBtn.title = `属性値 "${a.name}" をコピー`;
+            cBtn.onclick = () => copyTextWithBtnFeedback(a.value, cBtn);
+            tdAct.appendChild(cBtn);
+            tr.append(tdK, tdV, tdAct);
+            tb.appendChild(tr);
+          }
+          tbl.appendChild(tb);
+          attrSec.appendChild(tbl);
+        }
+        inspBody.appendChild(attrSec);
+      }
+
+      // 4. Text / Value content
+      const textVal = (item.text || '').trim();
+      if (textVal && item.kind !== 'doctype' && item.kind !== 'xmldecl') {
+        const txtSec = document.createElement('div');
+        txtSec.className = 'dom-insp-sec';
+        const txtHead = document.createElement('div');
+        txtHead.className = 'dom-insp-sec-head';
+        const txtTitle = document.createElement('span');
+        txtTitle.className = 'dom-insp-sec-title';
+        txtTitle.textContent = item.kind === 'element' ? 'テキスト内容' : '内容';
+        const txtCopy = document.createElement('button');
+        txtCopy.type = 'button';
+        txtCopy.className = 'json-act-btn';
+        txtCopy.textContent = 'コピー';
+        txtCopy.onclick = () => copyTextWithBtnFeedback(item.text, txtCopy);
+        txtHead.append(txtTitle, txtCopy);
+        const pre = document.createElement('pre');
+        pre.className = 'dom-insp-pre';
+        pre.textContent = item.text;
+        txtSec.append(txtHead, pre);
+        inspBody.appendChild(txtSec);
+      }
+
+      // 5. Formatted Source (outerHTML / outerXML)
+      const srcText = formatDomItemPretty(item, parsed.isXml, 0);
+      if (srcText) {
+        const srcSec = document.createElement('div');
+        srcSec.className = 'dom-insp-sec';
+        const srcHead = document.createElement('div');
+        srcHead.className = 'dom-insp-sec-head';
+        const srcTitle = document.createElement('span');
+        srcTitle.className = 'dom-insp-sec-title';
+        srcTitle.textContent = parsed.isXml ? 'outerXML' : 'outerHTML';
+        const srcCopy = document.createElement('button');
+        srcCopy.type = 'button';
+        srcCopy.className = 'json-act-btn';
+        srcCopy.textContent = 'コピー';
+        srcCopy.onclick = () => copyTextWithBtnFeedback(srcText, srcCopy);
+        srcHead.append(srcTitle, srcCopy);
+        const pre = document.createElement('pre');
+        pre.className = 'dom-insp-pre dom-insp-src';
+        pre.textContent = srcText;
+        srcSec.append(srcHead, pre);
+        inspBody.appendChild(srcSec);
+      }
+    }
+
+    function selectDomItem(item, rowEl) {
+      if (selectedRowEl && selectedRowEl !== rowEl) {
+        selectedRowEl.classList.remove('selected');
+      }
+      selectedItem = item;
+      selectedRowEl = rowEl || null;
+      if (selectedRowEl) selectedRowEl.classList.add('selected');
+      updatePathBar(item);
+      if (!isRightPane) renderInspector(item);
+    }
+
+    const itemToNodeEl = new Map();
+
+    function buildAttrInlineHtml(attrs) {
+      if (!attrs.length) return '';
+      const fullHtml = attrs.map(a => {
+        let valCls = 'dom-attr-val';
+        if (a.name === 'id') valCls = 'dom-attr-id';
+        else if (a.name === 'class') valCls = 'dom-attr-class';
+        const displayVal = a.value.length > 80 ? `${a.value.slice(0, 80)}…` : a.value;
+        return ` <span class="dom-attr-name">${escapeHtml(a.name)}</span><span class="dom-punct">=</span><span class="${valCls}">"${escapeHtml(displayVal)}"</span>`;
+      }).join('');
+      const compactHtml = `<span class="dom-attrs-compact" title="${escapeHtml(attrs.map(a => `${a.name}="${a.value}"`).join(' '))}">${attrs.length}属性</span>`;
+      return `<span class="dom-attrs-full">${fullHtml}</span>${compactHtml}`;
+    }
+
+    function formatTagNameHtml(item) {
+      if (item.prefix) {
+        return `<span class="dom-ns">${escapeHtml(item.prefix)}</span><span class="dom-punct">:</span><span class="dom-tag">${escapeHtml(item.localName)}</span>`;
+      }
+      return `<span class="dom-tag">${escapeHtml(item.tagName)}</span>`;
+    }
+
+    function createRowActions(item) {
+      const actions = document.createElement('span');
+      actions.className = 'json-row-actions dom-row-actions';
+      if (item.cssPath) {
+        const cssBtn = document.createElement('button');
+        cssBtn.type = 'button';
+        cssBtn.className = 'json-act-btn';
+        cssBtn.textContent = 'CSS';
+        cssBtn.title = `CSSセレクタをコピー (${item.cssPath})`;
+        cssBtn.onclick = (e) => { e.stopPropagation(); copyTextWithBtnFeedback(item.cssPath, cssBtn); };
+        actions.appendChild(cssBtn);
+      }
+      if (item.xpath) {
+        const xpBtn = document.createElement('button');
+        xpBtn.type = 'button';
+        xpBtn.className = 'json-act-btn';
+        xpBtn.textContent = 'XPath';
+        xpBtn.title = `XPathをコピー (${item.xpath})`;
+        xpBtn.onclick = (e) => { e.stopPropagation(); copyTextWithBtnFeedback(item.xpath, xpBtn); };
+        actions.appendChild(xpBtn);
+      }
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'json-act-btn';
+      copyBtn.textContent = 'コピー';
+      copyBtn.title = 'このノードのソースをコピー';
+      copyBtn.onclick = (e) => {
+        e.stopPropagation();
+        copyTextWithBtnFeedback(formatDomItemPretty(item, parsed.isXml, 0), copyBtn);
+      };
+      actions.appendChild(copyBtn);
+      return actions;
+    }
+
+    function attachClampedText(mainEl, text, clsName, prefixHtml = '', suffixHtml = '') {
+      const isLong = text.length > 160 || text.includes('\n');
+      mainEl.innerHTML = `${prefixHtml}<span class="${clsName}${isLong ? ' dom-str-clamped' : ''}">${escapeHtml(text)}</span>${suffixHtml}`;
+      if (isLong) {
+        const target = mainEl.querySelector(`.${clsName}`);
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'json-str-toggle';
+        moreBtn.textContent = '全文';
+        moreBtn.onclick = (e) => {
+          e.stopPropagation();
+          const clamped = target.classList.toggle('dom-str-clamped');
+          moreBtn.textContent = clamped ? '全文' : '折りたたむ';
+        };
+        mainEl.appendChild(moreBtn);
+      }
+    }
+
+    function buildDomNodeEl(item) {
+      const nodeEl = document.createElement('div');
+      nodeEl.className = `dom-node dom-node-${item.kind}`;
+      nodeEl._item = item;
+      nodeEl._depth = item.depth;
+      itemToNodeEl.set(item, nodeEl);
+
+      const row = document.createElement('div');
+      row.className = 'dom-row';
+      row.addEventListener('mouseenter', (e) => {
+        e.stopPropagation();
+        updatePathBar(item);
+      });
+      row.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectDomItem(item, row);
+      });
+
+      const actions = createRowActions(item);
+      const isExpandable = item.kind === 'element' && item.children.length > 0;
+
+      if (!isExpandable) {
+        const spacer = document.createElement('span');
+        spacer.className = 'json-leaf-spacer';
+        const main = document.createElement('span');
+        main.className = 'json-row-main';
+
+        if (item.kind === 'element') {
+          const tagHtml = formatTagNameHtml(item);
+          const attrHtml = buildAttrInlineHtml(item.attrs);
+          if (item.isVoid) {
+            main.innerHTML = `<span class="dom-punct">&lt;</span>${tagHtml}${attrHtml}<span class="dom-punct">&gt;</span>`;
+          } else if (item.inlineText !== null) {
+            main.innerHTML = `<span class="dom-punct">&lt;</span>${tagHtml}${attrHtml}<span class="dom-punct">&gt;</span><span class="dom-text-inline">${escapeHtml(item.inlineText)}</span><span class="dom-punct">&lt;/</span>${tagHtml}<span class="dom-punct">&gt;</span>`;
+          } else if (parsed.isXml) {
+            main.innerHTML = `<span class="dom-punct">&lt;</span>${tagHtml}${attrHtml}<span class="dom-punct"> /&gt;</span>`;
+          } else {
+            main.innerHTML = `<span class="dom-punct">&lt;</span>${tagHtml}${attrHtml}<span class="dom-punct">&gt;&lt;/</span>${tagHtml}<span class="dom-punct">&gt;</span>`;
+          }
+        } else if (item.kind === 'text') {
+          attachClampedText(main, item.text, 'dom-text');
+        } else if (item.kind === 'comment') {
+          attachClampedText(main, `<!--${item.text}-->`, 'dom-comment');
+        } else if (item.kind === 'cdata') {
+          attachClampedText(main, item.text, 'dom-cdata', '<span class="dom-cdata-badge">CDATA</span> ');
+        } else if (item.kind === 'pi') {
+          main.innerHTML = `<span class="dom-pi">&lt;?${escapeHtml(item.target)}${item.text ? ' ' + escapeHtml(item.text) : ''}?&gt;</span>`;
+        } else {
+          main.innerHTML = `<span class="dom-doctype">${escapeHtml(item.text)}</span>`;
+        }
+
+        row.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          if (isRightPane || !inspectorOpen) {
+            const title = item.kind === 'element' ? `🧩 <${item.tagName}>` : `🧩 ${KIND_LABELS[item.kind] || item.kind}`;
+            openCellModal(title, formatDomItemPretty(item, parsed.isXml, 0));
+          }
+        });
+
+        row.append(spacer, main, actions);
+        nodeEl.appendChild(row);
+        return nodeEl;
+      }
+
+      // Expandable element node
+      let collapsed = item.depth >= 3;
+      const CHUNK_SIZE = 200;
+      let renderedCount = 0;
+      let childrenBuilt = false;
+      let moreRow = null;
+
+      const toggle = document.createElement('span');
+      toggle.className = 'json-toggle';
+      toggle.textContent = collapsed ? '▶' : '▼';
+
+      const tagHtml = formatTagNameHtml(item);
+      const attrHtml = buildAttrInlineHtml(item.attrs);
+      const main = document.createElement('span');
+      main.className = 'json-row-main';
+      main.innerHTML = `<span class="dom-punct">&lt;</span>${tagHtml}${attrHtml}<span class="dom-punct">&gt;</span><span class="dom-summary"></span>`;
+      const summaryEl = main.querySelector('.dom-summary');
+
+      const updateSummary = () => {
+        if (collapsed) {
+          summaryEl.innerHTML = ` … <span class="dom-child-count">(${item.children.length}件)</span> <span class="dom-punct">&lt;/</span>${tagHtml}<span class="dom-punct">&gt;</span>`;
+        } else {
+          summaryEl.textContent = '';
+        }
+      };
+      updateSummary();
+
+      const childrenWrap = document.createElement('div');
+      childrenWrap.className = 'json-children dom-children';
+      childrenWrap.style.display = collapsed ? 'none' : 'block';
+
+      const footer = document.createElement('div');
+      footer.className = 'json-footer';
+      footer.innerHTML = `<span class="dom-punct">&lt;/</span>${tagHtml}<span class="dom-punct">&gt;</span>`;
+      footer.style.display = collapsed ? 'none' : 'block';
+
+      function appendChunk(limit = CHUNK_SIZE) {
+        if (moreRow && moreRow.parentNode === childrenWrap) {
+          moreRow.remove();
+          moreRow = null;
+        }
+        const nextEnd = Math.min(item.children.length, renderedCount + limit);
+        const frag = document.createDocumentFragment();
+        for (let i = renderedCount; i < nextEnd; i++) {
+          frag.appendChild(buildDomNodeEl(item.children[i]));
+        }
+        renderedCount = nextEnd;
+        childrenWrap.appendChild(frag);
+        if (renderedCount < item.children.length) {
+          const remain = item.children.length - renderedCount;
+          moreRow = document.createElement('div');
+          moreRow.className = 'json-more-row';
+          const infoSpan = document.createElement('span');
+          infoSpan.textContent = `残り ${remain.toLocaleString()} 件`;
+          const nextBtn = document.createElement('button');
+          nextBtn.type = 'button';
+          nextBtn.className = 'json-more-btn';
+          nextBtn.textContent = `+${Math.min(CHUNK_SIZE, remain).toLocaleString()} 件を表示`;
+          nextBtn.onclick = (e) => {
+            e.stopPropagation();
+            appendChunk(CHUNK_SIZE);
+          };
+          const allBtn = document.createElement('button');
+          allBtn.type = 'button';
+          allBtn.className = 'json-more-btn';
+          allBtn.textContent = 'すべて表示';
+          allBtn.onclick = (e) => {
+            e.stopPropagation();
+            appendChunk(item.children.length - renderedCount);
+          };
+          moreRow.append(infoSpan, nextBtn, allBtn);
+          childrenWrap.appendChild(moreRow);
+        }
+      }
+
+      function ensureChildren(renderAll = false) {
+        if (!childrenBuilt) {
+          childrenBuilt = true;
+          appendChunk(renderAll ? item.children.length : CHUNK_SIZE);
+        } else if (renderAll && renderedCount < item.children.length) {
+          appendChunk(item.children.length - renderedCount);
+        }
+      }
+
+      if (!collapsed) ensureChildren(false);
+
+      const setCollapsed = (next) => {
+        collapsed = !!next;
+        if (!collapsed) ensureChildren(false);
+        toggle.textContent = collapsed ? '▶' : '▼';
+        updateSummary();
+        childrenWrap.style.display = collapsed ? 'none' : 'block';
+        footer.style.display = collapsed ? 'none' : 'block';
+      };
+
+      nodeEl._setCollapsed = setCollapsed;
+      nodeEl._isCollapsed = () => collapsed;
+      nodeEl._ensureChildren = ensureChildren;
+
+      toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setCollapsed(!collapsed);
+      });
+      row.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        if (isRightPane) {
+          openCellModal(`🧩 <${item.tagName}>`, formatDomItemPretty(item, parsed.isXml, 0));
+        } else {
+          setCollapsed(!collapsed);
+        }
+      });
+
+      row.append(toggle, main, actions);
+      nodeEl.append(row, childrenWrap, footer);
+      return nodeEl;
+    }
+
+    const rootEls = [];
+    for (const r of parsed.roots) {
+      const rEl = buildDomNodeEl(r);
+      rootEls.push(rEl);
+      treePane.appendChild(rEl);
+    }
+
+    if (!rootEls.length) {
+      const empty = document.createElement('div');
+      empty.className = 'json-filter-empty';
+      empty.textContent = '表示できるDOMノードがありません';
+      treePane.appendChild(empty);
+    }
+
+    treePane.addEventListener('mouseleave', () => {
+      updatePathBar(selectedItem);
+    });
+
+    function setTreeDepth(maxDepth) {
+      function walk(nodeEl) {
+        if (typeof nodeEl._setCollapsed !== 'function') return;
+        const shouldCollapse = nodeEl._depth >= maxDepth;
+        if (!shouldCollapse && typeof nodeEl._ensureChildren === 'function') {
+          nodeEl._ensureChildren(maxDepth === Infinity);
+        }
+        nodeEl._setCollapsed(shouldCollapse);
+        if (!shouldCollapse) {
+          const cw = nodeEl.querySelector(':scope > .dom-children');
+          if (cw) {
+            for (const ch of Array.from(cw.children)) {
+              if (ch.classList.contains('dom-node')) walk(ch);
+            }
+          }
+        }
+      }
+      rootEls.forEach(walk);
+    }
+
+    expandAllBtn.onclick = () => setTreeDepth(Infinity);
+    collapseAllBtn.onclick = () => setTreeDepth(1);
+
+    // Filtering & CSS / XPath Querying
+    let savedCollapseMap = null;
+
+    function clearDomFilterVisuals() {
+      treePane.querySelectorAll('mark.json-filter-hl').forEach(m => {
+        const p = m.parentNode;
+        if (p) {
+          m.replaceWith(document.createTextNode(m.textContent));
+          try { p.normalize(); } catch (_) {}
+        }
+      });
+      treePane.querySelectorAll('.dom-row.dom-query-hit').forEach(r => r.classList.remove('dom-query-hit'));
+      const emptyEl = treePane.querySelector('.dom-filter-empty');
+      if (emptyEl) emptyEl.remove();
+      filterCountEl.classList.remove('dom-filter-err');
+    }
+
+    function highlightDomRow(rowMain, re) {
+      if (!rowMain) return;
+      const targets = rowMain.querySelectorAll('.dom-tag, .dom-ns, .dom-attr-name, .dom-attr-val, .dom-attr-id, .dom-attr-class, .dom-text, .dom-text-inline, .dom-comment, .dom-cdata, .dom-pi, .dom-doctype');
+      targets.forEach(elTarget => {
+        const walker = document.createTreeWalker(elTarget, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        let n;
+        while ((n = walker.nextNode()) !== null) {
+          if (n.nodeValue) textNodes.push(n);
+        }
+        for (const tNode of textNodes) {
+          const str = tNode.nodeValue;
+          re.lastIndex = 0;
+          if (!re.test(str)) continue;
+          re.lastIndex = 0;
+          const frag = document.createDocumentFragment();
+          let last = 0;
+          let m;
+          while ((m = re.exec(str)) !== null) {
+            if (m.index > last) frag.appendChild(document.createTextNode(str.slice(last, m.index)));
+            const mk = document.createElement('mark');
+            mk.className = 'json-filter-hl';
+            mk.textContent = m[0];
+            frag.appendChild(mk);
+            last = m.index + m[0].length;
+            if (!m[0].length) break;
+          }
+          if (last < str.length) frag.appendChild(document.createTextNode(str.slice(last)));
+          tNode.parentNode.replaceChild(frag, tNode);
+        }
+      });
+    }
+
+    function itemSubtreeMatchesNeedle(item, needle) {
+      if (item.searchText.includes(needle)) return true;
+      for (const ch of item.children) {
+        if (itemSubtreeMatchesNeedle(ch, needle)) return true;
+      }
+      return false;
+    }
+
+    function itemSubtreeHasMatchedItem(item, matchedSet) {
+      if (matchedSet.has(item)) return true;
+      for (const ch of item.children) {
+        if (itemSubtreeHasMatchedItem(ch, matchedSet)) return true;
+      }
+      return false;
+    }
+
+    function applyDomFilter(rawQuery) {
+      clearDomFilterVisuals();
+      const q = (rawQuery || '').trim();
+      if (!q) {
+        filterClearBtn.style.display = 'none';
+        filterCountEl.textContent = '';
+        treePane.querySelectorAll('.dom-node, .json-more-row').forEach(elItem => {
+          elItem.style.display = '';
+        });
+        if (savedCollapseMap) {
+          savedCollapseMap.forEach((wasCollapsed, nodeEl) => {
+            if (nodeEl.isConnected && typeof nodeEl._setCollapsed === 'function') {
+              nodeEl._setCollapsed(wasCollapsed);
+            }
+          });
+          savedCollapseMap = null;
+        }
+        return;
+      }
+
+      if (!savedCollapseMap) {
+        savedCollapseMap = new Map();
+        treePane.querySelectorAll('.dom-node').forEach(nodeEl => {
+          if (typeof nodeEl._isCollapsed === 'function') {
+            savedCollapseMap.set(nodeEl, nodeEl._isCollapsed());
+          }
+        });
+      }
+      filterClearBtn.style.display = 'inline-flex';
+
+      if (searchMode === 'css' || searchMode === 'xpath') {
+        const matchedItems = new Set();
+        let scalarLabel = null;
+        try {
+          if (searchMode === 'css') {
+            const list = (parsed.queryRoot || parsed.doc).querySelectorAll(q);
+            for (const domN of list) {
+              const it = parsed.domNodeToItem.get(domN);
+              if (it) matchedItems.add(it);
+            }
+          } else {
+            const res = parsed.doc.evaluate(q, parsed.queryRoot || parsed.doc, parsed.nsResolver, XPathResult.ANY_TYPE, null);
+            if (res.resultType === XPathResult.NUMBER_TYPE) {
+              scalarLabel = `結果: ${res.numberValue}`;
+            } else if (res.resultType === XPathResult.STRING_TYPE) {
+              scalarLabel = `結果: "${res.stringValue}"`;
+            } else if (res.resultType === XPathResult.BOOLEAN_TYPE) {
+              scalarLabel = `結果: ${res.booleanValue}`;
+            } else {
+              let domN;
+              while ((domN = res.iterateNext()) !== null) {
+                const it = parsed.domNodeToItem.get(domN) || (domN.ownerElement ? parsed.domNodeToItem.get(domN.ownerElement) : null);
+                if (it) matchedItems.add(it);
+              }
+            }
+          }
+        } catch (err) {
+          treePane.querySelectorAll('.dom-node, .json-more-row').forEach(elItem => { elItem.style.display = ''; });
+          filterCountEl.textContent = `構文エラー: ${err.message}`;
+          filterCountEl.classList.add('dom-filter-err');
+          return;
+        }
+
+        if (scalarLabel !== null) {
+          treePane.querySelectorAll('.dom-node, .json-more-row').forEach(elItem => { elItem.style.display = ''; });
+          filterCountEl.textContent = scalarLabel;
+          return;
+        }
+
+        let firstHitRow = null;
+        function walkQuery(nodeEl) {
+          const item = nodeEl._item;
+          const selfHit = matchedItems.has(item);
+          const cw = nodeEl.querySelector(':scope > .dom-children');
+          if (cw) {
+            if (!selfHit && !itemSubtreeHasMatchedItem(item, matchedItems)) {
+              nodeEl.style.display = 'none';
+              return false;
+            }
+            if (typeof nodeEl._ensureChildren === 'function') nodeEl._ensureChildren(true);
+            let anyChildHit = false;
+            for (const ch of Array.from(cw.children)) {
+              if (ch.classList.contains('json-more-row')) {
+                ch.style.display = 'none';
+                continue;
+              }
+              if (walkQuery(ch)) anyChildHit = true;
+            }
+            const visible = selfHit || anyChildHit;
+            nodeEl.style.display = visible ? '' : 'none';
+            if (anyChildHit && typeof nodeEl._setCollapsed === 'function') {
+              nodeEl._setCollapsed(false);
+            }
+            if (selfHit) {
+              const row = nodeEl.querySelector(':scope > .dom-row');
+              if (row) {
+                row.classList.add('dom-query-hit');
+                if (!firstHitRow) firstHitRow = row;
+              }
+            }
+            return visible;
+          }
+          nodeEl.style.display = selfHit ? '' : 'none';
+          if (selfHit) {
+            const row = nodeEl.querySelector(':scope > .dom-row');
+            if (row) {
+              row.classList.add('dom-query-hit');
+              if (!firstHitRow) firstHitRow = row;
+            }
+          }
+          return selfHit;
+        }
+
+        let anyVisible = false;
+        rootEls.forEach(rEl => { if (walkQuery(rEl)) anyVisible = true; });
+        filterCountEl.textContent = matchedItems.size > 0
+          ? `${matchedItems.size.toLocaleString()} 件一致`
+          : '該当なし';
+        if (firstHitRow) {
+          firstHitRow.scrollIntoView({ block: 'nearest' });
+        } else if (!anyVisible) {
+          const empty = document.createElement('div');
+          empty.className = 'json-filter-empty dom-filter-empty';
+          empty.textContent = `「${q}」に一致するノードはありません`;
+          treePane.appendChild(empty);
+        }
+        return;
+      }
+
+      // Text search mode
+      const needle = q.toLowerCase();
+      const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      let matchCount = 0;
+
+      function walkText(nodeEl, ancestorMatched) {
+        const item = nodeEl._item;
+        const selfMatch = item.searchText.includes(needle);
+        if (selfMatch) matchCount++;
+
+        const cw = nodeEl.querySelector(':scope > .dom-children');
+        if (cw) {
+          if (!ancestorMatched && !selfMatch && !itemSubtreeMatchesNeedle(item, needle)) {
+            nodeEl.style.display = 'none';
+            return false;
+          }
+          if (typeof nodeEl._ensureChildren === 'function') nodeEl._ensureChildren(true);
+          let anyChildVisible = false;
+          for (const ch of Array.from(cw.children)) {
+            if (ch.classList.contains('json-more-row')) {
+              ch.style.display = 'none';
+              continue;
+            }
+            if (walkText(ch, ancestorMatched || selfMatch)) anyChildVisible = true;
+          }
+          const visible = ancestorMatched || selfMatch || anyChildVisible;
+          nodeEl.style.display = visible ? '' : 'none';
+          if ((anyChildVisible || selfMatch) && typeof nodeEl._setCollapsed === 'function') {
+            nodeEl._setCollapsed(false);
+          }
+          if (selfMatch) {
+            highlightDomRow(nodeEl.querySelector(':scope > .dom-row > .json-row-main'), re);
+          }
+          return visible;
+        }
+
+        const visible = ancestorMatched || selfMatch;
+        nodeEl.style.display = visible ? '' : 'none';
+        if (selfMatch) {
+          const rowMain = nodeEl.querySelector(':scope > .dom-row > .json-row-main');
+          highlightDomRow(rowMain, re);
+          if (rowMain) {
+            const clampedEl = rowMain.querySelector('.dom-str-clamped');
+            if (clampedEl) {
+              clampedEl.classList.remove('dom-str-clamped');
+              const tBtn = rowMain.querySelector('.json-str-toggle');
+              if (tBtn) tBtn.textContent = '折りたたむ';
+            }
+          }
+        }
+        return visible;
+      }
+
+      let anyVisible = false;
+      rootEls.forEach(rEl => { if (walkText(rEl, false)) anyVisible = true; });
+      filterCountEl.textContent = matchCount > 0 ? `${matchCount.toLocaleString()} 件一致` : '該当なし';
+      if (!anyVisible) {
+        const empty = document.createElement('div');
+        empty.className = 'json-filter-empty dom-filter-empty';
+        empty.textContent = `「${q}」に一致するノードはありません`;
+        treePane.appendChild(empty);
+      }
+    }
+
+    let filterComposing = false;
+    filterInput.addEventListener('compositionstart', () => { filterComposing = true; });
+    filterInput.addEventListener('compositionend', (e) => {
+      filterComposing = false;
+      applyDomFilter(e.target.value);
+    });
+    filterInput.addEventListener('input', (e) => {
+      if (filterComposing || e.isComposing) return;
+      applyDomFilter(e.target.value);
+    });
+    filterInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (filterInput.value) {
+          filterInput.value = '';
+          applyDomFilter('');
+        } else {
+          filterInput.blur();
+        }
+      }
+    });
+    filterClearBtn.onclick = () => {
+      filterInput.value = '';
+      applyDomFilter('');
+      filterInput.focus();
+    };
+
+    workspace.append(treePane, inspectorResizer, inspector);
+    container.appendChild(workspace);
+
+    // Auto-select first root element so Inspector & Path bar are ready immediately
+    const initialItem = parsed.roots.find(r => r.kind === 'element') || parsed.roots[0];
+    if (initialItem) {
+      const initialNodeEl = itemToNodeEl.get(initialItem);
+      const initialRow = initialNodeEl ? initialNodeEl.querySelector(':scope > .dom-row') : null;
+      selectDomItem(initialItem, initialRow);
+    }
+
+    return container;
+  }
+
+  function renderDomView(text, ext, options = {}) {
+    const label = ext === 'xml' ? 'XML' : 'HTML';
+    const draw = () => {
+      resetSubbarAll();
+      state.csvPrintApi = null;
+      addCompareAndRawMenuItems({
+        isRaw: state.domRaw,
+        onRedraw: options.onRedraw || (() => renderDomView(text, ext, options))
+      });
+
+      if (state.domRaw) {
+        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        renderCodeView(text, ext, false);
+        restoreOrMountCompareRightPane();
+        return;
+      }
+
+      el.currentTypeBadge.textContent = `${label} DOM`;
+      const parsed = parseDomDocument(text, ext);
+      const wrap = buildDomContainer(parsed);
+      el.contentArea.innerHTML = '';
+      el.contentArea.appendChild(wrap);
+      if (state.splitCompare) wrapCompareWithRaw(text, ext);
+      restoreOrMountCompareRightPane();
+    };
+    draw();
+  }
+
   // --- Code & Raw Text Viewer ---
   const extToLang = {
     md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', ini: 'ini',
@@ -4372,7 +5895,7 @@
     }
     const fname = rightPath.split('/').pop() || rightPath;
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json');
-    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'svg'].includes(info.ext);
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xml', 'svg'].includes(info.ext);
 
     headerEl.innerHTML = '';
     const titleDiv = document.createElement('div');
@@ -4474,6 +5997,12 @@
         ? parseIniWithComments(text)
         : (info.ext === 'toml' ? parseTomlWithComments(text) : parseYamlWithComments(text));
       bodyEl.replaceChildren(buildConfigContainer(parsed, { isRightPane: true }));
+      return;
+    }
+
+    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xml') {
+      const parsed = parseDomDocument(text, info.ext);
+      bodyEl.replaceChildren(buildDomContainer(parsed, { isRightPane: true }));
       return;
     }
 
@@ -4854,8 +6383,6 @@
 
   function renderCodeView(text, ext, resetControls = true, targetEl = el.contentArea) {
     let wrapLines = !!state.codeWrapLines;
-    let htmlPreview = false;
-    const isHtml = (ext === 'html' || ext === 'htm');
     const lang = extToLang[ext] || 'plaintext';
 
     const draw = () => {
@@ -4883,25 +6410,6 @@
       wrapBtn.classList.add('code-sub-btn');
       addSubbarMenuBtn(copyBtn);
       addSubbarMenuBtn(wrapBtn);
-
-      if (isHtml && resetControls) {
-        const prevBtn = document.createElement('button');
-        prevBtn.textContent = htmlPreview ? '📝 ソース表示' : '🌐 HTMLプレビュー';
-        prevBtn.className = htmlPreview ? 'active' : '';
-        prevBtn.onclick = (e) => { e.stopPropagation(); htmlPreview = !htmlPreview; draw(); };
-        addSubbarMenuBtn(prevBtn);
-      }
-
-      if (htmlPreview) {
-        const iframe = document.createElement('iframe');
-        iframe.className = 'html-preview-frame';
-        iframe.sandbox = 'allow-scripts';
-        iframe.srcdoc = text;
-        el.contentArea.innerHTML = '';
-        el.contentArea.appendChild(iframe);
-        if (targetEl === el.contentArea) restoreOrMountCompareRightPane();
-        return;
-      }
 
       const lines = highlightCodeLines(text, lang);
       const rowsHtml = lines.map((lineHtml, idx) =>

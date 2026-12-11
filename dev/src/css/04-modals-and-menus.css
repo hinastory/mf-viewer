@@ -528,7 +528,7 @@
   body.file-view-mode .panzoom-stage { height: calc(100vh - 96px); }
   body.file-view-mode .code-viewer-wrap { max-height: calc(100vh - 118px); }
   body.file-view-mode .pdf-viewer-frame { height: calc(100vh - 88px); }
-  body.file-view-mode .html-preview-frame { height: calc(100vh - 118px); }
+  body.file-view-mode .dom-workspace { height: calc(100vh - 178px); }
   body.presentation-mode header.topbar,
   body.presentation-mode aside.sidebar,
   body.presentation-mode .sidebar-resizer,
