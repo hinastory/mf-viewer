@@ -752,8 +752,16 @@
       leftGroup.append(viewToggleWrap);
     }
 
-    leftGroup.append(filterWrap, filterCountEl, expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn);
+    const clearSortBtn = document.createElement('button');
+    clearSortBtn.type = 'button';
+    clearSortBtn.textContent = '✕ ソート解除';
+    clearSortBtn.title = '並び替えを元の順に戻す';
+    clearSortBtn.style.display = 'none';
 
+    leftGroup.append(filterWrap, filterCountEl, expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn, clearSortBtn);
+
+    const statsGroup = document.createElement('div');
+    statsGroup.className = 'json-stats-group';
     const statsEl = document.createElement('span');
     statsEl.className = 'json-stats';
     if (isJsonl && Array.isArray(data)) {
@@ -765,7 +773,11 @@
     } else {
       statsEl.textContent = typeof data;
     }
-    toolbar.append(leftGroup, statsEl);
+    const visibleRangeEl = document.createElement('span');
+    visibleRangeEl.className = 'json-visible-range';
+    visibleRangeEl.style.display = 'none';
+    statsGroup.append(statsEl, visibleRangeEl);
+    toolbar.append(leftGroup, statsGroup);
 
     const pathBar = document.createElement('div');
     pathBar.className = 'json-path-bar';
@@ -791,11 +803,23 @@
     treeBody.className = 'json-tree-body';
 
     function setTreeDepth(maxDepth) {
-      treeBody.querySelectorAll('.json-node').forEach(node => {
-        if (typeof node._setCollapsed === 'function') {
-          node._setCollapsed(node._depth >= maxDepth);
+      function walk(node) {
+        if (typeof node._setCollapsed !== 'function') return;
+        const shouldCollapse = node._depth >= maxDepth;
+        if (!shouldCollapse && typeof node._ensureChildren === 'function') {
+          node._ensureChildren(maxDepth === Infinity);
         }
-      });
+        node._setCollapsed(shouldCollapse);
+        if (!shouldCollapse) {
+          const cw = node.querySelector(':scope > .json-children');
+          if (cw) {
+            for (const ch of Array.from(cw.children)) {
+              if (ch.classList.contains('json-node')) walk(ch);
+            }
+          }
+        }
+      }
+      walk(rootNode);
     }
 
     expandAllBtn.onclick = () => setTreeDepth(Infinity);
@@ -812,6 +836,7 @@
     treeBody.appendChild(rootNode);
 
     let tableWrap = null;
+    let tableEl = null;
     let tableInit = false;
     let tableColumns = [];
     let tableSortCol = null;
@@ -819,6 +844,11 @@
     let tableFilteredRows = [];
     let tableTbody = null;
     let tableTheadRow = null;
+    let tableColWidths = null;
+    let lastTableStart = -1;
+    let lastTableEnd = -1;
+    const TABLE_ROW_H = 31;
+    const TABLE_OVERSCAN = 15;
 
     function isPlainObject(v) {
       return v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -867,6 +897,123 @@
       return out;
     }
 
+    function getRowCellValue(item, col) {
+      if (col.isRawValue) return isPlainObject(item) ? undefined : item;
+      return isPlainObject(item) && Object.prototype.hasOwnProperty.call(item, col.key) ? item[col.key] : undefined;
+    }
+
+    function buildJsonTableRowHtml(entry, rowPos, rawQ) {
+      const { item, origIdx } = entry;
+      const idxText = String(origIdx);
+      const idxHtml = rawQ ? highlightPlainTextToHtml(idxText, rawQ) : escapeHtml(idxText);
+      const cells = [`<td class="csv-rn" title="元のインデックス: $[${origIdx}]&#10;ダブルクリックで行の詳細を表示">${idxHtml}</td>`];
+      for (const col of tableColumns) {
+        const val = getRowCellValue(item, col);
+        if (val === undefined) {
+          cells.push('<td class="json-table-undef" title="未定義"></td>');
+          continue;
+        }
+        const rawText = formatTableCellSearchText(val);
+        const hlText = rawQ ? highlightPlainTextToHtml(rawText, rawQ) : escapeHtml(rawText);
+        let cls = '';
+        if (val === null) {
+          cls = 'json-null';
+        } else if (typeof val === 'boolean') {
+          cls = 'json-bool';
+        } else if (typeof val === 'number') {
+          cls = 'json-num';
+        } else if (typeof val === 'string') {
+          cls = 'json-str';
+        } else {
+          cls = 'json-table-obj';
+        }
+        const titleText = (typeof val === 'object' && val !== null)
+          ? (rawText.length > 200 ? `${rawText.slice(0, 200)}…` : rawText)
+          : rawText;
+        cells.push(`<td class="${cls}" title="${escapeHtml(titleText)}&#10;ダブルクリックで詳細を表示">${hlText}</td>`);
+      }
+      return `<tr data-row-pos="${rowPos}">${cells.join('')}</tr>`;
+    }
+
+    function renderVisibleTableRows() {
+      if (!tableWrap || !tableTbody) return;
+      const total = tableFilteredRows.length;
+      const colSpan = tableColumns.length + 1;
+      const rawQ = (filterInput.value || '').trim();
+      if (!total) {
+        visibleRangeEl.textContent = '0 行';
+        tableTbody.innerHTML = `<tr><td colspan="${colSpan}" class="json-table-empty">「${escapeHtml(rawQ)}」に一致する行はありません</td></tr>`;
+        lastTableStart = -1;
+        lastTableEnd = -1;
+        return;
+      }
+
+      const viewH = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
+      const scrollTop = tableWrap.scrollTop;
+      const firstVis = Math.floor(scrollTop / TABLE_ROW_H);
+      const visCount = Math.ceil(viewH / TABLE_ROW_H);
+      const startIdx = Math.max(0, firstVis - TABLE_OVERSCAN);
+      const endIdx = Math.min(total, firstVis + visCount + TABLE_OVERSCAN);
+
+      const shownStart = Math.min(total, firstVis + 1);
+      const shownEnd = Math.min(total, firstVis + visCount);
+      visibleRangeEl.textContent = `${shownStart.toLocaleString()}–${shownEnd.toLocaleString()} / ${total.toLocaleString()} 行`;
+
+      if (startIdx === lastTableStart && endIdx === lastTableEnd) return;
+      lastTableStart = startIdx;
+      lastTableEnd = endIdx;
+
+      const topPad = startIdx * TABLE_ROW_H;
+      const bottomPad = Math.max(0, (total - endIdx) * TABLE_ROW_H);
+      const parts = [];
+      if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
+      for (let r = startIdx; r < endIdx; r++) {
+        parts.push(buildJsonTableRowHtml(tableFilteredRows[r], r, rawQ));
+      }
+      if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
+      tableTbody.innerHTML = parts.join('');
+    }
+
+    const jsonTablePrintApi = {
+      expandForPrint() {
+        if (!tableTbody) return;
+        const maxPrintRows = 2000;
+        const limit = Math.min(tableFilteredRows.length, maxPrintRows);
+        const rawQ = (filterInput.value || '').trim();
+        const colSpan = tableColumns.length + 1;
+        const parts = [];
+        for (let r = 0; r < limit; r++) {
+          parts.push(buildJsonTableRowHtml(tableFilteredRows[r], r, rawQ));
+        }
+        if (tableFilteredRows.length > maxPrintRows) {
+          parts.push(`<tr><td colspan="${colSpan}" style="text-align:center;color:#64748b;padding:8px;">※ 印刷時の負荷軽減のため先頭 ${maxPrintRows.toLocaleString()} 行のみ表示しています（全 ${tableFilteredRows.length.toLocaleString()} 行）</td></tr>`);
+        }
+        tableTbody.innerHTML = parts.join('');
+        lastTableStart = -1;
+        lastTableEnd = -1;
+      },
+      restoreAfterPrint() {
+        lastTableStart = -1;
+        lastTableEnd = -1;
+        renderVisibleTableRows();
+      }
+    };
+
+    function applyJsonTableTotalWidth() {
+      if (!tableEl || !tableColWidths) return;
+      let total = tableColWidths.rn || 48;
+      for (let i = 0; i < tableColumns.length; i++) total += tableColWidths[i] || 120;
+      tableEl.style.width = `${total}px`;
+    }
+
+    function resetJsonTableColWidths() {
+      tableColWidths = null;
+      if (!tableEl) return;
+      tableEl.classList.remove('has-col-widths');
+      tableEl.style.width = '';
+      tableEl.querySelectorAll('colgroup col').forEach(c => { c.style.width = ''; });
+    }
+
     function initJsonTable() {
       if (tableInit || !canTable) return;
       tableInit = true;
@@ -888,8 +1035,18 @@
 
       tableWrap = document.createElement('div');
       tableWrap.className = 'json-table-wrap';
-      const table = document.createElement('table');
-      table.className = 'csv-table json-table';
+      tableEl = document.createElement('table');
+      tableEl.className = 'csv-table json-table';
+
+      const colgroup = document.createElement('colgroup');
+      const rnCol = document.createElement('col');
+      colgroup.appendChild(rnCol);
+      tableColumns.forEach((_, i) => {
+        const colEl = document.createElement('col');
+        colEl.dataset.colW = String(i);
+        colgroup.appendChild(colEl);
+      });
+
       const thead = document.createElement('thead');
       tableTheadRow = document.createElement('tr');
       const rnTh = document.createElement('th');
@@ -898,17 +1055,76 @@
       rnTh.title = '配列インデックス ($[i])';
       tableTheadRow.appendChild(rnTh);
 
+      let justResizedCol = false;
       tableColumns.forEach((col, colIdx) => {
         const th = document.createElement('th');
         th.dataset.col = String(colIdx);
-        th.title = `${col.label}\nクリックでソート（昇順 → 降順 → 解除）`;
+        th.title = `${colIdx + 1}列目: ${col.label}\nクリックでソート（昇順 → 降順 → 解除）`;
         const labelSpan = document.createElement('span');
         labelSpan.textContent = col.label;
         const sortIcon = document.createElement('span');
         sortIcon.className = 'csv-sort-icon';
         sortIcon.textContent = '⇅';
-        th.append(labelSpan, sortIcon);
+        const resizer = document.createElement('span');
+        resizer.className = 'csv-col-resizer';
+        resizer.dataset.resizeCol = String(colIdx);
+        resizer.title = 'ドラッグして列幅を調整（ダブルクリックでリセット）';
+
+        let dragging = false;
+        let startX = 0;
+        let startW = 0;
+        resizer.addEventListener('click', (e) => e.stopPropagation());
+        resizer.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          resetJsonTableColWidths();
+        });
+        resizer.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!tableColWidths) {
+            const ths = Array.from(tableTheadRow.querySelectorAll('th[data-col]'));
+            tableColWidths = { rn: Math.max(48, Math.ceil(rnTh.getBoundingClientRect().width)) };
+            ths.forEach((t, idx) => {
+              tableColWidths[idx] = Math.max(48, Math.ceil(t.getBoundingClientRect().width) + 1);
+            });
+            tableEl.classList.add('has-col-widths');
+            rnCol.style.width = `${tableColWidths.rn}px`;
+            ths.forEach((_, idx) => {
+              const cEl = colgroup.querySelector(`col[data-col-w="${idx}"]`);
+              if (cEl) cEl.style.width = `${tableColWidths[idx]}px`;
+            });
+            applyJsonTableTotalWidth();
+          }
+          dragging = true;
+          startX = e.clientX;
+          startW = tableColWidths[colIdx] || 120;
+          resizer.classList.add('dragging');
+          document.body.style.cursor = 'col-resize';
+          resizer.setPointerCapture(e.pointerId);
+        });
+        resizer.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const nextW = Math.max(44, Math.min(1600, Math.round(startW + (e.clientX - startX))));
+          tableColWidths[colIdx] = nextW;
+          const cEl = colgroup.querySelector(`col[data-col-w="${colIdx}"]`);
+          if (cEl) cEl.style.width = `${nextW}px`;
+          applyJsonTableTotalWidth();
+        });
+        const endColResize = (e) => {
+          if (!dragging) return;
+          dragging = false;
+          justResizedCol = true;
+          setTimeout(() => { justResizedCol = false; }, 100);
+          resizer.classList.remove('dragging');
+          document.body.style.cursor = '';
+          try { resizer.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        resizer.addEventListener('pointerup', endColResize);
+        resizer.addEventListener('pointercancel', endColResize);
+
+        th.append(labelSpan, sortIcon, resizer);
         th.onclick = () => {
+          if (justResizedCol) return;
           if (tableSortCol !== colIdx) {
             tableSortCol = colIdx;
             tableSortAsc = true;
@@ -926,21 +1142,26 @@
       tableTbody = document.createElement('tbody');
       tableTbody.addEventListener('dblclick', (e) => {
         const td = e.target.closest('td');
-        if (!td) return;
+        if (!td || td.closest('tr.csv-vspacer')) return;
         const tr = td.parentElement;
         const rowPos = Number(tr?.dataset?.rowPos);
         if (!Number.isInteger(rowPos) || !tableFilteredRows[rowPos]) return;
         const entry = tableFilteredRows[rowPos];
         if (td.classList.contains('csv-rn')) {
-          openCellModal(`📋 インデックス $[${entry.origIdx}]`, JSON.stringify(entry.item, null, 2));
+          const headers = tableColumns.map(c => c.label);
+          const rowArr = tableColumns.map(col => {
+            const v = getRowCellValue(entry.item, col);
+            if (v === undefined) return '';
+            if (v === null) return 'null';
+            return typeof v === 'object' ? JSON.stringify(v) : String(v);
+          });
+          openRowModal(`📋 インデックス $[${entry.origIdx}] の詳細（全${tableColumns.length}列）`, headers, rowArr);
           return;
         }
         const colIdx = td.cellIndex - 1;
         const col = tableColumns[colIdx];
         if (!col) return;
-        const val = col.isRawValue
-          ? (isPlainObject(entry.item) ? undefined : entry.item)
-          : (isPlainObject(entry.item) && Object.prototype.hasOwnProperty.call(entry.item, col.key) ? entry.item[col.key] : undefined);
+        const val = getRowCellValue(entry.item, col);
         if (val === undefined) return;
         const titlePath = col.isRawValue
           ? `$[${entry.origIdx}]`
@@ -949,14 +1170,32 @@
         openCellModal(`📋 ${titlePath}`, detail);
       });
 
-      table.append(thead, tableTbody);
-      tableWrap.appendChild(table);
-      container.appendChild(tableWrap);
-    }
+      let rafPending = false;
+      tableWrap.addEventListener('scroll', () => {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          renderVisibleTableRows();
+        });
+      });
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => {
+          if (viewMode !== 'table') return;
+          lastTableStart = -1;
+          renderVisibleTableRows();
+        }).observe(tableWrap);
+      }
 
-    function getRowCellValue(item, col) {
-      if (col.isRawValue) return isPlainObject(item) ? undefined : item;
-      return isPlainObject(item) && Object.prototype.hasOwnProperty.call(item, col.key) ? item[col.key] : undefined;
+      clearSortBtn.onclick = () => {
+        tableSortCol = null;
+        tableSortAsc = true;
+        renderJsonTableBody();
+      };
+
+      tableEl.append(colgroup, thead, tableTbody);
+      tableWrap.appendChild(tableEl);
+      container.appendChild(tableWrap);
     }
 
     function renderJsonTableBody() {
@@ -966,6 +1205,7 @@
       const rawQ = (filterInput.value || '').trim();
       const needle = rawQ.toLowerCase();
 
+      clearSortBtn.style.display = tableSortCol !== null ? '' : 'none';
       tableTheadRow.querySelectorAll('th[data-col]').forEach(th => {
         const c = Number(th.dataset.col);
         const icon = th.querySelector('.csv-sort-icon');
@@ -1004,51 +1244,14 @@
         filterCountEl.textContent = '';
       }
 
-      if (!list.length) {
-        tableTbody.innerHTML = `<tr><td colspan="${tableColumns.length + 1}" class="json-table-empty">「${escapeHtml(rawQ)}」に一致する行はありません</td></tr>`;
-        return;
-      }
-
-      const maxRows = 2000;
-      const limit = Math.min(list.length, maxRows);
-      const parts = [];
-      for (let r = 0; r < limit; r++) {
-        const { item, origIdx } = list[r];
-        const idxText = String(origIdx);
-        const idxHtml = rawQ ? highlightPlainTextToHtml(idxText, rawQ) : escapeHtml(idxText);
-        const cells = [`<td class="csv-rn" title="元のインデックス: $[${origIdx}]&#10;ダブルクリックで行全体のJSONを表示">${idxHtml}</td>`];
-        for (const col of tableColumns) {
-          const val = getRowCellValue(item, col);
-          if (val === undefined) {
-            cells.push('<td class="json-table-undef" title="未定義"></td>');
-            continue;
-          }
-          const rawText = formatTableCellSearchText(val);
-          const hlText = rawQ ? highlightPlainTextToHtml(rawText, rawQ) : escapeHtml(rawText);
-          let cls = '';
-          let inner = hlText;
-          if (val === null) {
-            cls = 'json-null';
-          } else if (typeof val === 'boolean') {
-            cls = 'json-bool';
-          } else if (typeof val === 'number') {
-            cls = 'json-num';
-          } else if (typeof val === 'string') {
-            cls = 'json-str';
-          } else {
-            cls = 'json-table-obj';
-          }
-          const titleText = (typeof val === 'object' && val !== null)
-            ? (rawText.length > 200 ? `${rawText.slice(0, 200)}…` : rawText)
-            : rawText;
-          cells.push(`<td class="${cls}" title="${escapeHtml(titleText)}&#10;ダブルクリックで詳細を表示">${inner}</td>`);
-        }
-        parts.push(`<tr data-row-pos="${r}">${cells.join('')}</tr>`);
-      }
-      if (list.length > maxRows) {
-        parts.push(`<tr><td colspan="${tableColumns.length + 1}" class="json-table-empty">※ 表示負荷軽減のため先頭 ${maxRows.toLocaleString()} 行のみ表示しています（全 ${list.length.toLocaleString()} 行）</td></tr>`);
-      }
-      tableTbody.innerHTML = parts.join('');
+      tableWrap.scrollTop = 0;
+      lastTableStart = -1;
+      lastTableEnd = -1;
+      renderVisibleTableRows();
+      requestAnimationFrame(() => {
+        lastTableStart = -1;
+        renderVisibleTableRows();
+      });
     }
 
     let savedCollapseMap = null;
@@ -1097,14 +1300,35 @@
       });
     }
 
+    function jsonValMatchesNeedle(val, keyStr, pathStr, needle, isPathQuery) {
+      if (keyStr && keyStr.toLowerCase().includes(needle)) return true;
+      if (isPathQuery && pathStr && pathStr.toLowerCase().includes(needle)) return true;
+      if (val === null || typeof val !== 'object') {
+        const s = val === null ? 'null' : String(val);
+        return s.toLowerCase().includes(needle);
+      }
+      if (Array.isArray(val)) {
+        for (let i = 0; i < val.length; i++) {
+          const childPath = isPathQuery ? `${pathStr}[${i}]` : '';
+          if (jsonValMatchesNeedle(val[i], `[${i}]`, childPath, needle, isPathQuery)) return true;
+        }
+        return false;
+      }
+      for (const [k, v] of Object.entries(val)) {
+        const childPath = isPathQuery ? formatJsonChildPath(pathStr, k, false) : '';
+        if (jsonValMatchesNeedle(v, k, childPath, needle, isPathQuery)) return true;
+      }
+      return false;
+    }
+
     function applyTreeFilter(rawQuery) {
       clearFilterMarks();
       const q = (rawQuery || '').trim();
       if (!q) {
         filterClearBtn.style.display = 'none';
         filterCountEl.textContent = '';
-        treeBody.querySelectorAll('.json-node').forEach(node => {
-          node.style.display = '';
+        treeBody.querySelectorAll('.json-node, .json-more-row').forEach(elItem => {
+          elItem.style.display = '';
         });
         if (savedCollapseMap) {
           savedCollapseMap.forEach((wasCollapsed, node) => {
@@ -1141,8 +1365,19 @@
 
         const childrenWrap = node.querySelector(':scope > .json-children');
         if (childrenWrap) {
+          if (!ancestorMatched && !selfMatch && !jsonValMatchesNeedle(node._val, '', node._searchPath || '$', needle, isPathQuery)) {
+            node.style.display = 'none';
+            return false;
+          }
+          if (typeof node._ensureChildren === 'function') {
+            node._ensureChildren(true);
+          }
           let anyChildVisible = false;
           for (const ch of Array.from(childrenWrap.children)) {
+            if (ch.classList.contains('json-more-row')) {
+              ch.style.display = 'none';
+              continue;
+            }
             if (walkFilter(ch, ancestorMatched || selfMatch)) anyChildVisible = true;
           }
           const visible = ancestorMatched || selfMatch || anyChildVisible;
@@ -1205,12 +1440,16 @@
       depthGroup.style.display = isTable ? 'none' : '';
       pathBar.style.display = isTable ? 'none' : '';
       treeBody.style.display = isTable ? 'none' : '';
+      visibleRangeEl.style.display = isTable ? '' : 'none';
       if (isTable) {
         initJsonTable();
         tableWrap.style.display = 'block';
+        if (!options.isRightPane) state.csvPrintApi = jsonTablePrintApi;
         applyJsonFilter(filterInput.value);
       } else {
         if (tableWrap) tableWrap.style.display = 'none';
+        clearSortBtn.style.display = 'none';
+        if (!options.isRightPane) state.csvPrintApi = null;
         applyJsonFilter(filterInput.value);
       }
     }
@@ -1258,6 +1497,7 @@
     let rawPretty = false;
     const draw = () => {
       resetSubbarAll();
+      state.csvPrintApi = null;
       addCompareAndRawMenuItems({
         isRaw: state.jsonRaw,
         onRedraw: options.onRedraw || (() => renderJsonView(text, isJsonl, options))
@@ -1401,10 +1641,15 @@
     }
 
     node._searchVal = '';
+    node._val = val;
     const isArr = Array.isArray(val);
     const openCh = isArr ? '[' : '{';
     const closeCh = isArr ? ']' : '}';
     let collapsed = depth >= 2;
+    const CHUNK_SIZE = 200;
+    let renderedCount = 0;
+    let childrenBuilt = false;
+    let moreRow = null;
 
     const toggle = document.createElement('span');
     toggle.className = 'json-toggle';
@@ -1418,12 +1663,62 @@
     const children = document.createElement('div');
     children.className = 'json-children';
     children.style.display = collapsed ? 'none' : 'block';
-    for (const [k, v, isArrItem] of entries) {
-      children.appendChild(buildJsonNode(k, v, depth + 1, {
-        parentPath: nodePath,
-        isArrayItem: isArrItem,
-        onHoverPath: ctx.onHoverPath
-      }));
+
+    function appendChunk(limit = CHUNK_SIZE) {
+      if (moreRow && moreRow.parentNode === children) {
+        moreRow.remove();
+        moreRow = null;
+      }
+      const nextEnd = Math.min(entries.length, renderedCount + limit);
+      const frag = document.createDocumentFragment();
+      for (let i = renderedCount; i < nextEnd; i++) {
+        const [k, v, isArrItem] = entries[i];
+        frag.appendChild(buildJsonNode(k, v, depth + 1, {
+          parentPath: nodePath,
+          isArrayItem: isArrItem,
+          onHoverPath: ctx.onHoverPath
+        }));
+      }
+      renderedCount = nextEnd;
+      children.appendChild(frag);
+      if (renderedCount < entries.length) {
+        const remain = entries.length - renderedCount;
+        moreRow = document.createElement('div');
+        moreRow.className = 'json-more-row';
+        const infoSpan = document.createElement('span');
+        infoSpan.textContent = `残り ${remain.toLocaleString()} 件`;
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'json-more-btn';
+        nextBtn.textContent = `+${Math.min(CHUNK_SIZE, remain).toLocaleString()} 件を表示`;
+        nextBtn.onclick = (e) => {
+          e.stopPropagation();
+          appendChunk(CHUNK_SIZE);
+        };
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.className = 'json-more-btn';
+        allBtn.textContent = 'すべて表示';
+        allBtn.onclick = (e) => {
+          e.stopPropagation();
+          appendChunk(entries.length - renderedCount);
+        };
+        moreRow.append(infoSpan, nextBtn, allBtn);
+        children.appendChild(moreRow);
+      }
+    }
+
+    function ensureChildren(renderAll = false) {
+      if (!childrenBuilt) {
+        childrenBuilt = true;
+        appendChunk(renderAll ? entries.length : CHUNK_SIZE);
+      } else if (renderAll && renderedCount < entries.length) {
+        appendChunk(entries.length - renderedCount);
+      }
+    }
+
+    if (!collapsed) {
+      ensureChildren(false);
     }
 
     const footer = document.createElement('div');
@@ -1433,6 +1728,7 @@
 
     const setCollapsed = (next) => {
       collapsed = !!next;
+      if (!collapsed) ensureChildren(false);
       toggle.textContent = collapsed ? '▶' : '▼';
       summaryEl.textContent = collapsed ? ` ... (${entries.length}件) ${closeCh}` : '';
       children.style.display = collapsed ? 'none' : 'block';
@@ -1440,6 +1736,7 @@
     };
     node._setCollapsed = setCollapsed;
     node._isCollapsed = () => collapsed;
+    node._ensureChildren = ensureChildren;
     row.classList.add('json-row-expandable');
     let downX = 0;
     let downY = 0;
@@ -1915,7 +2212,7 @@
         const data = info.ext === 'jsonl'
           ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
           : JSON.parse(text);
-        bodyEl.replaceChildren(buildJsonContainer(data, { isJsonl: info.ext === 'jsonl' }));
+        bodyEl.replaceChildren(buildJsonContainer(data, { isJsonl: info.ext === 'jsonl', isRightPane: true }));
       } catch (e) {
         renderRightCodeTable(text, info.ext, bodyEl);
       }
