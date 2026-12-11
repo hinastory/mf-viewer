@@ -1,0 +1,857 @@
+  /**
+   * 05-markdown-and-preview.js — Markdown/Marpパース・拡張レンダリング、Mermaid/MathJax確定処理、リンク簡易プレビューモーダル
+   * 依存: 01-core-state.js, 02-presentation-and-print.js, 03-modals-and-dnd.js, 06-outline-and-marp.js
+   */
+  // --- Markdown & Marp Renderer ---
+  function parseFrontmatter(text) {
+    const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+    if (!m) return { meta: {}, body: text };
+    const meta = {};
+    const lines = m[1].split(/\r?\n/);
+    let currentKey = null;
+    let blockLines = [];
+    for (const line of lines) {
+      if (currentKey && (/^\s+/.test(line) || line.trim() === '')) {
+        blockLines.push(line);
+        continue;
+      } else if (currentKey) {
+        meta[currentKey] = blockLines.join('\n').replace(/^ {2}/gm, '');
+        currentKey = null;
+        blockLines = [];
+      }
+      const kv = line.match(/^([a-zA-Z0-9_-]+):\s*(.*)$/);
+      if (kv) {
+        const k = kv[1];
+        const v = kv[2].trim();
+        if (v === '|' || v === '>') {
+          currentKey = k;
+        } else {
+          meta[k] = v.replace(/^['"]|['"]$/g, '');
+        }
+      }
+    }
+    if (currentKey) meta[currentKey] = blockLines.join('\n').replace(/^ {2}/gm, '');
+    return { meta, body: m[2] };
+  }
+
+  function protectMathAndMermaid(mdText) {
+    const mathTokens = [];
+    // Protect fenced code blocks first so $ inside code isn't treated as math
+    const codeTokens = [];
+    let tmp = mdText.replace(/```[\s\S]*?```/g, (m) => {
+      const id = `@@CODE_${codeTokens.length}@@`;
+      codeTokens.push(m);
+      return id;
+    });
+    tmp = tmp.replace(/`[^`\n]+`/g, (m) => {
+      const id = `@@CODE_${codeTokens.length}@@`;
+      codeTokens.push(m);
+      return id;
+    });
+    // Protect display math $$...$$
+    tmp = tmp.replace(/\$\$([\s\S]+?)\$\$/g, (m) => {
+      const id = `@@MATH_${mathTokens.length}@@`;
+      mathTokens.push(m);
+      return id;
+    });
+    // Protect inline math $...$
+    tmp = tmp.replace(/\$([^\n$]+?)\$/g, (m) => {
+      const id = `@@MATH_${mathTokens.length}@@`;
+      mathTokens.push(m);
+      return id;
+    });
+    // Restore code tokens
+    tmp = tmp.replace(/@@CODE_(\d+)@@/g, (_, i) => codeTokens[Number(i)]);
+    return { text: tmp, mathTokens };
+  }
+
+  const MD_ALERT_DEFS = {
+    note: { label: 'Note', icon: 'ℹ️' },
+    info: { label: 'Info', icon: 'ℹ️', alertClass: 'note' },
+    tip: { label: 'Tip', icon: '💡' },
+    important: { label: 'Important', icon: '❗' },
+    warning: { label: 'Warning', icon: '⚠️' },
+    caution: { label: 'Caution', icon: '🛑' }
+  };
+
+  function parseMarkdownAttrList(attrStr) {
+    const classes = [];
+    let id = '';
+    const styles = [];
+    const tokenRe = /#([a-zA-Z0-9_-]+)|\.([a-zA-Z0-9_-]+)|(width|height)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'}]+))/gi;
+    let m;
+    while ((m = tokenRe.exec(attrStr)) !== null) {
+      if (m[1]) id = m[1];
+      else if (m[2]) classes.push(m[2]);
+      else if (m[3]) {
+        const prop = m[3].toLowerCase();
+        const rawVal = (m[4] || m[5] || m[6] || '').trim();
+        if (/^\d+(?:\.\d+)?(?:px|%|em|rem|vw|vh|cm|mm|in|pt)?$/i.test(rawVal)) {
+          const val = /^\d+(?:\.\d+)?$/.test(rawVal) ? `${rawVal}px` : rawVal;
+          styles.push(`${prop}:${val}`);
+        }
+      }
+    }
+    return { id, classes, styles };
+  }
+
+  function applyMarkdownAttrsToEl(targetEl, attrs) {
+    if (!targetEl || !attrs) return;
+    if (attrs.id) targetEl.id = attrs.id;
+    if (attrs.classes && attrs.classes.length) {
+      attrs.classes.forEach(c => targetEl.classList.add(c));
+    }
+    if (attrs.styles && attrs.styles.length) {
+      const prev = (targetEl.getAttribute('style') || '').trim();
+      const sep = prev && !prev.endsWith(';') ? ';' : '';
+      targetEl.setAttribute('style', `${prev}${sep}${attrs.styles.join(';')};`);
+    }
+  }
+
+  function preprocessFencedDivs(md) {
+    const lines = md.split(/\r?\n/);
+    const out = [];
+    const stack = [];
+    let fenceChar = '';
+    let fenceLen = 0;
+    for (const line of lines) {
+      const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})(.*)$/);
+      if (fenceMatch) {
+        const fc = fenceMatch[1][0];
+        const fl = fenceMatch[1].length;
+        if (!fenceChar) {
+          fenceChar = fc;
+          fenceLen = fl;
+        } else if (fc === fenceChar && fl >= fenceLen && fenceMatch[2].trim() === '') {
+          fenceChar = '';
+          fenceLen = 0;
+        }
+        out.push(line);
+        continue;
+      }
+      if (fenceChar) {
+        out.push(line);
+        continue;
+      }
+      const closeMatch = line.match(/^\s{0,3}:::\s*$/);
+      if (closeMatch && stack.length > 0) {
+        const top = stack.pop();
+        out.push('');
+        out.push(top.isAlert ? '</div></div>' : '</div>');
+        out.push('');
+        continue;
+      }
+      const openMatch = line.match(/^\s{0,3}:::+\s*(.+?)\s*$/);
+      if (openMatch) {
+        const spec = openMatch[1].trim();
+        const alertMatch = spec.match(/^(note|info|tip|important|warning|caution)(?:\s+(.*))?$/i);
+        if (alertMatch) {
+          const key = alertMatch[1].toLowerCase();
+          const def = MD_ALERT_DEFS[key];
+          const kind = def.alertClass || key;
+          const titleText = (alertMatch[2] || '').trim() || def.label;
+          stack.push({ isAlert: true });
+          out.push(`<div class="md-alert md-alert-${kind}">`);
+          out.push(`<div class="md-alert-title">${def.icon} ${escapeHtml(titleText)}</div>`);
+          out.push('<div class="md-alert-body">');
+          out.push('');
+          continue;
+        }
+        let attrs;
+        if (spec.startsWith('{') && spec.endsWith('}')) {
+          attrs = parseMarkdownAttrList(spec.slice(1, -1));
+        } else {
+          const cls = spec.split(/\s+/).map(s => s.replace(/^\./, '')).filter(s => /^[a-zA-Z0-9_-]+$/.test(s));
+          attrs = { id: '', classes: cls, styles: [] };
+        }
+        const idAttr = attrs.id ? ` id="${escapeHtml(attrs.id)}"` : '';
+        const clsAttr = attrs.classes.length ? ` class="${escapeHtml(attrs.classes.join(' '))}"` : '';
+        stack.push({ isAlert: false });
+        out.push(`<div${idAttr}${clsAttr}>`);
+        out.push('');
+        continue;
+      }
+      out.push(line);
+    }
+    while (stack.length > 0) {
+      const top = stack.pop();
+      out.push('');
+      out.push(top.isAlert ? '</div></div>' : '</div>');
+    }
+    return out.join('\n');
+  }
+
+  function enhanceRenderedMarkdownHtml(html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+
+    // 1. GitHub Alerts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]
+    tmp.querySelectorAll('blockquote').forEach(bq => {
+      const firstP = bq.querySelector(':scope > p:first-child');
+      if (!firstP) return;
+      const m = firstP.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s*<br\s*\/?>|\r?\n|\s+|$)([\s\S]*)$/i);
+      if (!m) return;
+      const key = m[1].toLowerCase();
+      const def = MD_ALERT_DEFS[key];
+      if (!def) return;
+      const restHtml = (m[2] || '').trim();
+      if (restHtml) firstP.innerHTML = restHtml;
+      else firstP.remove();
+      const wrap = document.createElement('div');
+      wrap.className = `md-alert md-alert-${def.alertClass || key}`;
+      const titleEl = document.createElement('div');
+      titleEl.className = 'md-alert-title';
+      titleEl.textContent = `${def.icon} ${def.label}`;
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'md-alert-body';
+      while (bq.firstChild) bodyEl.appendChild(bq.firstChild);
+      wrap.append(titleEl, bodyEl);
+      bq.replaceWith(wrap);
+    });
+
+    // 2. Pandoc-style image attributes: ![alt](url){width=60% .center}
+    tmp.querySelectorAll('img').forEach(img => {
+      const next = img.nextSibling;
+      if (!next || next.nodeType !== Node.TEXT_NODE) return;
+      const m = next.nodeValue.match(/^\s*\{([^}\n]+)\}(.*)$/);
+      if (!m) return;
+      const attrs = parseMarkdownAttrList(m[1]);
+      if (!attrs.id && !attrs.classes.length && !attrs.styles.length) return;
+      applyMarkdownAttrsToEl(img, attrs);
+      next.nodeValue = m[2];
+    });
+
+    // 3. Heading & paragraph trailing attributes: ## Title {.highlight #sec1}
+    tmp.querySelectorAll('h1, h2, h3, h4, h5, h6, p').forEach(node => {
+      const last = node.lastChild;
+      if (!last || last.nodeType !== Node.TEXT_NODE) return;
+      const m = last.nodeValue.match(/^(.*?)\s+\{([^}\n]+)\}\s*$/);
+      if (!m) return;
+      const attrs = parseMarkdownAttrList(m[2]);
+      if (!attrs.id && !attrs.classes.length) return;
+      applyMarkdownAttrsToEl(node, attrs);
+      last.nodeValue = m[1];
+    });
+
+    // 4. Inline bracketed spans: [text]{.class #id}
+    const walker = document.createTreeWalker(tmp, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let tn;
+    while ((tn = walker.nextNode())) {
+      if (!tn.nodeValue || !tn.nodeValue.includes(']{')) continue;
+      if (tn.parentElement && tn.parentElement.closest('code, pre, script, style')) continue;
+      textNodes.push(tn);
+    }
+    textNodes.forEach(node => {
+      const val = node.nodeValue;
+      const re = /\[([^\[\]\n]+)\]\{([.#a-zA-Z0-9_\s-]+)\}/g;
+      let match;
+      let lastIdx = 0;
+      const frag = document.createDocumentFragment();
+      let changed = false;
+      while ((match = re.exec(val)) !== null) {
+        const attrs = parseMarkdownAttrList(match[2]);
+        if (!attrs.id && !attrs.classes.length) continue;
+        changed = true;
+        if (match.index > lastIdx) {
+          frag.appendChild(document.createTextNode(val.slice(lastIdx, match.index)));
+        }
+        const span = document.createElement('span');
+        span.textContent = match[1];
+        applyMarkdownAttrsToEl(span, attrs);
+        frag.appendChild(span);
+        lastIdx = re.lastIndex;
+      }
+      if (changed) {
+        if (lastIdx < val.length) frag.appendChild(document.createTextNode(val.slice(lastIdx)));
+        node.parentNode.replaceChild(frag, node);
+      }
+    });
+
+    return tmp.innerHTML;
+  }
+
+  async function loadDocumentCssFiles(cssMeta, baseFilePath) {
+    if (!cssMeta) return '';
+    const rawItems = String(cssMeta)
+      .split(/\r?\n|,/)
+      .map(s => s.trim().replace(/^[-*]\s*/, '').replace(/^["']|["']$/g, '').trim())
+      .filter(Boolean);
+    if (!rawItems.length) return '';
+    let result = '';
+    for (const item of rawItems) {
+      const { resolved } = resolveLinkTarget(item, baseFilePath || '');
+      let entry = resolved ? state.files.get(resolved) : null;
+      if (!entry) {
+        const targetName = item.split('/').pop().toLowerCase();
+        for (const [k, info] of state.files.entries()) {
+          if (info.ext === 'css' && k.split('/').pop().toLowerCase() === targetName) {
+            entry = info;
+            break;
+          }
+        }
+      }
+      if (entry && entry.file) {
+        try {
+          const text = await entry.file.text();
+          if (text) result += (result ? '\n' : '') + text;
+        } catch (_) {}
+      }
+    }
+    return result;
+  }
+
+  function scopeDocumentCss(cssText, scopeSelector = '.md-body') {
+    if (!cssText) return '';
+    if (cssText.includes(scopeSelector)) return cssText;
+    const normalized = cssText.replace(/(^|[,}\s])(html|body|:root)(?=[\s,{:.\[#])/gi, '$1:scope');
+    return `@scope (${scopeSelector}) {\n${normalized}\n}`;
+  }
+
+  function renderMdToHtml(mdRaw, filePath) {
+    const withDivs = preprocessFencedDivs(mdRaw);
+    const { text, mathTokens } = protectMathAndMermaid(withDivs);
+    const renderer = new marked.Renderer();
+    const origCode = renderer.code.bind(renderer);
+    renderer.code = function(code, infostring, escaped) {
+      // marked v12+ passes object { text, lang } or (code, lang)
+      let rawCode = typeof code === 'object' ? code.text : code;
+      let lang = typeof code === 'object' ? (code.lang || '') : (infostring || '');
+      if (lang.trim().toLowerCase() === 'mermaid') {
+        return `<div class="mermaid-wrap"><div class="mermaid">${escapeHtml(rawCode)}</div></div>`;
+      }
+      return origCode(code, infostring, escaped);
+    };
+    renderer.image = function(href, title, text) {
+      let url = typeof href === 'object' ? href.href : href;
+      let alt = typeof href === 'object' ? (href.text || '') : (text || '');
+      const resolved = resolveAssetUrl(url, filePath);
+      let style = '';
+      const wMatch = alt.match(/\bw:(\d+(?:px|%|cm|em|rem)?)/);
+      const hMatch = alt.match(/\bh:(\d+(?:px|%|cm|em|rem)?)/);
+      if (wMatch) style += `width:${wMatch[1]};`;
+      if (hMatch) style += `height:${hMatch[1]};`;
+      return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" style="${style}">`;
+    };
+    let html = marked.parse(text, { renderer, gfm: true, breaks: false });
+    html = enhanceRenderedMarkdownHtml(html);
+    html = html.replace(/@@MATH_(\d+)@@/g, (_, i) => escapeHtml(mathTokens[Number(i)]));
+    return html;
+  }
+
+  let mermaidRenderQueue = Promise.resolve();
+
+  function runMermaidSerialized(nodes) {
+    const list = Array.from(nodes || []);
+    if (!list.length) return Promise.resolve();
+    const task = async () => {
+      const pending = list.filter(n => n.isConnected && !n.querySelector('svg'));
+      if (!pending.length) return;
+      try {
+        await mermaid.run({ nodes: pending });
+      } catch (err) {
+        console.warn('Mermaid batch render warning:', err);
+      }
+      const remaining = pending.filter(n => n.isConnected && !n.querySelector('svg'));
+      for (const node of remaining) {
+        node.removeAttribute('data-processed');
+        try {
+          await mermaid.run({ nodes: [node] });
+        } catch (err) {
+          console.warn('Mermaid node render warning:', err);
+        }
+      }
+    };
+    mermaidRenderQueue = mermaidRenderQueue.then(task, task);
+    return mermaidRenderQueue;
+  }
+
+  async function finalizeDiagramsAndMath(container) {
+    container.querySelectorAll('a[href]').forEach(a => {
+      const h = (a.getAttribute('href') || '').trim();
+      if (/^(https?:|mailto:|tel:)/i.test(h)) {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+        if (/^https?:/i.test(h) && !a.querySelector('img, svg')) {
+          a.classList.add('ext-link');
+        }
+      }
+    });
+    if (window.hljs) {
+      container.querySelectorAll('pre code').forEach(block => {
+        if (!block.closest('.mermaid')) {
+          try { hljs.highlightElement(block); } catch (_) {}
+        }
+      });
+    }
+    const mermaidNodes = container.querySelectorAll('.mermaid');
+    if (mermaidNodes.length) {
+      mermaidNodes.forEach(m => {
+        const wrap = m.closest('.mermaid-wrap');
+        if (wrap && !wrap.dataset.raw && !m.querySelector('svg')) {
+          wrap.dataset.raw = m.textContent || '';
+        }
+      });
+      await runMermaidSerialized(mermaidNodes);
+    }
+    if (window.MathJax && MathJax.typesetPromise) {
+      try {
+        await MathJax.typesetPromise([container]);
+      } catch (err) {
+        console.warn('MathJax render warning:', err);
+      }
+    }
+  }
+
+  function slugifyHeading(s) {
+    return String(s || '').toLowerCase().trim()
+      .replace(/[^\w\u3041-\u3096\u30a1-\u30f6\u30fc\u4e00-\u9fff\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function findMarpSlideIndexForAnchor(slidesRaw, rawHash) {
+    let hash = '';
+    try { hash = decodeURIComponent(rawHash || '').trim(); } catch (_) { hash = (rawHash || '').trim(); }
+    if (!hash) return -1;
+    const sm = hash.match(/^slide-(\d+)$/i);
+    if (sm) {
+      const idx = Number(sm[1]) - 1;
+      if (idx >= 0 && idx < slidesRaw.length) return idx;
+    }
+    const targetSlug = slugifyHeading(hash);
+    const targetCompact = targetSlug.replace(/-/g, '');
+    for (let i = 0; i < slidesRaw.length; i++) {
+      const lines = slidesRaw[i].split(/\r?\n/);
+      let inFence = false;
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (/^```/.test(line)) { inFence = !inFence; continue; }
+        if (inFence) continue;
+        const hm = line.match(/^#{1,6}\s+(.+)$/);
+        if (hm) {
+          const hText = hm[1].trim();
+          const hSlug = slugifyHeading(hText);
+          if (hText === hash || (targetSlug && hSlug === targetSlug) || (targetCompact && hSlug.replace(/-/g, '') === targetCompact)) {
+            return i;
+          }
+        }
+      }
+    }
+    return -1;
+  }
+
+  function scrollToHeadingAnchor(rawHash) {
+    let hash = '';
+    try { hash = decodeURIComponent(rawHash || '').trim(); } catch (_) { hash = (rawHash || '').trim(); }
+    if (!hash) return;
+    const targetSlug = slugifyHeading(hash);
+    const targetCompact = targetSlug.replace(/-/g, '');
+    const candidates = el.contentArea.querySelectorAll('[id], .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6, .marp-inner h1, .marp-inner h2, .marp-inner h3');
+    for (const node of candidates) {
+      const txt = (node.textContent || '').trim();
+      const nodeSlug = slugifyHeading(txt);
+      if (node.id === hash || txt === hash || (targetSlug && nodeSlug === targetSlug) || (targetCompact && nodeSlug.replace(/-/g, '') === targetCompact)) {
+        node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+  }
+
+  function resolveLinkTarget(rawHref, basePath = state.activePath || '') {
+    const hashIdx = rawHref.indexOf('#');
+    const pathPart = (hashIdx >= 0 ? rawHref.slice(0, hashIdx) : rawHref).split('?')[0];
+    const hashPart = hashIdx >= 0 ? rawHref.slice(hashIdx + 1) : '';
+    let decoded = pathPart;
+    try { decoded = decodeURIComponent(pathPart); } catch (_) {}
+    let resolved = resolveRelativeFilePath(decoded, basePath);
+    if (!state.files.has(resolved)) {
+      const clean = decoded.replace(/^(\.\/|\/)+/, '');
+      for (const k of state.files.keys()) {
+        if (k === clean || k.endsWith('/' + clean)) {
+          resolved = k;
+          break;
+        }
+      }
+    }
+    return { resolved, decoded, hashPart };
+  }
+
+  let presPreviewTarget = null;
+  let presPreviewSeq = 0;
+  let presPreviewAnimSeq = 0;
+  let presPreviewCloseTimer = null;
+  let lastPresPreviewOrigin = null;
+  let presPreviewStyleEl = null;
+  let presPreviewResizeObs = null;
+
+  function animatePresPreviewOpen(origin) {
+    animateModalOpenFromOrigin({
+      modal: el.presPreviewModal,
+      cardSelector: '.pres-preview-card',
+      origin,
+      bumpSeq: () => ++presPreviewAnimSeq,
+      getSeq: () => presPreviewAnimSeq
+    });
+  }
+
+  function clearPresPreviewResources() {
+    if (presPreviewResizeObs) {
+      presPreviewResizeObs.disconnect();
+      presPreviewResizeObs = null;
+    }
+    if (presPreviewStyleEl) {
+      presPreviewStyleEl.remove();
+      presPreviewStyleEl = null;
+    }
+    if (state.customStyleEl) {
+      state.customStyleEl.disabled = false;
+    }
+  }
+
+  function closePresPreviewModal(immediate = false) {
+    presPreviewSeq++;
+    presPreviewAnimSeq++;
+    if (presPreviewCloseTimer) {
+      clearTimeout(presPreviewCloseTimer);
+      presPreviewCloseTimer = null;
+    }
+    animateModalCloseToOrigin({
+      modal: el.presPreviewModal,
+      cardSelector: '.pres-preview-card',
+      lastOrigin: lastPresPreviewOrigin,
+      immediate,
+      getSeq: () => presPreviewSeq,
+      setCloseTimer: (t) => { presPreviewCloseTimer = t; },
+      onFinish: () => {
+        clearPresPreviewResources();
+        if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
+        presPreviewTarget = null;
+        lastPresPreviewOrigin = null;
+      }
+    });
+  }
+
+  async function openPresPreviewModal(filePath, anchor = '', origin = null) {
+    const info = state.files.get(filePath);
+    if (!info || !el.presPreviewModal || !el.presPreviewBody) return;
+    if (presPreviewCloseTimer) {
+      clearTimeout(presPreviewCloseTimer);
+      presPreviewCloseTimer = null;
+    }
+    const wasVisible = el.presPreviewModal.classList.contains('visible') && !el.presPreviewModal.classList.contains('is-closing');
+    const seq = ++presPreviewSeq;
+    clearPresPreviewResources();
+    presPreviewTarget = { path: filePath, anchor };
+    if (!wasVisible) {
+      lastPresPreviewOrigin = origin;
+    }
+    const fname = filePath.split('/').pop() || filePath;
+    if (el.presPreviewTitle) el.presPreviewTitle.textContent = fname;
+    if (el.presPreviewPath) el.presPreviewPath.textContent = anchor ? `${filePath}#${anchor}` : filePath;
+    if (el.presPreviewBadge) el.presPreviewBadge.textContent = (info.ext || 'FILE').toUpperCase();
+    el.presPreviewBody.innerHTML = '<div class="viewer-loading"><div class="loading-spinner"></div><div>プレビューを読み込み中...</div></div>';
+    el.presPreviewBody.scrollTop = 0;
+    if (!wasVisible) {
+      animatePresPreviewOpen(origin);
+    } else {
+      el.presPreviewModal.classList.remove('is-closing');
+      el.presPreviewModal.classList.add('visible', 'is-open');
+    }
+
+    try {
+      if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg'].includes(info.ext)) {
+        let url = state.blobUrls.get(filePath);
+        if (!url) {
+          url = URL.createObjectURL(info.file);
+          state.blobUrls.set(filePath, url);
+        }
+        el.presPreviewBody.innerHTML = `<img class="pres-preview-media" src="${url}" alt="${escapeHtml(fname)}">`;
+        return;
+      }
+      if (info.ext === 'pdf') {
+        let url = state.blobUrls.get(filePath);
+        if (!url) {
+          url = URL.createObjectURL(info.file);
+          state.blobUrls.set(filePath, url);
+        }
+        el.presPreviewBody.innerHTML = `<iframe class="pres-preview-pdf" src="${url}" title="${escapeHtml(fname)}"></iframe>`;
+        return;
+      }
+      if (info.ext === 'csv' || info.ext === 'tsv') {
+        const buf = await info.file.arrayBuffer();
+        if (seq !== presPreviewSeq) return;
+        const decoder = new TextDecoder(state.csvEncoding || 'utf-8');
+        const text = decoder.decode(buf);
+        const parsed = Papa.parse(text, { delimiter: info.ext === 'tsv' ? '\t' : '', skipEmptyLines: true });
+        const rows = parsed.data || [];
+        const maxRows = 50;
+        const slice = rows.slice(0, maxRows);
+        let html = '';
+        if (rows.length > maxRows) {
+          html += `<div class="pres-preview-note">先頭 ${maxRows} 行のみ表示中（全 ${rows.length} 行）。全体・検索・ソートは「ファイルを表示」から開けます。</div>`;
+        }
+        if (slice.length === 0) {
+          html += '<div class="pres-preview-note">データがありません。</div>';
+        } else {
+          const header = slice[0];
+          const bodyRows = slice.slice(1);
+          html += '<div class="pres-preview-table-wrap"><table class="pres-preview-table"><thead><tr>' + header.map(c => `<th>${escapeHtml(String(c ?? ''))}</th>`).join('') + '</tr></thead><tbody>' + bodyRows.map(r => '<tr>' + header.map((_, i) => `<td>${escapeHtml(String(r[i] ?? ''))}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+        }
+        el.presPreviewBody.innerHTML = html;
+        return;
+      }
+      const text = await info.file.text();
+      if (seq !== presPreviewSeq) return;
+      if (info.ext === 'md' || info.ext === 'markdown') {
+        const { meta, body } = parseFrontmatter(text);
+        const isMarp = meta.marp === 'true';
+        if (isMarp) {
+          let combinedCss = '';
+          if (meta.theme) {
+            combinedCss += await loadMarpThemeCss(meta.theme, filePath);
+            if (seq !== presPreviewSeq) return;
+          }
+          if (meta.style) {
+            combinedCss += (combinedCss ? '\n' : '') + meta.style;
+          }
+          if (state.customStyleEl) {
+            state.customStyleEl.disabled = true;
+          }
+          if (combinedCss) {
+            presPreviewStyleEl = document.createElement('style');
+            presPreviewStyleEl.textContent = combinedCss;
+            document.head.appendChild(presPreviewStyleEl);
+          }
+          const slidesRaw = splitMarpSlides(body);
+          if (el.presPreviewBadge) el.presPreviewBadge.textContent = `MARP (${slidesRaw.length}枚)`;
+          const grid = document.createElement('div');
+          grid.className = 'slide-deck-grid pres-preview-slide-grid';
+          slidesRaw.forEach((sRaw, idx) => {
+            const card = document.createElement('div');
+            card.className = 'slide-grid-card';
+            const stage = document.createElement('div');
+            stage.className = 'slide-grid-stage';
+            stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
+            card.appendChild(stage);
+            grid.appendChild(card);
+          });
+          el.presPreviewBody.innerHTML = '';
+          el.presPreviewBody.appendChild(grid);
+          const updateGridScales = () => updateSlideGridCardScales(grid);
+          updateGridScales();
+          requestAnimationFrame(updateGridScales);
+          if (window.ResizeObserver) {
+            presPreviewResizeObs = new ResizeObserver(updateGridScales);
+            presPreviewResizeObs.observe(grid);
+          }
+          await finalizeDiagramsAndMath(grid);
+          if (seq !== presPreviewSeq) return;
+          if (anchor) {
+            const decodedAnchor = safeDecodeHashPart(anchor);
+            const slideMatch = decodedAnchor.match(/^slide-(\d+)$/i);
+            if (slideMatch) {
+              const idx = Math.max(0, Math.min(slidesRaw.length - 1, parseInt(slideMatch[1], 10) - 1));
+              const cards = grid.querySelectorAll('.slide-grid-card');
+              if (cards[idx]) cards[idx].scrollIntoView({ block: 'start' });
+            } else {
+              const targetEl = grid.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || grid.querySelector(`[id="${CSS.escape(anchor)}"]`);
+              const card = targetEl && targetEl.closest('.slide-grid-card');
+              if (card) card.scrollIntoView({ block: 'start' });
+              else if (targetEl) targetEl.scrollIntoView({ block: 'start' });
+            }
+          }
+          return;
+        }
+        let docCss = '';
+        if (meta.css) {
+          docCss += await loadDocumentCssFiles(meta.css, filePath);
+          if (seq !== presPreviewSeq) return;
+        }
+        if (meta.style) {
+          docCss += (docCss ? '\n' : '') + meta.style;
+        }
+        if (docCss) {
+          presPreviewStyleEl = document.createElement('style');
+          presPreviewStyleEl.textContent = scopeDocumentCss(docCss, '#presPreviewBody .md-body');
+          document.head.appendChild(presPreviewStyleEl);
+        }
+        const mdHtml = renderMdToHtml(body, filePath);
+        el.presPreviewBody.innerHTML = `<div class="md-body">${mdHtml}</div>`;
+        await finalizeDiagramsAndMath(el.presPreviewBody);
+        if (seq !== presPreviewSeq) return;
+        if (anchor) {
+          const decodedAnchor = safeDecodeHashPart(anchor);
+          const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`);
+          if (targetEl) targetEl.scrollIntoView({ block: 'start' });
+        }
+        return;
+      }
+      if (info.ext === 'mmd' || info.ext === 'mermaid') {
+        el.presPreviewBody.innerHTML = `<div class="mermaid">${escapeHtml(text)}</div>`;
+        await finalizeDiagramsAndMath(el.presPreviewBody);
+        return;
+      }
+      let displayText = text;
+      if (info.ext === 'json') {
+        try { displayText = JSON.stringify(JSON.parse(text), null, 2); } catch (_) {}
+      }
+      const lines = displayText.split(/\r?\n/);
+      const maxLines = 300;
+      const maxChars = 60000;
+      let truncated = false;
+      if (lines.length > maxLines) {
+        displayText = lines.slice(0, maxLines).join('\n');
+        truncated = true;
+      }
+      if (displayText.length > maxChars) {
+        displayText = displayText.slice(0, maxChars);
+        truncated = true;
+      }
+      const noteHtml = truncated ? `<div class="pres-preview-note">先頭部分のみ表示中（全 ${lines.length} 行）。全体は「ファイルを表示」から開けます。</div>` : '';
+      let codeHtml = escapeHtml(displayText);
+      if (typeof hljs !== 'undefined') {
+        try {
+          if (info.ext && hljs.getLanguage(info.ext)) {
+            codeHtml = hljs.highlight(displayText, { language: info.ext }).value;
+          } else {
+            codeHtml = hljs.highlightAuto(displayText).value;
+          }
+        } catch (_) {}
+      }
+      el.presPreviewBody.innerHTML = `${noteHtml}<pre class="pres-preview-pre"><code>${codeHtml}</code></pre>`;
+    } catch (err) {
+      if (seq !== presPreviewSeq) return;
+      el.presPreviewBody.innerHTML = `<div class="pres-preview-note">プレビューの読み込みに失敗しました: ${escapeHtml(err && err.message ? err.message : String(err))}</div>`;
+    }
+  }
+
+  if (el.presPreviewCloseBtn) {
+    el.presPreviewCloseBtn.addEventListener('click', closePresPreviewModal);
+  }
+  if (el.presPreviewModal) {
+    el.presPreviewModal.addEventListener('click', (e) => {
+      if (e.target === el.presPreviewModal) closePresPreviewModal();
+    });
+  }
+  if (el.presPreviewOpenBtn) {
+    el.presPreviewOpenBtn.addEventListener('click', async () => {
+      if (!presPreviewTarget) return;
+      const { path, anchor } = presPreviewTarget;
+      closePresPreviewModal(true);
+      const parts = path.split('/');
+      for (let i = 0; i < parts.length - 1; i++) {
+        state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
+      }
+      const wasPres = !!state.presentationMode;
+      if (wasPres) {
+        saveScrollStateToHistory();
+        exitPresentationMode();
+      }
+      await openFile(path, { anchor, skipPreSaveScroll: wasPres });
+    });
+  }
+  function openExternalHref(rawHref) {
+    if (state.presentationMode && /^https?:/i.test(rawHref)) {
+      const sw = (window.screen && window.screen.availWidth) || 1280;
+      const sh = (window.screen && window.screen.availHeight) || 800;
+      const w = Math.min(1100, Math.max(720, Math.floor(sw * 0.78)));
+      const h = Math.min(800, Math.max(540, Math.floor(sh * 0.82)));
+      const left = Math.max(0, Math.floor((sw - w) / 2));
+      const top = Math.max(0, Math.floor((sh - h) / 2));
+      window.open(rawHref, '_blank', `popup=yes,width=${w},height=${h},left=${left},top=${top},noopener,noreferrer`);
+    } else {
+      window.open(rawHref, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  if (el.presPreviewBody) {
+    el.presPreviewBody.addEventListener('click', async (e) => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const rawHref = (a.getAttribute('href') || '').trim();
+      if (!rawHref) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
+        openExternalHref(rawHref);
+        return;
+      }
+      if (rawHref.startsWith('#')) {
+        const anchor = safeDecodeHashPart(rawHref.slice(1));
+        const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`);
+        if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      const base = (presPreviewTarget && presPreviewTarget.path) || state.activePath || '';
+      const { resolved, hashPart } = resolveLinkTarget(rawHref, base);
+      if (state.files.has(resolved)) {
+        await openPresPreviewModal(resolved, hashPart);
+      }
+    });
+  }
+
+  async function navigateToHref(rawHref, origin = null) {
+    if (!rawHref) return;
+    if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
+      openExternalHref(rawHref);
+      return;
+    }
+    if (rawHref.startsWith('#')) {
+      const anchor = rawHref.slice(1);
+      if (state.activeMarpSlides && !state.slideGrid) {
+        const targetIdx = findMarpSlideIndexForAnchor(state.activeMarpSlides.slidesRaw, anchor);
+        if (targetIdx >= 0 && targetIdx !== state.slideIndex) {
+          state.slideIndex = targetIdx;
+          await renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
+        }
+      }
+      scrollToHeadingAnchor(anchor);
+      if (state.activePath) updateViewerHistory(state.activePath, anchor, false);
+      return;
+    }
+    const { resolved, decoded, hashPart } = resolveLinkTarget(rawHref);
+    if (state.files.has(resolved)) {
+      await openPresPreviewModal(resolved, hashPart, origin);
+    } else if (el.currentFileMeta) {
+      const prev = el.currentFileMeta.innerHTML;
+      el.currentFileMeta.textContent = `リンク先が見つかりません: ${resolved || decoded}`;
+      setTimeout(() => {
+        if (el.currentFileMeta && el.currentFileMeta.textContent.startsWith('リンク先が見つかりません:')) {
+          el.currentFileMeta.innerHTML = prev;
+        }
+      }, 3500);
+    }
+  }
+
+  el.contentArea.addEventListener('click', async (e) => {
+    const a = e.target.closest('a[href]');
+    if (a) {
+      const rawHref = (a.getAttribute('href') || '').trim();
+      if (!rawHref) return;
+      e.preventDefault();
+      e.stopPropagation();
+      await navigateToHref(rawHref, getLinkOriginPoint(a, e));
+      return;
+    }
+
+    if (state.presentationMode && state.presTool !== 'laser') return;
+    if (e.target.closest('.panzoom-stage, .vcs-diff-img-card, .slide-grid-notes-btn, .slide-controls, .csv-container, .code-viewer')) return;
+
+    const mmdWrap = e.target.closest('.md-body .mermaid-wrap, .marp-inner .mermaid-wrap');
+    if (mmdWrap && mmdWrap.querySelector('svg')) {
+      e.preventDefault();
+      e.stopPropagation();
+      openMediaLightboxForMermaid(mmdWrap, e);
+      return;
+    }
+
+    const imgEl = e.target.closest('.md-body img, .marp-inner img');
+    if (imgEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      openMediaLightboxForImg(imgEl, e);
+    }
+  });
+

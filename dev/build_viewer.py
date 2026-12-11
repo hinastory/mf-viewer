@@ -30,9 +30,13 @@ git_reader_js = load_lib("git-reader.js")
 hljs_css = (libs_dir / "hljs-dark.min.css").read_text(encoding="utf-8")
 
 template_html = (src_dir / "template.html").read_text(encoding="utf-8")
-styles_css = (src_dir / "styles.css").read_text(encoding="utf-8")
+styles_css = "".join(
+    p.read_text(encoding="utf-8") for p in sorted((src_dir / "css").glob("*.css"))
+)
 third_party_licenses = (repo_dir / "THIRD_PARTY_LICENSES.md").read_text(encoding="utf-8")
-app_js_raw = (src_dir / "app.js").read_text(encoding="utf-8").replace(
+app_js_raw = "".join(
+    p.read_text(encoding="utf-8") for p in sorted((src_dir / "js").glob("*.js"))
+).replace(
     "__THIRD_PARTY_LICENSES_JSON__",
     json.dumps(third_party_licenses, ensure_ascii=False),
 )

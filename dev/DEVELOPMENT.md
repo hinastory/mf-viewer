@@ -14,7 +14,7 @@
 | `THIRD_PARTY_LICENSES.md` | 使用サードパーティ OSS のライセンス一覧・著作権表示（配布対象・ビルド時に `viewer.html` へ埋め込み） |
 | `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `catalog/`（高品質カタログ見本）, `others/`, `slides/`, `workbook/datapackage.json`） |
 | `dev/eval/` | 機能検証用の評価サンプル（`overflow_test.md`, `md_style_test.md`, `md_style_test.css`） |
-| `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`styles.css`（スタイルシート）、`app.js`（アプリケーションロジック） |
+| `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`css/`（`01-*.css`〜`06-*.css` の機能別スタイルシート）、`js/`（`01-*.js`〜`09-*.js` の機能別アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
 | `dev/libs/` | `viewer.html` にインライン埋め込みするオフライン用サードパーティ OSS ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`）および、MF Viewer 本体の独自コード（サードパーティ OSS ではない）である `git-reader.js`・サーバー配信時注入用の `server-bridge.js` |
 | `server/mf-server.py` | リモートコンテナ等向けの読み取り専用 HTTP ブリッジサーバー（Python 3 標準ライブラリのみ、配信時のみ `server-bridge.js` を注入） |
@@ -28,7 +28,7 @@
 ## 2. 開発ルール
 
 1. **`viewer.html` を直接編集しない**
-   * HTML / CSS / JavaScript の変更は必ず `dev/src/`（`template.html` / `styles.css` / `app.js`）または `dev/build_viewer.py` に対して行い、`python3 dev/build_viewer.py` で `viewer.html` を再生成する。
+   * HTML / CSS / JavaScript の変更は必ず `dev/src/`（`template.html` / `css/*.css` / `js/*.js`）または `dev/build_viewer.py` に対して行い、`python3 dev/build_viewer.py` で `viewer.html` を再生成する。
 2. **完全オフライン・単一HTML制約を守る**
    * 外部CDNや外部フォントへの参照を追加しない。新規ライブラリが必要な場合は `dev/libs/` に配置し、`dev/build_viewer.py` の `load_lib()` 経由で埋め込む（`</script>` エスケープ処理を維持すること）。
 3. **既存ショートカット・操作系の互換性を維持する**
@@ -54,18 +54,22 @@ python3 dev/build_viewer.py
 
 ### 3.2 JavaScript 構文チェック（必須）
 
-編集中の `dev/src/app.js` 単体および、ビルド後の `viewer.html` 内の最後の `<script>` ブロック（アプリケーション本体）を抽出して `node --check` で構文エラーがないことを必ず確認します。
+編集中の `dev/src/js/*.js` を結合したスクリプトおよび、ビルド後の `viewer.html` 内の最後の `<script>` ブロック（アプリケーション本体）を抽出して `node --check` で構文エラーがないことを必ず確認します。
 
 ```bash
-node --check dev/src/app.js
 python3 -c '
-import re, subprocess, tempfile
+import pathlib, re, subprocess, tempfile
+joined_js = "\n".join(p.read_text(encoding="utf-8") for p in sorted(pathlib.Path("dev/src/js").glob("*.js")))
+with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+    f.write(joined_js)
+    p_src = f.name
+subprocess.run(["node", "--check", p_src], check=True)
 html = open("viewer.html", encoding="utf-8").read()
 scripts = re.findall(r"<script>([\s\S]*?)</script>", html)
 with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
     f.write(scripts[-1])
-    p = f.name
-subprocess.run(["node", "--check", p], check=True)
+    p_out = f.name
+subprocess.run(["node", "--check", p_out], check=True)
 print("node --check passed")
 '
 ```
@@ -127,7 +131,7 @@ print("node --check passed")
 ## 4. 引き継ぎ・実装上の注意点
 
 * **Marp ページネーションのセレクタ**: キーボード・ホイールハンドラは `.slide-controls .slide-first-btn` / `.slide-prev-btn` / `.slide-next-btn` / `.slide-last-btn` をクラス名で参照しています。`:first-child` / `:last-child` に戻さないこと。
-* **ソース分割とプレースホルダー（`dev/src/`）**: HTML（`template.html`）・CSS（`styles.css`）・JS（`app.js`）は分離されており、`build_viewer.py` が `<!-- __INLINE_STYLES__ -->`、`/* __HLJS_CSS__ */`、`<!-- __INLINE_LIBS__ -->`、`<!-- __APP_SCRIPT__ -->`、`__APP_VERSION__` を置換して単一ファイルを生成します。ライブラリ埋め込み時の `</script>` エスケープ処理は `build_viewer.py` 側で維持されています。
+* **ソース分割とプレースホルダー（`dev/src/`）**: HTML（`template.html`）・CSS（`css/01-*.css`〜`06-*.css`）・JS（`js/01-*.js`〜`09-*.js`）は分離されており、`build_viewer.py` が `<!-- __INLINE_STYLES__ -->`、`/* __HLJS_CSS__ */`、`<!-- __INLINE_LIBS__ -->`、`<!-- __APP_SCRIPT__ -->`、`__APP_VERSION__` を置換して単一ファイルを生成します。ライブラリ埋め込み時の `</script>` エスケープ処理は `build_viewer.py` 側で維持されています。
 * **Mermaid 描画の直列化と `.marp-slide-frame` 幅上限**: `mermaid.run()` を複数箇所（サムネイルと印刷用デッキ等）から並列呼び出しすると描画競合で生テキストになるため、必ず `runMermaidSerialized()`（`mermaidRenderQueue`）を経由すること。また `.marp-slide-frame` は CSS で `max-width: 960px` を持つため、通常プレビュー拡大時は `updatePresentationSlideScale()` 内で `frameEl.style.maxWidth = 'none'` を指定して上書きしている。
 * **`file-view-mode` の高さ計算**: `body.file-view-mode` 時は `header.topbar`（`52px`）が非表示になるため、CSV・画像・PanZoom・コード・PDF・HTMLプレビューの `calc(100vh - ...)` を個別に上書きしています。新しいフルハイト要素を追加する場合は `body.file-view-mode` 側の高さ調整も合わせて定義してください。
 * **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_favorite_items`, `mv_auto_reload`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_split_compare`, `mv_show_raw`, `mv_slide_grid`, `mv_mini_preview`, `mv_code_wrap`, `mv_compare_ratio`, `mv_last_compare`, `mv_vcs_width`, `mv_vcs_open`, `mv_fs_gitignore`, `mv_fs_case`, `mv_fs_cat_doc`, `mv_fs_cat_render`, `mv_fs_cat_data`, `mv_fs_cat_lang`, `mv_fs_left_w`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。

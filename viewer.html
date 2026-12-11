@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%232563eb%22/%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22/%3E%3Cline%20x1%3D%2238%22%20y1%3D%2238%22%20x2%3D%2250%22%20y2%3D%2250%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
 <script>try{if(localStorage.getItem('mv_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mv_last_dir_name')){document.documentElement.classList.add('mv-restoring');if(localStorage.getItem('mv_file_view_mode')==='true'||localStorage.getItem('mv_presentation_mode')==='true')document.documentElement.classList.add('mv-restoring-file-view');}}catch(_){}</script>
 <style>
+/* 01-base-layout.css — CSS変数・テーマ、ヘッダー/サブバー、サイドバー、ドラッグ＆ドロップUI */
   :root {
     --bg: #f8fafc;
     --surface: #ffffff;
@@ -989,6 +990,7 @@
     transition: opacity 0.14s ease, visibility 0s;
   }
 
+/* 02-markdown-and-marp.css — Markdown本文・アラート・数式、Marpスライド・一覧グリッド・プレゼンモード */
   /* Markdown Document View */
   .md-body {
     max-width: 900px;
@@ -1491,6 +1493,7 @@
   }
   .marp-notes summary { cursor: pointer; font-weight: 600; color: var(--text-muted); }
 
+/* 03-viewers-and-compare.css — CSVテーブル、JSON/Data Package、コード・画像・PDF・Mermaid、2画面比較表示 */
   /* CSV Table View */
   .csv-container {
     background: var(--surface);
@@ -1994,6 +1997,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     box-shadow: var(--shadow);
   }
 
+/* 04-modals-and-menus.css — ファイル選択・セル詳細・ガイド・About/ライセンス・簡易プレビュー・ライトボックス */
   /* Open File Modal */
   .modal-backdrop {
     position: fixed;
@@ -3072,6 +3076,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     border-color: var(--border);
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   }
+/* 05-vcs-and-search.css — Git/jj履歴・差分ビューア、ドキュメント内検索バー、フォルダ全文検索モーダル */
   /* --- VCS History & Diff Viewer --- */
   .vcs-history-btn {
     display: inline-flex;
@@ -4154,6 +4159,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     background: rgba(234, 179, 8, 0.12);
   }
 
+/* 06-print.css — 印刷レイアウト（@media print・Marp印刷デッキ・CSV全行展開） */
   /* --- Print Layout --- */
   .print-doc-header { display: none; }
   .print-marp-deck {
@@ -4665,7 +4671,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.17.20261211143038</div>
+    <div class="about-meta">Version 0.9.17.20261211150359</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -10865,6 +10871,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
 </script>
 <script>
+/**
+ * 01-core-state.js — アプリ全体の初期化、定数、状態管理（state）、DOM参照（el）、テーマ・IndexedDB・表示モード制御
+ * 依存: なし（IIFEの先頭ファイル。02〜09のすべてのファイルから参照される）
+ */
 (() => {
   mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
 
@@ -11634,6 +11644,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!active) hidePresLaser();
   }
 
+  /**
+   * 02-presentation-and-print.js — プレゼンモード（全画面・描画ツール・レーザー・発表者ノート）と印刷レイアウト制御
+   * 依存: 01-core-state.js / 共通関数: updateSlideGridCardScales
+   */
   function updatePresentationSlideScale() {
     const stageEl = document.querySelector('.slide-stage');
     const frameEl = stageEl ? stageEl.querySelector('.marp-slide-frame') : null;
@@ -12277,13 +12291,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return state.printMarpPromise;
   }
 
-  function refreshGridScalesForPrint() {
-    if (!el.contentArea) return;
-    el.contentArea.querySelectorAll('.slide-grid-card').forEach(c => {
+  function updateSlideGridCardScales(container) {
+    if (!container) return;
+    container.querySelectorAll('.slide-grid-card').forEach(c => {
       const w = c.clientWidth;
       const st = c.firstElementChild;
       if (st && w > 0) st.style.transform = `scale(${w / 960})`;
     });
+  }
+
+  function refreshGridScalesForPrint() {
+    updateSlideGridCardScales(el.contentArea);
   }
 
   function prepareForPrintSync() {
@@ -12331,7 +12349,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       await openGuide();
     });
   }
-
+  /**
+   * 03-modals-and-dnd.js — モーダル（About / ライセンス / 比較選択 / セル詳細 / 起点アニメーション共通ヘルパー）、自動リロード、ファイルD&D
+   * 依存: 01-core-state.js / 共通関数: getLinkOriginPoint, prefersReducedMotion, animateModalOpenFromOrigin, animateModalCloseToOrigin
+   */
   const THIRD_PARTY_LICENSES_MD = "# Third-Party Licenses\n\nMF Viewer (`viewer.html`) には、オフライン動作を実現するために以下のサードパーティ製オープンソースソフトウェア（OSS）がバンドルされています。各ライブラリの著作権およびライセンスはそれぞれの著作者に帰属します。\n\n## バンドルライブラリ一覧\n\n| ライブラリ | バージョン | 用途 | ライセンス | 配布元 |\n| :--- | :--- | :--- | :--- | :--- |\n| **marked** | 15.0.12 | Markdown パース・HTML 変換 | MIT | https://github.com/markedjs/marked |\n| **Papa Parse** | 5.7.1 | CSV / TSV パース | MIT | https://github.com/mholt/PapaParse |\n| **Highlight.js** | 11.12.0 | コードブロックのシンタックスハイライト | BSD-3-Clause | https://github.com/highlightjs/highlight.js |\n| **GitHub Syntax Dark (Primer)** | 2021-05-15 | Highlight.js 用ダークテーマ CSS | MIT | https://github.com/primer/github-syntax-dark |\n| **Mermaid** | 11.17.2 | フローチャート・シーケンス図等の描画 | MIT | https://github.com/mermaid-js/mermaid |\n| **MathJax** | 3.2.2 | LaTeX 数式の SVG レンダリング | Apache-2.0 | https://github.com/mathjax/MathJax |\n\n---\n\n## 各ライブラリの著作権表示・ライセンス情報\n\n### 1. marked (v15.0.12)\n- **Copyright**: Copyright (c) 2011-2025, Christopher Jeffrey\n- **License**: MIT License (https://opensource.org/licenses/MIT)\n- **Repository**: https://github.com/markedjs/marked\n\n### 2. Papa Parse (v5.7.1)\n- **Copyright**: Copyright (c) 2015 Matthew Holt\n- **License**: MIT License (https://opensource.org/licenses/MIT)\n- **Repository**: https://github.com/mholt/PapaParse\n\n### 3. Highlight.js (v11.12.0)\n- **Copyright**: Copyright (c) 2006-2026 Josh Goebel <hello@joshgoebel.com> and other contributors\n- **License**: BSD 3-Clause License (https://opensource.org/licenses/BSD-3-Clause)\n- **Repository**: https://github.com/highlightjs/highlight.js\n\n### 4. GitHub Syntax Dark / Highlight.js GitHub Dark Theme\n- **Author / Maintainer**: github.com / @Hirse (Updated: 2021-05-15)\n- **License**: MIT License (https://opensource.org/licenses/MIT)\n- **Repository**: https://github.com/primer/github-syntax-dark\n\n### 5. Mermaid (v11.17.2)\n- **Copyright**: Copyright (c) 2014 - 2022 Knut Sveidqvist\n- **License**: MIT License (https://opensource.org/licenses/MIT)\n- **Repository**: https://github.com/mermaid-js/mermaid\n\n### 6. MathJax (v3.2.2)\n- **Copyright**: Copyright (c) 2009-2022 The MathJax Consortium (bundles `speech-rule-engine` v4.0.6, Apache-2.0)\n- **License**: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)\n- **Repository**: https://github.com/mathjax/MathJax\n";
   function openAboutModal() {
     if (el.aboutCopyBtn) el.aboutCopyBtn.textContent = 'Copy';
@@ -12415,14 +12436,25 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
-  let mediaLightboxSeq = 0;
-  let mediaLightboxAnimSeq = 0;
-  let mediaLightboxCloseTimer = null;
-  let lastMediaLightboxOrigin = null;
+  function getLinkOriginPoint(targetEl, event) {
+    if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
+      return { x: event.clientX, y: event.clientY };
+    }
+    if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
+      const rect = targetEl.getBoundingClientRect();
+      if (rect.width > 0 || rect.height > 0) {
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }
+    }
+    return null;
+  }
 
-  function animateMediaLightboxOpen(origin) {
-    const modal = el.mediaLightboxModal;
-    const card = modal && modal.querySelector('.lightbox-modal-card');
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function animateModalOpenFromOrigin({ modal, cardSelector, origin, bumpSeq, getSeq }) {
+    const card = modal && modal.querySelector(cardSelector);
     if (!modal || !card) return;
     if (prefersReducedMotion()) {
       modal.classList.remove('is-closing');
@@ -12432,7 +12464,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       card.style.transition = '';
       return;
     }
-    const animId = ++mediaLightboxAnimSeq;
+    const animId = bumpSeq();
     modal.classList.remove('is-closing', 'is-open');
     modal.classList.add('visible');
     card.style.transition = 'none';
@@ -12452,18 +12484,72 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     void card.offsetWidth;
     card.style.transition = '';
     requestAnimationFrame(() => {
-      if (animId !== mediaLightboxAnimSeq) return;
+      if (animId !== getSeq()) return;
       modal.classList.add('is-open');
       card.style.transform = 'translate3d(0, 0, 0) scale(1)';
       card.style.opacity = '1';
     });
     const cleanup = () => {
-      if (animId !== mediaLightboxAnimSeq) return;
+      if (animId !== getSeq()) return;
       card.style.transform = '';
       card.style.opacity = '';
     };
     card.addEventListener('transitionend', cleanup, { once: true });
     setTimeout(cleanup, 340);
+  }
+
+  function animateModalCloseToOrigin({ modal, cardSelector, lastOrigin, immediate, getSeq, setCloseTimer, onFinish }) {
+    const card = modal && modal.querySelector(cardSelector);
+    if (!modal || !modal.classList.contains('visible') || immediate === true || prefersReducedMotion() || !card) {
+      if (onFinish) onFinish();
+      if (modal) modal.classList.remove('visible', 'is-open', 'is-closing');
+      if (card) {
+        card.style.transform = '';
+        card.style.opacity = '';
+        card.style.transition = '';
+      }
+      return;
+    }
+    const closeSeq = getSeq();
+    const rect = card.getBoundingClientRect();
+    let dx = 0;
+    let dy = 12;
+    let endScale = 0.92;
+    if (lastOrigin && rect.width > 0 && rect.height > 0) {
+      dx = lastOrigin.x - (rect.left + rect.width / 2);
+      dy = lastOrigin.y - (rect.top + rect.height / 2);
+      endScale = 0.16;
+    }
+    modal.classList.remove('is-open');
+    modal.classList.add('is-closing');
+    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${endScale})`;
+    card.style.opacity = '0';
+    const finishClose = () => {
+      if (closeSeq !== getSeq()) return;
+      setCloseTimer(null);
+      if (onFinish) onFinish();
+      modal.classList.remove('visible', 'is-open', 'is-closing');
+      card.style.transform = '';
+      card.style.opacity = '';
+      card.style.transition = '';
+    };
+    card.addEventListener('transitionend', finishClose, { once: true });
+    setCloseTimer(setTimeout(finishClose, 220));
+  }
+
+  let mediaLightboxSeq = 0;
+  let mediaLightboxAnimSeq = 0;
+  let mediaLightboxCloseTimer = null;
+  let lastMediaLightboxOrigin = null;
+
+  function animateMediaLightboxOpen(origin) {
+    animateModalOpenFromOrigin({
+      modal: el.mediaLightboxModal,
+      cardSelector: '.lightbox-modal-card',
+      origin,
+      bumpSeq: () => ++mediaLightboxAnimSeq,
+      getSeq: () => mediaLightboxAnimSeq
+    });
   }
 
   function closeMediaLightbox(immediate = false) {
@@ -12475,46 +12561,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       clearTimeout(mediaLightboxCloseTimer);
       mediaLightboxCloseTimer = null;
     }
-    const card = modal.querySelector('.lightbox-modal-card');
-    if (!modal.classList.contains('visible') || immediate === true || prefersReducedMotion() || !card) {
-      modal.classList.remove('visible', 'is-open', 'is-closing');
-      if (card) {
-        card.style.transform = '';
-        card.style.opacity = '';
-        card.style.transition = '';
+    animateModalCloseToOrigin({
+      modal,
+      cardSelector: '.lightbox-modal-card',
+      lastOrigin: lastMediaLightboxOrigin,
+      immediate,
+      getSeq: () => mediaLightboxSeq,
+      setCloseTimer: (t) => { mediaLightboxCloseTimer = t; },
+      onFinish: () => {
+        if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
+        if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
+        lastMediaLightboxOrigin = null;
       }
-      if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
-      if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
-      lastMediaLightboxOrigin = null;
-      return;
-    }
-    const closeSeq = mediaLightboxSeq;
-    const rect = card.getBoundingClientRect();
-    let dx = 0;
-    let dy = 12;
-    let endScale = 0.92;
-    if (lastMediaLightboxOrigin && rect.width > 0 && rect.height > 0) {
-      dx = lastMediaLightboxOrigin.x - (rect.left + rect.width / 2);
-      dy = lastMediaLightboxOrigin.y - (rect.top + rect.height / 2);
-      endScale = 0.16;
-    }
-    modal.classList.remove('is-open');
-    modal.classList.add('is-closing');
-    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${endScale})`;
-    card.style.opacity = '0';
-    const finishClose = () => {
-      if (closeSeq !== mediaLightboxSeq) return;
-      mediaLightboxCloseTimer = null;
-      modal.classList.remove('visible', 'is-open', 'is-closing');
-      card.style.transform = '';
-      card.style.opacity = '';
-      card.style.transition = '';
-      if (el.mediaLightboxStage) el.mediaLightboxStage.innerHTML = '';
-      if (el.mediaLightboxControls) el.mediaLightboxControls.innerHTML = '';
-      lastMediaLightboxOrigin = null;
-    };
-    card.addEventListener('transitionend', finishClose, { once: true });
-    mediaLightboxCloseTimer = setTimeout(finishClose, 220);
+    });
   }
 
   function openMediaLightboxForMermaid(mmdWrap, originEvent = null) {
@@ -12623,7 +12682,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.17.20261211143038\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.17.20261211150359\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -13146,6 +13205,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   });
 
+  /**
+   * 04-files-find-history.js — ファイル一覧ツリー・アイコン・お気に入り、ファイル読み込み、ドキュメント内検索（Ctrl+F）、ブラウザ履歴復元
+   * 依存: 01-core-state.js, 03-modals-and-dnd.js
+   */
   function getExt(name) {
     const m = name.toLowerCase().match(/\.([a-z0-9]+)$/);
     return m ? m[1] : '';
@@ -14406,6 +14469,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     maybeMountRightCompare();
   }
 
+  /**
+   * 05-markdown-and-preview.js — Markdown/Marpパース・拡張レンダリング、Mermaid/MathJax確定処理、リンク簡易プレビューモーダル
+   * 依存: 01-core-state.js, 02-presentation-and-print.js, 03-modals-and-dnd.js, 06-outline-and-marp.js
+   */
   // --- Markdown & Marp Renderer ---
   function parseFrontmatter(text) {
     const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
@@ -14890,67 +14957,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   let presPreviewStyleEl = null;
   let presPreviewResizeObs = null;
 
-  function getLinkOriginPoint(targetEl, event) {
-    if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
-      return { x: event.clientX, y: event.clientY };
-    }
-    if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
-      const rect = targetEl.getBoundingClientRect();
-      if (rect.width > 0 || rect.height > 0) {
-        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-      }
-    }
-    return null;
-  }
-
-  function prefersReducedMotion() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-
   function animatePresPreviewOpen(origin) {
-    const modal = el.presPreviewModal;
-    const card = modal && modal.querySelector('.pres-preview-card');
-    if (!modal || !card) return;
-    if (prefersReducedMotion()) {
-      modal.classList.remove('is-closing');
-      modal.classList.add('visible', 'is-open');
-      card.style.transform = '';
-      card.style.opacity = '';
-      card.style.transition = '';
-      return;
-    }
-    const animId = ++presPreviewAnimSeq;
-    modal.classList.remove('is-closing', 'is-open');
-    modal.classList.add('visible');
-    card.style.transition = 'none';
-    card.style.transform = 'none';
-    card.style.opacity = '0';
-    const rect = card.getBoundingClientRect();
-    let dx = 0;
-    let dy = 16;
-    let startScale = 0.92;
-    if (origin && rect.width > 0 && rect.height > 0) {
-      dx = origin.x - (rect.left + rect.width / 2);
-      dy = origin.y - (rect.top + rect.height / 2);
-      startScale = 0.16;
-    }
-    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${startScale})`;
-    card.style.opacity = '0';
-    void card.offsetWidth;
-    card.style.transition = '';
-    requestAnimationFrame(() => {
-      if (animId !== presPreviewAnimSeq) return;
-      modal.classList.add('is-open');
-      card.style.transform = 'translate3d(0, 0, 0) scale(1)';
-      card.style.opacity = '1';
+    animateModalOpenFromOrigin({
+      modal: el.presPreviewModal,
+      cardSelector: '.pres-preview-card',
+      origin,
+      bumpSeq: () => ++presPreviewAnimSeq,
+      getSeq: () => presPreviewAnimSeq
     });
-    const cleanup = () => {
-      if (animId !== presPreviewAnimSeq) return;
-      card.style.transform = '';
-      card.style.opacity = '';
-    };
-    card.addEventListener('transitionend', cleanup, { once: true });
-    setTimeout(cleanup, 340);
   }
 
   function clearPresPreviewResources() {
@@ -14974,49 +14988,20 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       clearTimeout(presPreviewCloseTimer);
       presPreviewCloseTimer = null;
     }
-    const modal = el.presPreviewModal;
-    const card = modal && modal.querySelector('.pres-preview-card');
-    if (!modal || !modal.classList.contains('visible') || immediate === true || prefersReducedMotion() || !card) {
-      clearPresPreviewResources();
-      if (modal) modal.classList.remove('visible', 'is-open', 'is-closing');
-      if (card) {
-        card.style.transform = '';
-        card.style.opacity = '';
-        card.style.transition = '';
+    animateModalCloseToOrigin({
+      modal: el.presPreviewModal,
+      cardSelector: '.pres-preview-card',
+      lastOrigin: lastPresPreviewOrigin,
+      immediate,
+      getSeq: () => presPreviewSeq,
+      setCloseTimer: (t) => { presPreviewCloseTimer = t; },
+      onFinish: () => {
+        clearPresPreviewResources();
+        if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
+        presPreviewTarget = null;
+        lastPresPreviewOrigin = null;
       }
-      if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
-      presPreviewTarget = null;
-      lastPresPreviewOrigin = null;
-      return;
-    }
-    const closeSeq = presPreviewSeq;
-    const rect = card.getBoundingClientRect();
-    let dx = 0;
-    let dy = 12;
-    let endScale = 0.92;
-    if (lastPresPreviewOrigin && rect.width > 0 && rect.height > 0) {
-      dx = lastPresPreviewOrigin.x - (rect.left + rect.width / 2);
-      dy = lastPresPreviewOrigin.y - (rect.top + rect.height / 2);
-      endScale = 0.16;
-    }
-    modal.classList.remove('is-open');
-    modal.classList.add('is-closing');
-    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${endScale})`;
-    card.style.opacity = '0';
-    const finishClose = () => {
-      if (closeSeq !== presPreviewSeq) return;
-      presPreviewCloseTimer = null;
-      clearPresPreviewResources();
-      modal.classList.remove('visible', 'is-open', 'is-closing');
-      card.style.transform = '';
-      card.style.opacity = '';
-      card.style.transition = '';
-      if (el.presPreviewBody) el.presPreviewBody.innerHTML = '';
-      presPreviewTarget = null;
-      lastPresPreviewOrigin = null;
-    };
-    card.addEventListener('transitionend', finishClose, { once: true });
-    presPreviewCloseTimer = setTimeout(finishClose, 220);
+    });
   }
 
   async function openPresPreviewModal(filePath, anchor = '', origin = null) {
@@ -15125,13 +15110,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           });
           el.presPreviewBody.innerHTML = '';
           el.presPreviewBody.appendChild(grid);
-          const updateGridScales = () => {
-            grid.querySelectorAll('.slide-grid-card').forEach(c => {
-              const w = c.clientWidth;
-              const st = c.firstElementChild;
-              if (st && w > 0) st.style.transform = `scale(${w / 960})`;
-            });
-          };
+          const updateGridScales = () => updateSlideGridCardScales(grid);
           updateGridScales();
           requestAnimationFrame(updateGridScales);
           if (window.ResizeObserver) {
@@ -15347,6 +15326,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   });
 
+  /**
+   * 06-outline-and-marp.js — アウトラインドック、Marpスライド分割・構築・はみ出し検知・キーボード/ホイール操作
+   * 依存: 01-core-state.js, 02-presentation-and-print.js, 05-markdown-and-preview.js
+   */
   try {
     const savedOutline = localStorage.getItem('mv_show_outline');
     if (savedOutline === 'false') state.mdShowOutline = false;
@@ -16084,13 +16067,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       });
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(grid);
-      const updateGridScales = () => {
-        grid.querySelectorAll('.slide-grid-card').forEach(c => {
-          const w = c.clientWidth;
-          const st = c.firstElementChild;
-          if (st && w > 0) st.style.transform = `scale(${w / 960})`;
-        });
-      };
+      const updateGridScales = () => updateSlideGridCardScales(grid);
       if (window.ResizeObserver) {
         new ResizeObserver(updateGridScales).observe(grid);
       }
@@ -16411,6 +16388,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
+  /**
+   * 07-viewers-and-compare.js — Mermaid/画像/PDF/JSON/CSV/Codeビューア、パン＆ズーム、Data Packageシート、2画面比較表示
+   * 依存: 01-core-state.js, 03-modals-and-dnd.js, 05-markdown-and-preview.js
+   */
   // --- Mermaid Standalone ---
   async function renderMermaidStandalone(text) {
     const fileSize = state.files.get(state.activePath)?.file?.size || 0;
@@ -18340,6 +18321,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   });
 
+  /**
+   * 08-vcs-history.js — Git/jj履歴パネル、コミット間・作業ツリー差分表示（テキスト・画像・Markdown/Marp）
+   * 依存: 01-core-state.js, 04-files-find-history.js, 07-viewers-and-compare.js, git-reader.js
+   */
   // --- VCS History & Diff Integration ---
   function resetVcsState() {
     state.vcs = null;
@@ -19437,6 +19422,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   });
 
+  /**
+   * 09-folder-search.js — フォルダ内全文検索モーダル、.gitignoreマッチャー、検索結果簡易プレビュー（IIFE終端）
+   * 依存: 01-core-state.js, 05-markdown-and-preview.js, 06-outline-and-marp.js
+   */
   // --- Folder Full-Text Search & .gitignore Matcher ---
   function globToGitignoreRegex(pattern, anchored) {
     let re = '';

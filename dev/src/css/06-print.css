@@ -1,0 +1,454 @@
+/* 06-print.css — 印刷レイアウト（@media print・Marp印刷デッキ・CSV全行展開） */
+  /* --- Print Layout --- */
+  .print-doc-header { display: none; }
+  .print-marp-deck {
+    position: fixed;
+    left: -99999px;
+    top: 0;
+    width: 960px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  @media print {
+    @page {
+      margin: 12mm;
+    }
+    html,
+    body,
+    [data-theme="dark"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --code-bg: #f8fafc;
+      --code-text: #0f172a;
+      --shadow: none;
+    }
+    * {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    header.topbar,
+    aside.sidebar,
+    .sidebar-resizer,
+    .subbar,
+    .outline-dock,
+    .vcs-dock,
+    .vcs-past-banner,
+    .scroll-top-btn,
+    .marp-notes-fab,
+    .marp-notes-popup,
+    .pres-exit-btn,
+    .pres-exit-menu,
+    .pres-tool-btn,
+    .pres-tool-menu,
+    .pres-laser-dot,
+    .pres-hl-canvas-fixed,
+    .pres-draw-canvas-fixed,
+    .modal-backdrop,
+    .drop-overlay,
+    .slide-controls,
+    .csv-toolbar,
+    .sheet-tabs-bar,
+    .compare-right-actions,
+    .vcs-diff-toolbar,
+    .vcs-diff-fold-row,
+    .csv-sort-icon,
+    .csv-col-resizer,
+    .slide-grid-notes-btn,
+    .marp-overflow-badge,
+    .marp-slide.has-overflow-y::after {
+      display: none !important;
+    }
+    html,
+    body,
+    .workspace,
+    main.viewer-main,
+    .viewer-body,
+    .content-scroll {
+      display: block !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow: visible !important;
+      position: static !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+    .print-doc-header {
+      display: flex !important;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 10px;
+      color: #475569;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+    }
+    .print-doc-header:empty,
+    body.print-no-header .print-doc-header {
+      display: none !important;
+    }
+
+    /* Markdown */
+    .md-body {
+      max-width: none !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-size: 13px !important;
+      line-height: 1.65 !important;
+    }
+    .md-body h1,
+    .md-body h2,
+    .md-body h3,
+    .md-body h4 {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .md-body pre,
+    .md-body blockquote,
+    .md-body .mermaid-wrap,
+    .md-body img,
+    .md-body .md-alert,
+    .md-body .card,
+    .md-body tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .md-body .page-break {
+      break-before: page;
+      page-break-before: always;
+      border: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: 0 !important;
+    }
+    .md-body .page-break::after {
+      display: none !important;
+    }
+    .md-body pre {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+      overflow: visible !important;
+    }
+    .md-body code {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    .md-body table {
+      break-inside: auto;
+    }
+    .md-body thead {
+      display: table-header-group;
+    }
+    .md-body tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .md-body a,
+    .md-body a:visited {
+      color: #1d4ed8 !important;
+    }
+    .mermaid-wrap {
+      border-color: #cbd5e1 !important;
+      overflow: visible !important;
+    }
+
+    /* Marp Single Slide Mode -> Landscape: 1 slide/page, Portrait: 2 slides/page */
+    body.print-has-marp-deck .viewer-body {
+      display: none !important;
+    }
+    .print-marp-deck {
+      display: block !important;
+      position: static !important;
+      left: auto !important;
+      top: auto !important;
+      width: 100% !important;
+      opacity: 1 !important;
+      z-index: auto !important;
+    }
+    .print-marp-slide-item {
+      box-sizing: content-box !important;
+      width: 912px;
+      height: 513px;
+      padding-top: max(0px, calc((100vh - 513px) / 2));
+      margin: 0 auto;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      break-after: page;
+      page-break-after: always;
+    }
+    .print-marp-slide-item:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .print-marp-slide-item .marp-slide {
+      width: 960px !important;
+      height: 540px !important;
+      max-width: none !important;
+      aspect-ratio: auto !important;
+      box-sizing: border-box !important;
+      transform-origin: top left !important;
+      transform: scale(0.95) !important;
+      overflow: hidden !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    .print-marp-slide-item .marp-inner {
+      overflow: hidden !important;
+    }
+    .print-marp-slide-item .mermaid-wrap svg {
+      max-width: 100% !important;
+      height: auto !important;
+    }
+
+    /* Marp Grid Mode -> 2-column handout */
+    .slide-deck-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, 1fr) !important;
+      gap: 12px !important;
+      width: 100% !important;
+      max-width: none !important;
+    }
+    .slide-grid-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 4px !important;
+    }
+
+    /* CSV / Data Package */
+    .csv-container {
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 0 !important;
+    }
+    .csv-table-wrap {
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    table.csv-table,
+    table.csv-table.has-col-widths {
+      width: 100% !important;
+      table-layout: auto !important;
+      font-size: 10px !important;
+    }
+    table.csv-table th,
+    table.csv-table td {
+      position: static !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      height: auto !important;
+      line-height: 1.35 !important;
+      padding: 4px 6px !important;
+      max-width: none !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    table.csv-table th {
+      background: #f1f5f9 !important;
+    }
+    table.csv-table thead {
+      display: table-header-group;
+    }
+    table.csv-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* JSON */
+    .json-container {
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      padding: 10px 12px !important;
+      font-size: 11px !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+
+    /* Code & Raw Text */
+    .code-viewer {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+    .code-viewer-wrap {
+      max-height: none !important;
+      overflow: visible !important;
+      padding: 6px 0 !important;
+      font-size: 10.5px !important;
+      line-height: 1.45 !important;
+    }
+    .code-table td.ln {
+      color: #64748b !important;
+      border-right-color: #cbd5e1 !important;
+      padding: 0 8px 0 10px !important;
+    }
+    .code-table td.lc {
+      padding: 0 10px !important;
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+      color: #0f172a !important;
+    }
+    .code-viewer .hljs {
+      background: transparent !important;
+      color: #0f172a !important;
+    }
+    .code-viewer .hljs-comment,
+    .code-viewer .hljs-quote { color: #64748b !important; }
+    .code-viewer .hljs-keyword,
+    .code-viewer .hljs-selector-tag,
+    .code-viewer .hljs-section { color: #1d4ed8 !important; }
+    .code-viewer .hljs-string,
+    .code-viewer .hljs-code,
+    .code-viewer .hljs-attr { color: #15803d !important; }
+    .code-viewer .hljs-number,
+    .code-viewer .hljs-literal,
+    .code-viewer .hljs-bullet,
+    .code-viewer .csv-delim { color: #b45309 !important; }
+    .code-viewer .hljs-title,
+    .code-viewer .hljs-strong,
+    .code-viewer .csv-header { color: #0f172a !important; }
+
+    /* PanZoom & Image */
+    .panzoom-stage {
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+    .panzoom-target {
+      position: static !important;
+      transform: none !important;
+      width: 100% !important;
+      text-align: center !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+    .panzoom-target img,
+    .panzoom-target svg,
+    .image-viewer img {
+      max-width: 100% !important;
+      max-height: 90vh !important;
+      width: auto !important;
+      height: auto !important;
+      margin: 0 auto !important;
+      box-shadow: none !important;
+      border: none !important;
+    }
+
+    /* Compare Split */
+    .content-scroll:has(.compare-split) {
+      overflow: visible !important;
+      height: auto !important;
+    }
+    .compare-split {
+      display: flex !important;
+      height: auto !important;
+      align-items: flex-start !important;
+      gap: 12px !important;
+    }
+    .compare-resizer {
+      display: none !important;
+    }
+    .compare-pane {
+      height: auto !important;
+      overflow: visible !important;
+      padding: 0 !important;
+    }
+    .compare-pane-left {
+      flex: 1 1 50% !important;
+      min-width: 0 !important;
+    }
+    .compare-pane-right {
+      flex: 1 1 50% !important;
+      width: auto !important;
+      overflow: visible !important;
+    }
+    .compare-pane-right.is-collapsed {
+      display: none !important;
+    }
+    .compare-right-header {
+      background: #f1f5f9 !important;
+      border: 1px solid #cbd5e1 !important;
+      margin-bottom: 6px;
+    }
+    .compare-right-body {
+      overflow: visible !important;
+      padding: 0 !important;
+    }
+    .compare-right-body:has(> .code-viewer),
+    .compare-right-body > .code-viewer {
+      display: block !important;
+    }
+
+    /* VCS Diff */
+    .vcs-diff-wrap {
+      max-width: none !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 0 !important;
+    }
+    .vcs-diff-table {
+      font-size: 10px !important;
+    }
+    .vcs-diff-ln {
+      background: #f8fafc !important;
+      color: #64748b !important;
+      border-right-color: #cbd5e1 !important;
+    }
+  }
+
+  @media print and (orientation: portrait) {
+    .print-marp-slide-item {
+      width: 672px;
+      height: 378px;
+      padding-top: 0;
+      margin: 0 auto 28px auto;
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .print-marp-slide-item:nth-child(2n-1) {
+      padding-top: max(0px, calc((100vh - 784px) / 2));
+    }
+    .print-marp-slide-item:nth-child(2n) {
+      margin-bottom: 0;
+      break-after: page;
+      page-break-after: always;
+    }
+    .print-marp-slide-item:last-child {
+      margin-bottom: 0;
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .print-marp-slide-item .marp-slide {
+      transform: scale(0.7) !important;
+    }
+  }

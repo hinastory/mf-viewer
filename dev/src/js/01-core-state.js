@@ -1,0 +1,773 @@
+/**
+ * 01-core-state.js — アプリ全体の初期化、定数、状態管理（state）、DOM参照（el）、テーマ・IndexedDB・表示モード制御
+ * 依存: なし（IIFEの先頭ファイル。02〜09のすべてのファイルから参照される）
+ */
+(() => {
+  mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+
+  const storage = {
+    get(key, fallback = null) {
+      try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (_) { return fallback; }
+    },
+    getBool(key, fallback = false) {
+      const v = this.get(key, null);
+      return v === null ? fallback : v === 'true';
+    },
+    getNum(key, fallback = NaN) {
+      const v = this.get(key, null);
+      return v === null ? fallback : Number(v);
+    },
+    getJson(key, fallback = null) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
+    },
+    set(key, val) {
+      try { localStorage.setItem(key, String(val)); } catch (_) {}
+    },
+    setJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+  };
+
+  const savedSplitCompare = storage.getBool('mv_split_compare');
+  const savedShowRaw = storage.getBool('mv_show_raw');
+  const savedSlideGrid = storage.getBool('mv_slide_grid');
+  const savedMiniPreview = storage.getBool('mv_mini_preview', true);
+  const savedCodeWrap = storage.getBool('mv_code_wrap');
+
+  const state = {
+    files: new Map(), // relativePath -> { file, ext, url? }
+    blobUrls: new Map(), // normalizedPath -> blobUrl
+    activePath: null,
+    activeSlideTitle: '',
+    splitCompare: savedSplitCompare && !savedShowRaw,
+    openSeq: 0,
+    dirHandle: null,
+    fileHandles: new Map(),
+    autoReload: true,
+    autoReloadRunning: false,
+    rootFolderName: '',
+    collapsedDirs: new Set(),
+    selectedTreePath: null,
+    visibleTreeItems: [],
+    mdMode: 'auto', // 'auto' | 'doc' | 'slide'
+    showRawPref: savedShowRaw,
+    mdShowRaw: savedShowRaw,
+    mdShowOutline: true,
+    outlineScrollHandler: null,
+    mmdShowRaw: savedShowRaw,
+    slideIndex: 0,
+    slideGrid: savedSlideGrid,
+    marpMiniPreview: savedMiniPreview,
+    csvEncoding: 'utf-8',
+    csvHasHeader: true,
+    csvShowRaw: savedShowRaw,
+    codeWrapLines: savedCodeWrap,
+    csvPage: 0,
+    csvPageSize: 100,
+    csvSortCol: null,
+    csvSortAsc: true,
+    csvSearch: '',
+    csvSearchCols: null,
+    csvColWidths: null,
+    jsonRaw: false,
+    findEnabled: false,
+    findQuery: '',
+    findCase: false,
+    findMatches: [],
+    findIndex: -1,
+    csvFindApi: null,
+    csvPrintApi: null,
+    printMarpPromise: null,
+    printMarpSeq: 0,
+    printMarpKey: '',
+    activeDocPrintHeader: true,
+    customStyleEl: null,
+    fileViewMode: false,
+    presentationMode: false,
+    presShowOutline: false,
+    presTool: 'laser',
+    presColor: '#ef4444',
+    presAnnotations: new Map(),
+    marpNotesOpen: false,
+    marpGridNotesSlideIndex: -1,
+    vcs: null,
+    vcsOpen: storage.getBool('mv_vcs_open'),
+    vcsScope: 'file',
+    vcsMode: null,
+    vcsDiffMode: 'split',
+    vcsExpandedCommit: null,
+    vcsSelectedRef: null,
+    vcsRefsCache: null,
+    vcsRefPopoverOpen: false,
+    compareRightPath: null,
+    compareRightSlideIndex: 0,
+    compareRightShowRaw: false,
+    compareRightSeq: 0,
+    compareRightPaneEl: null,
+    compareClosingTimer: null,
+    justOpenedSplitCompare: false,
+    gitignoreMap: new Map(),
+    folderSearch: {
+      running: false,
+      seq: 0,
+      results: [],
+      selectedPath: null,
+      selectedLine: null,
+      previewRendered: true,
+      previewSeq: 0,
+      textCache: new Map(),
+      styleEl: null
+    }
+  };
+
+  const el = {
+    sidebar: document.getElementById('sidebar'),
+    sidebarResizer: document.getElementById('sidebarResizer'),
+    toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+    fileMenuDropdown: document.getElementById('fileMenuDropdown'),
+    fileMenuBtn: document.getElementById('fileMenuBtn'),
+    fileDropdownMenu: document.getElementById('fileDropdownMenu'),
+    recentItemsContainer: document.getElementById('recentItemsContainer'),
+    openFolderBtn: document.getElementById('openFolderBtn'),
+    findBar: document.getElementById('findBar'),
+    findInput: document.getElementById('findInput'),
+    findCount: document.getElementById('findCount'),
+    findCaseBtn: document.getElementById('findCaseBtn'),
+    findPrevBtn: document.getElementById('findPrevBtn'),
+    findNextBtn: document.getElementById('findNextBtn'),
+    findClearBtn: document.getElementById('findClearBtn'),
+    autoReloadBtn: document.getElementById('autoReloadBtn'),
+    restoreBanner: document.getElementById('restoreBanner'),
+    openFilesBtn: document.getElementById('openFilesBtn'),
+    folderInput: document.getElementById('folderInput'),
+    filesInput: document.getElementById('filesInput'),
+    fileFilterInput: document.getElementById('fileFilterInput'),
+    sidebarFolderName: document.getElementById('sidebarFolderName'),
+    favItemsContainer: document.getElementById('favItemsContainer'),
+    favFolderBtn: document.getElementById('favFolderBtn'),
+    expandAllBtn: document.getElementById('expandAllBtn'),
+    collapseAllBtn: document.getElementById('collapseAllBtn'),
+    fileList: document.getElementById('fileList'),
+    subbar: document.getElementById('subbar'),
+    currentPath: document.getElementById('currentPath'),
+    currentTypeBadge: document.getElementById('currentTypeBadge'),
+    marpOverflowBadge: document.getElementById('marpOverflowBadge'),
+    currentFileMeta: document.getElementById('currentFileMeta'),
+    permRegrantBtn: document.getElementById('permRegrantBtn'),
+    subbarControls: document.getElementById('subbarControls'),
+    subbarMoreDropdown: document.getElementById('subbarMoreDropdown'),
+    subbarMoreBtn: document.getElementById('subbarMoreBtn'),
+    subbarMoreMenu: document.getElementById('subbarMoreMenu'),
+    subbarMoreTopItems: document.getElementById('subbarMoreTopItems'),
+    subbarMoreFormatItems: document.getElementById('subbarMoreFormatItems'),
+    subbarMoreDivider: document.getElementById('subbarMoreDivider'),
+    fileViewModeBtn: document.getElementById('fileViewModeBtn'),
+    fileViewModeCheck: document.getElementById('fileViewModeCheck'),
+    contentArea: document.getElementById('contentArea'),
+    scrollTopBtn: document.getElementById('scrollTopBtn'),
+    presExitBtn: document.getElementById('presExitBtn'),
+    presExitMenu: document.getElementById('presExitMenu'),
+    presExitConfirmBtn: document.getElementById('presExitConfirmBtn'),
+    presToolBtn: document.getElementById('presToolBtn'),
+    presToolIcon: document.getElementById('presToolIcon'),
+    presToolColorDot: document.getElementById('presToolColorDot'),
+    presToolMenu: document.getElementById('presToolMenu'),
+    presColorRow: document.getElementById('presColorRow'),
+    presClearDrawBtn: document.getElementById('presClearDrawBtn'),
+    presFixedHlCanvas: document.getElementById('presFixedHlCanvas'),
+    presFixedCanvas: document.getElementById('presFixedCanvas'),
+    presLaserDot: document.getElementById('presLaserDot'),
+    marpNotesBtn: document.getElementById('marpNotesBtn'),
+    marpNotesBadge: document.getElementById('marpNotesBadge'),
+    marpNotesPopup: document.getElementById('marpNotesPopup'),
+    marpNotesPopupTitle: document.getElementById('marpNotesPopupTitle'),
+    marpNotesPopupBody: document.getElementById('marpNotesPopupBody'),
+    marpNotesCloseBtn: document.getElementById('marpNotesCloseBtn'),
+    outlineDock: document.getElementById('outlineDock'),
+    outlineList: document.getElementById('outlineList'),
+    outlineResizer: document.getElementById('outlineResizer'),
+    outlineEdgeToggle: document.getElementById('outlineEdgeToggle'),
+    dropOverlay: document.getElementById('dropOverlay'),
+    openFileModal: document.getElementById('openFileModal'),
+    modalDropzone: document.getElementById('modalDropzone'),
+    modalCancelBtn: document.getElementById('modalCancelBtn'),
+    modalSelectBtn: document.getElementById('modalSelectBtn'),
+    cellDetailModal: document.getElementById('cellDetailModal'),
+    cellModalTitle: document.getElementById('cellModalTitle'),
+    cellModalBody: document.getElementById('cellModalBody'),
+    cellModalCancelBtn: document.getElementById('cellModalCancelBtn'),
+    cellModalCopyBtn: document.getElementById('cellModalCopyBtn'),
+    topbarMoreDropdown: document.getElementById('topbarMoreDropdown'),
+    topbarMoreBtn: document.getElementById('topbarMoreBtn'),
+    topbarMoreMenu: document.getElementById('topbarMoreMenu'),
+    printDocHeader: document.getElementById('printDocHeader'),
+    themeToggleBtn: document.getElementById('themeToggleBtn'),
+    openGuideBtn: document.getElementById('openGuideBtn'),
+    guidePromptModal: document.getElementById('guidePromptModal'),
+    guidePromptCancelBtn: document.getElementById('guidePromptCancelBtn'),
+    guidePromptOpenBtn: document.getElementById('guidePromptOpenBtn'),
+    guideErrorModal: document.getElementById('guideErrorModal'),
+    guideErrorMsg: document.getElementById('guideErrorMsg'),
+    guideErrorCloseBtn: document.getElementById('guideErrorCloseBtn'),
+    openAboutBtn: document.getElementById('openAboutBtn'),
+    aboutModal: document.getElementById('aboutModal'),
+    aboutOkBtn: document.getElementById('aboutOkBtn'),
+    aboutCopyBtn: document.getElementById('aboutCopyBtn'),
+    aboutLicensesBtn: document.getElementById('aboutLicensesBtn'),
+    licensesModal: document.getElementById('licensesModal'),
+    licensesModalBody: document.getElementById('licensesModalBody'),
+    licensesCopyBtn: document.getElementById('licensesCopyBtn'),
+    licensesCloseBtn: document.getElementById('licensesCloseBtn'),
+    vcsHistoryBtn: document.getElementById('vcsHistoryBtn'),
+    vcsHistoryCheck: document.getElementById('vcsHistoryCheck'),
+    vcsDock: document.getElementById('vcsDock'),
+    vcsResizer: document.getElementById('vcsResizer'),
+    vcsRefPickerBtn: document.getElementById('vcsRefPickerBtn'),
+    vcsDockBadge: document.getElementById('vcsDockBadge'),
+    vcsRefPopover: document.getElementById('vcsRefPopover'),
+    vcsRefSearchInput: document.getElementById('vcsRefSearchInput'),
+    vcsRefList: document.getElementById('vcsRefList'),
+    vcsDockCloseBtn: document.getElementById('vcsDockCloseBtn'),
+    vcsScopeFileBtn: document.getElementById('vcsScopeFileBtn'),
+    vcsScopeRepoBtn: document.getElementById('vcsScopeRepoBtn'),
+    vcsDockBody: document.getElementById('vcsDockBody'),
+    vcsPastBanner: document.getElementById('vcsPastBanner'),
+    vcsPastBannerText: document.getElementById('vcsPastBannerText'),
+    vcsBackLatestBtn: document.getElementById('vcsBackLatestBtn'),
+    comparePickModal: document.getElementById('comparePickModal'),
+    comparePickTitle: document.getElementById('comparePickTitle'),
+    comparePickFilter: document.getElementById('comparePickFilter'),
+    comparePickList: document.getElementById('comparePickList'),
+    comparePickCloseBtn: document.getElementById('comparePickCloseBtn'),
+    mediaLightboxModal: document.getElementById('mediaLightboxModal'),
+    mediaLightboxTitle: document.getElementById('mediaLightboxTitle'),
+    mediaLightboxControls: document.getElementById('mediaLightboxControls'),
+    mediaLightboxCloseBtn: document.getElementById('mediaLightboxCloseBtn'),
+    mediaLightboxStage: document.getElementById('mediaLightboxStage'),
+    presPreviewModal: document.getElementById('presPreviewModal'),
+    presPreviewBadge: document.getElementById('presPreviewBadge'),
+    presPreviewTitle: document.getElementById('presPreviewTitle'),
+    presPreviewPath: document.getElementById('presPreviewPath'),
+    presPreviewOpenBtn: document.getElementById('presPreviewOpenBtn'),
+    presPreviewCloseBtn: document.getElementById('presPreviewCloseBtn'),
+    presPreviewBody: document.getElementById('presPreviewBody'),
+    folderSearchBtn: document.getElementById('folderSearchBtn'),
+    folderSearchModal: document.getElementById('folderSearchModal'),
+    folderSearchCloseBtn: document.getElementById('folderSearchCloseBtn'),
+    folderSearchInput: document.getElementById('folderSearchInput'),
+    folderSearchClearBtn: document.getElementById('folderSearchClearBtn'),
+    folderSearchRunBtn: document.getElementById('folderSearchRunBtn'),
+    folderSearchStopBtn: document.getElementById('folderSearchStopBtn'),
+    folderSearchGitignoreChk: document.getElementById('folderSearchGitignoreChk'),
+    folderSearchCaseChk: document.getElementById('folderSearchCaseChk'),
+    folderSearchCatDocChk: document.getElementById('folderSearchCatDocChk'),
+    folderSearchCatRenderChk: document.getElementById('folderSearchCatRenderChk'),
+    folderSearchCatDataChk: document.getElementById('folderSearchCatDataChk'),
+    folderSearchCatLangChk: document.getElementById('folderSearchCatLangChk'),
+    folderSearchStatus: document.getElementById('folderSearchStatus'),
+    folderSearchProgressWrap: document.getElementById('folderSearchProgressWrap'),
+    folderSearchProgressBar: document.getElementById('folderSearchProgressBar'),
+    folderSearchResults: document.getElementById('folderSearchResults'),
+    folderSearchResizer: document.getElementById('folderSearchResizer'),
+    folderSearchPreviewPane: document.getElementById('folderSearchPreviewPane'),
+    folderSearchPreviewPath: document.getElementById('folderSearchPreviewPath'),
+    folderSearchPreviewBadge: document.getElementById('folderSearchPreviewBadge'),
+    folderSearchPreviewModeBtn: document.getElementById('folderSearchPreviewModeBtn'),
+    folderSearchOpenMainBtn: document.getElementById('folderSearchOpenMainBtn'),
+    folderSearchPreviewBody: document.getElementById('folderSearchPreviewBody')
+  };
+
+  const GUIDE_HANDLE_KEY = 'guideDir';
+
+  // Theme toggle & persistence
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    el.themeToggleBtn.textContent = isDark ? '☀️ ライトモード' : '🌙 ダークモード';
+  }
+  const savedTheme = storage.get('mv_theme');
+  if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
+
+  el.themeToggleBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const nextTheme = isDark ? 'light' : 'dark';
+    applyTheme(nextTheme);
+    storage.set('mv_theme', nextTheme);
+    closeTopbarMoreMenu();
+  });
+
+  el.toggleSidebarBtn.addEventListener('click', () => {
+    el.sidebar.classList.toggle('collapsed');
+  });
+
+
+  // --- Folder Handle Persistence (IndexedDB) ---
+  function openHandleDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+      const req = indexedDB.open('multi_viewer_db', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('handles')) {
+          req.result.createObjectStore('handles');
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveDirHandle(handle) {
+    try {
+      const db = await openHandleDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readwrite');
+        tx.objectStore('handles').put(handle, 'lastDir');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      localStorage.setItem('mv_last_dir_name', handle.name || '');
+    } catch (err) {
+      console.warn('Failed to save dirHandle:', err);
+    }
+  }
+
+  async function loadDirHandle() {
+    try {
+      const db = await openHandleDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readonly');
+        const req = tx.objectStore('handles').get('lastDir');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function collectDirHandleFiles(dirHandle) {
+    const collected = [];
+    async function walk(handle, prefix) {
+      for await (const entry of handle.values()) {
+        const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.kind === 'file') {
+          const f = await entry.getFile();
+          collected.push({ rel, file: f });
+        } else if (entry.kind === 'directory' && !entry.name.startsWith('.git') && entry.name !== '.jj' && entry.name !== 'node_modules') {
+          await walk(entry, rel);
+        }
+      }
+    }
+    await walk(dirHandle, '');
+    return collected;
+  }
+
+  async function loadFromDirHandle(dirHandle, preferPath = null, preserveViewState = false) {
+    const collected = await collectDirHandleFiles(dirHandle);
+    state.dirHandle = dirHandle;
+    state.rootFolderName = dirHandle.name || '';
+    el.sidebar.classList.remove('collapsed');
+    updateFavButtonState();
+    await initVcsForDirHandle(dirHandle);
+    await loadFileEntries(collected, false, preferPath, { keepDirHandle: true, preserveViewState });
+  }
+
+
+  // --- Recent Items (Max 5) & File Menu Dropdown ---
+  function getRecentItems() {
+    try {
+      const raw = localStorage.getItem('mv_recent_items');
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function saveHandleByKey(key, val) {
+    try {
+      const db = await openHandleDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readwrite');
+        tx.objectStore('handles').put(val, key);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (err) {
+      console.warn('saveHandleByKey failed:', err);
+    }
+  }
+
+  async function loadHandleByKey(key) {
+    try {
+      const db = await openHandleDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readonly');
+        const req = tx.objectStore('handles').get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function recordRecentItem(item, handleOrFile = null) {
+    const key = item.key;
+    if (handleOrFile) {
+      await saveHandleByKey(key, handleOrFile);
+    }
+    let list = getRecentItems().filter(x => x.key !== key);
+    list.unshift({
+      key,
+      type: item.type,
+      name: item.name,
+      path: item.path || item.name,
+      ext: item.ext || ''
+    });
+    list = list.slice(0, 10);
+    try { localStorage.setItem('mv_recent_items', JSON.stringify(list)); } catch (_) {}
+    renderRecentMenu();
+  }
+
+  function closeFileDropdown() {
+    el.fileDropdownMenu.classList.remove('visible');
+  }
+
+  let recentPruneSeq = 0;
+  function renderRecentMenu(skipPrune = false) {
+    if (!el.recentItemsContainer) return;
+    const list = getRecentItems();
+    el.recentItemsContainer.innerHTML = '';
+    if (!list.length) {
+      el.recentItemsContainer.innerHTML = '<div class="dropdown-empty">履歴はまだありません</div>';
+      return;
+    }
+    for (const item of list) {
+      const btn = document.createElement('button');
+      btn.className = 'dropdown-item';
+      btn.title = item.path || item.name;
+      const icon = item.type === 'folder' ? '📁' : getFileIcon(item.ext);
+      const kind = item.type === 'folder' ? 'フォルダ' : (item.ext || 'file').toUpperCase();
+      btn.innerHTML = `<span>${icon}</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">${escapeHtml(kind)}</span><span class="recent-del" title="履歴から削除" aria-label="履歴から削除">✕</span>`;
+      const delBtn = btn.querySelector('.recent-del');
+      if (delBtn) {
+        delBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeRecentItem(item.key);
+        };
+      }
+      btn.onclick = async () => {
+        closeFileDropdown();
+        await openRecentItem(item);
+      };
+      el.recentItemsContainer.appendChild(btn);
+    }
+    if (!skipPrune) {
+      const seq = ++recentPruneSeq;
+      pruneMissingRecentItems(list, seq);
+    }
+  }
+
+  function getFavItems() {
+    try {
+      const raw = localStorage.getItem('mv_favorite_items');
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveFavItems(list) {
+    try { localStorage.setItem('mv_favorite_items', JSON.stringify(list)); } catch (_) {}
+  }
+
+  function updateFavButtonState() {
+    if (!el.favFolderBtn) return;
+    if (!state.dirHandle) {
+      el.favFolderBtn.disabled = true;
+      el.favFolderBtn.classList.remove('is-fav');
+      el.favFolderBtn.title = 'フォルダを開くとお気に入りに登録できます';
+      return;
+    }
+    el.favFolderBtn.disabled = false;
+    const name = state.dirHandle.name || state.rootFolderName || '';
+    const key = `dir:${name}`;
+    const isFav = getFavItems().some(x => x.key === key);
+    el.favFolderBtn.classList.toggle('is-fav', isFav);
+    el.favFolderBtn.title = isFav ? 'お気に入りから解除' : 'このフォルダをお気に入りに追加';
+  }
+
+  function removeFavItem(key) {
+    const list = getFavItems().filter(x => x.key !== key);
+    saveFavItems(list);
+    updateFavButtonState();
+    renderFavMenu();
+  }
+
+  function renderFavMenu() {
+    if (!el.favItemsContainer) return;
+    const list = getFavItems();
+    el.favItemsContainer.innerHTML = '';
+    if (!list.length) {
+      el.favItemsContainer.innerHTML = '<div class="dropdown-empty">お気に入りはまだありません</div>';
+      return;
+    }
+    for (const item of list) {
+      const btn = document.createElement('button');
+      btn.className = 'dropdown-item';
+      btn.title = item.path || item.name;
+      btn.innerHTML = `<span>⭐</span><span class="recent-name">${escapeHtml(item.name)}</span><span class="recent-kind">お気に入り</span><span class="recent-del" title="お気に入りから削除" aria-label="お気に入りから削除">✕</span>`;
+      const delBtn = btn.querySelector('.recent-del');
+      if (delBtn) {
+        delBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeFavItem(item.key);
+        };
+      }
+      btn.onclick = async () => {
+        closeFileDropdown();
+        await openRecentItem(item);
+      };
+      el.favItemsContainer.appendChild(btn);
+    }
+  }
+
+  async function pruneMissingRecentItems(list, seq) {
+    const missingKeys = [];
+    for (const item of list) {
+      if (seq !== recentPruneSeq) return;
+      try {
+        const stored = await loadHandleByKey(item.key);
+        if (!stored) {
+          missingKeys.push(item.key);
+          continue;
+        }
+        if (typeof stored.queryPermission === 'function') {
+          const perm = await stored.queryPermission({ mode: 'read' });
+          if (perm === 'granted') {
+            if (item.type === 'folder' && typeof stored.values === 'function') {
+              await stored.values().next();
+            } else if (item.type !== 'folder' && typeof stored.getFile === 'function') {
+              await stored.getFile();
+            }
+          }
+        }
+      } catch (err) {
+        if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+          missingKeys.push(item.key);
+        }
+      }
+    }
+    if (seq !== recentPruneSeq || !missingKeys.length) return;
+    const filtered = getRecentItems().filter(x => !missingKeys.includes(x.key));
+    try { localStorage.setItem('mv_recent_items', JSON.stringify(filtered)); } catch (_) {}
+    renderRecentMenu(true);
+  }
+
+  function removeRecentItem(key) {
+    const list = getRecentItems().filter(x => x.key !== key);
+    try { localStorage.setItem('mv_recent_items', JSON.stringify(list)); } catch (_) {}
+    renderRecentMenu(true);
+  }
+
+  async function openRecentItem(item) {
+    if (item.type === 'folder') {
+      const handle = await loadHandleByKey(item.key);
+      if (!handle) {
+        removeRecentItem(item.key);
+        alert('このフォルダの参照が見つかりません。履歴から削除しました。もう一度「フォルダを開く」から選択してください。');
+        return;
+      }
+      try {
+        let perm = await handle.queryPermission({ mode: 'read' });
+        if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'read' });
+        if (perm === 'granted') {
+          await saveDirHandle(handle);
+          await loadFromDirHandle(handle);
+        }
+      } catch (err) {
+        console.warn('Failed to reopen recent folder:', err);
+        if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+          removeRecentItem(item.key);
+          alert(`フォルダ「${item.name}」は名前変更または削除されたため見つかりません。履歴から削除しました。`);
+        }
+      }
+      return;
+    }
+    // File item
+    if (state.files.has(item.path)) {
+      await openFile(item.path);
+      return;
+    }
+    const stored = await loadHandleByKey(item.key);
+    if (!stored) {
+      removeRecentItem(item.key);
+      alert('このファイルの参照が見つかりません。履歴から削除しました。もう一度開いてください。');
+      return;
+    }
+    try {
+      let f = stored;
+      if (typeof stored.getFile === 'function') {
+        let perm = await stored.queryPermission({ mode: 'read' });
+        if (perm !== 'granted') perm = await stored.requestPermission({ mode: 'read' });
+        if (perm !== 'granted') return;
+        f = await stored.getFile();
+      }
+      el.sidebar.classList.add('collapsed');
+      loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false);
+    } catch (err) {
+      console.warn('Failed to reopen recent file:', err);
+      if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+        removeRecentItem(item.key);
+        alert(`ファイル「${item.name}」は名前変更または削除されたため見つかりません。履歴から削除しました。`);
+      }
+    }
+  }
+
+  function clearSubbarMenu() {
+    if (el.subbarMoreTopItems) el.subbarMoreTopItems.innerHTML = '';
+    if (el.subbarMoreFormatItems) el.subbarMoreFormatItems.innerHTML = '';
+    if (el.subbarMoreDropdown) el.subbarMoreDropdown.style.display = 'inline-block';
+  }
+  function resetSubbarAll() {
+    el.subbarControls.innerHTML = '';
+    clearSubbarMenu();
+  }
+  function closeSubbarMoreMenu() {
+    if (el.subbarMoreMenu) el.subbarMoreMenu.classList.remove('visible');
+  }
+  function addSubbarMenuBtn(btn, prepend = false, slot = 'format') {
+    const container = slot === 'top' ? el.subbarMoreTopItems : el.subbarMoreFormatItems;
+    if (!container || !el.subbarMoreDropdown) return;
+    btn.classList.add('dropdown-item');
+    if (prepend) container.prepend(btn);
+    else container.appendChild(btn);
+    el.subbarMoreDropdown.style.display = 'inline-block';
+  }
+
+  function updateDocumentTitle() {
+    const baseTitle = document.documentElement.dataset.mfBaseTitle || 'MF Viewer';
+    const p = state.activePath || '';
+    const fname = p ? (p.split('/').pop() || p) : '';
+    document.title = fname ? `${fname} - ${baseTitle}` : baseTitle;
+  }
+
+  function updateCurrentPathDisplay() {
+    updateDocumentTitle();
+    if (!el.currentPath) return;
+    const p = state.activePath || '';
+    if (!p) {
+      el.currentPath.textContent = '';
+      el.currentPath.title = '';
+      return;
+    }
+    const display = state.fileViewMode ? (p.split('/').pop() || p) : p;
+    el.currentPath.textContent = display;
+    el.currentPath.title = state.activeSlideTitle ? `${p} (${state.activeSlideTitle})` : p;
+  }
+
+  function setMenuCheckBtnState(btn, label, isActive) {
+    if (!btn) return;
+    btn.classList.add('has-check');
+    btn.setAttribute('role', 'menuitemcheckbox');
+    btn.setAttribute('aria-checked', String(!!isActive));
+    btn.classList.toggle('active', !!isActive);
+    btn.innerHTML = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">${isActive ? '✓' : ''}</span><span>${escapeHtml(label)}</span>`;
+  }
+
+  function setCompareMenuBtnState(btn, isActive) {
+    setMenuCheckBtnState(btn, '⚖️ 比較表示', isActive);
+  }
+
+  function addCompareAndRawMenuItems({ isRaw, onRedraw }) {
+    const cmpBtn = document.createElement('button');
+    setCompareMenuBtnState(cmpBtn, state.splitCompare && !isRaw);
+    cmpBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (state.splitCompare) {
+        setSplitCompare(false);
+        animateCompareRightOut(() => onRedraw());
+      } else {
+        state.justOpenedSplitCompare = !state.compareRightPath;
+        setSplitCompare(true);
+        onRedraw();
+      }
+    };
+    addSubbarMenuBtn(cmpBtn);
+
+    const rawBtn = document.createElement('button');
+    setMenuCheckBtnState(rawBtn, '📝 Raw表示', isRaw);
+    rawBtn.onclick = (e) => {
+      e.stopPropagation();
+      setShowRaw(!isRaw);
+      onRedraw();
+    };
+    addSubbarMenuBtn(rawBtn);
+  }
+
+  function setSplitCompare(val) {
+    state.splitCompare = !!val;
+    storage.set('mv_split_compare', state.splitCompare);
+    if (state.splitCompare) {
+      setShowRaw(false);
+      if (state.compareRightPath) {
+        state.compareRightPath = null;
+        state.compareRightPaneEl = null;
+        syncCompareRightHistory();
+        renderFileList();
+      }
+    }
+  }
+
+  function setShowRaw(val) {
+    const v = !!val;
+    state.showRawPref = v;
+    state.mdShowRaw = v;
+    state.mmdShowRaw = v;
+    state.csvShowRaw = v;
+    state.jsonRaw = v;
+    storage.set('mv_show_raw', v);
+    if (v) setSplitCompare(false);
+  }
+
+  function setSlideGrid(val) {
+    state.slideGrid = !!val;
+    storage.set('mv_slide_grid', state.slideGrid);
+  }
+
+  function setMarpMiniPreview(val) {
+    state.marpMiniPreview = !!val;
+    storage.set('mv_mini_preview', state.marpMiniPreview);
+  }
+
+  function setCodeWrap(val) {
+    state.codeWrapLines = !!val;
+    storage.set('mv_code_wrap', state.codeWrapLines);
+  }
+
+  function applyFileViewMode() {
+    const active = !!(state.fileViewMode && state.activePath);
+    document.body.classList.toggle('file-view-mode', active);
+    if (el.fileViewModeBtn) {
+      el.fileViewModeBtn.setAttribute('aria-checked', String(state.fileViewMode));
+      el.fileViewModeBtn.classList.toggle('active', !!state.fileViewMode);
+    }
+    if (el.fileViewModeCheck) el.fileViewModeCheck.textContent = state.fileViewMode ? '✓' : '';
+    updateCurrentPathDisplay();
+  }
+
+  function hidePresLaser() {
+    if (el.presLaserDot) {
+      el.presLaserDot.classList.remove('visible', 'clicking');
+    }
+  }
+
+  function applyPresentationMode() {
+    const active = !!(state.presentationMode && state.activePath);
+    document.body.classList.toggle('presentation-mode', active);
+    if (el.subbar) el.subbar.style.display = active ? 'none' : (state.activePath ? 'flex' : 'none');
+    if (!active) hidePresLaser();
+  }
+
