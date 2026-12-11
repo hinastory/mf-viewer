@@ -146,6 +146,7 @@
     subbar: document.getElementById('subbar'),
     currentPath: document.getElementById('currentPath'),
     currentTypeBadge: document.getElementById('currentTypeBadge'),
+    marpOverflowBadge: document.getElementById('marpOverflowBadge'),
     currentFileMeta: document.getElementById('currentFileMeta'),
     permRegrantBtn: document.getElementById('permRegrantBtn'),
     subbarControls: document.getElementById('subbarControls'),
@@ -4231,6 +4232,164 @@
     el.outlineEdgeToggle.title = show ? 'アウトラインを閉じる' : 'アウトラインを開く';
   }
 
+  let marpOverflowTimer = null;
+
+  function hideMarpOverflowBadge() {
+    if (el.marpOverflowBadge) {
+      el.marpOverflowBadge.style.display = 'none';
+      el.marpOverflowBadge.textContent = '';
+      el.marpOverflowBadge.onclick = null;
+    }
+  }
+
+  function measureMarpSlideOverflow(slideEl) {
+    if (!slideEl) return { overflowY: 0, overflowX: 0, hasOverflow: false };
+    const inner = slideEl.querySelector('.marp-inner');
+    if (!inner) return { overflowY: 0, overflowX: 0, hasOverflow: false };
+    const dy = Math.ceil(inner.scrollHeight - inner.clientHeight);
+    const dx = Math.ceil(inner.scrollWidth - inner.clientWidth);
+    const overflowY = dy > 2 ? dy : 0;
+    const overflowX = dx > 2 ? dx : 0;
+    return { overflowY, overflowX, hasOverflow: overflowY > 0 || overflowX > 0 };
+  }
+
+  function formatOverflowDeltaText(res) {
+    if (res.overflowY > 0 && res.overflowX > 0) return `縦+${res.overflowY}px / 横+${res.overflowX}px`;
+    if (res.overflowY > 0) return `+${res.overflowY}px`;
+    return `横+${res.overflowX}px`;
+  }
+
+  function applyMarpSlideOverflowBadge(slideEl, res) {
+    if (!slideEl) return;
+    slideEl.classList.toggle('has-overflow', res.hasOverflow);
+    slideEl.classList.toggle('has-overflow-y', res.overflowY > 0);
+    let badge = slideEl.querySelector(':scope > .marp-overflow-badge');
+    if (!res.hasOverflow) {
+      if (badge) badge.remove();
+      return;
+    }
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'marp-overflow-badge';
+      slideEl.appendChild(badge);
+    }
+    const deltaText = formatOverflowDeltaText(res);
+    badge.textContent = `⚠ はみ出し (${deltaText})`;
+    badge.title = `スライド枠を超えています（${deltaText}）。文字量・余白・表サイズ等の調整を推奨します。`;
+  }
+
+  function updateMarpOverflowIndicators() {
+    if (!state.activeMarpSlides) {
+      hideMarpOverflowBadge();
+      return;
+    }
+    const mainSlides = Array.from(el.contentArea.querySelectorAll('.slide-stage .marp-slide, .slide-grid-stage .marp-slide'));
+    const mainMap = new Map();
+    mainSlides.forEach((sEl, i) => {
+      const res = measureMarpSlideOverflow(sEl);
+      applyMarpSlideOverflowBadge(sEl, res);
+      const keyIdx = state.slideGrid ? i : state.slideIndex;
+      mainMap.set(keyIdx, res);
+    });
+
+    const outlineSec = el.outlineList && el.outlineList.querySelector('.outline-section');
+    const outlineItems = outlineSec ? Array.from(outlineSec.querySelectorAll('.outline-item')) : [];
+    const overflowIndices = [];
+    const totalSlides = state.activeMarpSlides.slidesRaw ? state.activeMarpSlides.slidesRaw.length : outlineItems.length;
+
+    for (let idx = 0; idx < totalSlides; idx++) {
+      const item = outlineItems[idx];
+      let res = null;
+      if (item) {
+        const thumbSlide = item.querySelector('.outline-slide-thumb-stage .marp-slide');
+        if (thumbSlide) {
+          res = measureMarpSlideOverflow(thumbSlide);
+        } else if (mainMap.has(idx)) {
+          res = mainMap.get(idx);
+        }
+      } else if (mainMap.has(idx)) {
+        res = mainMap.get(idx);
+      }
+      if (res && res.hasOverflow) overflowIndices.push(idx);
+      if (item) {
+        const hasOv = !!(res && res.hasOverflow);
+        item.classList.toggle('has-overflow', hasOv);
+        const thumbWrap = item.querySelector('.outline-slide-thumb-wrap');
+        if (thumbWrap) {
+          thumbWrap.classList.toggle('has-overflow', hasOv);
+          let tBadge = thumbWrap.querySelector(':scope > .outline-thumb-overflow-badge');
+          if (hasOv) {
+            if (!tBadge) {
+              tBadge = document.createElement('span');
+              tBadge.className = 'outline-thumb-overflow-badge';
+              thumbWrap.appendChild(tBadge);
+            }
+            const deltaText = formatOverflowDeltaText(res);
+            tBadge.textContent = '⚠';
+            tBadge.title = `スライド ${idx + 1}: はみ出し (${deltaText})`;
+          } else if (tBadge) {
+            tBadge.remove();
+          }
+        } else {
+          let lBadge = item.querySelector(':scope > .outline-item-overflow-badge');
+          if (hasOv) {
+            if (!lBadge) {
+              lBadge = document.createElement('span');
+              lBadge.className = 'outline-item-overflow-badge';
+              item.appendChild(lBadge);
+            }
+            const deltaText = formatOverflowDeltaText(res);
+            lBadge.textContent = `⚠ ${deltaText}`;
+            lBadge.title = `スライド ${idx + 1}: はみ出し (${deltaText})`;
+          } else if (lBadge) {
+            lBadge.remove();
+          }
+        }
+      }
+    }
+
+    if (el.marpOverflowBadge) {
+      if (overflowIndices.length > 0) {
+        el.marpOverflowBadge.style.display = 'inline-flex';
+        el.marpOverflowBadge.textContent = `⚠ ${overflowIndices.length}枚はみ出し`;
+        const pageList = overflowIndices.map(i => i + 1).join(', ');
+        el.marpOverflowBadge.title = `スライド ${pageList} 枚目が枠をはみ出しています（クリックで移動）`;
+        el.marpOverflowBadge.onclick = () => {
+          if (!state.activeMarpSlides) return;
+          const cur = state.slideIndex;
+          const nextIdx = overflowIndices.find(i => i > cur) ?? overflowIndices[0];
+          if (state.slideGrid) {
+            const cards = el.contentArea.querySelectorAll('.slide-grid-card');
+            if (cards[nextIdx]) cards[nextIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else if (nextIdx !== state.slideIndex) {
+            state.slideIndex = nextIdx;
+            renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
+          }
+        };
+      } else {
+        hideMarpOverflowBadge();
+      }
+    }
+  }
+
+  function scheduleMarpOverflowCheck(delay = 60) {
+    if (marpOverflowTimer) clearTimeout(marpOverflowTimer);
+    marpOverflowTimer = setTimeout(() => {
+      marpOverflowTimer = null;
+      updateMarpOverflowIndicators();
+    }, delay);
+  }
+
+  function bindMarpSlideOverflowImageWatchers(container) {
+    if (!container) return;
+    container.querySelectorAll('.marp-inner img').forEach(img => {
+      if (!img.complete) {
+        img.addEventListener('load', () => scheduleMarpOverflowCheck(40), { once: true });
+        img.addEventListener('error', () => scheduleMarpOverflowCheck(40), { once: true });
+      }
+    });
+  }
+
   function clearOutline() {
     if (state.outlineScrollHandler) {
       el.contentArea.removeEventListener('scroll', state.outlineScrollHandler);
@@ -4238,6 +4397,7 @@
     }
     if (el.outlineDock) el.outlineDock.classList.add('hidden');
     if (el.outlineList) el.outlineList.innerHTML = '';
+    hideMarpOverflowBadge();
   }
 
   if (el.outlineEdgeToggle) {
@@ -4555,7 +4715,8 @@
         }
         updateMarpOutlineThumbScales();
         requestAnimationFrame(updateMarpOutlineThumbScales);
-        finalizeDiagramsAndMath(secBody).catch(() => {});
+        bindMarpSlideOverflowImageWatchers(secBody);
+        finalizeDiagramsAndMath(secBody).then(() => scheduleMarpOverflowCheck(40)).catch(() => {});
       }
       if (!state.slideGrid && items[state.slideIndex]) {
         items[state.slideIndex].scrollIntoView({ block: 'nearest' });
@@ -4797,10 +4958,12 @@
         new ResizeObserver(updateGridScales).observe(grid);
       }
       buildMarpOutline(slidesRaw, rawText, filePath, grid, meta);
+      bindMarpSlideOverflowImageWatchers(grid);
       await finalizeDiagramsAndMath(grid);
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: -1 });
       updateGridScales();
       requestAnimationFrame(updateGridScales);
+      scheduleMarpOverflowCheck(40);
       restoreOrMountCompareRightPane();
     } else {
       if (state.slideIndex >= slidesRaw.length) state.slideIndex = Math.max(0, slidesRaw.length - 1);
@@ -4871,7 +5034,9 @@
       } else {
         buildMarpOutline(slidesRaw, rawText, filePath, null, meta);
       }
+      bindMarpSlideOverflowImageWatchers(slideEl);
       await finalizeDiagramsAndMath(slideEl);
+      scheduleMarpOverflowCheck(40);
       if (state.splitCompare) {
         wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: state.slideIndex });
         updatePresentationSlideScale();
