@@ -2846,8 +2846,22 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     min-height: 360px;
     overflow: hidden;
   }
-  .compare-right-body .dom-workspace {
-    height: calc(100vh - 250px);
+  .compare-pane-left:has(> .dom-container),
+  .compare-right-body:has(> .dom-container) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .compare-pane-left > .dom-container,
+  .compare-right-body > .dom-container {
+    flex: 1;
+    min-height: 0;
+  }
+  .compare-pane-left > .dom-container > .dom-workspace,
+  .compare-right-body > .dom-container > .dom-workspace {
+    flex: 1;
+    height: auto;
+    min-height: 0;
   }
   .dom-tree-pane {
     flex: 1 1 0;
@@ -5905,7 +5919,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.19.20261212034538</div>
+    <div class="about-meta">Version 0.9.19.20261212065338</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -13949,7 +13963,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.19.20261212034538\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.19.20261212065338\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -21803,9 +21817,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         queryRoot = doc;
       } else {
         isFragment = true;
-        doc = parser.parseFromString(`<!DOCTYPE html><html><body>${src}</body></html>`, 'text/html');
-        rootChildNodes = doc.body ? Array.from(doc.body.childNodes) : [];
-        queryRoot = doc.body || doc;
+        doc = document.implementation.createHTMLDocument('');
+        const tpl = doc.createElement('template');
+        tpl.innerHTML = src;
+        rootChildNodes = Array.from(tpl.content.childNodes);
+        queryRoot = tpl.content;
       }
     }
 
@@ -22101,7 +22117,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       });
     }
 
-    const rootParentEl = isFragment ? doc.body : doc;
+    const rootParentEl = isFragment ? queryRoot : doc;
     for (const ch of rootChildNodes) {
       const converted = convertNode(ch, 0, '', '', rootParentEl);
       if (converted) roots.push(converted);
@@ -22165,7 +22181,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     let searchMode = 'text'; // 'text' | 'css' | 'xpath'
     let showComments = true;
     let compactAttrs = false;
-    let inspectorOpen = !isRightPane;
+    let inspectorOpen = !isRightPane && !options.initialInspectorClosed;
     let selectedItem = null;
     let selectedRowEl = null;
 
@@ -22270,11 +22286,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       inspectorBtn.textContent = '🔍 詳細パネル';
       inspectorBtn.title = '右側のノード詳細パネルを開閉';
       inspectorBtn.onclick = () => {
-        inspectorOpen = !inspectorOpen;
-        inspectorBtn.classList.toggle('active', inspectorOpen);
-        container.classList.toggle('hide-inspector', !inspectorOpen);
+        setInspectorOpen(!inspectorOpen);
       };
     }
+
+    function setInspectorOpen(next) {
+      inspectorOpen = !isRightPane && !!next;
+      if (inspectorBtn) inspectorBtn.classList.toggle('active', inspectorOpen);
+      container.classList.toggle('hide-inspector', !inspectorOpen);
+    }
+    container._setInspectorOpen = setInspectorOpen;
 
     const copyPrettyBtn = document.createElement('button');
     copyPrettyBtn.type = 'button';
@@ -23256,10 +23277,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       el.currentTypeBadge.textContent = `${label} DOM`;
       const parsed = parseDomDocument(text, ext);
-      const wrap = buildDomContainer(parsed);
+      const isCompareActive = !!(state.splitCompare || state.compareRightPath);
+      const wrap = buildDomContainer(parsed, { initialInspectorClosed: isCompareActive });
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(wrap);
-      if (state.splitCompare) wrapCompareWithRaw(text, ext);
+      if (state.splitCompare) wrapCompareWithRaw(text, ext, { domScroll: true });
       restoreOrMountCompareRightPane();
     };
     draw();
@@ -23578,6 +23600,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       leftPane.className = 'compare-pane compare-pane-left';
       while (el.contentArea.firstChild) {
         leftPane.appendChild(el.contentArea.firstChild);
+      }
+      const leftDom = leftPane.querySelector(':scope > .dom-container');
+      if (leftDom && typeof leftDom._setInspectorOpen === 'function') {
+        leftDom._setInspectorOpen(false);
       }
 
       const resizer = document.createElement('div');
@@ -23909,7 +23935,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         });
       }
     } else {
-      const leftScrollEl = options.csvScroll ? leftPane.querySelector('#csvTableWrap') : leftPane;
+      const leftScrollEl = options.csvScroll
+        ? leftPane.querySelector('#csvTableWrap')
+        : (options.domScroll ? leftPane.querySelector('.dom-tree-pane') : leftPane);
       if (leftScrollEl) {
         let syncLock = null;
         const syncScroll = (from, to, tag) => {

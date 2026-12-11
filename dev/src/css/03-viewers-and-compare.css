@@ -1284,8 +1284,22 @@
     min-height: 360px;
     overflow: hidden;
   }
-  .compare-right-body .dom-workspace {
-    height: calc(100vh - 250px);
+  .compare-pane-left:has(> .dom-container),
+  .compare-right-body:has(> .dom-container) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .compare-pane-left > .dom-container,
+  .compare-right-body > .dom-container {
+    flex: 1;
+    min-height: 0;
+  }
+  .compare-pane-left > .dom-container > .dom-workspace,
+  .compare-right-body > .dom-container > .dom-workspace {
+    flex: 1;
+    height: auto;
+    min-height: 0;
   }
   .dom-tree-pane {
     flex: 1 1 0;

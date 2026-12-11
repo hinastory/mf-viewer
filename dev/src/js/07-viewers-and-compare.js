@@ -4066,9 +4066,11 @@
         queryRoot = doc;
       } else {
         isFragment = true;
-        doc = parser.parseFromString(`<!DOCTYPE html><html><body>${src}</body></html>`, 'text/html');
-        rootChildNodes = doc.body ? Array.from(doc.body.childNodes) : [];
-        queryRoot = doc.body || doc;
+        doc = document.implementation.createHTMLDocument('');
+        const tpl = doc.createElement('template');
+        tpl.innerHTML = src;
+        rootChildNodes = Array.from(tpl.content.childNodes);
+        queryRoot = tpl.content;
       }
     }
 
@@ -4364,7 +4366,7 @@
       });
     }
 
-    const rootParentEl = isFragment ? doc.body : doc;
+    const rootParentEl = isFragment ? queryRoot : doc;
     for (const ch of rootChildNodes) {
       const converted = convertNode(ch, 0, '', '', rootParentEl);
       if (converted) roots.push(converted);
@@ -4428,7 +4430,7 @@
     let searchMode = 'text'; // 'text' | 'css' | 'xpath'
     let showComments = true;
     let compactAttrs = false;
-    let inspectorOpen = !isRightPane;
+    let inspectorOpen = !isRightPane && !options.initialInspectorClosed;
     let selectedItem = null;
     let selectedRowEl = null;
 
@@ -4533,11 +4535,16 @@
       inspectorBtn.textContent = '🔍 詳細パネル';
       inspectorBtn.title = '右側のノード詳細パネルを開閉';
       inspectorBtn.onclick = () => {
-        inspectorOpen = !inspectorOpen;
-        inspectorBtn.classList.toggle('active', inspectorOpen);
-        container.classList.toggle('hide-inspector', !inspectorOpen);
+        setInspectorOpen(!inspectorOpen);
       };
     }
+
+    function setInspectorOpen(next) {
+      inspectorOpen = !isRightPane && !!next;
+      if (inspectorBtn) inspectorBtn.classList.toggle('active', inspectorOpen);
+      container.classList.toggle('hide-inspector', !inspectorOpen);
+    }
+    container._setInspectorOpen = setInspectorOpen;
 
     const copyPrettyBtn = document.createElement('button');
     copyPrettyBtn.type = 'button';
@@ -5519,10 +5526,11 @@
 
       el.currentTypeBadge.textContent = `${label} DOM`;
       const parsed = parseDomDocument(text, ext);
-      const wrap = buildDomContainer(parsed);
+      const isCompareActive = !!(state.splitCompare || state.compareRightPath);
+      const wrap = buildDomContainer(parsed, { initialInspectorClosed: isCompareActive });
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(wrap);
-      if (state.splitCompare) wrapCompareWithRaw(text, ext);
+      if (state.splitCompare) wrapCompareWithRaw(text, ext, { domScroll: true });
       restoreOrMountCompareRightPane();
     };
     draw();
@@ -5841,6 +5849,10 @@
       leftPane.className = 'compare-pane compare-pane-left';
       while (el.contentArea.firstChild) {
         leftPane.appendChild(el.contentArea.firstChild);
+      }
+      const leftDom = leftPane.querySelector(':scope > .dom-container');
+      if (leftDom && typeof leftDom._setInspectorOpen === 'function') {
+        leftDom._setInspectorOpen(false);
       }
 
       const resizer = document.createElement('div');
@@ -6172,7 +6184,9 @@
         });
       }
     } else {
-      const leftScrollEl = options.csvScroll ? leftPane.querySelector('#csvTableWrap') : leftPane;
+      const leftScrollEl = options.csvScroll
+        ? leftPane.querySelector('#csvTableWrap')
+        : (options.domScroll ? leftPane.querySelector('.dom-tree-pane') : leftPane);
       if (leftScrollEl) {
         let syncLock = null;
         const syncScroll = (from, to, tag) => {
