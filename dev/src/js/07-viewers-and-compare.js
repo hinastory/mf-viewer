@@ -4034,7 +4034,7 @@
   }
 
   function parseDomDocument(text, ext) {
-    const isXml = ext === 'xml';
+    const isXml = ext === 'xml' || ext === 'xhtml';
     const src = String(text || '').replace(/^\uFEFF/, '');
     const parser = new DOMParser();
 
@@ -5508,7 +5508,7 @@
   }
 
   function renderDomView(text, ext, options = {}) {
-    const label = ext === 'xml' ? 'XML' : 'HTML';
+    const label = ext === 'xml' ? 'XML' : (ext === 'xhtml' ? 'XHTML' : 'HTML');
     const draw = () => {
       resetSubbarAll();
       state.csvPrintApi = null;
@@ -5539,7 +5539,7 @@
   // --- Code & Raw Text Viewer ---
   const extToLang = {
     md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', ini: 'ini',
-    html: 'xml', htm: 'xml', xml: 'xml', svg: 'xml',
+    html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
     ts: 'typescript', tsx: 'typescript',
@@ -5907,7 +5907,7 @@
     }
     const fname = rightPath.split('/').pop() || rightPath;
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json');
-    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xml', 'svg'].includes(info.ext);
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'svg'].includes(info.ext);
 
     headerEl.innerHTML = '';
     const titleDiv = document.createElement('div');
@@ -6012,7 +6012,7 @@
       return;
     }
 
-    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xml') {
+    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
       const parsed = parseDomDocument(text, info.ext);
       bodyEl.replaceChildren(buildDomContainer(parsed, { isRightPane: true }));
       return;

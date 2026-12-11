@@ -17,7 +17,7 @@
     }
   }
 
-  const CODE_EXTS = new Set(['txt','log','html','htm','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
+  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
 
@@ -152,7 +152,7 @@
     if (ext === 'csv' || ext === 'tsv') return '📊';
     if (ext === 'json' || ext === 'jsonl') return '🧩';
     if (['png','jpg','jpeg','gif','webp','svg','avif','bmp','ico'].includes(ext)) return '🖼️';
-    if (ext === 'html' || ext === 'htm') return '🌐';
+    if (ext === 'html' || ext === 'htm' || ext === 'xhtml') return '🌐';
     if (['css','scss','less'].includes(ext)) return '🎨';
     if (ext === 'pdf') return '📕';
     if (['ini','toml','yaml','yml'].includes(ext)) return '⚙️';
@@ -1288,7 +1288,7 @@
     } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
-    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xml') {
+    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
       setFindEnabled(true);
       renderDomView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {

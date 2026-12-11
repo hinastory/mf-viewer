@@ -5919,7 +5919,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.19.20261212065338</div>
+    <div class="about-meta">Version 0.9.19.20261212070954</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -5988,7 +5988,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <input type="checkbox" id="folderSearchCatRenderChk" checked><span>レンダリング用</span>
         <span class="fs-opt-tip" role="tooltip">
           <span class="fs-tip-title">レンダリング用（主な拡張子）</span>
-          <span class="fs-tip-exts"><code>.html</code><code>.htm</code><code>.svg</code><code>.mmd</code><code>.mermaid</code><code>.css</code><code>.scss</code><code>.less</code><code>.tex</code><code>.srt</code><span class="fs-tip-more">など</span></span>
+          <span class="fs-tip-exts"><code>.html</code><code>.htm</code><code>.xhtml</code><code>.svg</code><code>.mmd</code><code>.mermaid</code><code>.css</code><code>.scss</code><code>.less</code><code>.tex</code><code>.srt</code><span class="fs-tip-more">など</span></span>
         </span>
       </label>
       <label class="fs-opt">
@@ -13963,7 +13963,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.19.20261212065338\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.19.20261212070954\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14511,7 +14511,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
-  const CODE_EXTS = new Set(['txt','log','html','htm','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
+  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
 
@@ -14646,7 +14646,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (ext === 'csv' || ext === 'tsv') return '📊';
     if (ext === 'json' || ext === 'jsonl') return '🧩';
     if (['png','jpg','jpeg','gif','webp','svg','avif','bmp','ico'].includes(ext)) return '🖼️';
-    if (ext === 'html' || ext === 'htm') return '🌐';
+    if (ext === 'html' || ext === 'htm' || ext === 'xhtml') return '🌐';
     if (['css','scss','less'].includes(ext)) return '🎨';
     if (ext === 'pdf') return '📕';
     if (['ini','toml','yaml','yml'].includes(ext)) return '⚙️';
@@ -15782,7 +15782,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
-    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xml') {
+    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
       setFindEnabled(true);
       renderDomView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {
@@ -21785,7 +21785,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function parseDomDocument(text, ext) {
-    const isXml = ext === 'xml';
+    const isXml = ext === 'xml' || ext === 'xhtml';
     const src = String(text || '').replace(/^\uFEFF/, '');
     const parser = new DOMParser();
 
@@ -23259,7 +23259,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function renderDomView(text, ext, options = {}) {
-    const label = ext === 'xml' ? 'XML' : 'HTML';
+    const label = ext === 'xml' ? 'XML' : (ext === 'xhtml' ? 'XHTML' : 'HTML');
     const draw = () => {
       resetSubbarAll();
       state.csvPrintApi = null;
@@ -23290,7 +23290,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   // --- Code & Raw Text Viewer ---
   const extToLang = {
     md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', ini: 'ini',
-    html: 'xml', htm: 'xml', xml: 'xml', svg: 'xml',
+    html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
     ts: 'typescript', tsx: 'typescript',
@@ -23658,7 +23658,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     const fname = rightPath.split('/').pop() || rightPath;
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json');
-    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xml', 'svg'].includes(info.ext);
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'svg'].includes(info.ext);
 
     headerEl.innerHTML = '';
     const titleDiv = document.createElement('div');
@@ -23763,7 +23763,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xml') {
+    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
       const parsed = parseDomDocument(text, info.ext);
       bodyEl.replaceChildren(buildDomContainer(parsed, { isRightPane: true }));
       return;
@@ -25721,7 +25721,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   const FS_BINARY_EXTS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico']);
   const FS_EXT_CATEGORIES = {
     doc: new Set(['md', 'markdown', 'txt', 'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'diff', 'patch']),
-    render: new Set(['html', 'htm', 'svg', 'mmd', 'mermaid', 'css', 'scss', 'less', 'tex', 'latex', 'srt', 'vtt']),
+    render: new Set(['html', 'htm', 'xhtml', 'svg', 'mmd', 'mermaid', 'css', 'scss', 'less', 'tex', 'latex', 'srt', 'vtt']),
     data: new Set(['json', 'jsonl', 'xml', 'csv', 'tsv', 'log']),
     lang: new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'rs', 'java', 'kt', 'c', 'cpp', 'h', 'hpp', 'cs', 'php', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'sql', 'dockerfile', 'makefile'])
   };
