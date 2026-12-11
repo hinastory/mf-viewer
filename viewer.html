@@ -4361,7 +4361,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.6.20261211102053</div>
+    <div class="about-meta">Version 0.9.6.20261211103020</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -12205,7 +12205,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.6.20261211102053\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.6.20261211103020\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14444,6 +14444,20 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       await openFile(path, { anchor, skipPreSaveScroll: wasPres });
     });
   }
+  function openExternalHref(rawHref) {
+    if (state.presentationMode && /^https?:/i.test(rawHref)) {
+      const sw = (window.screen && window.screen.availWidth) || 1280;
+      const sh = (window.screen && window.screen.availHeight) || 800;
+      const w = Math.min(1100, Math.max(720, Math.floor(sw * 0.78)));
+      const h = Math.min(800, Math.max(540, Math.floor(sh * 0.82)));
+      const left = Math.max(0, Math.floor((sw - w) / 2));
+      const top = Math.max(0, Math.floor((sh - h) / 2));
+      window.open(rawHref, '_blank', `popup=yes,width=${w},height=${h},left=${left},top=${top},noopener,noreferrer`);
+    } else {
+      window.open(rawHref, '_blank', 'noopener,noreferrer');
+    }
+  }
+
   if (el.presPreviewBody) {
     el.presPreviewBody.addEventListener('click', async (e) => {
       const a = e.target.closest('a[href]');
@@ -14453,7 +14467,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       e.preventDefault();
       e.stopPropagation();
       if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
-        window.open(rawHref, '_blank', 'noopener,noreferrer');
+        openExternalHref(rawHref);
         return;
       }
       if (rawHref.startsWith('#')) {
@@ -14473,7 +14487,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   async function navigateToHref(rawHref) {
     if (!rawHref) return;
     if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
-      window.open(rawHref, '_blank', 'noopener,noreferrer');
+      openExternalHref(rawHref);
       return;
     }
     if (rawHref.startsWith('#')) {

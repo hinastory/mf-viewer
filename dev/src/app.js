@@ -3882,6 +3882,20 @@
       await openFile(path, { anchor, skipPreSaveScroll: wasPres });
     });
   }
+  function openExternalHref(rawHref) {
+    if (state.presentationMode && /^https?:/i.test(rawHref)) {
+      const sw = (window.screen && window.screen.availWidth) || 1280;
+      const sh = (window.screen && window.screen.availHeight) || 800;
+      const w = Math.min(1100, Math.max(720, Math.floor(sw * 0.78)));
+      const h = Math.min(800, Math.max(540, Math.floor(sh * 0.82)));
+      const left = Math.max(0, Math.floor((sw - w) / 2));
+      const top = Math.max(0, Math.floor((sh - h) / 2));
+      window.open(rawHref, '_blank', `popup=yes,width=${w},height=${h},left=${left},top=${top},noopener,noreferrer`);
+    } else {
+      window.open(rawHref, '_blank', 'noopener,noreferrer');
+    }
+  }
+
   if (el.presPreviewBody) {
     el.presPreviewBody.addEventListener('click', async (e) => {
       const a = e.target.closest('a[href]');
@@ -3891,7 +3905,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
-        window.open(rawHref, '_blank', 'noopener,noreferrer');
+        openExternalHref(rawHref);
         return;
       }
       if (rawHref.startsWith('#')) {
@@ -3911,7 +3925,7 @@
   async function navigateToHref(rawHref) {
     if (!rawHref) return;
     if (/^(https?:|mailto:|tel:)/i.test(rawHref)) {
-      window.open(rawHref, '_blank', 'noopener,noreferrer');
+      openExternalHref(rawHref);
       return;
     }
     if (rawHref.startsWith('#')) {
