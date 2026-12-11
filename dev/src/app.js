@@ -3943,15 +3943,7 @@
     }
     const { resolved, decoded, hashPart } = resolveLinkTarget(rawHref);
     if (state.files.has(resolved)) {
-      if (state.presentationMode) {
-        await openPresPreviewModal(resolved, hashPart);
-        return;
-      }
-      const parts = resolved.split('/');
-      for (let i = 0; i < parts.length - 1; i++) {
-        state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
-      }
-      await openFile(resolved, { anchor: hashPart });
+      await openPresPreviewModal(resolved, hashPart);
     } else if (el.currentFileMeta) {
       const prev = el.currentFileMeta.innerHTML;
       el.currentFileMeta.textContent = `リンク先が見つかりません: ${resolved || decoded}`;
