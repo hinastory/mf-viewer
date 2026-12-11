@@ -10,5 +10,5 @@ def summarize_csv(path: Path) -> dict[str, int]:
     return {"rows": len(rows) - 1, "columns": len(rows[0])}
 
 if __name__ == "__main__":
-    target = Path("../04_metrics.csv")
+    target = Path("../data/metrics.csv")
     print(summarize_csv(target))
