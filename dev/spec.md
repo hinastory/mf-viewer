@@ -15,7 +15,8 @@ flowchart TB
     Router --> CSV[CSV / TSV / Data Package<br/>PapaParse + Virtual Scroll]
     Router --> JSON[JSON / JSONL<br/>Lazy Tree & Virtual Table]
     Router --> CONFIG[Config<br/>INI / TOML / YAML]
-    Router --> CODE[Code / Text / HTML<br/>highlight.js + Sandbox iframe]
+    Router --> DOM[HTML / XML<br/>DOMParser + Tree & Inspector]
+    Router --> CODE[Code / Text<br/>highlight.js + Dockerfile Custom]
     Router --> MEDIA[Images / PDF<br/>Blob URL + Native Renderer]
     State[(Browser Storage<br/>localStorage + IndexedDB)] -.-> Input
     State -.-> Tree
@@ -25,7 +26,7 @@ flowchart TB
 
 * **完全オフライン動作**: すべてのJavaScriptライブラリおよびCSSは `<script>` / `<style>` としてHTML内にインライン埋め込みされています。
 * **外部通信ゼロ**: ローカルファイルは `File` API / `ArrayBuffer` / `URL.createObjectURL()` を用いてブラウザメモリ上のみで処理されます。
-* **セキュリティ分離**: HTMLファイルのプレビュー表示には `<iframe sandbox="allow-scripts" srcdoc="...">` を使用し、親ページのDOMやストレージへのアクセスを遮断しています。
+* **セキュリティ分離**: HTML / XML ファイルは `DOMParser` および `<template>` を用いてスクリプトを実行せずに静的DOMツリーとして解析・表示し、XSSや外部スクリプト実行を完全に遮断しています。
 
 ## 2. 組み込みライブラリ一覧
 
@@ -37,7 +38,7 @@ flowchart TB
 | **Mermaid (v11)** | ダイアグラムSVG描画 | `startOnLoad: false`、`securityLevel: 'loose'` で動的実行 |
 | **MathJax (v3 `tex-svg.js`)** | LaTeX数式レンダリング | 外部フォントファイル不要のSVG出力（`fontCache: 'none'`） |
 | **PapaParse (v5)** | CSV / TSV パース・CSV出力 | 自動区切り判定、RFC 4180準拠の `Papa.unparse` を行コピーに使用 |
-| **highlight.js (v11)** | コードハイライト | `github-dark` スタイル同梱。単体コード・JSON Raw表示・MD内コードブロックに適用（Markdown/Mermaid/CSV Rawは専用軽量ハイライターで補完） |
+| **highlight.js (v11)** | コードハイライト | `github-dark` スタイル同梱。単体コード・JSON Raw表示・MD内コードブロックに適用（Markdown/Mermaid/CSV Rawおよびバンドル非収録の `Dockerfile` は専用軽量ハイライターで補完） |
 
 ## 3. ファイル読み込みと永続化仕様
 
@@ -79,6 +80,8 @@ flowchart TB
 | **`localStorage`** | `mv_fs_cat_data` | 全文検索「データ」カテゴリ ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_cat_lang` | 全文検索「言語」カテゴリ ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_left_w` | 全文検索モーダル左ペイン幅比率（`%`文字列） |
+| **`localStorage`** | `mv_show_all_files` | 「👁️ 全ファイル表示」の ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_dom_inspector_width` | HTML / XML DOMビューア右インスペクタパネルの幅（px文字列） |
 | **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`（ガイドフォルダキャッシュ）、および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
 
 ## 4. フォーマット別レンダリング仕様
@@ -132,6 +135,7 @@ flowchart TB
   * **ツリー絞り込み (`applyTreeFilter`, `jsonValMatchesNeedle`)**: キー・値・JSONPath（`$.〜`）のリアルタイム絞り込みに対応し、IME 変換確定前の中断を防止します。未生成のサブツリーは生データ走査（`jsonValMatchesNeedle`）で非該当枝をスキップし、一致枝のみを展開・ハイライトして、クリア時は絞り込み前の開閉状態（`savedCollapseMap`）へ復元します。
   * **テーブル表示 (`initJsonTable`, `renderVisibleTableRows`)**: 要素にオブジェクトを含む配列（`canTable`）では `🌳 ツリー` / `📊 テーブル` を切り替え可能で、JSONL（`isJsonl`）はデフォルトで `📊 テーブル` で開きます。CSV ビューアに準拠した仮想スクロール（`TABLE_ROW_H = 31`、`TABLE_OVERSCAN = 15`、`.csv-vspacer`、`ResizeObserver`、`rAF` スクロール間引き）、列クリックソート＋`✕ ソート解除`、列幅ドラッグリサイズ（ダブルクリックでリセット）、表示行範囲表示（`.json-visible-range`）、`#` 列ダブルクリックによる `openRowModal`、セルダブルクリックによる `openCellModal`、および印刷時展開（`state.csvPrintApi`、最大 2,000 行、`isRightPane: true` 時は非登録）を提供します。
   * **Raw表示**: `state.jsonRaw` による `📝 Raw表示` 切替時は `renderCodeView(text, 'json', false)` を呼び出し、`highlight.js` による色分けと行番号・コピー・折り返し・`✨ 整形表示` トグルを提供します。`onRedraw` / `afterMenu` オプションにより `datapackage.json` の `🧩 JSONソース` → `📝 Raw表示` からも `📊 シート表示` へ復帰できます。
+* **汎用コードビュー (`renderCodeView`, `highlightDockerfileText`)**: `highlight.js` によるシンタックスハイライト、行番号表示、コピー、折り返しトグルを提供します。`highlight.min.js` の標準バンドルに含まれない `Dockerfile` は専用の `highlightDockerfileText()` により命令・コメント・変数・文字列を色分けします。
 
 ### 4.4 Frictionless Data Package (`renderDataPackageView`)
 
@@ -140,6 +144,7 @@ flowchart TB
 ### 4.5 左ペインツリー・サブバー・検索UI (`renderFileList`)
 
 * **ヘッダー・タブタイトル・`⋯` 設定メニュー・ご利用ガイド・バージョン情報**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコンと `MF Viewer` タイトルを表示し（メニューバーにはバージョンを表示しません）、`updateDocumentTitle()` によりブラウザのタブタイトルへ開いているファイル名のみ（`ファイル名 - MF Viewer`、サーバーモード時は `dataset.mfBaseTitle` を反映）を表示します（過去時点・差分表示時も更新）。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉し、各フォルダ内はファイル上位・サブフォルダ下位の順で整列します。右上の `⋯` 設定メニュー（`#topbarMoreMenu`）にはライト／ダークモード切替、「📖 ご利用ガイド」（`openGuide`: 開いているフォルダ内の `01_guide.md` を開くか、未開時は `#guidePromptModal` からフォルダ検証のうえ `guideDir` にキャッシュし、誤フォルダ時は `#guideErrorModal` を表示。サーバーモード時は `mf:open-virtual-file` 経由の `samples/01_guide.md` フォールバックに対応）、および「ℹ️ MF Viewerについて」（`#aboutModal`: 58×58 アイコン、`MF Viewer`、`Version <APP_VERSION>.YYYYMMDDhhmmss`、`Copyright © hinastory`、`OK` / `Copy` ボタンを表示）を配置しています。また、最近開いた項目で IndexedDB にハンドルが存在しない場合は `removeRecentItem` で履歴から自動削除します。
+* **全ファイル表示と拡張子なし・ドットファイルの2段階判定 (`isLikelyTextBytes`, `detectTextFormatFromContent`, `classifyFileEntry`)**: 「📁 ファイル ▾」→「👁️ 全ファイル表示」（`mv_show_all_files`）により、未対応・バイナリファイルを含むすべてのファイルを左ペインツリーへ表示できます。拡張子がないファイルやドットファイル（`Dockerfile`, `Makefile`, `README`, `.editorconfig` 等）は、まず先頭バイト列からテキスト性（NUL文字や制御文字率）を判定し、続いて内容（シェバン、JSON、XML、HTML、INI 等）から形式を自動推定して `DOCKER` / `MAKE` 等の短縮バッジで表示します。未対応またはバイナリファイルを選択した場合は中央ペインに案内カード（`.unsupported-state`、`max-width: 560px`）を表示し、ドキュメント内検索・アウトライン・表示モードメニューを無効化または非表示にします。
 * **サブバー3カラム構成と「表示モード ▾」メニュー・ドキュメント内検索・集中表示モード**: サブバー左側にはファイルパス（`fileViewMode` 時はファイル名のみ表示し `title` にフルパス保持）・種別バッジ・`updateFileMeta()`（`formatModifiedTime` による変更日時・行数・`px` 解像度・`formatBytesHuman` による自動単位サイズを `.file-meta-badge` として個別表示）を配置し、中央にはインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と表示切替を集約した「表示モード ▾」メニュー（`#subbarMoreBtn` / `#subbarMoreMenu`、`.subbar-mode-btn`）を配置しています。`runDocumentFind` はテキストノード（`mark.find-hl`、SVG 内 `<foreignObject>` を含む）に加え、純粋な SVG `<text>` 要素を `highlightSvgTextElements()` で強調（`getBBox()` 座標による背面 `.svg-find-bg` 矩形＋文字色 `.svg-find-hit`、選択中は `.current` でオレンジ強調）し、さらに `mjx-container` や生ソースのみ一致した `.mermaid-wrap` / `<svg>` には `.find-diagram-hit` をフォールバック付与して DOM 出現順に順送りジャンプします。メニュー内の並び順は `📄 ファイル表示` → `🗂️ 一覧表示`（Marp） → `🖼️ ミニプレビュー`（Marp、初期値 ON） → `🕒 履歴表示`（VCS検出時） → `⚖️ 比較表示` → `📝 Raw表示` → `📽️ プレゼン表示` → 形式固有項目（`📋 コピー` / `↩️ 折り返し` / `1行目がヘッダー` / `文字コード` 等）で統一され、各グループ（`#subbarMoreTopItems`・`#subbarMoreFormatItems`）の項目間隔も `2px` の分離表示に統一されています。同一ファイル内で Raw 表示に切り替えた際も `🗂️ 一覧表示`・`🖼️ ミニプレビュー`・`1行目がヘッダー` を削除せず `disabled` 状態にしてメニュー項目の位置を固定しています。全トグル項目は `setMenuCheckBtnState()` により `✓` チェックマーク＋`.active` ハイライト（非チェック項目は左パディング `34px` で整列）を表示し、クリック時は `e.stopPropagation()` によりメニューを閉じず即時反映します（📽️ プレゼン表示を除く）。また `mv_split_compare`・`mv_show_raw`・`mv_slide_grid`・`mv_mini_preview`・`mv_code_wrap` はリロードおよび左ペインのファイル切替時も維持されます。50 KB 以上の非PDFファイル切り替え時は `.viewer-loading` スピナーを表示し、リロード時は `<head>` 内の同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view`（`mv_file_view_mode` または `mv_presentation_mode` が `'true'` の場合）を付与して復元完了まで初期案内画面のチラつきを抑止します。
 * **フォルダ内全文検索 (`#folderSearchModal`, `runFolderSearch`)**: 「📁 ファイル ▾」→「🔍 全文検索」（または `Ctrl+Shift+F` / `Cmd+Shift+F`）で起動する2ペインモーダルです。テキストファイルのみを対象とし（`FS_BINARY_EXTS`、先頭 4 KB の NUL バイト、`5 MB` 超を除外）、検索窓右端の入力クリアボタン（`#folderSearchClearBtn`）および `parseFolderSearchQuery` / `evaluateFolderSearchFileQuery` によるファイル単位の **AND（スペース）・OR（`OR` / `|`）・フレーズ（`"..."`）・除外（`-語句`）** 検索に対応しています。`FS_EXT_CATEGORIES` に基づく4分類（ドキュメント / 設定・レンダリング用・データ・言語、ホバーで主要拡張子ポップアップ表示）、ディレクトリ階層別の `.gitignore` 評価（`compileGitignoreRules` / `isIgnoredByGitignore`、否定 `!`・末尾 `/`・`**` 対応、デフォルトON）、および大文字/小文字区別を `localStorage` に永続化します。`6` 並列ワーカープール（1ファイル上限 200 件・合計上限 5,000 件、キャンセル番号 `seq` 対応）で走査し、右ペインではコード行番号・一致強調に加え `.md` / `.markdown` の `✨ プレビュー` / `📝 Raw表示` 切替に対応します。簡易プレビューでは `highlightDomMatches`（`<foreignObject>` 内を含む）・`highlightSvgTextElements`・`.fs-diagram-hit` による図表強調、Marp スライド下の折りたたみ式発表者ノート（`.fs-marp-notes`、ヒット時は自動展開＋黄色枠強調）を表示し、Marp 時は `getMarpSlideStartLines` による該当スライド（ノート側のみヒット時はノート内ハイライト）への直接スクロール、通常 Markdown 時は見出し／リスト種別ボーナス・相対位置スコア・`.mermaid-wrap` の `dataset.fsRaw` 照合による高精度ジャンプ、`#folderSearchPreviewBody.scrollTop` 直接計算による見切れ防止、および `↗ 本体で開く` による `openFile` + `runDocumentFind` 引き継ぎを実行します。
 * **動的省略＋横スクロール同期**:
@@ -181,6 +186,13 @@ flowchart TB
   * **セクション折りたたみと配列テーブル**: 各セクションは開閉可能で、`[[...]]` 配列テーブル（および YAML の同一構造オブジェクト配列）は `#` 行番号付きの表形式として集約表示します。
   * **バッジ・ツールバー**: 型バッジ（`.config-type-badge`）と YAML タグバッジ（`.config-tag-badge`）を表示し、ツールバーの「すべて展開」「すべて折りたたむ」「💬 コメント」「🏷️ 型」「📋 JSONコピー」およびキー・値・タグ・コメント横断のリアルタイム絞り込み入力欄（`.config-toolbar .json-filter-input` 幅 `240px`、IME 対応）を備えます。
   * **詳細モーダル・Raw表示・比較**: 値セルのダブルクリックで `openCellModal`、行のダブルクリックで `openRowModal` を開きます。「表示モード ▾」から `state.configRaw` による `📝 Raw表示` 切替および `⚖️ 比較表示`（左プレビュー＋右Raw、または2画面比較の右ペイン表示）に対応しています。
+
+### 4.11 HTML / XML DOM ビューア (`parseDomDocument`, `buildDomContainer`, `renderDomView`)
+
+* **安全な静的パース**: `.html` / `.htm` / `.xhtml` / `.xml` を対象に、`<script>` を一切実行しない静的なDOMツリーとして描画します（従来の `<iframe sandbox>` プレビューから移行）。`.xml` と `.xhtml` は `DOMParser(..., 'application/xml')` で厳密パースし、HTML は `<html>` / `<!DOCTYPE>` の有無に応じて完全文書（`DOMParser('text/html')`）または断片HTML（`createHTMLDocument` + `<template>.innerHTML`）として処理します。パースエラー時はバナー表示の上でソース確認へ誘導します。
+* **ツリー描画とスクロール位置安定**: JSONビューアに準拠した `CHUNK_SIZE = 200` 件単位の遅延・チャンク描画を行い、行全体のクリック（`>4px` ドラッグおよびボタン・リンククリックを除外）で開閉できます。`.dom-tree-pane` へ `overflow-anchor: none` を指定するとともに、開閉前後で対象行の画面上Y座標差分を `treePane.scrollTop += afterTop - beforeTop` で補正し、開閉時のスクロール位置ずれを防止しています。
+* **検索・パスバー・インスペクタ**: ツールバーから **テキスト / CSSセレクタ / XPath** の3モード検索と、「すべて展開」「すべて折りたたむ」「階層 1・2・3」「属性省略」「コメント表示」「📋 整形コピー」を提供し、選択中ノードの `CSS:` / `XPath:` をワンクリックコピーできるパスバーを備えています。右側の詳細インスペクタ（`.dom-inspector`、トグル開閉および `mv_dom_inspector_width` によるリサイズ対応）ではタグ情報・属性一覧・テキスト内容を確認できます（比較表示時は左ペインのインスペクタを自動折りたたみ、右ペインでは非表示＋ダブルクリックモーダルで閲覧）。
+* **Raw表示・比較連携**: 「表示モード ▾」から `📝 Raw表示`（HTML / XHTML / XML コードハイライト）および `⚖️ 比較表示`（`.dom-tree-pane` スクロール連動および2画面ファイル比較）に対応しています。
 
 ## 5. リモートコンテナ／ローカルHTTPブリッジ連携 (`server/mf-server.py`, `dev/libs/server-bridge.js`)
 
