@@ -970,15 +970,24 @@
     background: rgba(37, 99, 235, 0.14);
     border: 4px dashed var(--accent);
     z-index: 9999;
-    display: none;
+    display: flex;
     align-items: center;
     justify-content: center;
     font-size: 22px;
     font-weight: 700;
     color: var(--accent);
     backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.14s ease, visibility 0s linear 0.14s;
   }
-  .drop-overlay.visible { display: flex; }
+  .drop-overlay.visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.14s ease, visibility 0s;
+  }
 
   /* Markdown Document View */
   .md-body {
@@ -1962,7 +1971,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     .media-lightbox-backdrop,
     .media-lightbox-backdrop .lightbox-modal-card,
     .pres-exit-menu,
-    .pres-tool-menu {
+    .pres-tool-menu,
+    .dropdown-menu,
+    .vcs-ref-popover,
+    .drop-overlay {
       transition: none !important;
     }
     .modal-backdrop.visible,
@@ -2279,12 +2291,24 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     box-shadow: var(--shadow);
     padding: 6px;
     z-index: 9500;
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 2px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scale(0.97);
+    transform-origin: top left;
+    transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1), transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.14s;
   }
-  .dropdown-menu.visible { display: flex; }
-  .dropdown-menu-right { left: auto; right: 0; min-width: 210px; }
+  .dropdown-menu.visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+    transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1), transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+  }
+  .dropdown-menu-right { left: auto; right: 0; min-width: 210px; transform-origin: top right; }
   .subbar-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .subbar-more-btn { font-size: 16px; font-weight: 700; padding: 4px 10px; line-height: 1.2; }
   button.subbar-mode-btn {
@@ -3027,8 +3051,20 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     flex-direction: column;
     gap: 6px;
     max-height: 320px;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+    transform-origin: top center;
+    transition: opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
   }
-  .vcs-ref-popover.hidden { display: none; }
+  .vcs-ref-popover.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scale(0.97);
+    transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1), transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.14s;
+  }
   .vcs-ref-search {
     width: 100%;
     box-sizing: border-box;
@@ -4439,7 +4475,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.9.20261211114540</div>
+    <div class="about-meta">Version 0.9.10.20261211114819</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -12393,7 +12429,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.9.20261211114540\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.10.20261211114819\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
