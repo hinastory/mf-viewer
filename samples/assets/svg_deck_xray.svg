@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 296" width="880" height="296" role="img" aria-label="このプレゼン資料の実測構成データ">
+  <defs>
+    <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0028b8"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <!-- Background panel -->
+  <rect x="0" y="0" width="880" height="296" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Top 4 KPI Cards -->
+  <!-- Card 1: Slides -->
+  <g filter="url(#cardShadow)">
+    <rect x="18" y="16" width="198" height="110" rx="10" fill="#ffffff" stroke="#dbeafe" stroke-width="1.5"/>
+    <rect x="18" y="16" width="198" height="5" rx="3" fill="#0028b8"/>
+    <text x="34" y="44" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#475569">スライド総数</text>
+    <text x="34" y="88" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="800" fill="#0028b8">25<tspan font-size="17" font-weight="700" fill="#1e293b"> 枚</tspan></text>
+    <text x="34" y="112" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#64748b">本編 24 枚 ＋ 補足資料 1 枚</text>
+  </g>
+
+  <!-- Card 2: File Size -->
+  <g filter="url(#cardShadow)">
+    <rect x="234" y="16" width="198" height="110" rx="10" fill="#ffffff" stroke="#dbeafe" stroke-width="1.5"/>
+    <rect x="234" y="16" width="198" height="5" rx="3" fill="#2563eb"/>
+    <text x="250" y="44" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#475569">正本テキスト容量</text>
+    <text x="250" y="88" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="800" fill="#1d4ed8">約 23<tspan font-size="17" font-weight="700" fill="#1e293b"> KB</tspan></text>
+    <text x="250" y="112" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#64748b">02_slide.md 単一ファイル</text>
+  </g>
+
+  <!-- Card 3: Diagrams -->
+  <g filter="url(#cardShadow)">
+    <rect x="450" y="16" width="198" height="110" rx="10" fill="#ffffff" stroke="#dbeafe" stroke-width="1.5"/>
+    <rect x="450" y="16" width="198" height="5" rx="3" fill="#059669"/>
+    <text x="466" y="44" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#475569">テキスト図解・数式</text>
+    <text x="466" y="88" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="800" fill="#059669">11<tspan font-size="15" font-weight="700" fill="#1e293b"> 図</tspan><tspan font-size="22" font-weight="700" fill="#94a3b8"> / </tspan>4<tspan font-size="15" font-weight="700" fill="#1e293b"> SVG</tspan></text>
+    <text x="466" y="112" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#64748b">＋ MathJax 数式・CSSテーマ 1本</text>
+  </g>
+
+  <!-- Card 4: PPTX Work -->
+  <g filter="url(#cardShadow)">
+    <rect x="666" y="16" width="196" height="110" rx="10" fill="url(#heroGrad)"/>
+    <text x="682" y="44" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#bfdbfe">PowerPoint 手作業</text>
+    <text x="682" y="88" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="800" fill="#ffffff">0<tspan font-size="17" font-weight="700" fill="#dbeafe"> 分</tspan></text>
+    <text x="682" y="112" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#dbeafe">座標調整・画像貼り替えゼロ</text>
+  </g>
+
+  <!-- Bottom Live-Proof Section -->
+  <!-- Left: Source Code Box -->
+  <g filter="url(#cardShadow)">
+    <rect x="18" y="144" width="386" height="134" rx="10" fill="#0f172a"/>
+    <rect x="18" y="144" width="386" height="28" rx="10" fill="#1e293b"/>
+    <rect x="18" y="162" width="386" height="10" fill="#1e293b"/>
+    <circle cx="34" cy="158" r="4.5" fill="#ef4444"/>
+    <circle cx="48" cy="158" r="4.5" fill="#f59e0b"/>
+    <circle cx="62" cy="158" r="4.5" fill="#10b981"/>
+    <text x="78" y="162" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#cbd5e1">samples/02_slide.md（テキスト正本）</text>
+
+    <text x="34" y="192" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#93c5fd">marp: true  theme: organization</text>
+    <text x="34" y="212" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#cbd5e1">## まとめ：テキストとテーマだけで動く</text>
+    <text x="34" y="232" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#6ee7b7">```mermaid / ![...](./assets/*.svg)</text>
+    <text x="34" y="258" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#94a3b8">1行単位で jj / git 履歴管理・AI と即座に共創</text>
+  </g>
+
+  <!-- Center Arrow -->
+  <g>
+    <path d="M412 211 L456 211" stroke="#0028b8" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="454,204 468,211 454,218" fill="#0028b8"/>
+    <rect x="409" y="182" width="62" height="20" rx="10" fill="#dbeafe"/>
+    <text x="440" y="196" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#0028b8">即時描画</text>
+  </g>
+
+  <!-- Right: Live Viewer Box -->
+  <g filter="url(#cardShadow)">
+    <rect x="476" y="144" width="386" height="134" rx="10" fill="#ffffff" stroke="#0028b8" stroke-width="1.5"/>
+    <rect x="476" y="144" width="386" height="28" rx="10" fill="#eff6ff"/>
+    <rect x="476" y="162" width="386" height="10" fill="#eff6ff"/>
+    <text x="492" y="162" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#0028b8">MF Viewer — いま見ているこの画面（16:9）</text>
+
+    <text x="492" y="196" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#0f172a">この場で「種明かし」を確認できます</text>
+    <text x="492" y="218" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" fill="#334155">右上のメニューから比較表示を開くと、</text>
+    <text x="492" y="236" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" fill="#334155">左にスライド・右にこの正本テキストが並びます。</text>
+
+    <rect x="492" y="246" width="354" height="24" rx="6" fill="url(#emeraldGrad)"/>
+    <text x="669" y="262" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#ffffff">表示モード ▾ → ⚖️ 比較表示 で今すぐ体験</text>
+  </g>
+</svg>
