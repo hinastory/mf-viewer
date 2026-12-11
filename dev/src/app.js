@@ -4247,7 +4247,11 @@
     const inner = slideEl.querySelector('.marp-inner');
     if (!inner) return { overflowY: 0, overflowX: 0, hasOverflow: false };
     const dy = Math.ceil(inner.scrollHeight - inner.clientHeight);
-    const dx = Math.ceil(inner.scrollWidth - inner.clientWidth);
+    let dx = Math.ceil(inner.scrollWidth - inner.clientWidth);
+    inner.querySelectorAll('pre, table, .mermaid-wrap').forEach(child => {
+      const cdx = Math.ceil(child.scrollWidth - child.clientWidth);
+      if (cdx > dx) dx = cdx;
+    });
     const overflowY = dy > 2 ? dy : 0;
     const overflowX = dx > 2 ? dx : 0;
     return { overflowY, overflowX, hasOverflow: overflowY > 0 || overflowX > 0 };
