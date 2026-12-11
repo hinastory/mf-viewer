@@ -4665,7 +4665,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.16.20261211141639</div>
+    <div class="about-meta">Version 0.9.17.20261211143038</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -10943,6 +10943,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     printMarpPromise: null,
     printMarpSeq: 0,
     printMarpKey: '',
+    activeDocPrintHeader: true,
     customStyleEl: null,
     fileViewMode: false,
     presentationMode: false,
@@ -12177,8 +12178,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   function preparePrintHeader() {
     if (!el.printDocHeader) return;
     const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
-    document.body.classList.toggle('print-no-header', isMarpView);
-    if (!state.activePath || isMarpView) {
+    const hideHeader = isMarpView || (state.activeDocPrintHeader === false && !state.mdShowRaw);
+    document.body.classList.toggle('print-no-header', hideHeader);
+    if (!state.activePath || hideHeader) {
       el.printDocHeader.innerHTML = '';
       return;
     }
@@ -12621,7 +12623,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.16.20261211141639\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.17.20261211143038\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -14277,6 +14279,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     updateFileMeta(info.file.size, null);
     resetSubbarAll();
     clearOutline();
+    state.activeDocPrintHeader = true;
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
 
     const LARGE_FILE_THRESHOLD = 50 * 1024;
@@ -15903,6 +15906,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   async function renderMarkdownFile(rawText, filePath, initialAnchor = '') {
     const { meta, body } = parseFrontmatter(rawText);
     const useSlide = (meta.marp === 'true');
+    state.activeDocPrintHeader = !(meta.print_header === 'false' || meta['print-header'] === 'false');
 
     let combinedCss = '';
     if (!state.mdShowRaw && useSlide && meta.theme) {

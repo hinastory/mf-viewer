@@ -1,5 +1,6 @@
 ---
 css: ./catalog.css
+print_header: false
 ---
 
 ::: {.hero-banner}

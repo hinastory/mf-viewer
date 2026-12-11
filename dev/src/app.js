@@ -76,6 +76,7 @@
     printMarpPromise: null,
     printMarpSeq: 0,
     printMarpKey: '',
+    activeDocPrintHeader: true,
     customStyleEl: null,
     fileViewMode: false,
     presentationMode: false,
@@ -1310,8 +1311,9 @@
   function preparePrintHeader() {
     if (!el.printDocHeader) return;
     const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
-    document.body.classList.toggle('print-no-header', isMarpView);
-    if (!state.activePath || isMarpView) {
+    const hideHeader = isMarpView || (state.activeDocPrintHeader === false && !state.mdShowRaw);
+    document.body.classList.toggle('print-no-header', hideHeader);
+    if (!state.activePath || hideHeader) {
       el.printDocHeader.innerHTML = '';
       return;
     }
@@ -3410,6 +3412,7 @@
     updateFileMeta(info.file.size, null);
     resetSubbarAll();
     clearOutline();
+    state.activeDocPrintHeader = true;
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
 
     const LARGE_FILE_THRESHOLD = 50 * 1024;
@@ -5036,6 +5039,7 @@
   async function renderMarkdownFile(rawText, filePath, initialAnchor = '') {
     const { meta, body } = parseFrontmatter(rawText);
     const useSlide = (meta.marp === 'true');
+    state.activeDocPrintHeader = !(meta.print_header === 'false' || meta['print-header'] === 'false');
 
     let combinedCss = '';
     if (!state.mdShowRaw && useSlide && meta.theme) {
