@@ -12,7 +12,8 @@
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
 | `COPYRIGHT.md` | 著作権表示・利用許諾（配布対象） |
 | `THIRD_PARTY_LICENSES.md` | 使用サードパーティ OSS のライセンス一覧・著作権表示（配布対象・ビルド時に `viewer.html` へ埋め込み） |
-| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `others/`, `slides/`, `workbook/datapackage.json`） |
+| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_metrics.csv`, `05_schema.json`, `06_large_sample.csv`, `assets/`, `catalog/`（高品質カタログ見本）, `others/`, `slides/`, `workbook/datapackage.json`） |
+| `dev/eval/` | 機能検証用の評価サンプル（`overflow_test.md`, `md_style_test.md`, `md_style_test.css`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`styles.css`（スタイルシート）、`app.js`（アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
 | `dev/libs/` | `viewer.html` にインライン埋め込みするオフライン用サードパーティ OSS ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`）および、MF Viewer 本体の独自コード（サードパーティ OSS ではない）である `git-reader.js`・サーバー配信時注入用の `server-bridge.js` |
@@ -33,7 +34,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.7"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.7` → `0.9.8`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.17"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.17` → `0.9.18`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -79,15 +80,17 @@ print("node --check passed")
   * 左ペイン各フォルダ内で「ファイルが上・サブフォルダが下」に並ぶこと。
   * 右上 `⋯` メニューのテーマ切替（ダークモード時も Markdown リンクが視認しやすいこと）、「📖 ご利用ガイド」のフォルダ選択・誤フォルダ時エラー・キャッシュ再オープン（サーバーモードでルート配下にない場合は親ディレクトリの `samples/01_guide.md` を開けること）、および「ℹ️ MF Viewerについて」モーダル（バージョン表記・`OK` / `Copy` / `Esc` で閉じる動作、「📜 オープンソースライセンス」ボタンから `#licensesModal` が開き OSS 一覧表示・コピー・閉じる／背景クリック／`Esc` が動作すること）が機能すること。
   * 参照切れの「最近開いた項目」をクリック時に履歴から自動削除されること。
-* **通常 Markdown（`01_guide.md`）**:
+* **通常 Markdown（`01_guide.md`・`samples/catalog/catalog.md`・`dev/eval/md_style_test.md`）**:
   * ファイル情報バッジ（変更日時・行数・容量）の表示と、50 KB 以上のファイル読み込み時のスピナー表示。
   * アウトラインの階層ツリー折りたたみ、最下部スクロール時の末尾見出しハイライト、外部リンクアイコン表示、および別ファイル遷移後のブラウザバック時に元のスクロール位置へ戻ること。
   * `Space` / `↓` / `Backspace` / `↑` / `Shift+Space` での滑らかなスクロール。
   * 下スクロール時の右下「↑ 先頭へ戻る」ボタンの表示・クリック復帰。
-* **Marp スライド（`02_slide.md`・`slides/*/slide.md`）**:
+  * `css:` フロントマター読み込み（`@scope (.md-body)` により他UIへ漏れないこと）、GitHub Alerts・Fenced Divs（`:::`）・Pandoc風属性（`{.class #id width=...}`）・`.page-break` の表示が正しく反映されること。
+* **Marp スライド（`02_slide.md`・`slides/*/slide.md`・`dev/eval/overflow_test.md`）**:
   * 上部にプレゼンタイトル、下部に1枚表示ページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）が配置され、ページ送り時にチラつきがないこと。
   * 1枚表示の通常プレビューで表示領域の横幅90%・縦幅の両方に合わせて `960×540` 比率でスケーリングされ、横・縦スクロールバーが出ないこと。
   * カスタム `@theme`（`samples/slides/themes/organization.css`）が自動読み込み・適用されること。
+  * `dev/eval/overflow_test.md` 等で縦・横のはみ出し時にスライド右上 `⚠ はみ出し`・アウトラインバッジ・サブバー `#marpOverflowBadge`（クリックで順次ジャンプ）が表示され、内部 `<pre>`/`.hljs` の横スクロールは誤検知しないこと（プレゼン・印刷時は非表示）。
   * キーボード（`Space` / `→` / `↓` / `←` / `↑` / `Backspace` / `Home` / `End`）とマウスホイール上下（しきい値 `100px`・クールダウン `450ms`）のページ送り。
   * アウトラインの各項目にページ番号が表示され、「🖼️ ミニプレビュー」（初期値 ON）の切り替えで縮小サムネイル表示・幅リサイズ追従・クリック遷移ができること。
   * 右下の吹き出しボタンからモードレスの発表者ノートポップアップが開閉し、スライド移動に追従すること（履歴表示パネルを開いているときは自動で左へ避けて重ならないこと）。
@@ -111,8 +114,8 @@ print("node --check passed")
 * **Git / jj 履歴・差分表示（`🕒 履歴表示`）**:
   * 履歴パネルの手動開閉アニメーション、リロード復元時のアニメーションなし即時表示、幅リサイズ、および発表者ノート／先頭へ戻るボタンが履歴パネルを避けて配置されること。
   * 差分表示時に履歴パネル上で比較元（旧）と比較先（新）が色分けハイライト表示され、URL ハッシュによりリロード・ブックマーク・ブラウザの戻る／進むで差分表示が復元されること。
-* **埋め込み図・画像のライトボックス拡大表示**: Markdown / Marp 内の埋め込み Mermaid 図や画像をクリックして横長ライトボックス（`#mediaLightboxModal`）が開き、小さい図もフィット時に拡大表示・ズーム・パン移動できること（プレゼンモードで描画ツール選択時は発火しないこと）。
-* **印刷レイアウト（`Ctrl+P` / `Cmd+P`）**: 右上 `⋯` メニューに印刷項目がないこと。Marp 1枚表示から印刷プレビューを開いた際、Mermaid 図が SVG 描画されていること、横向きで1ページ1枚・縦向きで1ページ2枚表示になり、どちらも上下センタリングされていること。また CSV 仮想スクロール時も印刷プレビューで先頭行以降が展開表示されること。
+* **埋め込み図・画像のライトボックス拡大表示と UI アニメーション**: Markdown / Marp 内の埋め込み Mermaid 図や画像をクリックして、クリック位置を起点に展開する横長ライトボックス（`#mediaLightboxModal`）が開き、小さい図もフィット時に拡大表示・ズーム・パン移動できること（プレゼンモードで描画ツール選択時は発火しないこと）。また `#presPreviewModal` の起点展開、`.pres-exit-menu` / `.pres-tool-menu` / `.dropdown-menu` / `.vcs-ref-popover` / `.modal-card` / `.drop-overlay` の開閉アニメーション、および `prefers-reduced-motion` 設定時のモーション抑制が機能すること。
+* **印刷レイアウト（`Ctrl+P` / `Cmd+P`）**: 右上 `⋯` メニューに印刷項目がないこと。`samples/catalog/catalog.md` で `.page-break` による改ページ、`.md-alert` / `.card` / `tr` の途中分割回避、および `print_header: false` による印刷ヘッダー・フッター・ページ番号の非表示化が機能すること。Marp 1枚表示から印刷プレビューを開いた際、Mermaid 図が SVG 描画されていること、横向きで1ページ1枚・縦向きで1ページ2枚表示になり、どちらも上下センタリングされていること。また CSV 仮想スクロール時も印刷プレビューで先頭行以降が展開表示されること。
 * **フォルダ内全文検索・ドキュメント内検索拡張**:
   * 「📁 ファイル ▾」→「🔍 全文検索」（または `Ctrl+Shift+F` / `Cmd+Shift+F`）で `#folderSearchModal` が開き、検索窓右端の `✕` クリアボタン、AND（スペース）／`OR`／`|`／`"..."` フレーズ／`-語句` 除外検索、4分類（ドキュメント / 設定・レンダリング用・データ・言語）のホバー拡張子ポップアップ、`.gitignore に従う`（デフォルトON）、`Aa 大文字/小文字を区別` が機能すること。
   * 右ペインの簡易プレビューでコード行番号・ハイライト・該当行スクロール、`.md` / `.markdown` での `✨ プレビュー` / `📝 Raw表示` 切替（Marp スライドの見切れなし正確なジャンプ、ヒットした発表者ノート `.fs-marp-notes` の自動展開、通常 Markdown での見出し・Mermaid 図内ノードへの正確なジャンプ、Mermaid `<foreignObject>`・SVG `<text>` ハイライト、数式ブロック強調含む）、および `↗ 本体で開く` による検索語引き継ぎが動作すること。
@@ -132,3 +135,7 @@ print("node --check passed")
   * プレビュー中に Marp のカスタムテーマ CSS を読み込む際、背景の `state.customStyleEl` を上書きせず `state.customStyleEl.disabled = true` としたうえで専用の `presPreviewStyleEl` を挿入し、`closePresPreviewModal()` 時に破棄・再有効化する。テーマ CSS の排他制御を変更する場合は背景スライドとの干渉に注意すること。
   * プレゼンモードから「📄 ファイルを表示」で遷移する際は、`exitPresentationMode()` の前に `saveScrollStateToHistory()` を呼び、かつ `openFile(..., { skipPreSaveScroll: true })` と `updateViewerHistory(..., skipPreSaveScroll)` によって元の `history.state.presentationMode = true` が上書きされないよう保護している。同一ファイル内の別アンカーへの遷移でも履歴上書きを防ぐため、この制御を維持すること。
   * プレゼンモード中の外部リンク（`http:` / `https:`）は `openExternalHref()` で `popup=yes` 指定の中央配置ウィンドウを開く。macOS の OS フルスクリーンは別 Space に分離される OS 仕様のため、フルスクリーン中に別ウィンドウを開くと通常 Space へ切り替わる点（Windows は前面に重なる）は仕様どおりの挙動である。
+* **起点展開アニメーションとモーション抑制**: `#presPreviewModal`・`#mediaLightboxModal` は `getLinkOriginPoint()` でクリック元の座標を取得し、`animatePresPreviewOpen()` / `animateMediaLightboxOpen()` で起点から `transform` 展開・収納する（`prefersReducedMotion` が有効な場合はアニメーションをスキップ）。
+* **Marp はみ出し検知 (`measureMarpSlideOverflow`, `marpOverflowTimer`)**: スライド内部の `<pre>` / `.hljs` 横スクロールを誤って溢れ扱いしないよう、`.marp-inner` 自身の `scrollHeight - clientHeight > 2` と `scrollWidth - clientWidth > 2` のみを計測している。フォント読み込みや Mermaid 描画後の再計測タイマー（`marpOverflowTimer`）で判定し、`updateMarpOverflowIndicators()` がスライド右上・アウトライン・サブバー `#marpOverflowBadge` を同期する。
+* **Markdown スタイル拡張と CSS スコープ (`@scope (.md-body)`)**: フロントマターの `css:` は `loadDocumentCssFiles()` で解決し、`scopeDocumentCss()` で `@scope (.md-body)` に包んで `state.docStyleEl` へ挿入しているため、外部 CSS がサイドバーやヘッダー等のビューア UI に影響しない。
+* **印刷ヘッダー・フッター制御 (`state.activeDocPrintHeader`)**: フロントマターの `print_header: false`（`print-header: false`）を保持し、`preparePrintHeader()` が `@page { margin: 12mm; }` 等の一時 `<style>` を挿入してブラウザ標準のヘッダー・フッター・ページ番号を消去する。
