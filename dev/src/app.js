@@ -3027,7 +3027,9 @@
         scrollTop: el.contentArea ? el.contentArea.scrollTop : 0,
         csvScrollTop: cw ? cw.scrollTop : 0,
         slideIndex: state.slideIndex,
-        slideGrid: state.slideGrid
+        slideGrid: state.slideGrid,
+        presentationMode: !!state.presentationMode,
+        fileViewMode: !!state.fileViewMode
       };
       history.replaceState(nextState, '', window.location.hash || buildViewerHash(state.activePath, cur.anchor || ''));
     } catch (_) {}
@@ -3040,16 +3042,24 @@
   }
   el.contentArea.addEventListener('scroll', scheduleSaveScrollToHistory, { passive: true });
 
-  function updateViewerHistory(filePath, anchor = '', replace = false) {
+  function updateViewerHistory(filePath, anchor = '', replace = false, skipPreSaveScroll = false) {
     const nextHash = buildViewerHash(filePath, anchor, state.compareRightPath);
     if (!nextHash) return;
     const cleanAnchor = safeDecodeHashPart(anchor || '');
-    const nextState = { path: filePath, anchor: cleanAnchor, compare: state.compareRightPath || '', scrollTop: 0, csvScrollTop: 0 };
+    const nextState = {
+      path: filePath,
+      anchor: cleanAnchor,
+      compare: state.compareRightPath || '',
+      scrollTop: 0,
+      csvScrollTop: 0,
+      presentationMode: !!state.presentationMode,
+      fileViewMode: !!state.fileViewMode
+    };
     try {
       if (replace) {
         history.replaceState(nextState, '', nextHash);
       } else if (safeDecodeHashPart(window.location.hash) !== safeDecodeHashPart(nextHash)) {
-        saveScrollStateToHistory();
+        if (!skipPreSaveScroll) saveScrollStateToHistory();
         history.pushState(nextState, '', nextHash);
       }
     } catch (_) {
@@ -3072,7 +3082,9 @@
         scrollTop: el.contentArea ? el.contentArea.scrollTop : 0,
         csvScrollTop: 0,
         slideIndex: slideIdx,
-        slideGrid: false
+        slideGrid: false,
+        presentationMode: !!state.presentationMode,
+        fileViewMode: !!state.fileViewMode
       };
       history.replaceState(nextState, '', nextHash);
     } catch (_) {}
@@ -3203,7 +3215,7 @@
     };
 
     const seq = ++state.openSeq;
-    if (!preserve && !isVirtual && !options.skipHistory && !options.replaceHistory) {
+    if (!preserve && !isVirtual && !options.skipHistory && !options.replaceHistory && !options.skipPreSaveScroll) {
       saveScrollStateToHistory();
     }
     state.activePath = path;
@@ -3211,7 +3223,7 @@
     if (!isVirtual) {
       try { localStorage.setItem('mv_last_file', path); } catch (_) {}
       if (!preserve && !options.skipHistory) {
-        updateViewerHistory(path, options.anchor || '', !!options.replaceHistory);
+        updateViewerHistory(path, options.anchor || '', !!options.replaceHistory, !!options.skipPreSaveScroll);
       }
     }
     if (!options.preserveVcsMode && !isVirtual) {
@@ -3660,7 +3672,12 @@
       for (let i = 0; i < parts.length - 1; i++) {
         state.collapsedDirs.delete(parts.slice(0, i + 1).join('/'));
       }
-      await openFile(resolved, { anchor: hashPart });
+      const wasPres = !!state.presentationMode;
+      if (wasPres) {
+        saveScrollStateToHistory();
+        exitPresentationMode();
+      }
+      await openFile(resolved, { anchor: hashPart, skipPreSaveScroll: wasPres });
     } else if (el.currentFileMeta) {
       const prev = el.currentFileMeta.innerHTML;
       el.currentFileMeta.textContent = `リンク先が見つかりません: ${resolved || decoded}`;
@@ -6272,14 +6289,34 @@
 
     const parsed = st ? { file: st.path, anchor: st.anchor || '' } : hashTarget;
     if (!parsed.file || !state.files.has(parsed.file)) return;
+    const targetPres = (st && typeof st.presentationMode === 'boolean') ? st.presentationMode : null;
     const targetCompare = (st && typeof st.compare === 'string') ? st.compare : (hashTarget.compare || '');
-    const nextCompare = (targetCompare && state.files.has(targetCompare)) ? targetCompare : null;
+    const nextCompare = (targetPres !== true && targetCompare && state.files.has(targetCompare)) ? targetCompare : null;
     const compareChanged = nextCompare !== (state.compareRightPath || null);
     if (compareChanged) {
+      if (targetPres === true && state.compareRightPath) {
+        unwrapCompareSplitForPresentation();
+        state.compareRightShowRaw = false;
+      }
       state.compareRightPath = nextCompare;
       state.compareRightPaneEl = null;
       saveCompareRightStorage(state.compareRightPath);
       renderFileList();
+    }
+    if (targetPres === true) {
+      state.presentationMode = true;
+      state.presShowOutline = false;
+      try { localStorage.setItem('mv_presentation_mode', 'true'); } catch (_) {}
+      requestPresentationFullscreen();
+    } else if (targetPres === false) {
+      if (state.presentationMode) {
+        exitPresentationMode();
+      }
+      if (typeof st.fileViewMode === 'boolean') {
+        state.fileViewMode = st.fileViewMode;
+        try { localStorage.setItem('mv_file_view_mode', state.fileViewMode ? 'true' : 'false'); } catch (_) {}
+        applyFileViewMode();
+      }
     }
     if (parsed.file !== state.activePath || wasVcsMode || compareChanged) {
       const parts = parsed.file.split('/');
@@ -6292,9 +6329,14 @@
         restoreScrollTop: (st && typeof st.scrollTop === 'number') ? st.scrollTop : undefined,
         restoreCsvScrollTop: (st && typeof st.csvScrollTop === 'number') ? st.csvScrollTop : undefined,
         restoreSlideIndex: (st && typeof st.slideIndex === 'number') ? st.slideIndex : undefined,
-        restoreSlideGrid: (st && typeof st.slideGrid === 'boolean') ? st.slideGrid : undefined
+        restoreSlideGrid: (targetPres === true)
+          ? ((st && typeof st.slideGrid === 'boolean') ? st.slideGrid : false)
+          : ((st && typeof st.slideGrid === 'boolean') ? st.slideGrid : undefined)
       });
     } else if (st && typeof st.scrollTop === 'number') {
+      if (state.activeMarpSlides && typeof st.slideGrid === 'boolean' && st.slideGrid !== state.slideGrid) {
+        state.slideGrid = st.slideGrid;
+      }
       if (state.activeMarpSlides && !state.slideGrid) {
         const nextIdx = typeof st.slideIndex === 'number' ? st.slideIndex : (parsed.anchor ? findMarpSlideIndexForAnchor(state.activeMarpSlides.slidesRaw, parsed.anchor) : 0);
         if (nextIdx >= 0 && nextIdx !== state.slideIndex) {
@@ -6320,6 +6362,15 @@
         await renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
       }
       el.contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    if (state.presentationMode) {
+      applyPresentationMode();
+      applyPresToolState();
+      applyOutlineState();
+      updateScrollTopBtn();
+      updatePresentationSlideScale();
+      syncPresCanvas();
+      requestAnimationFrame(updatePresentationSlideScale);
     }
   });
 
