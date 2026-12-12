@@ -453,7 +453,7 @@ SVG 画像も同様に埋め込めます。
 ### 7.1 関連サンプルファイル
 
 * スライド資料の見本（Marp）: [02_slide.md](./02_slide.md)
-* ビジネス向け Marp スライド集（カスタムテーマ `organization` 使用）: [01_企画提案書](./slides/01_企画提案書/slide.md) / [02_四半期KPIレビュー](./slides/02_四半期KPIレビュー/slide.md) / [03_プロジェクト進捗報告](./slides/03_プロジェクト進捗報告/slide.md) / [04_DX業務改善提案](./slides/04_DX業務改善提案/slide.md) / [05_社内勉強会](./slides/05_社内勉強会/slide.md)
+* ビジネス向け Marp スライド集（カスタムテーマ `organization` 使用）: [01_企画提案書](./slides/01_企画提案書/01_企画提案書.md) / [02_四半期KPIレビュー](./slides/02_四半期KPIレビュー/02_四半期KPIレビュー.md) / [03_プロジェクト進捗報告](./slides/03_プロジェクト進捗報告/03_プロジェクト進捗報告.md) / [04_DX業務改善提案](./slides/04_DX業務改善提案/04_DX業務改善提案.md) / [05_社内勉強会](./slides/05_社内勉強会/05_社内勉強会.md)
 * 図表単体の見本（Mermaid）: [03_architecture.mmd](./03_architecture.mmd)
 * 表データの見本（CSV / TSV）: [data/metrics.csv](./data/metrics.csv) / [data/sample.tsv](./data/sample.tsv)
 * 大容量表データの見本（数万行テスト）: [data/large_sample.csv](./data/large_sample.csv)

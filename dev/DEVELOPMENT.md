@@ -92,7 +92,7 @@ print("node --check passed")
   * `Space` / `↓` / `Backspace` / `↑` / `Shift+Space` での滑らかなスクロール。
   * 下スクロール時の右下「↑ 先頭へ戻る」ボタンの表示・クリック復帰。
   * `css:` フロントマター読み込み（`@scope (.md-body)` により他UIへ漏れないこと）、GitHub Alerts・Fenced Divs（`:::`）・Pandoc風属性（`{.class #id width=...}`）・`.page-break` の表示が正しく反映されること。
-* **Marp スライド（`02_slide.md`・`slides/*/slide.md`・`dev/eval/overflow_test.md`）**:
+* **Marp スライド（`02_slide.md`・`slides/*/*.md`・`dev/eval/overflow_test.md`）**:
   * 上部にプレゼンタイトル、下部に1枚表示ページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）が配置され、ページ送り時にチラつきがないこと。
   * 1枚表示の通常プレビューで表示領域の横幅90%・縦幅の両方に合わせて `960×540` 比率でスケーリングされ、横・縦スクロールバーが出ないこと。
   * カスタム `@theme`（`samples/slides/themes/organization.css`）が自動読み込み・適用されること。
