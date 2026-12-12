@@ -1,0 +1,77 @@
+/* ==========================================================================
+   MF Viewer Stylesheet Preview Sample (LESS)
+   --------------------------------------------------------------------------
+   LESS 固有の記法と Phase 1 / Phase 2 機能の確認用サンプルです。
+   - @変数定義（連鎖参照）とカラー解決
+   - ネストしたルールと & 親セレクタ展開・詳細度バッジ
+   - @media / @supports などのアットルール
+   - gradient / box-shadow / border-radius のプレビューと !important
+   ========================================================================== */
+
+@theme-primary: #059669;
+@theme-primary-hover: #047857;
+@theme-highlight: #f59e0b;
+@theme-danger: #dc2626;
+@theme-navy: #1e293b;
+@theme-bg: #f8fafc;
+@theme-card: #ffffff;
+
+// 変数の連鎖・グラデーション・シャドウ・角丸
+@active-color: @theme-primary;
+@panel-radius: 10px;
+@panel-shadow: 0 6px 20px rgba(5, 150, 105, 0.15);
+@hero-grad: linear-gradient(90deg, #059669 0%, #0d9488 100%);
+
+// ナビゲーションとパネルのネスト定義
+.workspace-shell {
+  background-color: @theme-bg;
+  color: @theme-navy;
+
+  .side-nav {
+    background-color: @theme-card;
+    border-radius: @panel-radius;
+    box-shadow: @panel-shadow;
+
+    .nav-item {
+      color: @theme-navy;
+      border-radius: 6px;
+
+      &:hover {
+        background-color: rgba(5, 150, 105, 0.1);
+        color: @theme-primary-hover;
+      }
+
+      &.is-selected {
+        background: @hero-grad;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+      }
+    }
+  }
+}
+
+#alert-banner.is-urgent {
+  background-color: rgba(220, 38, 38, 0.1);
+  color: @theme-danger !important;
+  border-left: 4px solid @theme-danger;
+  border-radius: 8px;
+}
+
+.tag-pill {
+  background-color: hsla(38, 92%, 50%, 0.16);
+  color: @theme-highlight;
+  border-radius: 9999px;
+
+  &::after {
+    content: "";
+    background-color: @active-color;
+  }
+}
+
+@supports (backdrop-filter: blur(8px)) {
+  .workspace-shell .floating-bar {
+    background-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 10px 25px rgba(30, 41, 59, 0.14);
+    border-radius: 16px;
+  }
+}

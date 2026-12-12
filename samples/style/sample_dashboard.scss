@@ -1,0 +1,89 @@
+/* ==========================================================================
+   MF Viewer Stylesheet Preview Sample (SCSS)
+   --------------------------------------------------------------------------
+   SCSS 固有の記法と Phase 1 / Phase 2 機能の確認用サンプルです。
+   - $変数定義（連鎖参照）とカラー解決
+   - ネストしたセレクタ（&, :hover, BEM 修飾子）の展開・詳細度計算
+   - @mixin / @include / @media のアットルール表示
+   - gradient / box-shadow / border-radius プレビューと !important
+   ========================================================================== */
+
+$color-brand: #0ea5e9;
+$color-brand-deep: #0369a1;
+$color-accent: hsl(262, 83%, 58%);
+$color-success: #16a34a;
+$color-alert: rgb(225, 29, 72);
+$color-ink: #0f172a;
+$color-muted: #64748b;
+$color-surface: #ffffff;
+$color-surface-alt: #f1f5f9;
+
+// 変数の連鎖参照とシャドウ・角丸トークン
+$primary-action: $color-brand;
+$radius-panel: 14px;
+$radius-pill: 9999px;
+$shadow-elevated: 0 10px 30px rgba(14, 165, 233, 0.16);
+$bg-banner: linear-gradient(120deg, #0ea5e9, #8b5cf6);
+
+@mixin card-surface($bg: $color-surface) {
+  background-color: $bg;
+  border-radius: $radius-panel;
+  box-shadow: $shadow-elevated;
+}
+
+// 1行コメント：ダッシュボード全体のレイアウト
+#dashboard-app .kpi-grid {
+  background-color: $color-surface-alt;
+  color: $color-ink;
+
+  .kpi-card {
+    @include card-surface($color-surface);
+    border: 1px solid rgba(100, 116, 139, 0.2);
+
+    &__header {
+      background: $bg-banner;
+      color: #ffffff;
+      border-radius: 10px 10px 0 0;
+    }
+
+    &__value {
+      color: $primary-action;
+    }
+
+    &--positive {
+      border-left: 4px solid $color-success;
+
+      .kpi-card__delta {
+        color: $color-success;
+        background-color: rgba(22, 163, 74, 0.12);
+        border-radius: $radius-pill;
+      }
+    }
+
+    &--critical {
+      border-left: 4px solid $color-alert !important;
+      color: $color-alert;
+    }
+
+    &:hover {
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+    }
+  }
+}
+
+.filter-toolbar {
+  .filter-chip.is-active:focus-visible {
+    background-color: $color-brand-deep;
+    color: #ffffff;
+    border-radius: 6px;
+  }
+}
+
+@media (max-width: 768px) {
+  #dashboard-app .kpi-grid {
+    .kpi-card {
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+  }
+}

@@ -1,0 +1,118 @@
+/* ==========================================================================
+   MF Viewer Stylesheet Preview Sample (CSS)
+   --------------------------------------------------------------------------
+   Phase 1 & Phase 2 の主要機能を確認するためのデザインシステム用 CSS サンプルです。
+   - 長文コメントの折りたたみ表示（7行以上のブロックコメント）
+   - :root カスタムプロパティと var(--...) の連鎖解決
+   - HEX / RGB / HSL / 名前付きカラーと WCAG コントラスト比
+   - 詳細度 (a,b,c) 計算（ID / :where / :is / :not / ::pseudo-element）
+   - gradient / box-shadow / border-radius のインラインプレビュー
+   - @layer / @media / @keyframes と !important のクイックフィルタ確認
+   ========================================================================== */
+
+@layer reset, tokens, components, utilities;
+
+@layer tokens {
+  :root {
+    /* ブランド・アクセントカラー（HEX / RGB / HSL / 名前付き混在） */
+    --brand-primary: #2563eb;
+    --brand-primary-dark: #1e40af;
+    --brand-secondary: hsl(160, 84%, 39%);
+    --brand-accent: rebeccapurple;
+    --brand-warning: rgb(217, 119, 6);
+    --brand-danger: crimson;
+
+    /* サーフェス・テキスト（連鎖変数解決の確認用） */
+    --surface-page: #f8fafc;
+    --surface-card: #ffffff;
+    --surface-dark: #0f172a;
+    --text-main: var(--surface-dark);
+    --text-muted: slategray;
+
+    /* グラデーション・シャドウ・角丸（解決値プレビュー確認用） */
+    --hero-gradient: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    --card-radius: 12px;
+  }
+}
+
+/* ID セレクタを含む高詳細度ルール (a >= 1) */
+#app-shell .main-header {
+  background: var(--hero-gradient);
+  color: #ffffff;
+  box-shadow: var(--card-shadow);
+  border-radius: 0 0 16px 16px;
+}
+
+/* :where() は詳細度 0、:is() は引数の最大詳細度を採用 */
+:where(.reset-list, #legacy-reset) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:is(#modal-root, .dialog-panel) > .dialog-header::before {
+  content: "";
+  background-color: var(--brand-accent);
+  border-radius: 9999px;
+}
+
+/* クラス・擬似クラスが3つ以上（高詳細度の警告ハイライト対象） */
+.btn.btn-primary:hover:not(.is-disabled) {
+  background-color: var(--brand-primary-dark);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  border-radius: 8px;
+}
+
+/* CSS Nesting（ネスト展開と & の詳細度計算確認） */
+.feature-card {
+  background-color: var(--surface-card);
+  color: var(--text-main);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: var(--card-radius);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+
+  & .card-title {
+    color: var(--brand-primary);
+  }
+
+  &:hover {
+    border-color: var(--brand-secondary);
+    box-shadow: 0 12px 28px rgba(16, 185, 129, 0.18);
+  }
+}
+
+.status-badge {
+  background: radial-gradient(circle at top left, hsla(45, 93%, 47%, 0.25), transparent);
+  color: var(--brand-warning);
+  border-radius: 999px;
+}
+
+.u-force-hidden {
+  display: none !important;
+  color: var(--brand-danger) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-page: #0f172a;
+    --surface-card: #1e293b;
+    --text-main: #f1f5f9;
+  }
+
+  .feature-card {
+    background-color: var(--surface-card);
+    color: var(--text-main);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@keyframes pulseGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(37, 99, 235, 0);
+  }
+}
