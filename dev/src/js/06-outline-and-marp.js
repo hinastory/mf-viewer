@@ -1017,6 +1017,7 @@
       if (!state.activePath || !state.activeMarpSlides || state.slideGrid || state.mdShowRaw) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('.modal-backdrop.visible')) return;
+      if (e.target && e.target.closest && e.target.closest('.compare-pane-right, .compare-resizer')) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) return;
 
       const inner = e.target.closest('.marp-inner');
