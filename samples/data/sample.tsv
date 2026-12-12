@@ -1,0 +1,11 @@
+id	format	category	extensions	max_rows_tested	notes
+1	Markdown	文書	.md, .markdown	5000	GFM準拠、Mermaid図・MathJax数式・Alertsに対応
+2	Marp	スライド	.md (marp: true)	100	16:9表示、カスタムテーマ、発表者ノート、全画面プレゼン
+3	CSV	表データ	.csv	50000	仮想スクロール、列絞り込み、Shift-JIS切替に対応
+4	TSV	表データ	.tsv	50000	タブ区切りのため値にカンマ(, )を含めてもエスケープ不要
+5	JSON	構造化データ	.json	10000	遅延DOMツリー、JSONPath検索、テーブル切替に対応
+6	JSONL	ログ・配列	.jsonl	2000	1行1JSON形式、デフォルトで仮想スクロールテーブル表示
+7	YAML	設定ファイル	.yaml, .yml	1000	アンカー・マージキー、複数ドキュメント、型バッジ表示
+8	TOML	設定ファイル	.toml	1000	セクション折りたたみ、配列テーブル([[...]])の表形式表示
+9	HTML/XML	マークアップ	.html, .htm, .xhtml, .xml	5000	スクリプト非実行の安全なDOMツリー、CSS/XPath検索
+10	CSS/SCSS/LESS	スタイルシート	.css, .scss, .less	3000	カラーパレット抽出、WCAGコントラスト比、変数解決、詳細度表示
