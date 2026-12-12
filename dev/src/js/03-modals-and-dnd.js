@@ -372,7 +372,9 @@
     closeSubbarMoreMenu();
     closeTopbarMoreMenu();
     renderRecentMenu();
-    el.fileDropdownMenu.classList.toggle('visible');
+    const isOpen = el.fileDropdownMenu.classList.toggle('visible');
+    el.fileMenuBtn.classList.toggle('open', isOpen);
+    el.fileMenuBtn.setAttribute('aria-expanded', String(isOpen));
   });
 
   window.addEventListener('click', (e) => {

@@ -449,6 +449,10 @@
 
   function closeFileDropdown() {
     el.fileDropdownMenu.classList.remove('visible');
+    if (el.fileMenuBtn) {
+      el.fileMenuBtn.classList.remove('open');
+      el.fileMenuBtn.setAttribute('aria-expanded', 'false');
+    }
   }
 
   let recentPruneSeq = 0;

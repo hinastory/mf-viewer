@@ -99,9 +99,17 @@
     font-size: 13.5px;
     font-weight: 500;
   }
-  button.topbar-menu-btn:hover {
-    background: var(--surface-2);
-    border-color: transparent;
+  button.topbar-menu-btn:hover,
+  button.topbar-menu-btn.open {
+    background: rgba(15, 23, 42, 0.12);
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  [data-theme="dark"] button.topbar-menu-btn:hover,
+  [data-theme="dark"] button.topbar-menu-btn.open {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
   #fileDropdownMenu {
     left: 0;
