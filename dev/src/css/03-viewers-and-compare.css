@@ -2240,5 +2240,191 @@
     border-color: var(--accent);
     font-weight: 600;
   }
+  /* Phase 3: Custom background contrast simulator, unused vars, duplicate decls, import preview/jump */
+  .style-bg-sim {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .style-bg-sim-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .style-bg-picker {
+    width: 22px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .style-bg-input {
+    width: 118px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 11.5px;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+  .style-bg-input:focus {
+    border-color: var(--accent);
+  }
+  .style-bg-input.is-invalid {
+    border-color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+  }
+  .style-contrast-pill.is-custom {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .style-contrast-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    border: 1px solid rgba(128, 128, 128, 0.45);
+    flex-shrink: 0;
+  }
+  .style-var-table tr.is-unused-var td {
+    background: rgba(217, 119, 6, 0.06);
+  }
+  .style-var-table tr.is-unused-var:hover td {
+    background: rgba(217, 119, 6, 0.12);
+  }
+  .style-unused-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 6px;
+    background: rgba(217, 119, 6, 0.14);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    color: #b45309;
+    vertical-align: middle;
+  }
+  [data-theme="dark"] .style-unused-badge {
+    color: #fbbf24;
+  }
+  .style-decl-row.is-dup-overridden {
+    background: rgba(217, 119, 6, 0.07);
+    border-left: 3px solid #d97706;
+    padding-left: 9px;
+  }
+  .style-decl-row.is-dup-override {
+    border-left: 3px solid rgba(37, 99, 235, 0.45);
+    padding-left: 9px;
+  }
+  .style-dup-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 0 5px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .style-dup-badge.is-overridden {
+    color: #b45309;
+    background: rgba(217, 119, 6, 0.14);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+  }
+  .style-dup-badge.is-override {
+    color: #1d4ed8;
+    background: rgba(37, 99, 235, 0.1);
+    border: 1px solid rgba(37, 99, 235, 0.28);
+  }
+  [data-theme="dark"] .style-dup-badge.is-overridden {
+    color: #fbbf24;
+  }
+  [data-theme="dark"] .style-dup-badge.is-override {
+    color: #93c5fd;
+  }
+  .style-import-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .style-import-bar-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .style-import-bar-list {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+    min-width: 0;
+  }
+  .style-import-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    max-width: 100%;
+  }
+  .style-import-dir {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-weight: 700;
+    color: #7c3aed;
+  }
+  [data-theme="dark"] .style-import-dir {
+    color: #c4b5fd;
+  }
+  .style-import-ref {
+    font-family: Consolas, "Cascadia Code", monospace;
+    color: var(--text);
+    word-break: break-all;
+  }
+  .style-import-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .style-import-btn {
+    text-decoration: none;
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  .style-import-badge {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .style-import-badge.is-missing {
+    color: #b45309;
+    border-color: rgba(217, 119, 6, 0.35);
+    background: rgba(217, 119, 6, 0.1);
+  }
+  [data-theme="dark"] .style-import-badge.is-missing {
+    color: #fbbf24;
+  }
+
 
 

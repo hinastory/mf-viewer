@@ -6186,6 +6186,67 @@
     return out;
   }
 
+  function extractStyleImportRefs(atName, params) {
+    const dir = String(atName || '').toLowerCase();
+    if (dir !== '@import' && dir !== '@use' && dir !== '@forward') return [];
+    const p = String(params || '').trim();
+    if (!p) return [];
+    const refs = [];
+    const seen = new Set();
+    const pushRef = (raw) => {
+      const clean = (raw || '').trim();
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      refs.push({
+        directive: dir,
+        rawRef: clean,
+        isBuiltin: /^sass:/i.test(clean),
+        isExternal: /^(https?:|\/\/|data:)/i.test(clean)
+      });
+    };
+    if (dir === '@use' || dir === '@forward') {
+      const m = p.match(/^(?:url\(\s*)?(['"])([^'"]+)\1(?:\s*\))?/i);
+      if (m) pushRef(m[2]);
+      return refs;
+    }
+    const re = /url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3/gi;
+    let m;
+    while ((m = re.exec(p)) !== null) {
+      pushRef(m[2] !== undefined ? m[2] : m[4]);
+    }
+    return refs;
+  }
+
+  function resolveStyleImportTarget(rawRef, baseFilePath) {
+    if (!rawRef || !baseFilePath || typeof state === 'undefined' || !state.files) return null;
+    if (/^(sass:|https?:|\/\/|data:)/i.test(rawRef)) return null;
+    const cleanRef = rawRef.split(/[?#]/)[0].trim();
+    if (!cleanRef) return null;
+    const baseResolved = resolveRelativeFilePath(cleanRef, baseFilePath);
+    const candidates = [baseResolved];
+    const hasExt = /\.[a-z0-9]+$/i.test(baseResolved);
+    const slashIdx = baseResolved.lastIndexOf('/');
+    const dirPart = slashIdx >= 0 ? baseResolved.slice(0, slashIdx + 1) : '';
+    const filePart = slashIdx >= 0 ? baseResolved.slice(slashIdx + 1) : baseResolved;
+    if (!hasExt) {
+      for (const ext of ['.scss', '.css', '.less']) {
+        candidates.push(`${baseResolved}${ext}`);
+      }
+      if (!filePart.startsWith('_')) {
+        candidates.push(`${dirPart}_${filePart}`);
+        for (const ext of ['.scss', '.css', '.less']) {
+          candidates.push(`${dirPart}_${filePart}${ext}`);
+        }
+      }
+    } else if (!filePart.startsWith('_')) {
+      candidates.push(`${dirPart}_${filePart}`);
+    }
+    for (const cand of candidates) {
+      if (state.files.has(cand)) return cand;
+    }
+    return null;
+  }
+
   function parseStylesheet(text, ext = 'css') {
     const src = String(text || '').replace(/^\uFEFF/, '');
     const len = src.length;
@@ -6194,11 +6255,15 @@
     const isLess = ext === 'less';
     const warnings = [];
     const variables = [];
+    const imports = [];
     const stats = {
       rules: 0,
       declarations: 0,
       atRules: 0,
       variables: 0,
+      unusedVariables: 0,
+      duplicateDecls: 0,
+      imports: 0,
       comments: 0
     };
 
@@ -6559,6 +6624,34 @@
       }
     }
 
+    const varNamesSet = new Set(variables.map(v => v.name));
+    const varUsageCount = new Map();
+    function collectStyleVarRefs(str, excludeSelfName = null) {
+      if (!str || !varNamesSet.size) return;
+      const cssRe = /var\(\s*(--[A-Za-z0-9_-]+)/g;
+      let m;
+      while ((m = cssRe.exec(str)) !== null) {
+        const name = m[1];
+        if (name !== excludeSelfName && varNamesSet.has(name)) {
+          varUsageCount.set(name, (varUsageCount.get(name) || 0) + 1);
+        }
+      }
+      const scssRe = /#\{\s*(\$[A-Za-z0-9_-]+)\s*\}|(\$[A-Za-z0-9_-]+)/g;
+      while ((m = scssRe.exec(str)) !== null) {
+        const name = m[1] || m[2];
+        if (name !== excludeSelfName && varNamesSet.has(name)) {
+          varUsageCount.set(name, (varUsageCount.get(name) || 0) + 1);
+        }
+      }
+      const lessRe = /@\{\s*([A-Za-z0-9_-]+)\s*\}|(@[A-Za-z0-9_-]+)/g;
+      while ((m = lessRe.exec(str)) !== null) {
+        const name = m[1] ? `@${m[1]}` : m[2];
+        if (name !== excludeSelfName && varNamesSet.has(name)) {
+          varUsageCount.set(name, (varUsageCount.get(name) || 0) + 1);
+        }
+      }
+    }
+
     for (const v of variables) {
       const res = resolveStyleValue(v.rawValue, varMap);
       if (res.changed && res.resolved !== v.rawValue) {
@@ -6566,6 +6659,37 @@
         v.resolvedColors = extractColorsFromStyleValue(res.resolved);
       }
       registerColors(v.colors, v.line);
+      collectStyleVarRefs(v.rawValue, v.name);
+    }
+
+    function markDuplicateDeclarations(decls) {
+      if (!Array.isArray(decls) || decls.length < 2) return;
+      const byProp = new Map();
+      for (const d of decls) {
+        const key = (d.prop || '').toLowerCase();
+        if (!key) continue;
+        let list = byProp.get(key);
+        if (!list) {
+          list = [];
+          byProp.set(key, list);
+        }
+        list.push(d);
+      }
+      for (const list of byProp.values()) {
+        if (list.length < 2) continue;
+        const last = list[list.length - 1];
+        for (let i = 0; i < list.length; i++) {
+          const d = list[i];
+          d.duplicateCount = list.length;
+          if (i < list.length - 1) {
+            d.duplicateState = 'overridden';
+            d.overriddenByLine = last.line;
+            stats.duplicateDecls++;
+          } else {
+            d.duplicateState = 'override';
+          }
+        }
+      }
     }
 
     function enrichNodes(nodeList, parentSelectors = []) {
@@ -6577,12 +6701,26 @@
             node.resolvedColors = extractColorsFromStyleValue(res.resolved);
           }
           registerColors(node.colors, node.line);
+          collectStyleVarRefs(node.value);
         } else {
+          if (node.kind === 'atrule') {
+            if (node.params) collectStyleVarRefs(node.params);
+            const refs = extractStyleImportRefs(node.name, node.params);
+            if (refs.length) {
+              node.importRefs = refs;
+              for (const r of refs) {
+                imports.push({ ...r, line: node.line });
+                stats.imports++;
+              }
+            }
+          }
           if (node.kind === 'rule') {
+            if (node.selector) collectStyleVarRefs(node.selector);
             node.resolvedSelectors = resolveNestedSelectorList(node.selectors, parentSelectors);
             node.specificities = node.resolvedSelectors.map(s => calcSelectorSpecificity(s));
           }
           if (Array.isArray(node.declarations)) {
+            markDuplicateDeclarations(node.declarations);
             for (const d of node.declarations) {
               const res = resolveStyleValue(d.value, varMap);
               if (res.changed && res.resolved !== d.value) {
@@ -6590,6 +6728,7 @@
                 d.resolvedColors = extractColorsFromStyleValue(res.resolved);
               }
               registerColors(d.colors, d.line);
+              collectStyleVarRefs(d.value);
             }
           }
           if (Array.isArray(node.children) && node.children.length) {
@@ -6602,6 +6741,12 @@
       }
     }
     enrichNodes(rootParsed.nodes, []);
+
+    for (const v of variables) {
+      v.usageCount = varUsageCount.get(v.name) || 0;
+      v.isUnused = v.usageCount === 0;
+      if (v.isUnused) stats.unusedVariables++;
+    }
 
     const bgLight = { r: 255, g: 255, b: 255, a: 1 };
     const bgDark = { r: 15, g: 23, b: 42, a: 1 };
@@ -6622,6 +6767,7 @@
       nodes: rootParsed.nodes,
       variables,
       palette,
+      imports,
       warnings,
       stats
     };
@@ -6685,7 +6831,9 @@
   function buildStyleContainer(parsed, options = {}) {
     const container = document.createElement('div');
     container.className = 'style-container';
+    const baseFilePath = options.filePath || (typeof state !== 'undefined' ? state.activePath : '') || '';
     let activeTab = 'palette'; // 'palette' | 'rules'
+    let onlyUnusedVars = false;
 
     const toolbar = document.createElement('div');
     toolbar.className = 'style-toolbar';
@@ -6738,6 +6886,8 @@
       `${parsed.palette.length.toLocaleString()} 色`
     ];
     if (parsed.stats.atRules > 0) statsParts.push(`${parsed.stats.atRules.toLocaleString()} @ルール`);
+    if (parsed.stats.unusedVariables > 0) statsParts.push(`未使用変数 ${parsed.stats.unusedVariables}`);
+    if (parsed.stats.duplicateDecls > 0) statsParts.push(`重複宣言 ${parsed.stats.duplicateDecls}`);
     if (parsed.warnings.length > 0) statsParts.push(`⚠️ ${parsed.warnings.length} 警告`);
     const statsEl = document.createElement('span');
     statsEl.className = 'style-stats';
@@ -6793,8 +6943,33 @@
       colorSec.appendChild(empty);
     } else {
       let colorFmt = 'raw';
+      let customBgRgba = null;
+      let customBgLabel = '';
       const controls = document.createElement('div');
       controls.className = 'style-palette-controls';
+
+      const bgSimWrap = document.createElement('div');
+      bgSimWrap.className = 'style-bg-sim';
+      bgSimWrap.title = '任意の背景色を指定して WCAG コントラスト比を試算';
+      const bgLabel = document.createElement('span');
+      bgLabel.className = 'style-bg-sim-label';
+      bgLabel.textContent = '背景試算:';
+      const bgPicker = document.createElement('input');
+      bgPicker.type = 'color';
+      bgPicker.className = 'style-bg-picker';
+      bgPicker.value = '#f8fafc';
+      bgPicker.title = 'カラーピッカーで背景色を選択';
+      const bgInput = document.createElement('input');
+      bgInput.type = 'text';
+      bgInput.className = 'style-bg-input';
+      bgInput.placeholder = '#hex / rgb() / 色名';
+      bgInput.title = '背景色を入力 (例: #1e293b, rgb(241,245,249), slategray)';
+      const bgClearBtn = document.createElement('button');
+      bgClearBtn.type = 'button';
+      bgClearBtn.className = 'json-act-btn style-bg-clear';
+      bgClearBtn.textContent = '解除';
+      bgClearBtn.style.display = 'none';
+      bgSimWrap.append(bgLabel, bgPicker, bgInput, bgClearBtn);
 
       const fmtSelect = document.createElement('select');
       fmtSelect.className = 'style-mini-select';
@@ -6806,12 +6981,29 @@
       sortSelect.title = 'カラー並び順';
       sortSelect.innerHTML = '<option value="count">使用回数順</option><option value="line">出現行順</option><option value="hue">色相順</option>';
 
-      controls.append(fmtSelect, sortSelect);
+      controls.append(bgSimWrap, fmtSelect, sortSelect);
       colorHead.appendChild(controls);
       colorSec.appendChild(colorHead);
 
       const grid = document.createElement('div');
       grid.className = 'style-palette-grid';
+
+      const makeContrastPill = (bgText, cRes, titleText, bgSwatchColor = '') => {
+        const pill = document.createElement('span');
+        pill.className = `style-contrast-pill grade-${cRes.grade.toLowerCase().replace('+', 'plus')}`;
+        if (bgSwatchColor) {
+          pill.classList.add('is-custom');
+          const dot = document.createElement('span');
+          dot.className = 'style-contrast-dot';
+          dot.style.background = bgSwatchColor;
+          pill.appendChild(dot);
+        }
+        const txt = document.createElement('span');
+        txt.textContent = `${bgText} ${cRes.ratio}:1 ${cRes.grade}`;
+        pill.appendChild(txt);
+        pill.title = titleText;
+        return pill;
+      };
 
       for (const item of parsed.palette) {
         const card = document.createElement('div');
@@ -6845,22 +7037,34 @@
         metaEl.textContent = `${item.count}回使用 ・ L${item.lines.join(', L')}`;
         info.append(valRow, metaEl);
 
+        let wcagRow = null;
         if (item.contrastLight && item.contrastDark) {
-          const wcagRow = document.createElement('div');
+          wcagRow = document.createElement('div');
           wcagRow.className = 'style-wcag-row';
-          const makePill = (bgLabel, cRes) => {
-            const pill = document.createElement('span');
-            pill.className = `style-contrast-pill grade-${cRes.grade.toLowerCase().replace('+', 'plus')}`;
-            pill.textContent = `${bgLabel} ${cRes.ratio}:1 ${cRes.grade}`;
-            pill.title = `${bgLabel === '白' ? '白背景 (#ffffff)' : '暗背景 (#0f172a)'} に対する WCAG コントラスト比: ${cRes.ratio}:1 (${cRes.grade})`;
-            return pill;
-          };
-          wcagRow.append(makePill('白', item.contrastLight), makePill('暗', item.contrastDark));
+          wcagRow.append(
+            makeContrastPill('白', item.contrastLight, `白背景 (#ffffff) に対する WCAG コントラスト比: ${item.contrastLight.ratio}:1 (${item.contrastLight.grade})`),
+            makeContrastPill('暗', item.contrastDark, `暗背景 (#0f172a) に対する WCAG コントラスト比: ${item.contrastDark.ratio}:1 (${item.contrastDark.grade})`)
+          );
           info.appendChild(wcagRow);
         }
 
         card.appendChild(info);
         card._item = item;
+        card._updateCustomContrast = () => {
+          if (!wcagRow || !item.rgba) return;
+          const prevCustom = wcagRow.querySelector('.style-contrast-pill.is-custom');
+          if (prevCustom) prevCustom.remove();
+          if (customBgRgba) {
+            const cRes = calcWcagContrast(item.rgba, customBgRgba);
+            const pill = makeContrastPill(
+              '指定',
+              cRes,
+              `指定背景 (${customBgLabel}) に対する WCAG コントラスト比: ${cRes.ratio}:1 (${cRes.grade})`,
+              customBgLabel
+            );
+            wcagRow.appendChild(pill);
+          }
+        };
         card._getDisplayVal = () => formatCssColor(item.rgba, colorFmt, item.color);
         card._updateDisplay = () => {
           const formatted = card._getDisplayVal();
@@ -6881,6 +7085,45 @@
         grid.appendChild(card);
         colorCardEls.push(card);
       }
+
+      const applyCustomBg = (rawStr, syncPicker = true) => {
+        const trimmed = (rawStr || '').trim();
+        if (!trimmed) {
+          customBgRgba = null;
+          customBgLabel = '';
+          bgInput.classList.remove('is-invalid');
+          bgClearBtn.style.display = 'none';
+          colorCardEls.forEach(c => c._updateCustomContrast());
+          return;
+        }
+        const rgba = parseCssColorToRgba(trimmed);
+        if (!rgba) {
+          bgInput.classList.add('is-invalid');
+          bgClearBtn.style.display = 'inline-flex';
+          return;
+        }
+        bgInput.classList.remove('is-invalid');
+        bgClearBtn.style.display = 'inline-flex';
+        customBgRgba = rgba;
+        customBgLabel = trimmed;
+        if (syncPicker && rgba.a >= 0.999) {
+          const hex = formatCssColor(rgba, 'hex', '');
+          if (/^#[0-9a-f]{6}$/i.test(hex)) bgPicker.value = hex;
+        }
+        colorCardEls.forEach(c => c._updateCustomContrast());
+      };
+
+      bgPicker.addEventListener('input', () => {
+        bgInput.value = bgPicker.value;
+        applyCustomBg(bgPicker.value, false);
+      });
+      bgInput.addEventListener('input', () => {
+        applyCustomBg(bgInput.value, true);
+      });
+      bgClearBtn.onclick = () => {
+        bgInput.value = '';
+        applyCustomBg('', false);
+      };
 
       fmtSelect.onchange = () => {
         colorFmt = fmtSelect.value;
@@ -6912,7 +7155,26 @@
     varSec.className = 'style-section';
     const varHead = document.createElement('div');
     varHead.className = 'style-section-header';
-    varHead.innerHTML = `<span>🧩 変数・カスタムプロパティ</span><span class="style-section-count">${parsed.variables.length} 件</span>`;
+    const varHeadLeft = document.createElement('div');
+    varHeadLeft.className = 'style-head-left';
+    varHeadLeft.innerHTML = `<span>🧩 変数・カスタムプロパティ</span><span class="style-section-count">${parsed.variables.length} 件</span>`;
+    varHead.appendChild(varHeadLeft);
+    if (parsed.stats.unusedVariables > 0) {
+      const varControls = document.createElement('div');
+      varControls.className = 'style-palette-controls';
+      const unusedToggleBtn = document.createElement('button');
+      unusedToggleBtn.type = 'button';
+      unusedToggleBtn.className = 'style-qfilter-btn';
+      unusedToggleBtn.textContent = `⚠ 未使用のみ (${parsed.stats.unusedVariables})`;
+      unusedToggleBtn.title = 'このファイル内で参照が見つからない変数のみを表示';
+      unusedToggleBtn.onclick = () => {
+        onlyUnusedVars = !onlyUnusedVars;
+        unusedToggleBtn.classList.toggle('active', onlyUnusedVars);
+        applyStyleFilter(filterInput.value);
+      };
+      varControls.appendChild(unusedToggleBtn);
+      varHead.appendChild(varControls);
+    }
     varSec.appendChild(varHead);
 
     const varRowEls = [];
@@ -6930,6 +7192,7 @@
       const tbody = document.createElement('tbody');
       for (const v of parsed.variables) {
         const tr = document.createElement('tr');
+        if (v.isUnused) tr.classList.add('is-unused-var');
         const tdName = document.createElement('td');
         const nameSpan = document.createElement('span');
         nameSpan.className = 'style-var-name';
@@ -6940,6 +7203,13 @@
         kindBadge.className = 'style-var-kind';
         kindBadge.textContent = v.kind;
         tdName.append(nameSpan, kindBadge);
+        if (v.isUnused) {
+          const unusedBadge = document.createElement('span');
+          unusedBadge.className = 'style-unused-badge';
+          unusedBadge.textContent = '未使用';
+          unusedBadge.title = 'このファイル内で参照が見つかりませんでした（別ファイルから参照される場合は除きます）';
+          tdName.appendChild(unusedBadge);
+        }
 
         const tdRaw = document.createElement('td');
         const rawWrap = document.createElement('span');
@@ -6972,7 +7242,8 @@
         tdLine.className = 'style-line-cell';
         tdLine.textContent = `L${v.line}`;
 
-        tr._searchText = `${v.name} ${v.rawValue} ${v.resolvedValue || ''} ${v.scope}`.toLowerCase();
+        tr._isUnused = !!v.isUnused;
+        tr._searchText = `${v.name} ${v.rawValue} ${v.resolvedValue || ''} ${v.scope}${v.isUnused ? ' 未使用 unused' : ''}`.toLowerCase();
         tr.append(tdName, tdRaw, tdRes, tdScope, tdLine);
         tbody.appendChild(tr);
         varRowEls.push(tr);
@@ -7053,6 +7324,21 @@
         imp.textContent = '!important';
         main.appendChild(imp);
       }
+      if (decl.duplicateState === 'overridden') {
+        row.classList.add('is-dup-overridden');
+        const dup = document.createElement('span');
+        dup.className = 'style-dup-badge is-overridden';
+        dup.textContent = `⚠ L${decl.overriddenByLine}で上書き`;
+        dup.title = `同一ルール内の L${decl.overriddenByLine} で同じプロパティが再宣言されています`;
+        main.appendChild(dup);
+      } else if (decl.duplicateState === 'override') {
+        row.classList.add('is-dup-override');
+        const dup = document.createElement('span');
+        dup.className = 'style-dup-badge is-override';
+        dup.textContent = `重複 (${decl.duplicateCount})`;
+        dup.title = `同一ルール内で ${decl.duplicateCount} 回宣言されているプロパティの最終定義です`;
+        main.appendChild(dup);
+      }
 
       const actions = document.createElement('div');
       actions.className = 'style-decl-actions';
@@ -7072,9 +7358,70 @@
       row._hasColor = decl.colors.length > 0 || (decl.resolvedColors && decl.resolvedColors.length > 0) || valLower.includes('gradient(');
       row._hasVar = /var\(--|\$[A-Za-z0-9_-]|@[A-Za-z0-9_-]/.test(decl.value);
       row._hasImportant = !!decl.important;
-      row._searchText = `${decl.prop}: ${decl.value} ${decl.resolvedValue || ''} ${decl.comment || ''}`.toLowerCase();
+      row._hasDuplicate = !!decl.duplicateState;
+      row._searchText = `${decl.prop}: ${decl.value} ${decl.resolvedValue || ''} ${decl.comment || ''}${decl.duplicateState ? ' 重複 duplicate' : ''}`.toLowerCase();
       row.append(main, actions);
       return row;
+    }
+
+    function createImportActionEl(ref) {
+      const wrap = document.createElement('span');
+      wrap.className = 'style-import-actions';
+      if (ref.isBuiltin) {
+        const b = document.createElement('span');
+        b.className = 'style-import-badge is-builtin';
+        b.textContent = '📦 Sass組込';
+        b.title = `Sass 組み込みモジュール: ${ref.rawRef}`;
+        wrap.appendChild(b);
+        return wrap;
+      }
+      if (ref.isExternal) {
+        const a = document.createElement('a');
+        a.className = 'json-act-btn style-import-btn';
+        a.href = ref.rawRef;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = '🔗 外部';
+        a.title = `外部URLを開く: ${ref.rawRef}`;
+        a.onclick = (e) => e.stopPropagation();
+        wrap.appendChild(a);
+        return wrap;
+      }
+      const resolved = resolveStyleImportTarget(ref.rawRef, baseFilePath);
+      if (resolved) {
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'json-act-btn style-import-btn';
+        prevBtn.textContent = '👁️ プレビュー';
+        prevBtn.title = `簡易プレビュー: ${resolved}`;
+        prevBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (typeof openPresPreviewModal === 'function') {
+            openPresPreviewModal(resolved, '', prevBtn);
+          } else if (typeof openFile === 'function') {
+            openFile(resolved);
+          }
+        };
+        const jumpBtn = document.createElement('button');
+        jumpBtn.type = 'button';
+        jumpBtn.className = 'json-act-btn style-import-btn';
+        jumpBtn.textContent = '↗ 開く';
+        jumpBtn.title = `ファイルを開く: ${resolved}`;
+        jumpBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (typeof openFile === 'function') openFile(resolved);
+        };
+        wrap.append(prevBtn, jumpBtn);
+      } else {
+        const miss = document.createElement('span');
+        miss.className = 'style-import-badge is-missing';
+        miss.textContent = '❓ 未解決';
+        miss.title = baseFilePath
+          ? `フォルダ内に "${ref.rawRef}" が見つかりません`
+          : 'フォルダを開くと相対パス参照を解決できます';
+        wrap.appendChild(miss);
+      }
+      return wrap;
     }
 
     function buildStyleNodeEl(node) {
@@ -7142,6 +7489,9 @@
 
       const right = document.createElement('div');
       right.className = 'style-head-right';
+      if (isAt && Array.isArray(node.importRefs) && node.importRefs.length) {
+        node.importRefs.forEach(ref => right.appendChild(createImportActionEl(ref)));
+      }
       const countBadge = document.createElement('span');
       countBadge.className = 'style-section-count';
       const totalInner = node.declarations.length + node.children.length;
@@ -7252,6 +7602,34 @@
       return block;
     }
 
+    if (Array.isArray(parsed.imports) && parsed.imports.length > 0) {
+      const impBar = document.createElement('div');
+      impBar.className = 'style-import-bar';
+      const impTitle = document.createElement('span');
+      impTitle.className = 'style-import-bar-title';
+      impTitle.textContent = `🔗 参照 (${parsed.imports.length})`;
+      impBar.appendChild(impTitle);
+      const impList = document.createElement('div');
+      impList.className = 'style-import-bar-list';
+      for (const ref of parsed.imports) {
+        const chip = document.createElement('div');
+        chip.className = 'style-import-chip';
+        const dirSpan = document.createElement('span');
+        dirSpan.className = 'style-import-dir';
+        dirSpan.textContent = ref.directive;
+        const pathSpan = document.createElement('span');
+        pathSpan.className = 'style-import-ref';
+        pathSpan.textContent = ref.rawRef;
+        const lineSpan = document.createElement('span');
+        lineSpan.className = 'style-line-cell';
+        lineSpan.textContent = `L${ref.line}`;
+        chip.append(dirSpan, pathSpan, lineSpan, createImportActionEl(ref));
+        impList.appendChild(chip);
+      }
+      impBar.appendChild(impList);
+      rulesPanel.appendChild(impBar);
+    }
+
     let activeQuickFilter = 'all';
     const quickFilterBar = document.createElement('div');
     quickFilterBar.className = 'style-quick-filters';
@@ -7260,6 +7638,7 @@
       { id: 'color', label: '🎨 色あり' },
       { id: 'var', label: '🧩 変数あり' },
       { id: 'important', label: '⚡ !important' },
+      { id: 'duplicate', label: parsed.stats.duplicateDecls > 0 ? `⚠ 重複宣言 (${parsed.stats.duplicateDecls})` : '⚠ 重複宣言' },
       { id: 'atrule', label: '@ ルール' }
     ];
     qFilterDefs.forEach(def => {
@@ -7319,6 +7698,7 @@
       if (qf === 'color') return !!row._hasColor;
       if (qf === 'var') return !!row._hasVar;
       if (qf === 'important') return !!row._hasImportant;
+      if (qf === 'duplicate') return !!row._hasDuplicate;
       return true;
     }
 
@@ -7363,7 +7743,7 @@
       const needle = q.toLowerCase();
 
       if (activeTab === 'palette') {
-        if (!needle) {
+        if (!needle && !onlyUnusedVars) {
           colorCardEls.forEach(c => { c.style.display = ''; });
           varRowEls.forEach(r => { r.style.display = ''; });
           filterCountEl.textContent = '';
@@ -7371,14 +7751,16 @@
         }
         let hits = 0;
         colorCardEls.forEach(c => {
-          const hit = c._searchText.includes(needle);
+          const hit = !needle || c._searchText.includes(needle);
           c.style.display = hit ? '' : 'none';
-          if (hit) hits++;
+          if (needle && hit) hits++;
         });
         varRowEls.forEach(r => {
-          const hit = r._searchText.includes(needle);
+          const textHit = !needle || r._searchText.includes(needle);
+          const unusedOk = !onlyUnusedVars || !!r._isUnused;
+          const hit = textHit && unusedOk;
           r.style.display = hit ? '' : 'none';
-          if (hit) hits++;
+          if ((needle || onlyUnusedVars) && hit) hits++;
         });
         filterCountEl.textContent = hits > 0 ? `${hits.toLocaleString()} 件一致` : '該当なし';
       } else {
@@ -7442,7 +7824,7 @@
 
       el.currentTypeBadge.textContent = label;
       const parsed = parseStylesheet(text, ext);
-      const wrap = buildStyleContainer(parsed);
+      const wrap = buildStyleContainer(parsed, { filePath: options.filePath || state.activePath });
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(wrap);
       if (state.splitCompare) wrapCompareWithRaw(text, ext);
@@ -7952,7 +8334,7 @@
     }
     if (info.ext === 'css' || info.ext === 'scss' || info.ext === 'less') {
       const parsed = parseStylesheet(text, info.ext);
-      bodyEl.replaceChildren(buildStyleContainer(parsed, { isRightPane: true }));
+      bodyEl.replaceChildren(buildStyleContainer(parsed, { isRightPane: true, filePath: rightPath }));
       return;
     }
 

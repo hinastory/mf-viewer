@@ -8,6 +8,9 @@
    - gradient / box-shadow / border-radius プレビューと !important
    ========================================================================== */
 
+@use "sass:math";
+@import "./sample_design_system.css";
+
 $color-brand: #0ea5e9;
 $color-brand-deep: #0369a1;
 $color-accent: hsl(262, 83%, 58%);
@@ -17,6 +20,7 @@ $color-ink: #0f172a;
 $color-muted: #64748b;
 $color-surface: #ffffff;
 $color-surface-alt: #f1f5f9;
+$unused-chart-accent: #ec4899;
 
 // 変数の連鎖参照とシャドウ・角丸トークン
 $primary-action: $color-brand;
@@ -75,6 +79,7 @@ $bg-banner: linear-gradient(120deg, #0ea5e9, #8b5cf6);
   .filter-chip.is-active:focus-visible {
     background-color: $color-brand-deep;
     color: #ffffff;
+    border-radius: 4px;
     border-radius: 6px;
   }
 }

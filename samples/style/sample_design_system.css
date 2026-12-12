@@ -116,3 +116,14 @@
     box-shadow: 0 0 0 12px rgba(37, 99, 235, 0);
   }
 }
+
+/* Phase 3 確認用: 未使用変数と同一ルール内の重複プロパティ宣言 */
+:root {
+  --unused-legacy-border: #cbd5e1;
+}
+
+.u-legacy-fallback {
+  background-color: #2563eb;
+  color: #ffffff;
+  background-color: var(--brand-primary);
+}

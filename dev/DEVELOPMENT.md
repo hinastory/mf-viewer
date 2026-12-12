@@ -127,7 +127,7 @@ print("node --check passed")
 * **CSV / Mermaid / 画像 / JSON・JSONL / Data Package**: CSV 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン、Raw表示が正常に動作すること。`data/schema.json` でツリー行全体クリック開閉・階層指定（1〜3）・ホバー時パス/値コピー・JSONPathバー・キー/値絞り込みが動作し、`data/telemetry.jsonl`（2,000行）でデフォルト `📊 テーブル` 表示（仮想スクロール・ソート・`✕ ソート解除`・列幅リサイズ・`#` 行詳細／セル詳細モーダル・印刷展開）および `🌳 ツリー` 切替時の 200 件チャンク展開・遅延 DOM 生成が動作すること。また `data/workbook/datapackage.json` で `🧩 JSONソース` → `📝 Raw表示` に切り替えても `📊 シート表示` ボタンが維持されてシート表示へ戻れること。
 * **設定ファイル（`settings/sample.{ini,toml,yaml}`）**: セクション折りたたみ、`[[...]]` 配列テーブルの表形式表示、型/YAMLタグバッジ（`.config-type-badge` / `.config-tag-badge`）、コメント・型列トグル、絞り込み入力欄（`width: 240px` でプレースホルダが途切れないこと）、`📋 JSONコピー`、セル/行ダブルクリック詳細モーダル、YAML 複数行スカラー・タグ・マージキー（`<<:`）・複数ドキュメント（`---` / `...`）、Raw表示切替、2画面比較が動作すること。
 * **HTML / XML DOM ビューア（`markup/sample.html`, `markup/sample-fragment.html`, `markup/sample.xml`, `.xhtml`）**: 行全体クリックでの選択＋開閉（開閉時にクリック行の画面上位置がずれないこと）、テキスト・CSS・XPath 3モード検索、上部 `CSS:` / `XPath:` パスバー、右側の詳細パネル開閉・幅リサイズ（比較表示時は初期折りたたみ、比較右ペインでは非表示＋ダブルクリックモーダル）、属性省略・コメントトグル、整形コピー、Raw表示・2画面比較（`.dom-tree-pane` スクロール同期）、断片HTMLの `<template>` 経由パースが動作すること。
-* **スタイルシートプレビュー（`style/sample_design_system.css`, `style/sample_dashboard.scss`, `style/sample_theme.less`）**: `🎨 パレット & 変数` で元の表記/HEX/RGB/HSL切替・コピー、使用回数/出現行/色相順ソート、白/暗背景WCAGコントラスト比バッジ、`🔍` によるルール一覧ジャンプ、変数連鎖解決（`--*`/`$`/`@`）、`🌳 ルール一覧` でネスト展開に基づく詳細度 `(a,b,c)` バッジ、`gradient`/`box-shadow`/`border-radius` プレビュー、7行以上の長文コメント折りたたみ、クイックフィルタ（`色あり` / `変数あり` / `!important` / `@ルール`）、Raw表示・2画面比較が動作すること。
+* **スタイルシートプレビュー（`style/sample_design_system.css`, `style/sample_dashboard.scss`, `style/sample_theme.less`）**: `🎨 パレット & 変数` で元の表記/HEX/RGB/HSL切替・コピー、使用回数/出現行/色相順ソート、白/暗背景および任意背景色指定によるWCAGコントラスト比試算、`🔍` によるルール一覧ジャンプ、変数連鎖解決（`--*`/`$`/`@`）と未使用変数の強調表示・`未使用のみ` 絞り込み、`🌳 ルール一覧` で `@import` / `@use` / `@forward` 参照先の `👁️ プレビュー` / `↗ 開く` 連携、ネスト展開に基づく詳細度 `(a,b,c)` バッジ、`gradient`/`box-shadow`/`border-radius` プレビュー、同一ルール内重複宣言のハイライト、7行以上の長文コメント折りたたみ、クイックフィルタ（`色あり` / `変数あり` / `!important` / `重複宣言` / `@ルール`）、Raw表示・2画面比較が動作すること。
 * **全ファイル表示・拡張子なしテキスト判定・Dockerfile/Makefile（`others/no_ext_txt/`, `others/bin_test/`）**: 「📁 ファイル ▾」→「👁️ 全ファイル表示」のチェック切替で未対応・バイナリファイル（`.DS_Store`・`bin_test/*` 等）の表示／非表示が切り替わり、未対応ファイル選択時に中央メッセージ（説明文1行収まり）と検索・表示モード等の無効化が正しく行われること。また `no_ext_txt/` 配下の拡張子なしファイルが中身に応じて `MD` / `TXT` / `INI` / `DOCKER` / `MAKE` / `PY` / `JSON` / `XML` / `HTML` 等として自動判定され、`Dockerfile` にシンタックスハイライトが効くこと。
 
 ---
@@ -166,10 +166,11 @@ print("node --check passed")
    * `sample_design_system.css`、`sample_dashboard.scss`、`sample_theme.less` を追加し、`parseStylesheet` 警告ゼロを確認。
 5. **ドキュメント更新とパッチバージョン更新**:
    * `APP_VERSION` を `0.9.20` → `0.9.21` へ更新し、`README.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化・`viewer.html` 再ビルド。
+6. **スタイルシートプレビュー Phase 3 実装（`07-viewers-and-compare.js`, `03-viewers-and-compare.css`, `samples/style/`）**:
+   * **任意背景色 WCAG コントラスト試算**: パレットヘッダのカラーピッカー／テキスト入力から任意の背景色を指定し、全カラーカードに `指定 ratio:1 grade` バッジをリアルタイム表示。
+   * **未使用変数・重複プロパティ宣言のハイライト**: 変数参照カウント（`var(--*)` / `$` / `@` / 補間含む）により未使用変数を強調・`⚠ 未使用のみ` 絞り込みに対応。同一ブロック内の重複プロパティ宣言を `⚠ Lxxで上書き` / `重複` でハイライトし、クイックフィルタ `⚠ 重複宣言` を追加。
+   * **`@import` / `@use` / `@forward` 参照連携**: 相対パス（SCSS パーシャル `_*.scss`・拡張子省略含む）を `state.files` と照合し、参照バーおよび各アットルールヘッダから `👁️ プレビュー`（`openPresPreviewModal`）・`↗ 開く`（`openFile`）・外部URL遷移を実行可能に。右ペイン比較にも `filePath` を連携。
+   * サンプル（`sample_design_system.css`, `sample_dashboard.scss`）に確認用ケースを追加し、`dev/spec.md`・`dev/DEVELOPMENT.md` 更新および `viewer.html` 再ビルド・構文チェック・単体テスト通過を確認。
 
 ### 5.2 次セッションへの引き継ぎ・今後の拡張候補
-* **実ブラウザでの目視確認**: `viewer.html` で `samples/style/` 配下の3ファイルを開き、ライト／ダーク両テーマでのパレット変換・WCAGバッジ・詳細度バッジ・プレビュー・クイックフィルタ・2画面比較の表示確認が未実施（Node.js 構文チェックおよび `parseStylesheet` 単体テストは通過済み）。
-* **Phase 3 拡張候補（未着手）**:
-  * `@import` / `@use` / `@forward` 参照先の簡易プレビュー・ジャンプ連携。
-  * 未使用変数や同一ルール内の重複プロパティ宣言の簡易ハイライト。
-  * カラーパレットでの任意の背景色指定による WCAG コントラスト試算。
+* **実ブラウザでの目視確認**: `viewer.html` で `samples/style/` 配下の3ファイルを開き、ライト／ダーク両テーマでのパレット変換・任意背景色WCAG試算・未使用変数／重複宣言ハイライト・`@import`/`@use` プレビュー・詳細度バッジ・クイックフィルタ・2画面比較の表示確認が未実施（Node.js 構文チェックおよび `parseStylesheet` 単体テストは通過済み）。
