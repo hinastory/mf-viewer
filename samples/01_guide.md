@@ -465,7 +465,7 @@ SVG 画像も同様に埋め込めます。
 * HTML / XML（DOMビューア対応）: [dom/sample.html](./dom/sample.html) / [dom/sample-fragment.html](./dom/sample-fragment.html) / [dom/sample.xml](./dom/sample.xml)
 * プレーンテキスト（TXT）: [others/sample.txt](./others/sample.txt)
 * 設定・定義ファイル（INI / TOML / YAML）: [settings/sample.ini](./settings/sample.ini) / [settings/sample.toml](./settings/sample.toml) / [settings/sample.yaml](./settings/sample.yaml)
-* プログラム・スタイル・SQL（Python / TypeScript / CSS / SQL）: [others/sample.py](./others/sample.py) / [others/sample.ts](./others/sample.ts) / [others/sample.css](./others/sample.css) / [others/sample.sql](./others/sample.sql)
+* プログラム・SQL（Python / TypeScript / SQL）: [others/sample.py](./others/sample.py) / [others/sample.ts](./others/sample.ts) / [others/sample.sql](./others/sample.sql)
 
 ### 7.2 外部参考リンク
 
