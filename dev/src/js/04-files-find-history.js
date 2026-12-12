@@ -218,6 +218,7 @@
       state.compareRightPaneEl = null;
     }
     renderFileList();
+    renderPinnedBar();
     if (targetPath && targetPath === hashTarget.file && hashTarget.vcs === 'diff') {
       const restored = await restoreVcsDiffFromHash(hashTarget, { replaceHistory: true });
       if (!restored) {
@@ -1334,6 +1335,8 @@
     }
     updateScrollTopBtn();
     el.subbar.style.display = 'flex';
+    updatePinButtonState(isVirtual);
+    renderPinnedBar();
     applyPresentationMode();
     applyFileViewMode();
     const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext ? info.ext.toUpperCase() : 'TXT'));

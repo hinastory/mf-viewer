@@ -292,7 +292,12 @@
     folderSearchPreviewBadge: document.getElementById('folderSearchPreviewBadge'),
     folderSearchPreviewModeBtn: document.getElementById('folderSearchPreviewModeBtn'),
     folderSearchOpenMainBtn: document.getElementById('folderSearchOpenMainBtn'),
-    folderSearchPreviewBody: document.getElementById('folderSearchPreviewBody')
+    folderSearchPreviewBody: document.getElementById('folderSearchPreviewBody'),
+    topbarPinsContainer: document.getElementById('topbarPinsContainer'),
+    pinFileBtn: document.getElementById('pinFileBtn'),
+    pinMissingModal: document.getElementById('pinMissingModal'),
+    pinMissingMsg: document.getElementById('pinMissingMsg'),
+    pinMissingCloseBtn: document.getElementById('pinMissingCloseBtn')
   };
 
   const GUIDE_HANDLE_KEY = 'guideDir';
@@ -504,6 +509,104 @@
     try { localStorage.setItem('mv_favorite_items', JSON.stringify(list)); } catch (_) {}
   }
 
+  // --- Pinned Files per Folder ---
+  const PINNED_FILES_STORAGE_KEY = 'mv_pinned_files_by_folder';
+  function getPinnedFolderKey() {
+    const name = state.dirHandle ? state.dirHandle.name : state.rootFolderName;
+    return name ? `dir:${name}` : null;
+  }
+  function getPinnedFilesMap() {
+    try {
+      const raw = localStorage.getItem(PINNED_FILES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function getPinnedFiles(folderKey = getPinnedFolderKey()) {
+    if (!folderKey) return [];
+    const map = getPinnedFilesMap();
+    const list = map[folderKey];
+    return Array.isArray(list) ? list.filter(x => typeof x === 'string' && x) : [];
+  }
+  function savePinnedFiles(list, folderKey = getPinnedFolderKey()) {
+    if (!folderKey) return;
+    const map = getPinnedFilesMap();
+    if (list.length) map[folderKey] = list;
+    else delete map[folderKey];
+    try { localStorage.setItem(PINNED_FILES_STORAGE_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+  function removePinnedFile(path, folderKey = getPinnedFolderKey()) {
+    if (!folderKey || !path) return;
+    const next = getPinnedFiles(folderKey).filter(p => p !== path);
+    savePinnedFiles(next, folderKey);
+    updatePinButtonState();
+    renderPinnedBar();
+  }
+  function openPinMissingModal(path) {
+    if (el.pinMissingMsg) {
+      el.pinMissingMsg.textContent = `ピン留めされていたファイル「${path}」が見つかりませんでした。削除または移動された可能性があるため、ピン留めを解除しました。`;
+    }
+    if (el.pinMissingModal) el.pinMissingModal.classList.add('visible');
+  }
+  function closePinMissingModal() {
+    if (el.pinMissingModal) el.pinMissingModal.classList.remove('visible');
+  }
+  function updatePinButtonState(isVirtual = false) {
+    if (!el.pinFileBtn) return;
+    const folderKey = getPinnedFolderKey();
+    const path = state.activePath;
+    if (!folderKey || !path || isVirtual) {
+      el.pinFileBtn.style.display = 'none';
+      el.pinFileBtn.classList.remove('pinned');
+      el.pinFileBtn.setAttribute('aria-pressed', 'false');
+      return;
+    }
+    el.pinFileBtn.style.display = 'inline-flex';
+    const pinned = getPinnedFiles(folderKey).includes(path);
+    el.pinFileBtn.classList.toggle('pinned', pinned);
+    el.pinFileBtn.setAttribute('aria-pressed', String(pinned));
+    el.pinFileBtn.title = pinned ? 'ピン留めを解除' : 'このファイルをトップバーにピン留め';
+  }
+  function renderPinnedBar() {
+    if (!el.topbarPinsContainer) return;
+    const folderKey = getPinnedFolderKey();
+    el.topbarPinsContainer.innerHTML = '';
+    if (!folderKey) return;
+    const list = getPinnedFiles(folderKey);
+    for (const pinnedPath of list) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'topbar-pin-item' + (pinnedPath === state.activePath ? ' active' : '');
+      btn.title = pinnedPath;
+      const fname = pinnedPath.split('/').pop() || pinnedPath;
+      const info = state.files.get(pinnedPath);
+      const icon = info ? getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported !== false) : getFileIcon(getExt(pinnedPath));
+      btn.innerHTML = `<span style="flex-shrink:0;line-height:1;">${icon}</span><span class="topbar-pin-name">${escapeHtml(fname)}</span>`;
+      btn.onclick = async () => {
+        if (!state.files.has(pinnedPath)) {
+          removePinnedFile(pinnedPath, folderKey);
+          openPinMissingModal(pinnedPath);
+          return;
+        }
+        await openFile(pinnedPath);
+      };
+      el.topbarPinsContainer.appendChild(btn);
+    }
+  }
+  function toggleCurrentFilePin() {
+    const folderKey = getPinnedFolderKey();
+    const path = state.activePath;
+    if (!folderKey || !path) return;
+    const list = getPinnedFiles(folderKey);
+    const exists = list.includes(path);
+    const next = exists ? list.filter(p => p !== path) : [...list, path];
+    savePinnedFiles(next, folderKey);
+    updatePinButtonState();
+    renderPinnedBar();
+  }
+
   function updateFavButtonState() {
     if (!el.favFolderBtn) return;
     if (!state.dirHandle) {
@@ -637,6 +740,7 @@
         if (perm !== 'granted') return;
         f = await stored.getFile();
       }
+      state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
       loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false);
     } catch (err) {

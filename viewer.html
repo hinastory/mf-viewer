@@ -86,14 +86,63 @@
     color: var(--accent);
   }
   .topbar-center {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: flex-start;
+    gap: 8px;
+  }
+  .topbar-center > .dropdown {
+    flex-shrink: 0;
+  }
+  .topbar-pins {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar-pins:empty {
+    display: none;
+  }
+  .topbar-pins::-webkit-scrollbar {
+    display: none;
+  }
+  .topbar-pin-item {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 4px 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-radius: 6px;
+    max-width: 180px;
+    gap: 5px;
+  }
+  .topbar-pin-item:hover {
+    background: rgba(15, 23, 42, 0.075);
+    border-color: transparent;
+  }
+  [data-theme="dark"] .topbar-pin-item:hover {
+    background: rgba(255, 255, 255, 0.10);
+    border-color: transparent;
+  }
+  .topbar-pin-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: transparent;
+    font-weight: 600;
+  }
+  .topbar-pin-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
   .toolbar-actions {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -432,6 +481,41 @@
     flex-wrap: wrap;
   }
   .subbar-title-row .badge { flex-shrink: 0; }
+  .pin-file-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    padding: 3px 5px;
+    border-radius: 6px;
+    line-height: 1;
+    opacity: 0.72;
+    flex-shrink: 0;
+    transition: color 0.15s, background 0.15s, opacity 0.15s;
+  }
+  .pin-file-btn:hover {
+    opacity: 1;
+    background: rgba(15, 23, 42, 0.06);
+    border-color: transparent;
+    color: var(--text);
+  }
+  [data-theme="dark"] .pin-file-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .pin-file-btn .pin-icon {
+    display: block;
+    transform: rotate(90deg);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pin-file-btn.pinned {
+    opacity: 1;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: transparent;
+  }
+  .pin-file-btn.pinned .pin-icon {
+    transform: rotate(0deg);
+    fill: currentColor;
+  }
   .subbar-breadcrumb {
     display: flex;
     align-items: center;
@@ -6807,7 +6891,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.21.20261213031556</div>
+    <div class="about-meta">Version 0.9.21.20261213032657</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -6835,6 +6919,16 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     <div class="compare-pick-list" id="comparePickList"></div>
     <div class="modal-actions">
       <button type="button" id="comparePickCloseBtn">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pinMissingModal" role="dialog" aria-modal="true" aria-labelledby="pinMissingTitle">
+  <div class="modal-card">
+    <h3 class="modal-title" id="pinMissingTitle">📌 ファイルが見つかりません</h3>
+    <p id="pinMissingMsg" style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);"></p>
+    <div class="modal-actions">
+      <button type="button" class="primary" id="pinMissingCloseBtn">OK</button>
     </div>
   </div>
 </div>
@@ -6979,6 +7073,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <div id="recentItemsContainer"></div>
       </div>
     </div>
+    <div class="topbar-pins" id="topbarPinsContainer" aria-label="ピン留めされたファイル"></div>
   </div>
   <div class="toolbar-actions">
     <div class="dropdown" id="topbarMoreDropdown">
@@ -7020,6 +7115,9 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <div class="subbar-title-row">
           <span class="badge" id="currentTypeBadge"></span>
           <span class="current-path" id="currentPath"></span>
+          <button type="button" class="pin-file-btn" id="pinFileBtn" title="このファイルをトップバーにピン留め" aria-label="ファイルをピン留め" aria-pressed="false" style="display:none;">
+            <svg class="pin-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+          </button>
           <button type="button" class="badge marp-overflow-summary-badge" id="marpOverflowBadge" style="display:none;"></button>
           <span class="file-meta-info" id="currentFileMeta"></span>
         </div>
@@ -13305,7 +13403,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     folderSearchPreviewBadge: document.getElementById('folderSearchPreviewBadge'),
     folderSearchPreviewModeBtn: document.getElementById('folderSearchPreviewModeBtn'),
     folderSearchOpenMainBtn: document.getElementById('folderSearchOpenMainBtn'),
-    folderSearchPreviewBody: document.getElementById('folderSearchPreviewBody')
+    folderSearchPreviewBody: document.getElementById('folderSearchPreviewBody'),
+    topbarPinsContainer: document.getElementById('topbarPinsContainer'),
+    pinFileBtn: document.getElementById('pinFileBtn'),
+    pinMissingModal: document.getElementById('pinMissingModal'),
+    pinMissingMsg: document.getElementById('pinMissingMsg'),
+    pinMissingCloseBtn: document.getElementById('pinMissingCloseBtn')
   };
 
   const GUIDE_HANDLE_KEY = 'guideDir';
@@ -13517,6 +13620,104 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     try { localStorage.setItem('mv_favorite_items', JSON.stringify(list)); } catch (_) {}
   }
 
+  // --- Pinned Files per Folder ---
+  const PINNED_FILES_STORAGE_KEY = 'mv_pinned_files_by_folder';
+  function getPinnedFolderKey() {
+    const name = state.dirHandle ? state.dirHandle.name : state.rootFolderName;
+    return name ? `dir:${name}` : null;
+  }
+  function getPinnedFilesMap() {
+    try {
+      const raw = localStorage.getItem(PINNED_FILES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function getPinnedFiles(folderKey = getPinnedFolderKey()) {
+    if (!folderKey) return [];
+    const map = getPinnedFilesMap();
+    const list = map[folderKey];
+    return Array.isArray(list) ? list.filter(x => typeof x === 'string' && x) : [];
+  }
+  function savePinnedFiles(list, folderKey = getPinnedFolderKey()) {
+    if (!folderKey) return;
+    const map = getPinnedFilesMap();
+    if (list.length) map[folderKey] = list;
+    else delete map[folderKey];
+    try { localStorage.setItem(PINNED_FILES_STORAGE_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+  function removePinnedFile(path, folderKey = getPinnedFolderKey()) {
+    if (!folderKey || !path) return;
+    const next = getPinnedFiles(folderKey).filter(p => p !== path);
+    savePinnedFiles(next, folderKey);
+    updatePinButtonState();
+    renderPinnedBar();
+  }
+  function openPinMissingModal(path) {
+    if (el.pinMissingMsg) {
+      el.pinMissingMsg.textContent = `ピン留めされていたファイル「${path}」が見つかりませんでした。削除または移動された可能性があるため、ピン留めを解除しました。`;
+    }
+    if (el.pinMissingModal) el.pinMissingModal.classList.add('visible');
+  }
+  function closePinMissingModal() {
+    if (el.pinMissingModal) el.pinMissingModal.classList.remove('visible');
+  }
+  function updatePinButtonState(isVirtual = false) {
+    if (!el.pinFileBtn) return;
+    const folderKey = getPinnedFolderKey();
+    const path = state.activePath;
+    if (!folderKey || !path || isVirtual) {
+      el.pinFileBtn.style.display = 'none';
+      el.pinFileBtn.classList.remove('pinned');
+      el.pinFileBtn.setAttribute('aria-pressed', 'false');
+      return;
+    }
+    el.pinFileBtn.style.display = 'inline-flex';
+    const pinned = getPinnedFiles(folderKey).includes(path);
+    el.pinFileBtn.classList.toggle('pinned', pinned);
+    el.pinFileBtn.setAttribute('aria-pressed', String(pinned));
+    el.pinFileBtn.title = pinned ? 'ピン留めを解除' : 'このファイルをトップバーにピン留め';
+  }
+  function renderPinnedBar() {
+    if (!el.topbarPinsContainer) return;
+    const folderKey = getPinnedFolderKey();
+    el.topbarPinsContainer.innerHTML = '';
+    if (!folderKey) return;
+    const list = getPinnedFiles(folderKey);
+    for (const pinnedPath of list) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'topbar-pin-item' + (pinnedPath === state.activePath ? ' active' : '');
+      btn.title = pinnedPath;
+      const fname = pinnedPath.split('/').pop() || pinnedPath;
+      const info = state.files.get(pinnedPath);
+      const icon = info ? getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported !== false) : getFileIcon(getExt(pinnedPath));
+      btn.innerHTML = `<span style="flex-shrink:0;line-height:1;">${icon}</span><span class="topbar-pin-name">${escapeHtml(fname)}</span>`;
+      btn.onclick = async () => {
+        if (!state.files.has(pinnedPath)) {
+          removePinnedFile(pinnedPath, folderKey);
+          openPinMissingModal(pinnedPath);
+          return;
+        }
+        await openFile(pinnedPath);
+      };
+      el.topbarPinsContainer.appendChild(btn);
+    }
+  }
+  function toggleCurrentFilePin() {
+    const folderKey = getPinnedFolderKey();
+    const path = state.activePath;
+    if (!folderKey || !path) return;
+    const list = getPinnedFiles(folderKey);
+    const exists = list.includes(path);
+    const next = exists ? list.filter(p => p !== path) : [...list, path];
+    savePinnedFiles(next, folderKey);
+    updatePinButtonState();
+    renderPinnedBar();
+  }
+
   function updateFavButtonState() {
     if (!el.favFolderBtn) return;
     if (!state.dirHandle) {
@@ -13650,6 +13851,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         if (perm !== 'granted') return;
         f = await stored.getFile();
       }
+      state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
       loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false);
     } catch (err) {
@@ -14625,6 +14827,18 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (e.target === el.comparePickModal) closeComparePickModal();
     });
   }
+  if (el.pinFileBtn) {
+    el.pinFileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCurrentFilePin();
+    });
+  }
+  if (el.pinMissingCloseBtn) el.pinMissingCloseBtn.addEventListener('click', closePinMissingModal);
+  if (el.pinMissingModal) {
+    el.pinMissingModal.addEventListener('click', (e) => {
+      if (e.target === el.pinMissingModal) closePinMissingModal();
+    });
+  }
 
   function getLinkOriginPoint(targetEl, event) {
     if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
@@ -14872,7 +15086,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.21.20261213031556\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.21.20261213032657\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -15219,7 +15433,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             entries.push({ rel: f.name, file: f, handle: h });
             await recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, h);
           }
-          el.sidebar.classList.add('collapsed');
+          state.rootFolderName = '';
+      el.sidebar.classList.add('collapsed');
           loadFileEntries(entries, false);
           return;
         }
@@ -15245,6 +15460,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
+        (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
         (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
         (el.presPreviewModal && el.presPreviewModal.classList.contains('visible')) ||
         (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) ||
@@ -15261,6 +15477,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
+      if (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) closePinMissingModal();
       if (mediaLightboxOpen) {
         closeMediaLightbox();
       } else if (presPreviewOpen) {
@@ -15320,6 +15537,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     el.dropOverlay.classList.remove('visible');
     const files = Array.from(e.dataTransfer.files || []);
     if (files.length) {
+      state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
       for (const f of files) {
         recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, f);
@@ -15343,6 +15561,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   el.filesInput.addEventListener('change', (e) => {
     const entries = Array.from(e.target.files).map(f => ({ rel: f.name, file: f }));
     if (entries.length) {
+      state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
       for (const ent of entries) {
         recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.file);
@@ -15409,7 +15628,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
       const filesOnly = entries.every(ent => ent.isFile);
       if (filesOnly) {
-        el.sidebar.classList.add('collapsed');
+        state.rootFolderName = '';
+      el.sidebar.classList.add('collapsed');
       } else {
         const dirEnt = entries.find(ent => ent.isDirectory);
         state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
@@ -15417,6 +15637,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
       loadFileEntries(collected, false);
     } else if (e.dataTransfer.files?.length) {
+      state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
       loadFileEntries(Array.from(e.dataTransfer.files).map(f => ({ rel: f.name, file: f })), false);
     }
@@ -15642,6 +15863,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       state.compareRightPaneEl = null;
     }
     renderFileList();
+    renderPinnedBar();
     if (targetPath && targetPath === hashTarget.file && hashTarget.vcs === 'diff') {
       const restored = await restoreVcsDiffFromHash(hashTarget, { replaceHistory: true });
       if (!restored) {
@@ -16758,6 +16980,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     updateScrollTopBtn();
     el.subbar.style.display = 'flex';
+    updatePinButtonState(isVirtual);
+    renderPinnedBar();
     applyPresentationMode();
     applyFileViewMode();
     const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext ? info.ext.toUpperCase() : 'TXT'));

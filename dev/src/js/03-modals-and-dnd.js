@@ -85,6 +85,18 @@
       if (e.target === el.comparePickModal) closeComparePickModal();
     });
   }
+  if (el.pinFileBtn) {
+    el.pinFileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCurrentFilePin();
+    });
+  }
+  if (el.pinMissingCloseBtn) el.pinMissingCloseBtn.addEventListener('click', closePinMissingModal);
+  if (el.pinMissingModal) {
+    el.pinMissingModal.addEventListener('click', (e) => {
+      if (e.target === el.pinMissingModal) closePinMissingModal();
+    });
+  }
 
   function getLinkOriginPoint(targetEl, event) {
     if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
@@ -679,7 +691,8 @@
             entries.push({ rel: f.name, file: f, handle: h });
             await recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, h);
           }
-          el.sidebar.classList.add('collapsed');
+          state.rootFolderName = '';
+      el.sidebar.classList.add('collapsed');
           loadFileEntries(entries, false);
           return;
         }
@@ -705,6 +718,7 @@
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
+        (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
         (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
         (el.presPreviewModal && el.presPreviewModal.classList.contains('visible')) ||
         (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) ||
@@ -721,6 +735,7 @@
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
+      if (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) closePinMissingModal();
       if (mediaLightboxOpen) {
         closeMediaLightbox();
       } else if (presPreviewOpen) {
@@ -780,6 +795,7 @@
     el.dropOverlay.classList.remove('visible');
     const files = Array.from(e.dataTransfer.files || []);
     if (files.length) {
+      state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
       for (const f of files) {
         recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, f);
@@ -803,6 +819,7 @@
   el.filesInput.addEventListener('change', (e) => {
     const entries = Array.from(e.target.files).map(f => ({ rel: f.name, file: f }));
     if (entries.length) {
+      state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
       for (const ent of entries) {
         recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.file);
@@ -869,7 +886,8 @@
       }
       const filesOnly = entries.every(ent => ent.isFile);
       if (filesOnly) {
-        el.sidebar.classList.add('collapsed');
+        state.rootFolderName = '';
+      el.sidebar.classList.add('collapsed');
       } else {
         const dirEnt = entries.find(ent => ent.isDirectory);
         state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
@@ -877,6 +895,7 @@
       }
       loadFileEntries(collected, false);
     } else if (e.dataTransfer.files?.length) {
+      state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
       loadFileEntries(Array.from(e.dataTransfer.files).map(f => ({ rel: f.name, file: f })), false);
     }

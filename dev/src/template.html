@@ -98,6 +98,16 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="pinMissingModal" role="dialog" aria-modal="true" aria-labelledby="pinMissingTitle">
+  <div class="modal-card">
+    <h3 class="modal-title" id="pinMissingTitle">📌 ファイルが見つかりません</h3>
+    <p id="pinMissingMsg" style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);"></p>
+    <div class="modal-actions">
+      <button type="button" class="primary" id="pinMissingCloseBtn">OK</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop media-lightbox-backdrop" id="mediaLightboxModal" role="dialog" aria-modal="true" aria-labelledby="mediaLightboxTitle">
   <div class="modal-card lightbox-modal-card">
     <div class="lightbox-header">
@@ -238,6 +248,7 @@
         <div id="recentItemsContainer"></div>
       </div>
     </div>
+    <div class="topbar-pins" id="topbarPinsContainer" aria-label="ピン留めされたファイル"></div>
   </div>
   <div class="toolbar-actions">
     <div class="dropdown" id="topbarMoreDropdown">
@@ -279,6 +290,9 @@
         <div class="subbar-title-row">
           <span class="badge" id="currentTypeBadge"></span>
           <span class="current-path" id="currentPath"></span>
+          <button type="button" class="pin-file-btn" id="pinFileBtn" title="このファイルをトップバーにピン留め" aria-label="ファイルをピン留め" aria-pressed="false" style="display:none;">
+            <svg class="pin-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+          </button>
           <button type="button" class="badge marp-overflow-summary-badge" id="marpOverflowBadge" style="display:none;"></button>
           <span class="file-meta-info" id="currentFileMeta"></span>
         </div>
