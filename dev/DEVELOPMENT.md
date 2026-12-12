@@ -12,7 +12,7 @@
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
 | `LICENSE` | MIT ライセンス（配布対象） |
 | `THIRD_PARTY_LICENSES.md` | 使用サードパーティ OSS のライセンス一覧・著作権表示（配布対象・ビルド時に `viewer.html` へ埋め込み） |
-| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `data/`（`metrics.csv`, `large_sample.csv`, `schema.json`, `telemetry.jsonl`, `workbook/datapackage.json`）, `markup/`（`sample.html`, `sample-fragment.html`, `sample.xml`）, `others/`（`bin_test/`, `no_ext_txt/`, `sample.*`）, `settings/`（`sample.ini`, `sample.toml`, `sample.yaml`）, `slides/`） |
+| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `data/`（`metrics.csv`, `large_sample.csv`, `schema.json`, `telemetry.jsonl`, `workbook/datapackage.json`）, `markup/`（`sample.html`, `sample-fragment.html`, `sample.xml`）, `others/`（`bin_test/`, `no_ext_txt/`, `sample.*`）, `settings/`（`sample.ini`, `sample.toml`, `sample.yaml`）, `style/`（`sample_design_system.css`, `sample_dashboard.scss`, `sample_theme.less`）, `slides/`） |
 | `dev/eval/` | 機能検証用の評価サンプル（`overflow_test.md`, `md_style_test.md`, `md_style_test.css`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`css/`（`01-*.css`〜`06-*.css` の機能別スタイルシート）、`js/`（`01-*.js`〜`09-*.js` の機能別アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
@@ -34,7 +34,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.20"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.20` → `0.9.21`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.21"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.21` → `0.9.22`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -127,6 +127,7 @@ print("node --check passed")
 * **CSV / Mermaid / 画像 / JSON・JSONL / Data Package**: CSV 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン、Raw表示が正常に動作すること。`data/schema.json` でツリー行全体クリック開閉・階層指定（1〜3）・ホバー時パス/値コピー・JSONPathバー・キー/値絞り込みが動作し、`data/telemetry.jsonl`（2,000行）でデフォルト `📊 テーブル` 表示（仮想スクロール・ソート・`✕ ソート解除`・列幅リサイズ・`#` 行詳細／セル詳細モーダル・印刷展開）および `🌳 ツリー` 切替時の 200 件チャンク展開・遅延 DOM 生成が動作すること。また `data/workbook/datapackage.json` で `🧩 JSONソース` → `📝 Raw表示` に切り替えても `📊 シート表示` ボタンが維持されてシート表示へ戻れること。
 * **設定ファイル（`settings/sample.{ini,toml,yaml}`）**: セクション折りたたみ、`[[...]]` 配列テーブルの表形式表示、型/YAMLタグバッジ（`.config-type-badge` / `.config-tag-badge`）、コメント・型列トグル、絞り込み入力欄（`width: 240px` でプレースホルダが途切れないこと）、`📋 JSONコピー`、セル/行ダブルクリック詳細モーダル、YAML 複数行スカラー・タグ・マージキー（`<<:`）・複数ドキュメント（`---` / `...`）、Raw表示切替、2画面比較が動作すること。
 * **HTML / XML DOM ビューア（`markup/sample.html`, `markup/sample-fragment.html`, `markup/sample.xml`, `.xhtml`）**: 行全体クリックでの選択＋開閉（開閉時にクリック行の画面上位置がずれないこと）、テキスト・CSS・XPath 3モード検索、上部 `CSS:` / `XPath:` パスバー、右側の詳細パネル開閉・幅リサイズ（比較表示時は初期折りたたみ、比較右ペインでは非表示＋ダブルクリックモーダル）、属性省略・コメントトグル、整形コピー、Raw表示・2画面比較（`.dom-tree-pane` スクロール同期）、断片HTMLの `<template>` 経由パースが動作すること。
+* **スタイルシートプレビュー（`style/sample_design_system.css`, `style/sample_dashboard.scss`, `style/sample_theme.less`）**: `🎨 パレット & 変数` で元の表記/HEX/RGB/HSL切替・コピー、使用回数/出現行/色相順ソート、白/暗背景WCAGコントラスト比バッジ、`🔍` によるルール一覧ジャンプ、変数連鎖解決（`--*`/`$`/`@`）、`🌳 ルール一覧` でネスト展開に基づく詳細度 `(a,b,c)` バッジ、`gradient`/`box-shadow`/`border-radius` プレビュー、7行以上の長文コメント折りたたみ、クイックフィルタ（`色あり` / `変数あり` / `!important` / `@ルール`）、Raw表示・2画面比較が動作すること。
 * **全ファイル表示・拡張子なしテキスト判定・Dockerfile/Makefile（`others/no_ext_txt/`, `others/bin_test/`）**: 「📁 ファイル ▾」→「👁️ 全ファイル表示」のチェック切替で未対応・バイナリファイル（`.DS_Store`・`bin_test/*` 等）の表示／非表示が切り替わり、未対応ファイル選択時に中央メッセージ（説明文1行収まり）と検索・表示モード等の無効化が正しく行われること。また `no_ext_txt/` 配下の拡張子なしファイルが中身に応じて `MD` / `TXT` / `INI` / `DOCKER` / `MAKE` / `PY` / `JSON` / `XML` / `HTML` 等として自動判定され、`Dockerfile` にシンタックスハイライトが効くこと。
 
 ---
@@ -146,3 +147,29 @@ print("node --check passed")
 * **Marp はみ出し検知 (`measureMarpSlideOverflow`, `marpOverflowTimer`)**: スライド内部の `<pre>` / `.hljs` 横スクロールを誤って溢れ扱いしないよう、`.marp-inner` 自身の `scrollHeight - clientHeight > 2` と `scrollWidth - clientWidth > 2` のみを計測している。フォント読み込みや Mermaid 描画後の再計測タイマー（`marpOverflowTimer`）で判定し、`updateMarpOverflowIndicators()` がスライド右上・アウトライン・サブバー `#marpOverflowBadge` を同期する。
 * **Markdown スタイル拡張と CSS スコープ (`@scope (.md-body)`)**: フロントマターの `css:` は `loadDocumentCssFiles()` で解決し、`scopeDocumentCss()` で `@scope (.md-body)` に包んで `state.docStyleEl` へ挿入しているため、外部 CSS がサイドバーやヘッダー等のビューア UI に影響しない。
 * **印刷ヘッダー・フッター制御 (`state.activeDocPrintHeader`)**: フロントマターの `print_header: false`（`print-header: false`）を保持し、`preparePrintHeader()` が `@page { margin: 12mm; }` 等の一時 `<style>` を挿入してブラウザ標準のヘッダー・フッター・ページ番号を消去する。
+* **スタイルシートプレビューの独立性と色解析 (`buildStyleContainer`, `CSS_NAMED_COLOR_RGBA`)**: `outlineList`（`06-outline-and-marp.js`）は Markdown/Marp 専用のため、スタイルシートUI（タブ・検索・クイックフィルタ・パレット変換）は `buildStyleContainer` 内に完結させており、2画面比較の右ペインでも同一動作する。色パーサ `parseCssColorToRgba()` は主要色辞書 `CSS_NAMED_COLOR_RGBA`（既存の抽出用 Set `CSS_NAMED_COLORS` と別名）＋ `canvas` 2D フォールバック構成としており、Node.js 単体テストでも `document === undefined` のまま動作する。
+
+---
+
+## 5. セッション引き継ぎログ（2026-12-12・`v0.9.21` 時点）
+
+### 5.1 本セッションで完了した作業
+1. **Marp サンプルスライド・SVG の視認性改善（`samples/02_slide.md`, `samples/assets/*.svg`）**:
+   * 比較表示アイコンの視認性調整、SVG 内テキストのはみ出し調整、補足資料など末尾3文字以下の折り返し文言を調整。
+2. **スタイルシートプレビュー Phase 1 実装（`07-viewers-and-compare.js`, `03-viewers-and-compare.css`）**:
+   * `.css` / `.scss` / `.less` 対応、パーサ・変数解決（`var(--*)` / `$` / `@`）・カラーパレット抽出・ルールツリー・検索・Raw/比較表示を実装。
+   * 続けて7行以上の長文コメントを折りたたみ表示にし、等幅・`pre-wrap` で読みやすく改善。
+3. **スタイルシートプレビュー Phase 2 実装（`07-viewers-and-compare.js`, `03-viewers-and-compare.css`）**:
+   * パレットのフォーマット切替（元の表記/HEX/RGB/HSL）・ソート（使用回数/出現行/色相）・白/暗背景 WCAG コントラスト比バッジ・ルール一覧ジャンプ（`🔍`）。
+   * ネスト展開対応の `(a,b,c)` 詳細度バッジ、`gradient()` / `box-shadow` / `border-radius` インラインプレビュー、クイックフィルタバー（`すべて` / `🎨 色あり` / `🧩 変数あり` / `⚡ !important` / `@ ルール`）。
+4. **動作確認用サンプル作成（`samples/style/`）**:
+   * `sample_design_system.css`、`sample_dashboard.scss`、`sample_theme.less` を追加し、`parseStylesheet` 警告ゼロを確認。
+5. **ドキュメント更新とパッチバージョン更新**:
+   * `APP_VERSION` を `0.9.20` → `0.9.21` へ更新し、`README.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化・`viewer.html` 再ビルド。
+
+### 5.2 次セッションへの引き継ぎ・今後の拡張候補
+* **実ブラウザでの目視確認**: `viewer.html` で `samples/style/` 配下の3ファイルを開き、ライト／ダーク両テーマでのパレット変換・WCAGバッジ・詳細度バッジ・プレビュー・クイックフィルタ・2画面比較の表示確認が未実施（Node.js 構文チェックおよび `parseStylesheet` 単体テストは通過済み）。
+* **Phase 3 拡張候補（未着手）**:
+  * `@import` / `@use` / `@forward` 参照先の簡易プレビュー・ジャンプ連携。
+  * 未使用変数や同一ルール内の重複プロパティ宣言の簡易ハイライト。
+  * カラーパレットでの任意の背景色指定による WCAG コントラスト試算。

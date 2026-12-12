@@ -16,6 +16,7 @@ flowchart TB
     Router --> JSON[JSON / JSONL<br/>Lazy Tree & Virtual Table]
     Router --> CONFIG[Config<br/>INI / TOML / YAML]
     Router --> DOM[HTML / XML<br/>DOMParser + Tree & Inspector]
+    Router --> STYLE[Stylesheet<br/>CSS / SCSS / LESS]
     Router --> CODE[Code / Text<br/>highlight.js + Dockerfile Custom]
     Router --> MEDIA[Images / PDF<br/>Blob URL + Native Renderer]
     State[(Browser Storage<br/>localStorage + IndexedDB)] -.-> Input
@@ -193,6 +194,13 @@ flowchart TB
 * **ツリー描画とスクロール位置安定**: JSONビューアに準拠した `CHUNK_SIZE = 200` 件単位の遅延・チャンク描画を行い、行全体のクリック（`>4px` ドラッグおよびボタン・リンククリックを除外）で開閉できます。`.dom-tree-pane` へ `overflow-anchor: none` を指定するとともに、開閉前後で対象行の画面上Y座標差分を `treePane.scrollTop += afterTop - beforeTop` で補正し、開閉時のスクロール位置ずれを防止しています。
 * **検索・パスバー・インスペクタ**: ツールバーから **テキスト / CSSセレクタ / XPath** の3モード検索と、「すべて展開」「すべて折りたたむ」「階層 1・2・3」「属性省略」「コメント表示」「📋 整形コピー」を提供し、選択中ノードの `CSS:` / `XPath:` をワンクリックコピーできるパスバーを備えています。右側の詳細インスペクタ（`.dom-inspector`、トグル開閉および `mv_dom_inspector_width` によるリサイズ対応）ではタグ情報・属性一覧・テキスト内容を確認できます（比較表示時は左ペインのインスペクタを自動折りたたみ、右ペインでは非表示＋ダブルクリックモーダルで閲覧）。
 * **Raw表示・比較連携**: 「表示モード ▾」から `📝 Raw表示`（HTML / XHTML / XML コードハイライト）および `⚖️ 比較表示`（`.dom-tree-pane` スクロール連動および2画面ファイル比較）に対応しています。
+
+### 4.12 スタイルシートプレビュー (`parseStylesheet`, `buildStyleContainer`, `renderStyleView`)
+
+* **対応形式と独自パーサ**: `.css` / `.scss` / `.less` を対象に、`parseStylesheet()` でコメント・文字列・アットルール・セレクタブロック・変数定義（`:root` の `--*`、SCSS の `$*`、LESS の `@*`）を解析します。`resolveStyleValue()` により循環参照を防ぎつつ最大 8 段階の連鎖変数を解決し、コメントは `formatStyleCommentLines()` で整形のうえ 7 行以上のブロックコメントを折りたたみ可能なカード（`.style-comment-note.is-multiline`）として表示します。
+* **カラーパレット・変換・WCAG対比 (`parseCssColorToRgba`, `formatCssColor`, `calcWcagContrast`)**: 抽出した色リテラル（Hex / `rgb()` / `rgba()` / `hsl()` / `hsla()` / CSS名前付きカラー）をパレットへ集約し、ヘッダーのセレクトで「元の表記 / HEX / RGB / HSL」の変換表示・コピーおよび「使用回数順 / 出現行順 / 色相順」のソートに対応します。各カードに白背景（`#ffffff`）と暗背景（`#0f172a`）に対する WCAG 2.1 コントラスト比と判定（`AAA` / `AA` / `AA+` / `Low`）を表示し、`🔍` ボタンで `🌳 ルール一覧` の該当色絞り込みへジャンプできます。
+* **ルールツリー・詳細度・プロパティプレビュー (`enrichNodes`, `calcSelectorSpecificity`, `resolveNestedSelectorList`, `buildDeclRow`)**: ネストしたルール（`&` 置換・子孫結合）を親から展開したうえで `(a,b,c)` 詳細度バッジ（`:where()`=0、`:is()`/`:not()`/`:has()` は最大引数）を表示します（`a>=1` は赤、`b>=3` は橙強調）。宣言行では変数解決後の値を用いた `gradient(` スウォッチ・`box-shadow`・`border-radius` のライブプレビューを表示します。
+* **クイックフィルタ・比較対応**: `🌳 ルール一覧` 上部に「すべて / 🎨 色あり / 🧩 変数あり / ⚡ !important / @ ルール」のクイックフィルタを備え、テキスト検索と組み合わせて絞り込めます。UIは `outlineList` に依存せず `buildStyleContainer` 内に完結しているため、2画面比較の右ペインおよび `state.styleRaw`（`mv_show_raw`）による Raw 比較でもそのまま動作します。
 
 ## 5. リモートコンテナ／ローカルHTTPブリッジ連携 (`server/mf-server.py`, `dev/libs/server-bridge.js`)
 
