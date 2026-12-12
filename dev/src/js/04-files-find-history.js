@@ -753,6 +753,22 @@
           p = p.parentElement;
         }
       }
+      if (cur.closest('.style-container')) {
+        const styleContainer = cur.closest('.style-container');
+        const panel = cur.closest('.style-tab-panel');
+        if (panel && panel.dataset.tab && typeof styleContainer._setTab === 'function') {
+          styleContainer._setTab(panel.dataset.tab);
+        }
+        let p = cur.parentElement;
+        while (p && p !== styleContainer) {
+          if ((p.classList.contains('style-at-block') || p.classList.contains('style-rule')) &&
+              p.classList.contains('collapsed') &&
+              typeof p._setCollapsed === 'function') {
+            p._setCollapsed(false);
+          }
+          p = p.parentElement;
+        }
+      }
       cur.classList.add('current');
       if (cur.previousElementSibling && cur.previousElementSibling.classList.contains('svg-find-bg')) {
         cur.previousElementSibling.classList.add('current');
@@ -1282,6 +1298,7 @@
       state.jsonRaw = !!state.showRawPref;
       state.configRaw = !!state.showRawPref;
       state.domRaw = !!state.showRawPref;
+      state.styleRaw = !!state.showRawPref;
       state.findQuery = '';
       if (el.findInput) el.findInput.value = '';
     }
@@ -1458,6 +1475,9 @@
     } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
       setFindEnabled(true);
       renderDomView(text, info.ext);
+    } else if (info.ext === 'css' || info.ext === 'scss' || info.ext === 'less') {
+      setFindEnabled(true);
+      renderStyleView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {
       await renderMermaidStandalone(text);
     } else if (info.ext === 'md' || info.ext === 'markdown') {

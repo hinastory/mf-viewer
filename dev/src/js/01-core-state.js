@@ -85,6 +85,7 @@
     jsonRaw: false,
     configRaw: savedShowRaw,
     domRaw: savedShowRaw,
+    styleRaw: savedShowRaw,
     findEnabled: false,
     findQuery: '',
     findCase: false,
@@ -761,6 +762,7 @@
     state.jsonRaw = v;
     state.configRaw = v;
     state.domRaw = v;
+    state.styleRaw = v;
     storage.set('mv_show_raw', v);
     if (v) setSplitCompare(false);
   }
