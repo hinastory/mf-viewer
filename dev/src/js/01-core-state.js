@@ -660,6 +660,10 @@
   }
   function closeSubbarMoreMenu() {
     if (el.subbarMoreMenu) el.subbarMoreMenu.classList.remove('visible');
+    if (el.subbarMoreBtn) {
+      el.subbarMoreBtn.classList.remove('open');
+      el.subbarMoreBtn.setAttribute('aria-expanded', 'false');
+    }
   }
   function addSubbarMenuBtn(btn, prepend = false, slot = 'format') {
     const container = slot === 'top' ? el.subbarMoreTopItems : el.subbarMoreFormatItems;

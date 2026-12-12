@@ -363,7 +363,9 @@
       e.stopPropagation();
       closeFileDropdown();
       closeTopbarMoreMenu();
-      el.subbarMoreMenu.classList.toggle('visible');
+      const isOpen = el.subbarMoreMenu.classList.toggle('visible');
+      el.subbarMoreBtn.classList.toggle('open', isOpen);
+      el.subbarMoreBtn.setAttribute('aria-expanded', String(isOpen));
     });
   }
 

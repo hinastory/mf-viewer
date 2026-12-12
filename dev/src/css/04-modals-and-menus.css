@@ -510,7 +510,8 @@
     line-height: 1.3;
     white-space: nowrap;
   }
-  button.subbar-mode-btn:hover {
+  button.subbar-mode-btn:hover,
+  button.subbar-mode-btn.open {
     background: var(--surface-2);
     border-color: transparent;
   }
