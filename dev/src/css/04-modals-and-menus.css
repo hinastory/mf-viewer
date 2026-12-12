@@ -3,8 +3,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.28);
-    backdrop-filter: blur(1px);
+    background: rgba(15, 23, 42, 0.25);
     z-index: 10000;
     display: none;
     align-items: center;
@@ -28,8 +27,8 @@
   }
   .modal-card {
     background: rgba(255, 255, 255, 0.62);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
     color: var(--text);
     border: 1px solid rgba(255, 255, 255, 0.55);
     border-radius: 14px;
@@ -469,8 +468,8 @@
     min-width: 260px;
     max-width: 340px;
     background: rgba(255, 255, 255, 0.66);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.55);
     border-radius: 10px;
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
