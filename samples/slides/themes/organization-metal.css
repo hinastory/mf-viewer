@@ -130,7 +130,26 @@
 
 /* 表紙 (cover) */
 .marp-slide.theme-organization-metal.class-cover {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, transparent 42%, rgba(255, 255, 255, 0.06) 68%, transparent 100%), radial-gradient(circle at 78% 28%, #64748b 0%, #334155 45%, #0f172a 100%);
+  background:
+    repeating-linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(
+      125deg,
+      #090d16 0%,
+      #1e293b 22%,
+      #475569 36%,
+      #94a3b8 43%,
+      #cbd5e1 46%,
+      #64748b 50%,
+      #1e293b 64%,
+      #334155 80%,
+      #0b1120 100%
+    );
   color: #ffffff;
 }
 
@@ -147,6 +166,7 @@
   font-size: 2.15em;
   line-height: 1.28;
   margin: 0;
+  text-shadow: 0 2px 8px rgba(15, 23, 42, 0.55);
 }
 
 .marp-slide.theme-organization-metal.class-cover .marp-inner p {

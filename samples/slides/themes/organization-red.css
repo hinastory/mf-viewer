@@ -130,7 +130,9 @@
 
 /* 表紙 (cover) */
 .marp-slide.theme-organization-red.class-cover {
-  background: radial-gradient(circle at 78% 28%, #ef4444 0%, #b91c1c 45%, #450a0a 100%);
+  background:
+    radial-gradient(ellipse 90% 65% at 88% 85%, rgba(251, 146, 60, 0.38) 0%, rgba(239, 68, 68, 0.22) 45%, transparent 72%),
+    linear-gradient(155deg, #2b0408 0%, #6b0812 32%, #b91c1c 68%, #dc2626 88%, #ea580c 100%);
   color: #ffffff;
 }
 
