@@ -118,6 +118,16 @@
   margin: 0;
 }
 
+.marp-slide.theme-organization .marp-inner blockquote code {
+  background: #ecfdf5;
+  color: #064e3b;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.96em;
+  margin: 0 2px;
+}
+
 /* 表紙 (cover) */
 .marp-slide.theme-organization.class-cover {
   background: radial-gradient(circle at 78% 28%, #10b981 0%, #047857 45%, #022c22 100%);

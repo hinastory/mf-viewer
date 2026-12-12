@@ -88,7 +88,7 @@
     <text x="492" y="218" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" fill="#334155">右上のメニューから比較表示を開くと、</text>
     <text x="492" y="236" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" fill="#334155">左にスライド・右にこの正本テキストが並びます。</text>
 
-    <rect x="492" y="246" width="354" height="24" rx="6" fill="url(#emeraldGrad)"/>
-    <text x="669" y="262" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#ffffff">表示モード ▾ → ⚖️ 比較表示 で今すぐ体験</text>
+    <rect x="492" y="246" width="354" height="24" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+    <text x="669" y="262" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#065f46">表示モード ▾ → ⚖️ 比較表示 で今すぐ体験</text>
   </g>
 </svg>
