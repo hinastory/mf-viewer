@@ -509,16 +509,18 @@
     }
     const zoomOutBtn = document.createElement('button');
     zoomOutBtn.className = 'panzoom-sub-btn';
-    zoomOutBtn.textContent = '➖';
+    zoomOutBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>';
     zoomOutBtn.title = '縮小';
+    zoomOutBtn.setAttribute('aria-label', '縮小');
 
     const zoomLabel = document.createElement('span');
     zoomLabel.className = 'panzoom-zoom-label panzoom-sub-btn';
 
     const zoomInBtn = document.createElement('button');
     zoomInBtn.className = 'panzoom-sub-btn';
-    zoomInBtn.textContent = '➕';
+    zoomInBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
     zoomInBtn.title = '拡大';
+    zoomInBtn.setAttribute('aria-label', '拡大');
 
     const fitBtn = document.createElement('button');
     fitBtn.className = 'panzoom-sub-btn';
