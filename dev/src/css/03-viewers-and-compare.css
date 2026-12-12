@@ -2090,4 +2090,155 @@
     color: var(--text-muted);
     font-size: 13px;
   }
+  /* Phase 2: Palette controls, WCAG contrast, specificity, previews, quick filters */
+  .style-palette-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .style-mini-select {
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    outline: none;
+  }
+  .style-mini-select:focus {
+    border-color: var(--accent);
+  }
+  .style-color-val-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .style-color-jump {
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-size: 11px;
+    line-height: 1.2;
+    cursor: pointer;
+    opacity: 0.65;
+    flex-shrink: 0;
+  }
+  .style-color-card:hover .style-color-jump,
+  .style-color-jump:hover {
+    opacity: 1;
+    background: var(--hover-bg, rgba(148, 163, 184, 0.16));
+    border-color: var(--border);
+  }
+  .style-wcag-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+  .style-contrast-pill {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .style-contrast-pill.grade-aaa {
+    background: rgba(22, 163, 74, 0.14);
+    color: #15803d;
+    border-color: rgba(22, 163, 74, 0.3);
+  }
+  .style-contrast-pill.grade-aa {
+    background: rgba(37, 99, 235, 0.12);
+    color: #1d4ed8;
+    border-color: rgba(37, 99, 235, 0.28);
+  }
+  .style-contrast-pill.grade-aaplus {
+    background: rgba(217, 119, 6, 0.13);
+    color: #b45309;
+    border-color: rgba(217, 119, 6, 0.3);
+  }
+  .style-contrast-pill.grade-low {
+    background: rgba(100, 116, 139, 0.12);
+    color: var(--text-muted);
+    border-color: var(--border);
+  }
+  [data-theme="dark"] .style-contrast-pill.grade-aaa { color: #4ade80; }
+  [data-theme="dark"] .style-contrast-pill.grade-aa { color: #60a5fa; }
+  [data-theme="dark"] .style-contrast-pill.grade-aaplus { color: #fbbf24; }
+  .style-spec-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    font-family: Consolas, "Cascadia Code", monospace;
+    background: rgba(100, 116, 139, 0.12);
+    color: var(--text-muted);
+    vertical-align: middle;
+  }
+  .style-spec-badge.is-high {
+    background: rgba(217, 119, 6, 0.15);
+    color: #b45309;
+  }
+  .style-spec-badge.is-id {
+    background: rgba(220, 38, 38, 0.14);
+    color: #dc2626;
+  }
+  [data-theme="dark"] .style-spec-badge.is-high { color: #fbbf24; }
+  [data-theme="dark"] .style-spec-badge.is-id { color: #f87171; }
+  .style-shadow-preview {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    margin-right: 4px;
+  }
+  .style-radius-preview {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background: rgba(59, 130, 246, 0.14);
+    border: 1.5px solid var(--accent);
+    flex-shrink: 0;
+    margin-right: 4px;
+  }
+  .style-quick-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .style-qfilter-btn {
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .style-qfilter-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .style-qfilter-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
 

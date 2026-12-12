@@ -5722,6 +5722,470 @@
     return { resolved: out, changed };
   }
 
+  const CSS_NAMED_COLOR_RGBA = {
+    transparent: [0, 0, 0, 0],
+    black: [0, 0, 0, 1],
+    white: [255, 255, 255, 1],
+    red: [255, 0, 0, 1],
+    green: [0, 128, 0, 1],
+    blue: [0, 0, 255, 1],
+    yellow: [255, 255, 0, 1],
+    cyan: [0, 255, 255, 1],
+    aqua: [0, 255, 255, 1],
+    magenta: [255, 0, 255, 1],
+    fuchsia: [255, 0, 255, 1],
+    gray: [128, 128, 128, 1],
+    grey: [128, 128, 128, 1],
+    silver: [192, 192, 192, 1],
+    maroon: [128, 0, 0, 1],
+    olive: [128, 128, 0, 1],
+    lime: [0, 255, 0, 1],
+    teal: [0, 128, 128, 1],
+    navy: [0, 0, 128, 1],
+    purple: [128, 0, 128, 1],
+    orange: [255, 165, 0, 1],
+    pink: [255, 192, 203, 1],
+    gold: [255, 215, 0, 1],
+    coral: [255, 127, 80, 1],
+    tomato: [255, 99, 71, 1],
+    crimson: [220, 20, 60, 1],
+    indigo: [75, 0, 130, 1],
+    violet: [238, 130, 238, 1],
+    rebeccapurple: [102, 51, 153, 1],
+    slategray: [112, 128, 144, 1],
+    slategrey: [112, 128, 144, 1],
+    lightgray: [211, 211, 211, 1],
+    lightgrey: [211, 211, 211, 1],
+    darkgray: [169, 169, 169, 1],
+    darkgrey: [169, 169, 169, 1],
+    whitesmoke: [245, 245, 245, 1],
+    beige: [245, 245, 220, 1],
+    ivory: [255, 255, 240, 1],
+    khaki: [240, 230, 140, 1],
+    salmon: [250, 128, 114, 1],
+    turquoise: [64, 224, 208, 1],
+    skyblue: [135, 206, 235, 1],
+    royalblue: [65, 105, 225, 1],
+    steelblue: [70, 130, 180, 1],
+    forestgreen: [34, 139, 34, 1],
+    seagreen: [46, 139, 87, 1],
+    darkred: [139, 0, 0, 1],
+    darkblue: [0, 0, 139, 1],
+    darkgreen: [0, 100, 0, 1]
+  };
+  let _styleColorCtx = null;
+
+  function parseCssColorToRgba(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (!s) return null;
+
+    if (s.startsWith('#')) {
+      const hex = s.slice(1);
+      if (/^[0-9a-f]{3}$/.test(hex)) {
+        return {
+          r: parseInt(hex[0] + hex[0], 16),
+          g: parseInt(hex[1] + hex[1], 16),
+          b: parseInt(hex[2] + hex[2], 16),
+          a: 1
+        };
+      }
+      if (/^[0-9a-f]{4}$/.test(hex)) {
+        return {
+          r: parseInt(hex[0] + hex[0], 16),
+          g: parseInt(hex[1] + hex[1], 16),
+          b: parseInt(hex[2] + hex[2], 16),
+          a: Math.round((parseInt(hex[3] + hex[3], 16) / 255) * 1000) / 1000
+        };
+      }
+      if (/^[0-9a-f]{6}$/.test(hex)) {
+        return {
+          r: parseInt(hex.slice(0, 2), 16),
+          g: parseInt(hex.slice(2, 4), 16),
+          b: parseInt(hex.slice(4, 6), 16),
+          a: 1
+        };
+      }
+      if (/^[0-9a-f]{8}$/.test(hex)) {
+        return {
+          r: parseInt(hex.slice(0, 2), 16),
+          g: parseInt(hex.slice(2, 4), 16),
+          b: parseInt(hex.slice(4, 6), 16),
+          a: Math.round((parseInt(hex.slice(6, 8), 16) / 255) * 1000) / 1000
+        };
+      }
+      return null;
+    }
+
+    const rgbMatch = s.match(/^rgba?\(\s*([^)]+)\s*\)$/);
+    if (rgbMatch) {
+      const inner = rgbMatch[1].trim();
+      let parts;
+      let alphaPart = null;
+      if (inner.includes(',')) {
+        const commaParts = inner.split(',').map(p => p.trim());
+        parts = commaParts.slice(0, 3);
+        alphaPart = commaParts[3] !== undefined ? commaParts[3] : null;
+      } else {
+        const slashParts = inner.split('/');
+        parts = slashParts[0].trim().split(/\s+/);
+        alphaPart = slashParts[1] !== undefined ? slashParts[1].trim() : null;
+      }
+      if (parts.length < 3) return null;
+      const parseChannel = (token) => {
+        if (token.endsWith('%')) {
+          const pct = parseFloat(token.slice(0, -1));
+          return Number.isFinite(pct) ? Math.max(0, Math.min(255, Math.round((pct / 100) * 255))) : NaN;
+        }
+        const n = parseFloat(token);
+        return Number.isFinite(n) ? Math.max(0, Math.min(255, Math.round(n))) : NaN;
+      };
+      const r = parseChannel(parts[0]);
+      const g = parseChannel(parts[1]);
+      const b = parseChannel(parts[2]);
+      if ([r, g, b].some(Number.isNaN)) return null;
+      let a = 1;
+      if (alphaPart !== null && alphaPart !== '') {
+        a = alphaPart.endsWith('%') ? parseFloat(alphaPart.slice(0, -1)) / 100 : parseFloat(alphaPart);
+        if (!Number.isFinite(a)) a = 1;
+        a = Math.max(0, Math.min(1, Math.round(a * 1000) / 1000));
+      }
+      return { r, g, b, a };
+    }
+
+    const hslMatch = s.match(/^hsla?\(\s*([^)]+)\s*\)$/);
+    if (hslMatch) {
+      const inner = hslMatch[1].trim();
+      let parts;
+      let alphaPart = null;
+      if (inner.includes(',')) {
+        const commaParts = inner.split(',').map(p => p.trim());
+        parts = commaParts.slice(0, 3);
+        alphaPart = commaParts[3] !== undefined ? commaParts[3] : null;
+      } else {
+        const slashParts = inner.split('/');
+        parts = slashParts[0].trim().split(/\s+/);
+        alphaPart = slashParts[1] !== undefined ? slashParts[1].trim() : null;
+      }
+      if (parts.length < 3) return null;
+      let h = parseFloat(parts[0]);
+      if (parts[0].endsWith('turn')) h *= 360;
+      else if (parts[0].endsWith('rad')) h = (h * 180) / Math.PI;
+      const sat = parseFloat(parts[1]);
+      const lig = parseFloat(parts[2]);
+      if ([h, sat, lig].some(Number.isNaN)) return null;
+      const hNorm = ((h % 360) + 360) % 360;
+      const sNorm = Math.max(0, Math.min(100, sat)) / 100;
+      const lNorm = Math.max(0, Math.min(100, lig)) / 100;
+      const c = (1 - Math.abs(2 * lNorm - 1)) * sNorm;
+      const x = c * (1 - Math.abs(((hNorm / 60) % 2) - 1));
+      const m = lNorm - c / 2;
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (hNorm < 60) { r1 = c; g1 = x; }
+      else if (hNorm < 120) { r1 = x; g1 = c; }
+      else if (hNorm < 180) { g1 = c; b1 = x; }
+      else if (hNorm < 240) { g1 = x; b1 = c; }
+      else if (hNorm < 300) { r1 = x; b1 = c; }
+      else { r1 = c; b1 = x; }
+      let a = 1;
+      if (alphaPart !== null && alphaPart !== '') {
+        a = alphaPart.endsWith('%') ? parseFloat(alphaPart.slice(0, -1)) / 100 : parseFloat(alphaPart);
+        if (!Number.isFinite(a)) a = 1;
+        a = Math.max(0, Math.min(1, Math.round(a * 1000) / 1000));
+      }
+      return {
+        r: Math.round((r1 + m) * 255),
+        g: Math.round((g1 + m) * 255),
+        b: Math.round((b1 + m) * 255),
+        a
+      };
+    }
+
+    if (Object.prototype.hasOwnProperty.call(CSS_NAMED_COLOR_RGBA, s)) {
+      const [r, g, b, a] = CSS_NAMED_COLOR_RGBA[s];
+      return { r, g, b, a };
+    }
+
+    if (typeof document !== 'undefined') {
+      if (!_styleColorCtx) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        _styleColorCtx = canvas.getContext('2d');
+      }
+      if (_styleColorCtx) {
+        _styleColorCtx.fillStyle = '#000000';
+        _styleColorCtx.fillStyle = s;
+        const norm = _styleColorCtx.fillStyle;
+        if (norm && (norm !== '#000000' || s === 'black')) {
+          return parseCssColorToRgba(norm);
+        }
+      }
+    }
+
+    return null;
+  }
+
+  function rgbaToHsl(rgba) {
+    if (!rgba) return null;
+    const r = rgba.r / 255;
+    const g = rgba.g / 255;
+    const b = rgba.b / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0;
+    const l = (max + min) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    return {
+      h: Math.round(h) % 360,
+      s: Math.round(s * 100),
+      l: Math.round(l * 100),
+      a: rgba.a
+    };
+  }
+
+  function formatCssColor(rgba, fmt, rawOriginal) {
+    if (!rgba || fmt === 'raw') return rawOriginal;
+    const toHex2 = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+    if (fmt === 'hex') {
+      const base = `#${toHex2(rgba.r)}${toHex2(rgba.g)}${toHex2(rgba.b)}`;
+      return rgba.a < 1 ? `${base}${toHex2(rgba.a * 255)}` : base;
+    }
+    if (fmt === 'rgb') {
+      return rgba.a < 1
+        ? `rgba(${rgba.r}, ${rgba.g}, ${rgba.b}, ${rgba.a})`
+        : `rgb(${rgba.r}, ${rgba.g}, ${rgba.b})`;
+    }
+    if (fmt === 'hsl') {
+      const hsl = rgbaToHsl(rgba);
+      return rgba.a < 1
+        ? `hsla(${hsl.h}, ${hsl.s}%, ${hsl.l}%, ${rgba.a})`
+        : `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+    }
+    return rawOriginal;
+  }
+
+  function calcWcagContrast(fgRgba, bgRgba) {
+    if (!fgRgba || !bgRgba) return null;
+    const a = fgRgba.a;
+    const r = fgRgba.r * a + bgRgba.r * (1 - a);
+    const g = fgRgba.g * a + bgRgba.g * (1 - a);
+    const b = fgRgba.b * a + bgRgba.b * (1 - a);
+    const relLum = (cr, cg, cb) => {
+      const chan = (v) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * chan(cr) + 0.7152 * chan(cg) + 0.0722 * chan(cb);
+    };
+    const l1 = relLum(r, g, b);
+    const l2 = relLum(bgRgba.r, bgRgba.g, bgRgba.b);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    let grade = 'Low';
+    if (ratio >= 7) grade = 'AAA';
+    else if (ratio >= 4.5) grade = 'AA';
+    else if (ratio >= 3) grade = 'AA+';
+    return {
+      ratio: Math.round(ratio * 10) / 10,
+      grade
+    };
+  }
+
+  function splitTopLevelSelectorCommas(str) {
+    const out = [];
+    let cur = '';
+    let depthParen = 0;
+    let depthBracket = 0;
+    let quote = null;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (quote) {
+        cur += ch;
+        if (ch === '\\' && i + 1 < str.length) {
+          cur += str[++i];
+        } else if (ch === quote) {
+          quote = null;
+        }
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+        cur += ch;
+      } else if (ch === '(') {
+        depthParen++;
+        cur += ch;
+      } else if (ch === ')') {
+        if (depthParen > 0) depthParen--;
+        cur += ch;
+      } else if (ch === '[') {
+        depthBracket++;
+        cur += ch;
+      } else if (ch === ']') {
+        if (depthBracket > 0) depthBracket--;
+        cur += ch;
+      } else if (ch === ',' && depthParen === 0 && depthBracket === 0) {
+        if (cur.trim()) out.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+
+  function calcSelectorSpecificity(selector) {
+    let a = 0;
+    let b = 0;
+    let c = 0;
+    const src = String(selector || '').trim();
+    const len = src.length;
+    let i = 0;
+
+    const readBalancedParens = () => {
+      let depth = 1;
+      let inner = '';
+      let q = null;
+      while (i < len && depth > 0) {
+        const ch = src[i++];
+        if (q) {
+          inner += ch;
+          if (ch === '\\' && i < len) inner += src[i++];
+          else if (ch === q) q = null;
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          q = ch;
+          inner += ch;
+        } else if (ch === '(') {
+          depth++;
+          inner += ch;
+        } else if (ch === ')') {
+          depth--;
+          if (depth > 0) inner += ch;
+        } else {
+          inner += ch;
+        }
+      }
+      return inner;
+    };
+
+    const maxSpecificity = (listStr) => {
+      let best = { a: 0, b: 0, c: 0 };
+      for (const part of splitTopLevelSelectorCommas(listStr)) {
+        const sp = calcSelectorSpecificity(part);
+        if (sp.a > best.a || (sp.a === best.a && (sp.b > best.b || (sp.b === best.b && sp.c > best.c)))) {
+          best = sp;
+        }
+      }
+      return best;
+    };
+
+    while (i < len) {
+      const ch = src[i];
+      if (/\s|>|\+|~|&|\*/.test(ch)) {
+        i++;
+        continue;
+      }
+      if (ch === '#') {
+        i++;
+        while (i < len && /[A-Za-z0-9_-]|[^\x00-\x7F]/.test(src[i])) i++;
+        a++;
+        continue;
+      }
+      if (ch === '.') {
+        i++;
+        while (i < len && /[A-Za-z0-9_-]|[^\x00-\x7F]/.test(src[i])) i++;
+        b++;
+        continue;
+      }
+      if (ch === '[') {
+        i++;
+        let q = null;
+        while (i < len) {
+          const c2 = src[i++];
+          if (q) {
+            if (c2 === '\\' && i < len) i++;
+            else if (c2 === q) q = null;
+          } else if (c2 === '"' || c2 === "'") {
+            q = c2;
+          } else if (c2 === ']') {
+            break;
+          }
+        }
+        b++;
+        continue;
+      }
+      if (ch === ':') {
+        const isDouble = src[i + 1] === ':';
+        i += isDouble ? 2 : 1;
+        const start = i;
+        while (i < len && /[A-Za-z0-9_-]/.test(src[i])) i++;
+        const name = src.slice(start, i).toLowerCase();
+        let arg = null;
+        if (src[i] === '(') {
+          i++;
+          arg = readBalancedParens();
+        }
+        if (isDouble) {
+          c++;
+        } else if (name === 'where') {
+          // :where() has zero specificity
+        } else if (name === 'is' || name === 'not' || name === 'has' || name === 'matches') {
+          if (arg) {
+            const best = maxSpecificity(arg);
+            a += best.a;
+            b += best.b;
+            c += best.c;
+          }
+        } else if ((name === 'nth-child' || name === 'nth-last-child') && arg && /\bof\s+/i.test(arg)) {
+          b++;
+          const ofIdx = arg.search(/\bof\s+/i);
+          const subSel = arg.slice(ofIdx).replace(/^of\s+/i, '');
+          const best = maxSpecificity(subSel);
+          a += best.a;
+          b += best.b;
+          c += best.c;
+        } else {
+          b++;
+        }
+        continue;
+      }
+      if (/[A-Za-z_-]|[^\x00-\x7F]/.test(ch)) {
+        while (i < len && /[A-Za-z0-9_|-]|[^\x00-\x7F]/.test(src[i])) i++;
+        c++;
+        continue;
+      }
+      i++;
+    }
+    return { a, b, c, label: `(${a},${b},${c})` };
+  }
+
+  function resolveNestedSelectorList(rawSelectors, parentSelectors) {
+    if (!Array.isArray(parentSelectors) || !parentSelectors.length) {
+      return rawSelectors.slice();
+    }
+    const out = [];
+    for (const p of parentSelectors) {
+      for (const child of rawSelectors) {
+        if (child.includes('&')) {
+          out.push(child.replace(/&/g, p));
+        } else {
+          out.push(`${p} ${child}`);
+        }
+        if (out.length >= 32) return out;
+      }
+    }
+    return out;
+  }
+
   function parseStylesheet(text, ext = 'css') {
     const src = String(text || '').replace(/^\uFEFF/, '');
     const len = src.length;
@@ -6104,7 +6568,7 @@
       registerColors(v.colors, v.line);
     }
 
-    function enrichNodes(nodeList) {
+    function enrichNodes(nodeList, parentSelectors = []) {
       for (const node of nodeList) {
         if (node.kind === 'declaration') {
           const res = resolveStyleValue(node.value, varMap);
@@ -6114,6 +6578,10 @@
           }
           registerColors(node.colors, node.line);
         } else {
+          if (node.kind === 'rule') {
+            node.resolvedSelectors = resolveNestedSelectorList(node.selectors, parentSelectors);
+            node.specificities = node.resolvedSelectors.map(s => calcSelectorSpecificity(s));
+          }
           if (Array.isArray(node.declarations)) {
             for (const d of node.declarations) {
               const res = resolveStyleValue(d.value, varMap);
@@ -6125,14 +6593,29 @@
             }
           }
           if (Array.isArray(node.children) && node.children.length) {
-            enrichNodes(node.children);
+            const nextParents = node.kind === 'rule'
+              ? (node.resolvedSelectors || node.selectors)
+              : parentSelectors;
+            enrichNodes(node.children, nextParents);
           }
         }
       }
     }
-    enrichNodes(rootParsed.nodes);
+    enrichNodes(rootParsed.nodes, []);
 
-    const palette = Array.from(paletteMap.values()).sort((a, b) => b.count - a.count);
+    const bgLight = { r: 255, g: 255, b: 255, a: 1 };
+    const bgDark = { r: 15, g: 23, b: 42, a: 1 };
+    const palette = Array.from(paletteMap.values()).map(item => {
+      const rgba = parseCssColorToRgba(item.color);
+      return {
+        ...item,
+        rgba,
+        hsl: rgba ? rgbaToHsl(rgba) : null,
+        firstLine: item.lines[0] || 0,
+        contrastLight: rgba ? calcWcagContrast(rgba, bgLight) : null,
+        contrastDark: rgba ? calcWcagContrast(rgba, bgDark) : null
+      };
+    }).sort((a, b) => b.count - a.count);
 
     return {
       ext,
@@ -6296,44 +6779,131 @@
     colorSec.className = 'style-section';
     const colorHead = document.createElement('div');
     colorHead.className = 'style-section-header';
-    colorHead.innerHTML = `<span>🎨 カラーパレット</span><span class="style-section-count">${parsed.palette.length} 色</span>`;
-    colorSec.appendChild(colorHead);
+    const colorHeadLeft = document.createElement('div');
+    colorHeadLeft.className = 'style-head-left';
+    colorHeadLeft.innerHTML = `<span>🎨 カラーパレット</span><span class="style-section-count">${parsed.palette.length} 色</span>`;
+    colorHead.appendChild(colorHeadLeft);
 
     const colorCardEls = [];
     if (!parsed.palette.length) {
+      colorSec.appendChild(colorHead);
       const empty = document.createElement('div');
       empty.className = 'style-empty';
       empty.textContent = '色リテラルは見つかりませんでした';
       colorSec.appendChild(empty);
     } else {
+      let colorFmt = 'raw';
+      const controls = document.createElement('div');
+      controls.className = 'style-palette-controls';
+
+      const fmtSelect = document.createElement('select');
+      fmtSelect.className = 'style-mini-select';
+      fmtSelect.title = 'カラー表記フォーマット';
+      fmtSelect.innerHTML = '<option value="raw">元の表記</option><option value="hex">HEX</option><option value="rgb">RGB</option><option value="hsl">HSL</option>';
+
+      const sortSelect = document.createElement('select');
+      sortSelect.className = 'style-mini-select';
+      sortSelect.title = 'カラー並び順';
+      sortSelect.innerHTML = '<option value="count">使用回数順</option><option value="line">出現行順</option><option value="hue">色相順</option>';
+
+      controls.append(fmtSelect, sortSelect);
+      colorHead.appendChild(controls);
+      colorSec.appendChild(colorHead);
+
       const grid = document.createElement('div');
       grid.className = 'style-palette-grid';
+
       for (const item of parsed.palette) {
         const card = document.createElement('div');
         card.className = 'style-color-card';
         card.title = `クリックで "${item.color}" をコピー`;
         card.appendChild(createStyleSwatchEl(item.color, 'lg'));
+
         const info = document.createElement('div');
         info.className = 'style-color-info';
+
+        const valRow = document.createElement('div');
+        valRow.className = 'style-color-val-row';
         const valEl = document.createElement('div');
         valEl.className = 'style-color-val';
         valEl.textContent = item.color;
+
+        const jumpBtn = document.createElement('button');
+        jumpBtn.type = 'button';
+        jumpBtn.className = 'style-color-jump';
+        jumpBtn.textContent = '🔍';
+        jumpBtn.title = 'ルール一覧でこの色を絞り込む';
+        jumpBtn.onclick = (e) => {
+          e.stopPropagation();
+          filterInput.value = item.color;
+          setTab('rules');
+        };
+        valRow.append(valEl, jumpBtn);
+
         const metaEl = document.createElement('div');
         metaEl.className = 'style-color-meta';
         metaEl.textContent = `${item.count}回使用 ・ L${item.lines.join(', L')}`;
-        info.append(valEl, metaEl);
+        info.append(valRow, metaEl);
+
+        if (item.contrastLight && item.contrastDark) {
+          const wcagRow = document.createElement('div');
+          wcagRow.className = 'style-wcag-row';
+          const makePill = (bgLabel, cRes) => {
+            const pill = document.createElement('span');
+            pill.className = `style-contrast-pill grade-${cRes.grade.toLowerCase().replace('+', 'plus')}`;
+            pill.textContent = `${bgLabel} ${cRes.ratio}:1 ${cRes.grade}`;
+            pill.title = `${bgLabel === '白' ? '白背景 (#ffffff)' : '暗背景 (#0f172a)'} に対する WCAG コントラスト比: ${cRes.ratio}:1 (${cRes.grade})`;
+            return pill;
+          };
+          wcagRow.append(makePill('白', item.contrastLight), makePill('暗', item.contrastDark));
+          info.appendChild(wcagRow);
+        }
+
         card.appendChild(info);
+        card._item = item;
+        card._getDisplayVal = () => formatCssColor(item.rgba, colorFmt, item.color);
+        card._updateDisplay = () => {
+          const formatted = card._getDisplayVal();
+          valEl.textContent = formatted;
+          card.title = `クリックで "${formatted}" をコピー`;
+          card._searchText = `${item.color} ${formatted} L${item.lines.join(' ')}`.toLowerCase();
+        };
+        card._updateDisplay();
+
         card.onclick = () => {
           if (!navigator.clipboard) return;
-          navigator.clipboard.writeText(item.color).then(() => {
+          const copyVal = card._getDisplayVal();
+          navigator.clipboard.writeText(copyVal).then(() => {
             valEl.textContent = '✅ コピー済み';
-            setTimeout(() => { if (valEl.isConnected) valEl.textContent = item.color; }, 1100);
+            setTimeout(() => { if (valEl.isConnected) valEl.textContent = card._getDisplayVal(); }, 1100);
           }).catch(() => {});
         };
-        card._searchText = `${item.color} L${item.lines.join(' ')}`.toLowerCase();
         grid.appendChild(card);
         colorCardEls.push(card);
       }
+
+      fmtSelect.onchange = () => {
+        colorFmt = fmtSelect.value;
+        colorCardEls.forEach(c => c._updateDisplay());
+        if (activeTab === 'palette' && filterInput.value.trim()) applyStyleFilter(filterInput.value);
+      };
+
+      sortSelect.onchange = () => {
+        const mode = sortSelect.value;
+        colorCardEls.sort((ca, cb) => {
+          const a = ca._item;
+          const b = cb._item;
+          if (mode === 'line') return a.firstLine - b.firstLine || b.count - a.count;
+          if (mode === 'hue') {
+            const ha = a.hsl ? (a.hsl.s < 8 ? 1000 + a.hsl.l : a.hsl.h) : 2000;
+            const hb = b.hsl ? (b.hsl.s < 8 ? 1000 + b.hsl.l : b.hsl.h) : 2000;
+            return ha - hb || b.count - a.count;
+          }
+          return b.count - a.count || a.firstLine - b.firstLine;
+        });
+        colorCardEls.forEach(c => grid.appendChild(c));
+      };
+
       colorSec.appendChild(grid);
     }
     palettePanel.appendChild(colorSec);
@@ -6437,6 +7007,30 @@
       colonEl.textContent = ':';
       main.append(propEl, colonEl);
 
+      const effectiveVal = (decl.resolvedValue !== null && decl.resolvedValue !== undefined) ? decl.resolvedValue : decl.value;
+      const propLower = (decl.prop || '').toLowerCase();
+      const valLower = (effectiveVal || '').toLowerCase().trim();
+
+      if (valLower.includes('gradient(')) {
+        const gradSw = document.createElement('span');
+        gradSw.className = 'style-swatch is-sm';
+        gradSw.title = `グラデーションプレビュー: ${effectiveVal}`;
+        gradSw.style.background = effectiveVal;
+        main.appendChild(gradSw);
+      } else if (propLower === 'box-shadow' && !/^(none|inherit|initial|unset|revert)$/i.test(valLower)) {
+        const shPrev = document.createElement('span');
+        shPrev.className = 'style-shadow-preview';
+        shPrev.title = `シャドウプレビュー: ${effectiveVal}`;
+        shPrev.style.boxShadow = effectiveVal;
+        main.appendChild(shPrev);
+      } else if (propLower === 'border-radius' && !/^(0|0px|none|inherit|initial|unset|revert)$/i.test(valLower)) {
+        const radPrev = document.createElement('span');
+        radPrev.className = 'style-radius-preview';
+        radPrev.title = `角丸プレビュー: ${effectiveVal}`;
+        radPrev.style.borderRadius = effectiveVal;
+        main.appendChild(radPrev);
+      }
+
       decl.colors.forEach(c => main.appendChild(createStyleSwatchEl(c, 'sm')));
       const valEl = document.createElement('span');
       valEl.className = 'style-decl-val';
@@ -6475,6 +7069,9 @@
       };
       actions.append(ln, copyBtn);
 
+      row._hasColor = decl.colors.length > 0 || (decl.resolvedColors && decl.resolvedColors.length > 0) || valLower.includes('gradient(');
+      row._hasVar = /var\(--|\$[A-Za-z0-9_-]|@[A-Za-z0-9_-]/.test(decl.value);
+      row._hasImportant = !!decl.important;
       row._searchText = `${decl.prop}: ${decl.value} ${decl.resolvedValue || ''} ${decl.comment || ''}`.toLowerCase();
       row.append(main, actions);
       return row;
@@ -6519,10 +7116,25 @@
       } else {
         const selWrap = document.createElement('div');
         selWrap.className = 'style-sel-list';
-        node.selectors.forEach(s => {
+        node.selectors.forEach((s, idx) => {
           const chip = document.createElement('span');
           chip.className = 'style-sel-chip';
-          chip.textContent = s;
+          const selText = document.createElement('span');
+          selText.textContent = s;
+          chip.appendChild(selText);
+          const sp = node.specificities && node.specificities[idx];
+          const resolvedSel = node.resolvedSelectors && node.resolvedSelectors[idx];
+          if (sp) {
+            const spBadge = document.createElement('span');
+            spBadge.className = 'style-spec-badge';
+            if (sp.a > 0) spBadge.classList.add('is-id');
+            else if (sp.b >= 3) spBadge.classList.add('is-high');
+            spBadge.textContent = sp.label;
+            const tip = [`詳細度: ${sp.label} [ID:${sp.a} / Class・属性・擬似クラス:${sp.b} / 要素・擬似要素:${sp.c}]`];
+            if (resolvedSel && resolvedSel !== s) tip.push(`展開セレクタ: ${resolvedSel}`);
+            chip.title = tip.join('\n');
+            chip.appendChild(spBadge);
+          }
           selWrap.appendChild(chip);
         });
         left.appendChild(selWrap);
@@ -6629,15 +7241,41 @@
         collapsibleBlocks.push(block);
       }
 
+      block._isAtRule = isAt;
       block._searchHeader = isAt
         ? `${node.name} ${node.params} ${node.comment || ''}`.toLowerCase()
-        : `${node.selector} ${node.comment || ''}`.toLowerCase();
+        : `${node.selector} ${(node.resolvedSelectors || []).join(' ')} ${node.comment || ''}`.toLowerCase();
       block._declRows = declRows;
       block._childBlocks = childBlocks;
 
       block.append(header, bodyEl);
       return block;
     }
+
+    let activeQuickFilter = 'all';
+    const quickFilterBar = document.createElement('div');
+    quickFilterBar.className = 'style-quick-filters';
+    const qFilterDefs = [
+      { id: 'all', label: 'すべて' },
+      { id: 'color', label: '🎨 色あり' },
+      { id: 'var', label: '🧩 変数あり' },
+      { id: 'important', label: '⚡ !important' },
+      { id: 'atrule', label: '@ ルール' }
+    ];
+    qFilterDefs.forEach(def => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'style-qfilter-btn' + (def.id === 'all' ? ' active' : '');
+      btn.textContent = def.label;
+      btn.onclick = () => {
+        activeQuickFilter = def.id;
+        quickFilterBar.querySelectorAll('.style-qfilter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyStyleFilter(filterInput.value);
+      };
+      quickFilterBar.appendChild(btn);
+    });
+    rulesPanel.appendChild(quickFilterBar);
 
     const rootNodeEls = [];
     if (!parsed.nodes.length) {
@@ -6676,25 +7314,44 @@
     expandAllBtn.onclick = () => collapsibleBlocks.forEach(b => b._setCollapsed && b._setCollapsed(false));
     collapseAllBtn.onclick = () => collapsibleBlocks.forEach(b => b._setCollapsed && b._setCollapsed(true));
 
-    function filterRuleBlock(blockEl, needle) {
+    function rowMatchesQuickFilter(row, qf) {
+      if (qf === 'all' || qf === 'atrule') return true;
+      if (qf === 'color') return !!row._hasColor;
+      if (qf === 'var') return !!row._hasVar;
+      if (qf === 'important') return !!row._hasImportant;
+      return true;
+    }
+
+    function filterRuleBlock(blockEl, needle, qf = 'all') {
       if (blockEl._searchText !== undefined && !blockEl._searchHeader) {
-        const hit = blockEl._searchText.includes(needle);
+        const hit = (!needle || blockEl._searchText.includes(needle))
+          && (qf === 'all' || (qf !== 'atrule' && rowMatchesQuickFilter(blockEl._declRows[0], qf)));
         blockEl.style.display = hit ? '' : 'none';
         return hit ? 1 : 0;
       }
-      const headerHit = (blockEl._searchHeader || '').includes(needle);
-      let hitCount = headerHit ? 1 : 0;
+      const isAtMatch = qf !== 'atrule' || !!blockEl._isAtRule;
+      const headerHit = !!needle && (blockEl._searchHeader || '').includes(needle);
+      let hitCount = 0;
       for (const r of (blockEl._declRows || [])) {
-        const rHit = headerHit || (r._searchText || '').includes(needle);
+        const textOk = !needle || headerHit || (r._searchText || '').includes(needle);
+        const qfOk = isAtMatch && rowMatchesQuickFilter(r, qf);
+        const rHit = textOk && qfOk;
         r.style.display = rHit ? '' : 'none';
-        if (rHit && !headerHit) hitCount++;
+        if (rHit) hitCount++;
       }
       for (const ch of (blockEl._childBlocks || [])) {
-        hitCount += filterRuleBlock(ch, headerHit ? '' : needle);
+        const chNeedle = headerHit ? '' : needle;
+        const chQf = (qf === 'atrule' && blockEl._isAtRule) ? 'all' : qf;
+        hitCount += filterRuleBlock(ch, chNeedle, chQf);
+      }
+      if (qf === 'atrule' && blockEl._isAtRule && (!needle || headerHit || hitCount > 0)) {
+        if (hitCount === 0) hitCount = 1;
+      } else if (qf === 'all' && headerHit && hitCount === 0) {
+        hitCount = 1;
       }
       const visible = hitCount > 0;
       blockEl.style.display = visible ? '' : 'none';
-      if (visible && needle && typeof blockEl._setCollapsed === 'function') {
+      if (visible && (needle || qf !== 'all') && typeof blockEl._setCollapsed === 'function') {
         blockEl._setCollapsed(false);
       }
       return hitCount;
@@ -6725,13 +7382,13 @@
         });
         filterCountEl.textContent = hits > 0 ? `${hits.toLocaleString()} 件一致` : '該当なし';
       } else {
-        if (!needle) {
-          rootNodeEls.forEach(b => filterRuleBlock(b, ''));
+        if (!needle && activeQuickFilter === 'all') {
+          rootNodeEls.forEach(b => filterRuleBlock(b, '', 'all'));
           filterCountEl.textContent = '';
           return;
         }
         let hits = 0;
-        rootNodeEls.forEach(b => { hits += filterRuleBlock(b, needle); });
+        rootNodeEls.forEach(b => { hits += filterRuleBlock(b, needle, activeQuickFilter); });
         filterCountEl.textContent = hits > 0 ? `${hits.toLocaleString()} 件一致` : '該当なし';
       }
     }
