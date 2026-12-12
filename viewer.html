@@ -100,21 +100,31 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  button.topbar-menu-btn {
+  #toggleSidebarBtn,
+  button.topbar-menu-btn,
+  #topbarMoreBtn {
     background: transparent;
     border: 1px solid transparent;
     color: var(--text);
+  }
+  button.topbar-menu-btn {
     padding: 5px 10px;
     font-size: 13.5px;
     font-weight: 500;
   }
+  #toggleSidebarBtn:hover,
   button.topbar-menu-btn:hover,
-  button.topbar-menu-btn.open {
+  button.topbar-menu-btn.open,
+  #topbarMoreBtn:hover,
+  #topbarMoreBtn.open {
     background: rgba(15, 23, 42, 0.075);
     border-color: transparent;
   }
+  [data-theme="dark"] #toggleSidebarBtn:hover,
   [data-theme="dark"] button.topbar-menu-btn:hover,
-  [data-theme="dark"] button.topbar-menu-btn.open {
+  [data-theme="dark"] button.topbar-menu-btn.open,
+  [data-theme="dark"] #topbarMoreBtn:hover,
+  [data-theme="dark"] #topbarMoreBtn.open {
     background: rgba(255, 255, 255, 0.10);
     border-color: transparent;
   }
@@ -6796,7 +6806,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.21.20261213030941</div>
+    <div class="about-meta">Version 0.9.21.20261213031302</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14346,6 +14356,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function closeTopbarMoreMenu() {
     if (el.topbarMoreMenu) el.topbarMoreMenu.classList.remove('visible');
+    if (el.topbarMoreBtn) {
+      el.topbarMoreBtn.classList.remove('open');
+      el.topbarMoreBtn.setAttribute('aria-expanded', 'false');
+    }
   }
 
   if (el.topbarMoreBtn) {
@@ -14353,7 +14367,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       e.stopPropagation();
       closeFileDropdown();
       closeSubbarMoreMenu();
-      el.topbarMoreMenu.classList.toggle('visible');
+      const isOpen = el.topbarMoreMenu.classList.toggle('visible');
+      el.topbarMoreBtn.classList.toggle('open', isOpen);
+      el.topbarMoreBtn.setAttribute('aria-expanded', String(isOpen));
     });
   }
 
@@ -14851,7 +14867,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.21.20261213030941\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.21.20261213031302\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';

@@ -532,6 +532,10 @@
 
   function closeTopbarMoreMenu() {
     if (el.topbarMoreMenu) el.topbarMoreMenu.classList.remove('visible');
+    if (el.topbarMoreBtn) {
+      el.topbarMoreBtn.classList.remove('open');
+      el.topbarMoreBtn.setAttribute('aria-expanded', 'false');
+    }
   }
 
   if (el.topbarMoreBtn) {
@@ -539,7 +543,9 @@
       e.stopPropagation();
       closeFileDropdown();
       closeSubbarMoreMenu();
-      el.topbarMoreMenu.classList.toggle('visible');
+      const isOpen = el.topbarMoreMenu.classList.toggle('visible');
+      el.topbarMoreBtn.classList.toggle('open', isOpen);
+      el.topbarMoreBtn.setAttribute('aria-expanded', String(isOpen));
     });
   }
 
