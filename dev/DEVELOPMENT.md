@@ -34,7 +34,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.21"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.21` → `0.9.22`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.22"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.22` → `0.9.23`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -81,6 +81,8 @@ print("node --check passed")
 * **リロード復元・左ペイン・メニュー・タブタイトル**:
   * ブラウザのタブタイトルが `ファイル名 - MF Viewer`（フォルダ名なし、サーバーモード時は `ファイル名 - MF Viewer (<serverName>)`）で表示されること。
   * 前回フォルダの自動復元時に、一瞬だけドラッグ＆ドロップ案内画面がチラつかないこと（`<head>` 内同期スクリプトによる `mv-restoring` / `mv-restoring-file-view` 制御）。
+  * トップバーの「ファイル」ボタンが `MF Viewer` 横に左寄せ配置され、トップバーの光沢グラデーション・各ボタン（`☰`・`ファイル`・`⋯`・`表示モード ▾`）のホバーおよびプルダウン開状態ハイライトが適切に表示されること。また、ドロップダウンメニューとモーダル外枠にすりガラス効果（ぼかし・透け感）が効き、モーダル内テキストの可読性が保たれていること。
+  * サブバーのファイル情報バッジ（`.file-meta-info`）とドキュメント内検索バー（`#findBar`）が重ならないこと。
   * 左ペイン各フォルダ内で「ファイルが上・サブフォルダが下」に並ぶこと。
   * 右上 `⋯` メニューのテーマ切替（ダークモード時も Markdown リンクが視認しやすいこと）、「📖 ご利用ガイド」のフォルダ選択・誤フォルダ時エラー・キャッシュ再オープン（サーバーモードでルート配下にない場合は親ディレクトリの `samples/01_guide.md` を開けること）、および「ℹ️ MF Viewerについて」モーダル（バージョン表記・`OK` / `Copy` / `Esc` で閉じる動作、「📜 オープンソースライセンス」ボタンから `#licensesModal` が開き OSS 一覧表示・コピー・閉じる／背景クリック／`Esc` が動作すること）が機能すること。
   * 参照切れの「最近開いた項目」をクリック時に履歴から自動削除されること。
@@ -124,7 +126,8 @@ print("node --check passed")
   * 「ファイル」→「🔍 全文検索」（または `Ctrl+Shift+F` / `Cmd+Shift+F`）で `#folderSearchModal` が開き、検索窓右端の `✕` クリアボタン、AND（スペース）／`OR`／`|`／`"..."` フレーズ／`-語句` 除外検索、4分類（ドキュメント / 設定・レンダリング用・データ・言語）のホバー拡張子ポップアップ、`.gitignore に従う`（デフォルトON）、`Aa 大文字/小文字を区別` が機能すること。
   * 右ペインの簡易プレビューでコード行番号・ハイライト・該当行スクロール、`.md` / `.markdown` での `✨ プレビュー` / `📝 Raw表示` 切替（Marp スライドの見切れなし正確なジャンプ、ヒットした発表者ノート `.fs-marp-notes` の自動展開、通常 Markdown での見出し・Mermaid 図内ノードへの正確なジャンプ、Mermaid `<foreignObject>`・SVG `<text>` ハイライト、数式ブロック強調含む）、および `↗ 本体で開く` による検索語引き継ぎが動作すること。
   * 本体のドキュメント内検索（`Ctrl+F` / `Cmd+F`）でも Mermaid `<foreignObject>` の `<mark>` ハイライト、SVG `<text>` の背面矩形＋文字色強調（`.current` でオレンジ切替）、および数式ブロック強調が順送り対象になること。
-* **CSV / Mermaid / 画像 / JSON・JSONL / Data Package**: CSV 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン、Raw表示が正常に動作すること。`data/schema.json` でツリー行全体クリック開閉・階層指定（1〜3）・ホバー時パス/値コピー・JSONPathバー・キー/値絞り込みが動作し、`data/telemetry.jsonl`（2,000行）でデフォルト `📊 テーブル` 表示（仮想スクロール・ソート・`✕ ソート解除`・列幅リサイズ・`#` 行詳細／セル詳細モーダル・印刷展開）および `🌳 ツリー` 切替時の 200 件チャンク展開・遅延 DOM 生成が動作すること。また `data/workbook/datapackage.json` で `🧩 JSONソース` → `📝 Raw表示` に切り替えても `📊 シート表示` ボタンが維持されてシート表示へ戻れること。
+* **ファイルピン留め（フォルダ開き時）**: ファイル名横の `#pinFileBtn` をクリックすると横向きから縦向きに切り替わり、トップバー「ファイル」横にショートカットが追加されること。ショートカットクリックで該当ファイルへ遷移し、再度ピンをクリックすると解除されてメニューバーからも消えること。ピン留め状態が開いたフォルダごとに記憶され、存在しないファイルのショートカットをクリックした際に `#pinMissingModal` が表示されてピンから自動削除されること。
+* **CSV / Mermaid / 画像 / JSON・JSONL / Data Package**: CSV 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン（ダークモードでも `-` / `+` アイコンが明瞭に見えること）、Raw表示が正常に動作すること。`data/schema.json` でツリー行全体クリック開閉・階層指定（1〜3）・ホバー時パス/値コピー・JSONPathバー・キー/値絞り込みが動作し、`data/telemetry.jsonl`（2,000行）でデフォルト `📊 テーブル` 表示（仮想スクロール・ソート・`✕ ソート解除`・列幅リサイズ・`#` 行詳細／セル詳細モーダル・印刷展開）および `🌳 ツリー` 切替時の 200 件チャンク展開・遅延 DOM 生成が動作すること。また `data/workbook/datapackage.json` で `🧩 JSONソース` → `📝 Raw表示` に切り替えても `📊 シート表示` ボタンが維持されてシート表示へ戻れること。
 * **設定ファイル（`settings/sample.{ini,toml,yaml}`）**: セクション折りたたみ、`[[...]]` 配列テーブルの表形式表示、型/YAMLタグバッジ（`.config-type-badge` / `.config-tag-badge`）、コメント・型列トグル、絞り込み入力欄（`width: 240px` でプレースホルダが途切れないこと）、`📋 JSONコピー`、セル/行ダブルクリック詳細モーダル、YAML 複数行スカラー・タグ・マージキー（`<<:`）・複数ドキュメント（`---` / `...`）、Raw表示切替、2画面比較が動作すること。
 * **HTML / XML DOM ビューア（`markup/sample.html`, `markup/sample-fragment.html`, `markup/sample.xml`, `.xhtml`）**: 行全体クリックでの選択＋開閉（開閉時にクリック行の画面上位置がずれないこと）、テキスト・CSS・XPath 3モード検索、上部 `CSS:` / `XPath:` パスバー、右側の詳細パネル開閉・幅リサイズ（比較表示時は初期折りたたみ、比較右ペインでは非表示＋ダブルクリックモーダル）、属性省略・コメントトグル、整形コピー、Raw表示・2画面比較（`.dom-tree-pane` スクロール同期）、断片HTMLの `<template>` 経由パースが動作すること。
 * **スタイルシートプレビュー（`style/sample_design_system.css`, `style/sample_dashboard.scss`, `style/sample_theme.less`）**: `🎨 パレット & 変数` で元の表記/HEX/RGB/HSL切替・コピー、使用回数/出現行/色相順ソート、白/暗背景および任意背景色指定によるWCAGコントラスト比試算、`🔍` によるルール一覧ジャンプ、変数連鎖解決（`--*`/`$`/`@`）と未使用変数の強調表示・`未使用のみ` 絞り込み、`🌳 ルール一覧` で `@import` / `@use` / `@forward` 参照先の `👁️ プレビュー` / `↗ 開く` 連携、ネスト展開に基づく詳細度 `(a,b,c)` バッジ、`gradient`/`box-shadow`/`border-radius` プレビュー、同一ルール内重複宣言のハイライト、7行以上の長文コメント折りたたみ、クイックフィルタ（`色あり` / `変数あり` / `!important` / `重複宣言` / `@ルール`）、Raw表示・2画面比較が動作すること。
@@ -138,7 +141,7 @@ print("node --check passed")
 * **ソース分割とプレースホルダー（`dev/src/`）**: HTML（`template.html`）・CSS（`css/01-*.css`〜`06-*.css`）・JS（`js/01-*.js`〜`09-*.js`）は分離されており、`build_viewer.py` が `<!-- __INLINE_STYLES__ -->`、`/* __HLJS_CSS__ */`、`<!-- __INLINE_LIBS__ -->`、`<!-- __APP_SCRIPT__ -->`、`__APP_VERSION__` を置換して単一ファイルを生成します。ライブラリ埋め込み時の `</script>` エスケープ処理は `build_viewer.py` 側で維持されています。
 * **Mermaid 描画の直列化と `.marp-slide-frame` 幅上限**: `mermaid.run()` を複数箇所（サムネイルと印刷用デッキ等）から並列呼び出しすると描画競合で生テキストになるため、必ず `runMermaidSerialized()`（`mermaidRenderQueue`）を経由すること。また `.marp-slide-frame` は CSS で `max-width: 960px` を持つため、通常プレビュー拡大時は `updatePresentationSlideScale()` 内で `frameEl.style.maxWidth = 'none'` を指定して上書きしている。
 * **`file-view-mode` の高さ計算**: `body.file-view-mode` 時は `header.topbar`（`52px`）が非表示になるため、CSV・画像・PanZoom・コード・PDF・DOMビューア（`.dom-workspace`）の `calc(100vh - ...)` を個別に上書きしています。新しいフルハイト要素を追加する場合は `body.file-view-mode` 側の高さ調整も合わせて定義してください。
-* **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_favorite_items`, `mv_auto_reload`, `mv_show_all_files`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_split_compare`, `mv_show_raw`, `mv_slide_grid`, `mv_mini_preview`, `mv_code_wrap`, `mv_compare_ratio`, `mv_last_compare`, `mv_dom_inspector_width`, `mv_vcs_width`, `mv_vcs_open`, `mv_fs_gitignore`, `mv_fs_case`, `mv_fs_cat_doc`, `mv_fs_cat_render`, `mv_fs_cat_data`, `mv_fs_cat_lang`, `mv_fs_left_w`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
+* **`localStorage` キー一覧**: `mv_theme`, `mv_sidebar_width`, `mv_last_file`, `mv_last_dir_name`, `mv_recent_items`, `mv_favorite_items`, `mv_auto_reload`, `mv_show_all_files`, `mv_show_outline`, `mv_outline_width`, `mv_sec_<key>`, `mv_file_view_mode`, `mv_presentation_mode`, `mv_split_compare`, `mv_show_raw`, `mv_slide_grid`, `mv_mini_preview`, `mv_code_wrap`, `mv_compare_ratio`, `mv_last_compare`, `mv_dom_inspector_width`, `mv_vcs_width`, `mv_vcs_open`, `mv_fs_gitignore`, `mv_fs_case`, `mv_fs_cat_doc`, `mv_fs_cat_render`, `mv_fs_cat_data`, `mv_fs_cat_lang`, `mv_fs_left_w`, `mv_pinned_files_by_folder`。キー名を変更する場合は `<head>` 内の初期チラつき防止スクリプトも同時に更新してください。
 * **相対リンク簡易プレビューモーダル（`#presPreviewModal`）とプレゼン履歴復元**:
   * プレビュー中に Marp のカスタムテーマ CSS を読み込む際、背景の `state.customStyleEl` を上書きせず `state.customStyleEl.disabled = true` としたうえで専用の `presPreviewStyleEl` を挿入し、`closePresPreviewModal()` 時に破棄・再有効化する。テーマ CSS の排他制御を変更する場合は背景スライドとの干渉に注意すること。
   * プレゼンモードから「📄 ファイルを表示」で遷移する際は、`exitPresentationMode()` の前に `saveScrollStateToHistory()` を呼び、かつ `openFile(..., { skipPreSaveScroll: true })` と `updateViewerHistory(..., skipPreSaveScroll)` によって元の `history.state.presentationMode = true` が上書きされないよう保護している。同一ファイル内の別アンカーへの遷移でも履歴上書きを防ぐため、この制御を維持すること。
@@ -151,26 +154,31 @@ print("node --check passed")
 
 ---
 
-## 5. セッション引き継ぎログ（2026-12-12・`v0.9.21` 時点）
+## 5. セッション引き継ぎログ（2026-12-13・`v0.9.22` 時点）
 
 ### 5.1 本セッションで完了した作業
-1. **Marp サンプルスライド・SVG の視認性改善（`samples/02_slide.md`, `samples/assets/*.svg`）**:
-   * 比較表示アイコンの視認性調整、SVG 内テキストのはみ出し調整、補足資料など末尾3文字以下の折り返し文言を調整。
-2. **スタイルシートプレビュー Phase 1 実装（`07-viewers-and-compare.js`, `03-viewers-and-compare.css`）**:
-   * `.css` / `.scss` / `.less` 対応、パーサ・変数解決（`var(--*)` / `$` / `@`）・カラーパレット抽出・ルールツリー・検索・Raw/比較表示を実装。
-   * 続けて7行以上の長文コメントを折りたたみ表示にし、等幅・`pre-wrap` で読みやすく改善。
-3. **スタイルシートプレビュー Phase 2 実装（`07-viewers-and-compare.js`, `03-viewers-and-compare.css`）**:
-   * パレットのフォーマット切替（元の表記/HEX/RGB/HSL）・ソート（使用回数/出現行/色相）・白/暗背景 WCAG コントラスト比バッジ・ルール一覧ジャンプ（`🔍`）。
-   * ネスト展開対応の `(a,b,c)` 詳細度バッジ、`gradient()` / `box-shadow` / `border-radius` インラインプレビュー、クイックフィルタバー（`すべて` / `🎨 色あり` / `🧩 変数あり` / `⚡ !important` / `@ ルール`）。
-4. **動作確認用サンプル作成（`samples/style/`）**:
-   * `sample_design_system.css`、`sample_dashboard.scss`、`sample_theme.less` を追加し、`parseStylesheet` 警告ゼロを確認。
-5. **ドキュメント更新とパッチバージョン更新**:
-   * `APP_VERSION` を `0.9.20` → `0.9.21` へ更新し、`README.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化・`viewer.html` 再ビルド。
-6. **スタイルシートプレビュー Phase 3 実装（`07-viewers-and-compare.js`, `03-viewers-and-compare.css`, `samples/style/`）**:
-   * **任意背景色 WCAG コントラスト試算**: パレットヘッダのカラーピッカー／テキスト入力から任意の背景色を指定し、全カラーカードに `指定 ratio:1 grade` バッジをリアルタイム表示。
-   * **未使用変数・重複プロパティ宣言のハイライト**: 変数参照カウント（`var(--*)` / `$` / `@` / 補間含む）により未使用変数を強調・`⚠ 未使用のみ` 絞り込みに対応。同一ブロック内の重複プロパティ宣言を `⚠ Lxxで上書き` / `重複` でハイライトし、クイックフィルタ `⚠ 重複宣言` を追加。
-   * **`@import` / `@use` / `@forward` 参照連携**: 相対パス（SCSS パーシャル `_*.scss`・拡張子省略含む）を `state.files` と照合し、参照バーおよび各アットルールヘッダから `👁️ プレビュー`（`openPresPreviewModal`）・`↗ 開く`（`openFile`）・外部URL遷移を実行可能に。右ペイン比較にも `filePath` を連携。
-   * サンプル（`sample_design_system.css`, `sample_dashboard.scss`）に確認用ケースを追加し、`dev/spec.md`・`dev/DEVELOPMENT.md` 更新および `viewer.html` 再ビルド・構文チェック・単体テスト通過を確認。
+1. **スタイルシートプレビュー Phase 1〜3 実装（`v0.9.21` 時点〜直後）**:
+   * `.css` / `.scss` / `.less` 対応（カラーパレット変換・ソート・白/暗/任意背景色 WCAG 試算・変数解決・未使用変数検出・重複宣言ハイライト・詳細度 `(a,b,c)`・`@import`/`@use`/`@forward` プレビュー・クイックフィルタ・2画面比較連携）および `samples/style/` 追加。
+2. **サブバー重なり解消・トップバー整理（`01-base-layout.css`, `template.html`）**:
+   * `.subbar` で `.file-meta-info` バッジと `#findBar` が重ならないようレイアウトを修正。
+   * トップバー「ファイル」ボタン（`#fileMenuBtn`）のフォルダアイコン・`▾` を削除して `.brand` 右横に左寄せ配置し、`#fileDropdownMenu` も左端揃えに変更。`header.topbar` にライト／ダーク対応の光沢グラデーションと内側ハイライトを追加。
+3. **すりガラス UI の適用・調整（`04-modals-and-menus.css`）**:
+   * `.dropdown-menu` および `.modal-card` 外枠に `backdrop-filter: blur(12px) saturate(185%)` を適用（`.modal-backdrop` のぼかしを除去し、モーダル内ペインは不透明を維持して文字の可読性を確保）。
+4. **トップバー／サブバーボタンのホバー・開状態ハイライト統一（`01-base-layout.css`, `04-modals-and-menus.css`, `01-core-state.js`, `02-presentation-and-print.js`, `03-modals-and-dnd.js`）**:
+   * `#toggleSidebarBtn`・`#fileMenuBtn`・`#topbarMoreBtn` を通常時透明・`:hover` と `.open` 時に控えめなハイライト（ライト `rgba(15,23,42,0.075)` / ダーク `rgba(255,255,255,0.10)`、枠線なし）へ統一し、サブバーの `#subbarMoreBtn` もプルダウン開中に `.open` 状態を維持するよう同期。
+5. **フォルダ別ファイルピン留め機能（`template.html`, `01-base-layout.css`, `01-core-state.js`, `03-modals-and-dnd.js`, `04-files-find-history.js`）**:
+   * `#currentPath` 横に `#pinFileBtn`（未ピン時は横向き `90deg`、クリックで縦向き `0deg`＋アクセント塗り）を配置し、`.topbar-center` の `#topbarPinsContainer` にファイル種別アイコン＋ファイル名のショートカットを表示（再クリックで解除、仮想 VCS 時点表示・単体ファイル表示時は非表示）。
+   * `mv_pinned_files_by_folder`（`localStorage`）へフォルダ単位で永続化し、クリック時にファイルが存在しない場合はピンから自動削除して `#pinMissingModal`（「📌 ファイルが見つかりません」）を表示。
+6. **ダークモード時の画像ズーム `-` / `+` アイコン視認性修正（`04-files-find-history.js`）**:
+   * `initPanZoomStage` の絵文字 `➖` / `➕` を `currentColor` 追従の SVG アイコンへ置換。
+7. **ドキュメント反映・パッチバージョン更新（`v0.9.21` → `v0.9.22`）**:
+   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.22"` に更新し、`README.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化・`viewer.html` 再ビルド。
 
-### 5.2 次セッションへの引き継ぎ・今後の拡張候補
-* **実ブラウザでの目視確認**: `viewer.html` で `samples/style/` 配下の3ファイルを開き、ライト／ダーク両テーマでのパレット変換・任意背景色WCAG試算・未使用変数／重複宣言ハイライト・`@import`/`@use` プレビュー・詳細度バッジ・クイックフィルタ・2画面比較の表示確認が未実施（Node.js 構文チェックおよび `parseStylesheet` 単体テストは通過済み）。
+### 5.2 次セッションへの引き継ぎ・確認事項
+* **実ブラウザでの目視確認（未実施分）**:
+  1. **スタイルシートプレビュー（`samples/style/` 配下の3ファイル）**: ライト／ダーク両テーマでのパレット変換・任意背景色 WCAG 試算・未使用変数／重複宣言ハイライト・`@import`/`@use` プレビュー・詳細度バッジ・クイックフィルタ・2画面比較の表示確認（Node.js 構文チェックおよび `parseStylesheet` 単体テストは通過済み）。
+  2. **UI・ピン留め・ダークモードズーム（`v0.9.22` 追加分）**:
+     * ドロップダウン／モーダルのすりガラス効果（透け感と背景文字のぼかし具合）およびサブバーのバッジ／検索バー非重複。
+     * トップバーボタン（`☰`・`ファイル`・`⋯`）とサブバー `表示モード ▾` のホバー／開状態ハイライト。
+     * フォルダ別ファイルピン留め（`#pinFileBtn` の回転・ショートカット遷移・再クリック解除・フォルダ切替時の記憶・ファイル削除後クリック時の `#pinMissingModal` 表示）。
+     * ダークモードでの画像／SVG／Mermaid ズームバー `-` / `+` アイコンの視認性。
