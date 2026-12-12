@@ -492,7 +492,8 @@
 .marp-slide.theme-organization .mermaid-wrap text.actor,
 .marp-slide.theme-organization .mermaid-wrap text.actor tspan {
   fill: #ffffff !important;
-  font-weight: 700 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
 }
 
 .marp-slide.theme-organization .mermaid-wrap .actor-line {
