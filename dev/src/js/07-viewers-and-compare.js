@@ -6155,6 +6155,26 @@
     return outer;
   }
 
+  function formatStyleCommentLines(rawComment) {
+    if (!rawComment || typeof rawComment !== 'string') return [];
+    const rawLines = rawComment.split(/\r?\n/);
+    const out = [];
+    for (const raw of rawLines) {
+      let line = raw.replace(/^\s*\*[ \t]?/, '').trimEnd();
+      if (/^\s*[=\-*~_#]{4,}\s*$/.test(line)) {
+        line = '';
+      }
+      if (line === '') {
+        if (out.length > 0 && out[out.length - 1] !== '') out.push('');
+      } else {
+        out.push(line);
+      }
+    }
+    while (out.length && out[0] === '') out.shift();
+    while (out.length && out[out.length - 1] === '') out.pop();
+    return out;
+  }
+
   function formatStyleNodeText(node, indent = 0) {
     const pad = '  '.repeat(indent);
     if (node.kind === 'declaration') {
@@ -6534,10 +6554,44 @@
       bodyEl.className = isAt ? 'style-at-body' : 'style-rule-body';
 
       if (node.comment) {
-        const cmtEl = document.createElement('div');
-        cmtEl.className = 'style-comment-note';
-        cmtEl.textContent = `/* ${node.comment} */`;
-        bodyEl.appendChild(cmtEl);
+        const cmtLines = formatStyleCommentLines(node.comment);
+        if (cmtLines.length) {
+          const cmtEl = document.createElement('div');
+          cmtEl.className = 'style-comment-note';
+          const isLong = cmtLines.length > 6;
+          if (isLong) {
+            cmtEl.classList.add('is-multiline');
+            const bar = document.createElement('div');
+            bar.className = 'style-comment-bar';
+            const label = document.createElement('span');
+            label.className = 'style-comment-label';
+            label.textContent = `💬 コメント (${cmtLines.length}行)`;
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'json-act-btn';
+            toggleBtn.textContent = '折りたたむ';
+            bar.append(label, toggleBtn);
+            const pre = document.createElement('div');
+            pre.className = 'style-comment-text';
+            pre.textContent = cmtLines.join('\n');
+            toggleBtn.onclick = (e) => {
+              e.stopPropagation();
+              const collapsed = cmtEl.classList.toggle('is-collapsed');
+              toggleBtn.textContent = collapsed ? `全文を表示 (${cmtLines.length}行)` : '折りたたむ';
+            };
+            cmtEl.append(bar, pre);
+          } else {
+            cmtEl.classList.add('is-compact');
+            const icon = document.createElement('span');
+            icon.className = 'style-comment-icon';
+            icon.textContent = '💬';
+            const pre = document.createElement('div');
+            pre.className = 'style-comment-text';
+            pre.textContent = cmtLines.join('\n');
+            cmtEl.append(icon, pre);
+          }
+          bodyEl.appendChild(cmtEl);
+        }
       }
 
       const declRows = [];
