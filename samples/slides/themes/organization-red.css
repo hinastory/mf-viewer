@@ -131,8 +131,21 @@
 /* 表紙 (cover) */
 .marp-slide.theme-organization-red.class-cover {
   background:
-    radial-gradient(ellipse 90% 65% at 88% 85%, rgba(251, 146, 60, 0.38) 0%, rgba(239, 68, 68, 0.22) 45%, transparent 72%),
-    linear-gradient(155deg, #2b0408 0%, #6b0812 32%, #b91c1c 68%, #dc2626 88%, #ea580c 100%);
+    radial-gradient(ellipse 62% 95% at 12% 48%, rgba(28, 3, 7, 0.88) 0%, rgba(55, 5, 12, 0.48) 56%, transparent 86%),
+    radial-gradient(ellipse 75% 48% at 86% 84%, rgba(251, 146, 60, 0.52) 0%, rgba(234, 88, 12, 0.28) 42%, transparent 72%),
+    radial-gradient(ellipse 80% 42% at 64% 16%, rgba(239, 68, 68, 0.44) 0%, rgba(153, 27, 27, 0.18) 52%, transparent 78%),
+    radial-gradient(ellipse 52% 68% at 48% 66%, rgba(185, 28, 28, 0.48) 0%, transparent 68%),
+    conic-gradient(
+      from 205deg at 72% 46%,
+      #3b060c 0deg,
+      #b91c1c 58deg,
+      #ea580c 105deg,
+      #7f1d1d 165deg,
+      #dc2626 225deg,
+      #450a0a 290deg,
+      #3b060c 360deg
+    ),
+    linear-gradient(145deg, #2b0408 0%, #7f1d1d 50%, #dc2626 100%);
   color: #ffffff;
 }
 
@@ -149,6 +162,7 @@
   font-size: 2.15em;
   line-height: 1.28;
   margin: 0;
+  text-shadow: 0 2px 10px rgba(30, 3, 7, 0.6);
 }
 
 .marp-slide.theme-organization-red.class-cover .marp-inner p {
