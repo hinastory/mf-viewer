@@ -48,7 +48,7 @@
     flex-shrink: 0;
   }
   .brand {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -75,7 +75,7 @@
     flex: 0 1 auto;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
   }
   .toolbar-actions {
     flex: 1 1 0;
@@ -99,8 +99,8 @@
     border-color: transparent;
   }
   #fileDropdownMenu {
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    transform: none;
   }
   button, .btn {
     background: var(--surface-2);
