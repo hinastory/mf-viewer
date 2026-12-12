@@ -4685,6 +4685,76 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   #subbarMoreMenu .dropdown-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   #subbarMoreTopItems .dropdown-item:not(.has-check),
   #subbarMoreFormatItems .dropdown-item:not(.has-check) { padding-left: 34px; }
+  .marp-theme-picker-wrap {
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+  .marp-theme-toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .marp-theme-toggle-arrow {
+    font-size: 10px;
+    color: var(--text-muted);
+    transition: transform 0.15s ease;
+  }
+  .marp-theme-picker-wrap.open .marp-theme-toggle-arrow {
+    transform: rotate(90deg);
+  }
+  .marp-theme-picker-panel {
+    display: none;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px 0 4px 6px;
+    border-top: 1px dashed var(--border);
+    margin-top: 2px;
+  }
+  .marp-theme-picker-wrap.open .marp-theme-picker-panel {
+    display: block;
+  }
+  .marp-theme-group-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    padding: 5px 12px 2px 28px;
+    letter-spacing: 0.03em;
+    user-select: none;
+  }
+  .marp-theme-opt {
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+  .marp-theme-opt-left {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .marp-theme-orig-tag {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    margin-left: 6px;
+    flex-shrink: 0;
+  }
+  .marp-theme-empty {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    padding: 4px 12px 4px 28px;
+  }
+  .marp-theme-reset-item {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 12.5px;
+  }
   body.file-view-mode header.topbar { display: none; }
   body.file-view-mode aside.sidebar,
   body.file-view-mode .sidebar-resizer { display: none; }
@@ -5316,6 +5386,41 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     flex-shrink: 0;
   }
   .vcs-back-latest-btn:hover { opacity: 0.9; }
+  .marp-temp-theme-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 16px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+    color: var(--text);
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .marp-temp-theme-banner.visible { display: flex; }
+  .marp-temp-theme-banner-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .marp-temp-theme-reset-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .marp-temp-theme-reset-btn:hover { opacity: 0.9; }
   .vcs-dock {
     --vcs-w: 340px;
     position: relative;
@@ -5869,7 +5974,8 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   }
   body.presentation-mode .vcs-history-btn,
   body.presentation-mode .vcs-dock,
-  body.presentation-mode .vcs-past-banner { display: none !important; }
+  body.presentation-mode .vcs-past-banner,
+  body.presentation-mode .marp-temp-theme-banner { display: none !important; }
 
   /* --- Folder Full-Text Search Modal --- */
   .folder-search-card {
@@ -6375,6 +6481,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     .outline-dock,
     .vcs-dock,
     .vcs-past-banner,
+    .marp-temp-theme-banner,
     .scroll-top-btn,
     .marp-notes-fab,
     .marp-notes-popup,
@@ -6891,7 +6998,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.22.20261213073415</div>
+    <div class="about-meta">Version 0.9.22.20261213074638</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -7151,6 +7258,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     <div class="vcs-past-banner" id="vcsPastBanner">
       <div class="vcs-past-banner-text" id="vcsPastBannerText"></div>
       <button type="button" class="vcs-back-latest-btn" id="vcsBackLatestBtn">最新に戻る</button>
+    </div>
+    <div class="marp-temp-theme-banner" id="marpTempThemeBanner">
+      <div class="marp-temp-theme-banner-text" id="marpTempThemeBannerText"></div>
+      <button type="button" class="marp-temp-theme-reset-btn" id="marpTempThemeResetBtn">元のテーマに戻す</button>
     </div>
     <div class="print-doc-header" id="printDocHeader"></div>
     <div class="viewer-body">
@@ -13182,6 +13293,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     slideIndex: 0,
     slideGrid: savedSlideGrid,
     marpMiniPreview: savedMiniPreview,
+    marpTempTheme: null,
     csvEncoding: 'utf-8',
     csvHasHeader: true,
     csvShowRaw: savedShowRaw,
@@ -13363,6 +13475,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     vcsPastBanner: document.getElementById('vcsPastBanner'),
     vcsPastBannerText: document.getElementById('vcsPastBannerText'),
     vcsBackLatestBtn: document.getElementById('vcsBackLatestBtn'),
+    marpTempThemeBanner: document.getElementById('marpTempThemeBanner'),
+    marpTempThemeBannerText: document.getElementById('marpTempThemeBannerText'),
+    marpTempThemeResetBtn: document.getElementById('marpTempThemeResetBtn'),
     comparePickModal: document.getElementById('comparePickModal'),
     comparePickTitle: document.getElementById('comparePickTitle'),
     comparePickFilter: document.getElementById('comparePickFilter'),
@@ -15086,7 +15201,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.22.20261213073415\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.22.20261213074638\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16968,6 +17083,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
     if (!preserve) {
+      state.marpTempTheme = null;
+      if (el.marpTempThemeBanner) el.marpTempThemeBanner.classList.remove('visible');
       state.presAnnotations.clear();
     }
     if (!preserve) hideMarpNotesUI();
@@ -18591,14 +18708,77 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return css;
   }
 
+  const MARP_BUILTIN_THEMES = ['default', 'dark', 'gaia', 'uncover'];
+
+  async function discoverMarpThemes(baseFilePath) {
+    const builtinSet = new Set(MARP_BUILTIN_THEMES);
+    const cssEntries = [];
+    for (const [k, info] of state.files.entries()) {
+      if (info.ext === 'css') cssEntries.push({ path: k, file: info.file });
+    }
+    const baseParts = (baseFilePath || '').split('/').slice(0, -1);
+    const scoreEntry = (p) => {
+      let s = 0;
+      if (p.toLowerCase().includes('/themes/') || p.toLowerCase().startsWith('themes/')) s += 20;
+      const pParts = p.split('/').slice(0, -1);
+      let common = 0;
+      while (common < baseParts.length && common < pParts.length && baseParts[common] === pParts[common]) common++;
+      return s + common * 5;
+    };
+    cssEntries.sort((a, b) => scoreEntry(b.path) - scoreEntry(a.path) || a.path.localeCompare(b.path));
+
+    const seen = new Set();
+    const userThemes = [];
+    for (const ent of cssEntries) {
+      try {
+        const text = await ent.file.text();
+        const m = text.match(/\/\*\s*@theme\s+([^\s*]+)\s*\*\//);
+        let name = m ? m[1].trim() : '';
+        if (!name && (ent.path.toLowerCase().includes('/themes/') || ent.path.toLowerCase().startsWith('themes/'))) {
+          name = (ent.path.split('/').pop() || '').replace(/\.css$/i, '');
+        }
+        if (!name || builtinSet.has(name) || seen.has(name)) continue;
+        seen.add(name);
+        userThemes.push({ name, path: ent.path });
+      } catch (_) {}
+    }
+    return { userThemes, builtinThemes: MARP_BUILTIN_THEMES };
+  }
+
+  function updateMarpTempThemeBanner(originalTheme, active) {
+    if (!el.marpTempThemeBanner || !el.marpTempThemeBannerText) return;
+    if (!active || !state.marpTempTheme) {
+      el.marpTempThemeBanner.classList.remove('visible');
+      el.marpTempThemeBannerText.textContent = '';
+      return;
+    }
+    const origLabel = originalTheme || '未指定 (default)';
+    el.marpTempThemeBannerText.textContent = `🎨 一時テーマ表示中: ${state.marpTempTheme}（元のテーマ: ${origLabel}）`;
+    el.marpTempThemeBanner.classList.add('visible');
+  }
+
+  if (el.marpTempThemeResetBtn) {
+    el.marpTempThemeResetBtn.addEventListener('click', () => {
+      state.marpTempTheme = null;
+      if (state.activeMarpSlides) {
+        renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
+      } else {
+        updateMarpTempThemeBanner('', false);
+      }
+    });
+  }
+
   async function renderMarkdownFile(rawText, filePath, initialAnchor = '') {
     const { meta, body } = parseFrontmatter(rawText);
     const useSlide = (meta.marp === 'true');
+    const originalTheme = (meta.theme || '').trim();
+    const effectiveMeta = (useSlide && state.marpTempTheme) ? { ...meta, theme: state.marpTempTheme } : meta;
     state.activeDocPrintHeader = !(meta.print_header === 'false' || meta['print-header'] === 'false');
+    updateMarpTempThemeBanner(originalTheme, useSlide && !state.mdShowRaw);
 
     let combinedCss = '';
-    if (!state.mdShowRaw && useSlide && meta.theme) {
-      combinedCss += await loadMarpThemeCss(meta.theme, filePath);
+    if (!state.mdShowRaw && useSlide && effectiveMeta.theme) {
+      combinedCss += await loadMarpThemeCss(effectiveMeta.theme, filePath);
       if (state.activePath !== filePath) return;
     }
     if (!state.mdShowRaw && meta.css) {
@@ -18620,6 +18800,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       state.activeMarpSlides &&
       state.activeMarpSlides.filePath === filePath &&
       state.activeMarpSlides.rawText === rawText &&
+      (state.activeMarpSlides.meta ? (state.activeMarpSlides.meta.theme || '') : '') === (effectiveMeta.theme || '') &&
       el.contentArea &&
       el.contentArea.querySelector('.slide-stage') &&
       !el.contentArea.querySelector('.slide-deck-grid') &&
@@ -18682,6 +18863,88 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         enterPresentationMode();
       };
       addSubbarMenuBtn(presBtn);
+
+      if (useSlide) {
+        const themePickerWrap = document.createElement('div');
+        themePickerWrap.className = 'marp-theme-picker-wrap';
+        const themeToggleBtn = document.createElement('button');
+        themeToggleBtn.type = 'button';
+        themeToggleBtn.className = 'dropdown-item marp-theme-toggle-btn';
+        if (state.marpTempTheme) themeToggleBtn.classList.add('active');
+        themeToggleBtn.disabled = !!state.mdShowRaw;
+        themeToggleBtn.title = '表示確認用にテーマを一時切り替えします（ファイルは変更しません）';
+        themeToggleBtn.innerHTML = `<span>🎨 テーマを一時変更${state.marpTempTheme ? ` (${escapeHtml(state.marpTempTheme)})` : ''}</span><span class="marp-theme-toggle-arrow">▸</span>`;
+        const themePanel = document.createElement('div');
+        themePanel.className = 'marp-theme-picker-panel';
+        let themesLoaded = false;
+        themeToggleBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const willOpen = !themePickerWrap.classList.contains('open');
+          themePickerWrap.classList.toggle('open', willOpen);
+          if (!willOpen || themesLoaded) return;
+          themesLoaded = true;
+          themePanel.innerHTML = '<div class="marp-theme-empty">読み込み中...</div>';
+          const { userThemes, builtinThemes } = await discoverMarpThemes(filePath);
+          themePanel.innerHTML = '';
+          const activeThemeName = state.marpTempTheme || originalTheme || 'default';
+          const origThemeName = originalTheme || 'default';
+          if (state.marpTempTheme) {
+            const resetItem = document.createElement('button');
+            resetItem.type = 'button';
+            resetItem.className = 'dropdown-item marp-theme-reset-item';
+            resetItem.textContent = `↩ 元のテーマに戻す (${originalTheme || 'default'})`;
+            resetItem.onclick = (ev) => {
+              ev.stopPropagation();
+              state.marpTempTheme = null;
+              closeSubbarMoreMenu();
+              renderMarkdownFile(rawText, filePath);
+            };
+            themePanel.appendChild(resetItem);
+          }
+          const makeOptBtn = (name, titlePath) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'dropdown-item has-check marp-theme-opt';
+            const isCurrent = activeThemeName === name;
+            const isOrig = origThemeName === name;
+            if (isCurrent) b.classList.add('active');
+            if (titlePath) b.title = titlePath;
+            const checkSpan = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);flex-shrink:0;">${isCurrent ? '✓' : ''}</span>`;
+            const origTag = isOrig ? '<span class="marp-theme-orig-tag">元</span>' : '';
+            b.innerHTML = `<span class="marp-theme-opt-left">${checkSpan}<span>${escapeHtml(name)}</span></span>${origTag}`;
+            b.onclick = (ev) => {
+              ev.stopPropagation();
+              if (name === originalTheme || (name === 'default' && !originalTheme)) {
+                state.marpTempTheme = null;
+              } else {
+                state.marpTempTheme = name;
+              }
+              closeSubbarMoreMenu();
+              renderMarkdownFile(rawText, filePath);
+            };
+            return b;
+          };
+          const userLabel = document.createElement('div');
+          userLabel.className = 'marp-theme-group-label';
+          userLabel.textContent = 'ユーザーテーマ';
+          themePanel.appendChild(userLabel);
+          if (userThemes.length) {
+            userThemes.forEach(t => themePanel.appendChild(makeOptBtn(t.name, t.path)));
+          } else {
+            const emptyEl = document.createElement('div');
+            emptyEl.className = 'marp-theme-empty';
+            emptyEl.textContent = 'フォルダ内にテーマCSSなし';
+            themePanel.appendChild(emptyEl);
+          }
+          const builtinLabel = document.createElement('div');
+          builtinLabel.className = 'marp-theme-group-label';
+          builtinLabel.textContent = 'ビルトインテーマ';
+          themePanel.appendChild(builtinLabel);
+          builtinThemes.forEach(name => themePanel.appendChild(makeOptBtn(name, `ビルトイン: ${name}`)));
+        });
+        themePickerWrap.append(themeToggleBtn, themePanel);
+        el.subbarMoreFormatItems.appendChild(themePickerWrap);
+      }
     }
 
     if (useSlide) {
@@ -18728,7 +18991,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const anchorIdx = findMarpSlideIndexForAnchor(slidesRaw, initialAnchor);
       if (anchorIdx >= 0) state.slideIndex = anchorIdx;
     }
-    state.activeMarpSlides = { slidesRaw, rawText, filePath, meta };
+    state.activeMarpSlides = { slidesRaw, rawText, filePath, meta: effectiveMeta };
 
     if (state.slideGrid) {
       clearPrintMarpDeck();
@@ -18740,7 +19003,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         card.className = 'slide-grid-card';
         const stage = document.createElement('div');
         stage.className = 'slide-grid-stage';
-        stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
+        stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, effectiveMeta, filePath));
         card.appendChild(stage);
         const notes = extractPresenterNotes(sRaw);
         if (notes.length > 0) {
@@ -18775,7 +19038,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (window.ResizeObserver) {
         new ResizeObserver(updateGridScales).observe(grid);
       }
-      buildMarpOutline(slidesRaw, rawText, filePath, grid, meta);
+      buildMarpOutline(slidesRaw, rawText, filePath, grid, effectiveMeta);
       bindMarpSlideOverflowImageWatchers(grid);
       await finalizeDiagramsAndMath(grid);
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: -1 });
@@ -18821,7 +19084,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       lastBtn.onclick = () => { state.slideIndex = slidesRaw.length - 1; renderMarkdownFile(rawText, filePath); };
 
       controls.append(firstBtn, prevBtn, counter, nextBtn, lastBtn);
-      const slideEl = buildSlideElement(slidesRaw[state.slideIndex], state.slideIndex, slidesRaw.length, meta, filePath);
+      const slideEl = buildSlideElement(slidesRaw[state.slideIndex], state.slideIndex, slidesRaw.length, effectiveMeta, filePath);
       if (state.activeSlideTitle) {
         const titleEl = document.createElement('div');
         titleEl.className = 'slide-deck-title';
@@ -18850,7 +19113,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           if (items[state.slideIndex]) items[state.slideIndex].scrollIntoView({ block: 'nearest' });
         }
       } else {
-        buildMarpOutline(slidesRaw, rawText, filePath, null, meta);
+        buildMarpOutline(slidesRaw, rawText, filePath, null, effectiveMeta);
       }
       bindMarpSlideOverflowImageWatchers(slideEl);
       await finalizeDiagramsAndMath(slideEl);

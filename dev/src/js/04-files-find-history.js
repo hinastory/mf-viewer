@@ -1323,6 +1323,8 @@
     state.activeMarpSlides = null;
     state.activeSlideTitle = '';
     if (!preserve) {
+      state.marpTempTheme = null;
+      if (el.marpTempThemeBanner) el.marpTempThemeBanner.classList.remove('visible');
       state.presAnnotations.clear();
     }
     if (!preserve) hideMarpNotesUI();

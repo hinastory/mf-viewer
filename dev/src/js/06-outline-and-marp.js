@@ -558,14 +558,77 @@
     return css;
   }
 
+  const MARP_BUILTIN_THEMES = ['default', 'dark', 'gaia', 'uncover'];
+
+  async function discoverMarpThemes(baseFilePath) {
+    const builtinSet = new Set(MARP_BUILTIN_THEMES);
+    const cssEntries = [];
+    for (const [k, info] of state.files.entries()) {
+      if (info.ext === 'css') cssEntries.push({ path: k, file: info.file });
+    }
+    const baseParts = (baseFilePath || '').split('/').slice(0, -1);
+    const scoreEntry = (p) => {
+      let s = 0;
+      if (p.toLowerCase().includes('/themes/') || p.toLowerCase().startsWith('themes/')) s += 20;
+      const pParts = p.split('/').slice(0, -1);
+      let common = 0;
+      while (common < baseParts.length && common < pParts.length && baseParts[common] === pParts[common]) common++;
+      return s + common * 5;
+    };
+    cssEntries.sort((a, b) => scoreEntry(b.path) - scoreEntry(a.path) || a.path.localeCompare(b.path));
+
+    const seen = new Set();
+    const userThemes = [];
+    for (const ent of cssEntries) {
+      try {
+        const text = await ent.file.text();
+        const m = text.match(/\/\*\s*@theme\s+([^\s*]+)\s*\*\//);
+        let name = m ? m[1].trim() : '';
+        if (!name && (ent.path.toLowerCase().includes('/themes/') || ent.path.toLowerCase().startsWith('themes/'))) {
+          name = (ent.path.split('/').pop() || '').replace(/\.css$/i, '');
+        }
+        if (!name || builtinSet.has(name) || seen.has(name)) continue;
+        seen.add(name);
+        userThemes.push({ name, path: ent.path });
+      } catch (_) {}
+    }
+    return { userThemes, builtinThemes: MARP_BUILTIN_THEMES };
+  }
+
+  function updateMarpTempThemeBanner(originalTheme, active) {
+    if (!el.marpTempThemeBanner || !el.marpTempThemeBannerText) return;
+    if (!active || !state.marpTempTheme) {
+      el.marpTempThemeBanner.classList.remove('visible');
+      el.marpTempThemeBannerText.textContent = '';
+      return;
+    }
+    const origLabel = originalTheme || '未指定 (default)';
+    el.marpTempThemeBannerText.textContent = `🎨 一時テーマ表示中: ${state.marpTempTheme}（元のテーマ: ${origLabel}）`;
+    el.marpTempThemeBanner.classList.add('visible');
+  }
+
+  if (el.marpTempThemeResetBtn) {
+    el.marpTempThemeResetBtn.addEventListener('click', () => {
+      state.marpTempTheme = null;
+      if (state.activeMarpSlides) {
+        renderMarkdownFile(state.activeMarpSlides.rawText, state.activeMarpSlides.filePath);
+      } else {
+        updateMarpTempThemeBanner('', false);
+      }
+    });
+  }
+
   async function renderMarkdownFile(rawText, filePath, initialAnchor = '') {
     const { meta, body } = parseFrontmatter(rawText);
     const useSlide = (meta.marp === 'true');
+    const originalTheme = (meta.theme || '').trim();
+    const effectiveMeta = (useSlide && state.marpTempTheme) ? { ...meta, theme: state.marpTempTheme } : meta;
     state.activeDocPrintHeader = !(meta.print_header === 'false' || meta['print-header'] === 'false');
+    updateMarpTempThemeBanner(originalTheme, useSlide && !state.mdShowRaw);
 
     let combinedCss = '';
-    if (!state.mdShowRaw && useSlide && meta.theme) {
-      combinedCss += await loadMarpThemeCss(meta.theme, filePath);
+    if (!state.mdShowRaw && useSlide && effectiveMeta.theme) {
+      combinedCss += await loadMarpThemeCss(effectiveMeta.theme, filePath);
       if (state.activePath !== filePath) return;
     }
     if (!state.mdShowRaw && meta.css) {
@@ -587,6 +650,7 @@
       state.activeMarpSlides &&
       state.activeMarpSlides.filePath === filePath &&
       state.activeMarpSlides.rawText === rawText &&
+      (state.activeMarpSlides.meta ? (state.activeMarpSlides.meta.theme || '') : '') === (effectiveMeta.theme || '') &&
       el.contentArea &&
       el.contentArea.querySelector('.slide-stage') &&
       !el.contentArea.querySelector('.slide-deck-grid') &&
@@ -649,6 +713,88 @@
         enterPresentationMode();
       };
       addSubbarMenuBtn(presBtn);
+
+      if (useSlide) {
+        const themePickerWrap = document.createElement('div');
+        themePickerWrap.className = 'marp-theme-picker-wrap';
+        const themeToggleBtn = document.createElement('button');
+        themeToggleBtn.type = 'button';
+        themeToggleBtn.className = 'dropdown-item marp-theme-toggle-btn';
+        if (state.marpTempTheme) themeToggleBtn.classList.add('active');
+        themeToggleBtn.disabled = !!state.mdShowRaw;
+        themeToggleBtn.title = '表示確認用にテーマを一時切り替えします（ファイルは変更しません）';
+        themeToggleBtn.innerHTML = `<span>🎨 テーマを一時変更${state.marpTempTheme ? ` (${escapeHtml(state.marpTempTheme)})` : ''}</span><span class="marp-theme-toggle-arrow">▸</span>`;
+        const themePanel = document.createElement('div');
+        themePanel.className = 'marp-theme-picker-panel';
+        let themesLoaded = false;
+        themeToggleBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const willOpen = !themePickerWrap.classList.contains('open');
+          themePickerWrap.classList.toggle('open', willOpen);
+          if (!willOpen || themesLoaded) return;
+          themesLoaded = true;
+          themePanel.innerHTML = '<div class="marp-theme-empty">読み込み中...</div>';
+          const { userThemes, builtinThemes } = await discoverMarpThemes(filePath);
+          themePanel.innerHTML = '';
+          const activeThemeName = state.marpTempTheme || originalTheme || 'default';
+          const origThemeName = originalTheme || 'default';
+          if (state.marpTempTheme) {
+            const resetItem = document.createElement('button');
+            resetItem.type = 'button';
+            resetItem.className = 'dropdown-item marp-theme-reset-item';
+            resetItem.textContent = `↩ 元のテーマに戻す (${originalTheme || 'default'})`;
+            resetItem.onclick = (ev) => {
+              ev.stopPropagation();
+              state.marpTempTheme = null;
+              closeSubbarMoreMenu();
+              renderMarkdownFile(rawText, filePath);
+            };
+            themePanel.appendChild(resetItem);
+          }
+          const makeOptBtn = (name, titlePath) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'dropdown-item has-check marp-theme-opt';
+            const isCurrent = activeThemeName === name;
+            const isOrig = origThemeName === name;
+            if (isCurrent) b.classList.add('active');
+            if (titlePath) b.title = titlePath;
+            const checkSpan = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);flex-shrink:0;">${isCurrent ? '✓' : ''}</span>`;
+            const origTag = isOrig ? '<span class="marp-theme-orig-tag">元</span>' : '';
+            b.innerHTML = `<span class="marp-theme-opt-left">${checkSpan}<span>${escapeHtml(name)}</span></span>${origTag}`;
+            b.onclick = (ev) => {
+              ev.stopPropagation();
+              if (name === originalTheme || (name === 'default' && !originalTheme)) {
+                state.marpTempTheme = null;
+              } else {
+                state.marpTempTheme = name;
+              }
+              closeSubbarMoreMenu();
+              renderMarkdownFile(rawText, filePath);
+            };
+            return b;
+          };
+          const userLabel = document.createElement('div');
+          userLabel.className = 'marp-theme-group-label';
+          userLabel.textContent = 'ユーザーテーマ';
+          themePanel.appendChild(userLabel);
+          if (userThemes.length) {
+            userThemes.forEach(t => themePanel.appendChild(makeOptBtn(t.name, t.path)));
+          } else {
+            const emptyEl = document.createElement('div');
+            emptyEl.className = 'marp-theme-empty';
+            emptyEl.textContent = 'フォルダ内にテーマCSSなし';
+            themePanel.appendChild(emptyEl);
+          }
+          const builtinLabel = document.createElement('div');
+          builtinLabel.className = 'marp-theme-group-label';
+          builtinLabel.textContent = 'ビルトインテーマ';
+          themePanel.appendChild(builtinLabel);
+          builtinThemes.forEach(name => themePanel.appendChild(makeOptBtn(name, `ビルトイン: ${name}`)));
+        });
+        themePickerWrap.append(themeToggleBtn, themePanel);
+        el.subbarMoreFormatItems.appendChild(themePickerWrap);
+      }
     }
 
     if (useSlide) {
@@ -695,7 +841,7 @@
       const anchorIdx = findMarpSlideIndexForAnchor(slidesRaw, initialAnchor);
       if (anchorIdx >= 0) state.slideIndex = anchorIdx;
     }
-    state.activeMarpSlides = { slidesRaw, rawText, filePath, meta };
+    state.activeMarpSlides = { slidesRaw, rawText, filePath, meta: effectiveMeta };
 
     if (state.slideGrid) {
       clearPrintMarpDeck();
@@ -707,7 +853,7 @@
         card.className = 'slide-grid-card';
         const stage = document.createElement('div');
         stage.className = 'slide-grid-stage';
-        stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, meta, filePath));
+        stage.appendChild(buildSlideElement(sRaw, idx, slidesRaw.length, effectiveMeta, filePath));
         card.appendChild(stage);
         const notes = extractPresenterNotes(sRaw);
         if (notes.length > 0) {
@@ -742,7 +888,7 @@
       if (window.ResizeObserver) {
         new ResizeObserver(updateGridScales).observe(grid);
       }
-      buildMarpOutline(slidesRaw, rawText, filePath, grid, meta);
+      buildMarpOutline(slidesRaw, rawText, filePath, grid, effectiveMeta);
       bindMarpSlideOverflowImageWatchers(grid);
       await finalizeDiagramsAndMath(grid);
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md', { marpSlideIndex: -1 });
@@ -788,7 +934,7 @@
       lastBtn.onclick = () => { state.slideIndex = slidesRaw.length - 1; renderMarkdownFile(rawText, filePath); };
 
       controls.append(firstBtn, prevBtn, counter, nextBtn, lastBtn);
-      const slideEl = buildSlideElement(slidesRaw[state.slideIndex], state.slideIndex, slidesRaw.length, meta, filePath);
+      const slideEl = buildSlideElement(slidesRaw[state.slideIndex], state.slideIndex, slidesRaw.length, effectiveMeta, filePath);
       if (state.activeSlideTitle) {
         const titleEl = document.createElement('div');
         titleEl.className = 'slide-deck-title';
@@ -817,7 +963,7 @@
           if (items[state.slideIndex]) items[state.slideIndex].scrollIntoView({ block: 'nearest' });
         }
       } else {
-        buildMarpOutline(slidesRaw, rawText, filePath, null, meta);
+        buildMarpOutline(slidesRaw, rawText, filePath, null, effectiveMeta);
       }
       bindMarpSlideOverflowImageWatchers(slideEl);
       await finalizeDiagramsAndMath(slideEl);

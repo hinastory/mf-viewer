@@ -65,6 +65,41 @@
     flex-shrink: 0;
   }
   .vcs-back-latest-btn:hover { opacity: 0.9; }
+  .marp-temp-theme-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 16px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+    color: var(--text);
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .marp-temp-theme-banner.visible { display: flex; }
+  .marp-temp-theme-banner-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .marp-temp-theme-reset-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .marp-temp-theme-reset-btn:hover { opacity: 0.9; }
   .vcs-dock {
     --vcs-w: 340px;
     position: relative;
@@ -618,7 +653,8 @@
   }
   body.presentation-mode .vcs-history-btn,
   body.presentation-mode .vcs-dock,
-  body.presentation-mode .vcs-past-banner { display: none !important; }
+  body.presentation-mode .vcs-past-banner,
+  body.presentation-mode .marp-temp-theme-banner { display: none !important; }
 
   /* --- Folder Full-Text Search Modal --- */
   .folder-search-card {
