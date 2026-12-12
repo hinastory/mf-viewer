@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: organization
+theme: organization-green
 paginate: true
 header: ""
 footer: "MF Viewer Sample — Why Marp in the AI Era"
@@ -48,7 +48,7 @@ footer: "MF Viewer Sample — Why Marp in the AI Era"
 ```markdown
 ---
 marp: true
-theme: organization
+theme: organization-green
 ---
 # 1枚目のタイトル
 ---
@@ -235,7 +235,7 @@ $$
 ### 書くだけで整う「静かなデザイン基盤」
 
 1. **カスタム `@theme` の分離**  
-   `organization.css` を置くだけで、表紙・目次・カード・強調テーブルが自動で適用
+   `organization-green.css` を置くだけで、表紙・目次・カード・強調テーブルが自動で適用
 2. **Mermaid による図のコード化**  
    ベン図・シーケンス図・棒グラフまで、テキストのまま生成と微調整が可能
 3. **ローカル完結の発表体験**  

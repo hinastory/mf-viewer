@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: organization
+theme: organization-green
 paginate: true
 header: ""
 footer: "MF Viewer Sample — Version Control in the AI Era"

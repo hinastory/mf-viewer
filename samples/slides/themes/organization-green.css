@@ -1,10 +1,10 @@
-/* @theme organization */
+/* @theme organization-green */
 /*
  * ============================================================================
- * Organization Theme (organization) — AI・人間 共通ガイドライン
+ * Organization Green Theme (organization-green) — AI・人間 共通ガイドライン
  * ============================================================================
  * 1. フロントマター:
- *    marp: true / theme: organization / paginate: true / footer: "© 社名 2026"
+ *    marp: true / theme: organization-green / paginate: true / footer: "© 社名 2026"
  * 2. セクションキッカー（ページ上部の小見出し）:
  *    <!-- _header: I. セクション名 --> を各スライド先頭に記載（HTMLタグ不要）
  * 3. スライドクラス（<!-- _class: ... --> で切り替え）:
@@ -25,39 +25,39 @@
  * ============================================================================
  */
 
-.marp-slide.theme-organization {
+.marp-slide.theme-organization-green {
   background: #ffffff;
   color: #1f2937;
   font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
 }
 
-.marp-slide.theme-organization .marp-inner {
+.marp-slide.theme-organization-green .marp-inner {
   padding: 28px 50px 40px;
   font-size: 17.5px;
   line-height: 1.48;
 }
 
-.marp-slide.theme-organization.has-header .marp-inner {
+.marp-slide.theme-organization-green.has-header .marp-inner {
   padding-top: 56px;
 }
 
 /* 本文スライドの縦バランス統一（見出しを上に残し、本文ブロックを余白の中央に配置、結論帯は下部固定） */
-.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > h2 + *,
-.marp-slide.theme-organization.class-summary .marp-inner > h3 + * {
+.marp-slide.theme-organization-green:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > h2 + *,
+.marp-slide.theme-organization-green.class-summary .marp-inner > h3 + * {
   margin-top: auto;
 }
 
-.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > :last-child:not(h2):not(h3):not(blockquote),
-.marp-slide.theme-organization:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > :has(+ blockquote:last-child) {
+.marp-slide.theme-organization-green:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > :last-child:not(h2):not(h3):not(blockquote),
+.marp-slide.theme-organization-green:not(.class-cover):not(.class-toc):not(.class-section):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > :has(+ blockquote:last-child) {
   margin-bottom: auto;
 }
 
-.marp-slide.theme-organization:not(.class-toc):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > blockquote:last-child {
+.marp-slide.theme-organization-green:not(.class-toc):not(.class-mermaid-grid):not(.class-svg-grid) .marp-inner > blockquote:last-child {
   margin-top: 8px;
   margin-bottom: 8px;
 }
 
-.marp-slide.theme-organization .marp-inner h1 {
+.marp-slide.theme-organization-green .marp-inner h1 {
   color: #065f46;
   font-size: 1.65em;
   font-weight: 700;
@@ -65,7 +65,7 @@
   letter-spacing: -0.01em;
 }
 
-.marp-slide.theme-organization .marp-inner h2 {
+.marp-slide.theme-organization-green .marp-inner h2 {
   color: #0f172a;
   font-size: 1.32em;
   font-weight: 700;
@@ -74,7 +74,7 @@
   padding: 0;
 }
 
-.marp-slide.theme-organization .marp-inner h3 {
+.marp-slide.theme-organization-green .marp-inner h3 {
   color: #065f46;
   font-size: 1.12em;
   font-weight: 700;
@@ -82,7 +82,7 @@
   line-height: 1.38;
 }
 
-.marp-slide.theme-organization .marp-header {
+.marp-slide.theme-organization-green .marp-header {
   top: 20px;
   left: 50px;
   right: 50px;
@@ -92,7 +92,7 @@
   opacity: 1;
 }
 
-.marp-slide.theme-organization .marp-footer {
+.marp-slide.theme-organization-green .marp-footer {
   font-size: 11px;
   color: #64748b;
   opacity: 1;
@@ -102,7 +102,7 @@
 }
 
 /* 結論・強調帯 (> 引用ブロック) */
-.marp-slide.theme-organization .marp-inner blockquote {
+.marp-slide.theme-organization-green .marp-inner blockquote {
   background: #064e3b;
   color: #ffffff;
   border: none;
@@ -114,11 +114,11 @@
   font-size: 0.96em;
 }
 
-.marp-slide.theme-organization .marp-inner blockquote p {
+.marp-slide.theme-organization-green .marp-inner blockquote p {
   margin: 0;
 }
 
-.marp-slide.theme-organization .marp-inner blockquote code {
+.marp-slide.theme-organization-green .marp-inner blockquote code {
   background: #ecfdf5;
   color: #064e3b;
   padding: 2px 8px;
@@ -129,12 +129,12 @@
 }
 
 /* 表紙 (cover) */
-.marp-slide.theme-organization.class-cover {
+.marp-slide.theme-organization-green.class-cover {
   background: radial-gradient(circle at 78% 28%, #10b981 0%, #047857 45%, #022c22 100%);
   color: #ffffff;
 }
 
-.marp-slide.theme-organization.class-cover .marp-inner {
+.marp-slide.theme-organization-green.class-cover .marp-inner {
   justify-content: center;
   align-items: flex-start;
   text-align: left;
@@ -142,14 +142,14 @@
   position: relative;
 }
 
-.marp-slide.theme-organization.class-cover .marp-inner h1 {
+.marp-slide.theme-organization-green.class-cover .marp-inner h1 {
   color: #ffffff;
   font-size: 2.15em;
   line-height: 1.28;
   margin: 0;
 }
 
-.marp-slide.theme-organization.class-cover .marp-inner p {
+.marp-slide.theme-organization-green.class-cover .marp-inner p {
   position: absolute;
   left: 64px;
   bottom: 68px;
@@ -159,29 +159,29 @@
   line-height: 1.6;
 }
 
-.marp-slide.theme-organization.class-cover .marp-footer {
+.marp-slide.theme-organization-green.class-cover .marp-footer {
   color: #a7f3d0;
 }
 
 /* 目次ページ (toc) */
-.marp-slide.theme-organization.class-toc {
+.marp-slide.theme-organization-green.class-toc {
   background: #f1f3f6;
 }
 
-.marp-slide.theme-organization.class-toc .marp-inner h2 {
+.marp-slide.theme-organization-green.class-toc .marp-inner h2 {
   color: #065f46;
   font-size: 1.45em;
   margin-bottom: 0.8em;
 }
 
-.marp-slide.theme-organization.class-toc .marp-inner > ol,
-.marp-slide.theme-organization.class-toc .marp-inner > ul {
+.marp-slide.theme-organization-green.class-toc .marp-inner > ol,
+.marp-slide.theme-organization-green.class-toc .marp-inner > ul {
   margin: 16px 0 28px 110px;
   font-size: 1.06em;
   line-height: 2.05;
 }
 
-.marp-slide.theme-organization.class-toc .marp-inner blockquote {
+.marp-slide.theme-organization-green.class-toc .marp-inner blockquote {
   background: transparent;
   color: #64748b;
   text-align: left;
@@ -193,23 +193,23 @@
 }
 
 /* セクション区切り (section) */
-.marp-slide.theme-organization.class-section {
+.marp-slide.theme-organization-green.class-section {
   background: #d8eae2;
 }
 
-.marp-slide.theme-organization.class-section .marp-inner {
+.marp-slide.theme-organization-green.class-section .marp-inner {
   justify-content: center;
   padding: 56px 64px;
 }
 
-.marp-slide.theme-organization.class-section .marp-inner h2 {
+.marp-slide.theme-organization-green.class-section .marp-inner h2 {
   color: #065f46;
   font-size: 1.65em;
   margin: 0;
 }
 
 /* エグゼクティブサマリー (summary): 番号付きリストを2カラムKPI枠として表示 */
-.marp-slide.theme-organization.class-summary .marp-inner > ol {
+.marp-slide.theme-organization-green.class-summary .marp-inner > ol {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
@@ -218,7 +218,7 @@
   margin: 12px 0 4px;
 }
 
-.marp-slide.theme-organization.class-summary .marp-inner > ol > li {
+.marp-slide.theme-organization-green.class-summary .marp-inner > ol > li {
   border: 1.5px solid #cbd5e1;
   border-radius: 4px;
   padding: 12px 16px;
@@ -229,7 +229,7 @@
   margin: 0;
 }
 
-.marp-slide.theme-organization.class-summary .marp-inner > ol > li strong {
+.marp-slide.theme-organization-green.class-summary .marp-inner > ol > li strong {
   display: block;
   font-size: 1.55em;
   font-weight: 800;
@@ -238,8 +238,8 @@
 }
 
 /* 2カラム / 3カラムカード (cols-2 / cols-3) */
-.marp-slide.theme-organization.class-cols-2 .marp-inner > ul,
-.marp-slide.theme-organization.class-cols-3 .marp-inner > ul {
+.marp-slide.theme-organization-green.class-cols-2 .marp-inner > ul,
+.marp-slide.theme-organization-green.class-cols-3 .marp-inner > ul {
   display: grid;
   gap: 14px;
   list-style: none;
@@ -247,16 +247,16 @@
   margin: 10px 0 4px;
 }
 
-.marp-slide.theme-organization.class-cols-2 .marp-inner > ul {
+.marp-slide.theme-organization-green.class-cols-2 .marp-inner > ul {
   grid-template-columns: repeat(2, 1fr);
 }
 
-.marp-slide.theme-organization.class-cols-3 .marp-inner > ul {
+.marp-slide.theme-organization-green.class-cols-3 .marp-inner > ul {
   grid-template-columns: repeat(3, 1fr);
 }
 
-.marp-slide.theme-organization.class-cols-2 .marp-inner > ul > li,
-.marp-slide.theme-organization.class-cols-3 .marp-inner > ul > li {
+.marp-slide.theme-organization-green.class-cols-2 .marp-inner > ul > li,
+.marp-slide.theme-organization-green.class-cols-3 .marp-inner > ul > li {
   background: #ecfdf5;
   padding: 16px 18px;
   border-radius: 4px;
@@ -265,8 +265,8 @@
   margin: 0;
 }
 
-.marp-slide.theme-organization.class-cols-2 .marp-inner > ul > li strong:first-child,
-.marp-slide.theme-organization.class-cols-3 .marp-inner > ul > li strong:first-child {
+.marp-slide.theme-organization-green.class-cols-2 .marp-inner > ul > li strong:first-child,
+.marp-slide.theme-organization-green.class-cols-3 .marp-inner > ul > li strong:first-child {
   display: block;
   color: #065f46;
   font-size: 1.12em;
@@ -275,14 +275,14 @@
 }
 
 /* テーブル & 注目列強調 (focus-table) */
-.marp-slide.theme-organization .marp-inner table {
+.marp-slide.theme-organization-green .marp-inner table {
   border-collapse: collapse;
   width: 100%;
   font-size: 0.82em;
   margin: 4px 0;
 }
 
-.marp-slide.theme-organization .marp-inner th {
+.marp-slide.theme-organization-green .marp-inner th {
   background: #eef2f6;
   color: #1e293b;
   border: none;
@@ -292,30 +292,30 @@
   text-align: left;
 }
 
-.marp-slide.theme-organization .marp-inner td {
+.marp-slide.theme-organization-green .marp-inner td {
   border: none;
   border-bottom: 1px dotted #cbd5e1;
   padding: 8px 10px;
 }
 
-.marp-slide.theme-organization.class-focus-table .marp-inner th,
-.marp-slide.theme-organization.class-focus-table .marp-inner td {
+.marp-slide.theme-organization-green.class-focus-table .marp-inner th,
+.marp-slide.theme-organization-green.class-focus-table .marp-inner td {
   padding: 8px 10px;
 }
 
-.marp-slide.theme-organization.class-focus-table .marp-inner th:last-child {
+.marp-slide.theme-organization-green.class-focus-table .marp-inner th:last-child {
   background: #064e3b;
   color: #ffffff;
 }
 
-.marp-slide.theme-organization.class-focus-table .marp-inner td:last-child {
+.marp-slide.theme-organization-green.class-focus-table .marp-inner td:last-child {
   background: #d1fae5;
   color: #065f46;
   font-weight: 700;
 }
 
 /* Mermaid図のスタイル統一＆途切れ防止 */
-.marp-slide.theme-organization .marp-inner .mermaid-wrap {
+.marp-slide.theme-organization-green .marp-inner .mermaid-wrap {
   margin: 4px 0;
   padding: 2px 0;
   flex-shrink: 0;
@@ -323,126 +323,126 @@
   border: none;
 }
 
-.marp-slide.theme-organization .marp-inner .mermaid-wrap svg {
+.marp-slide.theme-organization-green .marp-inner .mermaid-wrap svg {
   max-height: 260px;
   width: auto;
   max-width: 100%;
 }
 
-.marp-slide.theme-organization .marp-inner .mermaid-wrap svg.mindmapDiagram {
+.marp-slide.theme-organization-green .marp-inner .mermaid-wrap svg.mindmapDiagram {
   width: 100%;
   max-height: 280px;
 }
 
 /* Mermaid グラフ（pie / quadrant / xychart）の文字視認性向上 */
-.marp-slide.theme-organization .mermaid-wrap .pieTitleText {
+.marp-slide.theme-organization-green .mermaid-wrap .pieTitleText {
   font-size: 22px !important;
   font-weight: 700 !important;
   fill: #0f172a !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .legend text {
+.marp-slide.theme-organization-green .mermaid-wrap .legend text {
   font-size: 20px !important;
   font-weight: 600 !important;
   fill: #1e293b !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap text.slice {
+.marp-slide.theme-organization-green .mermaid-wrap text.slice {
   font-size: 20px !important;
   font-weight: 700 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap circle.pieOuterCircle {
+.marp-slide.theme-organization-green .mermaid-wrap circle.pieOuterCircle {
   stroke: none !important;
   stroke-width: 0 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap path.pieCircle {
+.marp-slide.theme-organization-green .mermaid-wrap path.pieCircle {
   stroke: #ffffff !important;
   stroke-width: 3px !important;
   opacity: 1 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap svg text {
+.marp-slide.theme-organization-green .mermaid-wrap svg text {
   font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif !important;
 }
 
 /* Quadrant Chart のスタイル統一 */
-.marp-slide.theme-organization .mermaid-wrap g.title text {
+.marp-slide.theme-organization-green .mermaid-wrap g.title text {
   font-weight: 700 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap g.quadrants g.quadrant text {
+.marp-slide.theme-organization-green .mermaid-wrap g.quadrants g.quadrant text {
   font-weight: 700 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap g.labels text {
+.marp-slide.theme-organization-green .mermaid-wrap g.labels text {
   font-weight: 600 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap g.data-points g.data-point circle {
+.marp-slide.theme-organization-green .mermaid-wrap g.data-points g.data-point circle {
   stroke: #ffffff !important;
   stroke-width: 2.5px !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap g.data-points g.data-point text {
+.marp-slide.theme-organization-green .mermaid-wrap g.data-points g.data-point text {
   font-weight: 600 !important;
 }
 
 /* Radar Chart のスタイル統一 */
-.marp-slide.theme-organization .mermaid-wrap .radarTitle {
+.marp-slide.theme-organization-green .mermaid-wrap .radarTitle {
   font-size: 26px !important;
   font-weight: 700 !important;
   fill: #065f46 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .radarAxisLabel {
+.marp-slide.theme-organization-green .mermaid-wrap .radarAxisLabel {
   font-size: 24px !important;
   font-weight: 700 !important;
   fill: #0f172a !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .radarLegendText {
+.marp-slide.theme-organization-green .mermaid-wrap .radarLegendText {
   font-size: 22px !important;
   font-weight: 600 !important;
   fill: #1e293b !important;
 }
 
 /* Venn Diagram のスタイル統一 */
-.marp-slide.theme-organization .marp-inner .mermaid-wrap svg:has(.venn-sets) {
+.marp-slide.theme-organization-green .marp-inner .mermaid-wrap svg:has(.venn-sets) {
   max-height: 325px;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .venn-title {
+.marp-slide.theme-organization-green .mermaid-wrap .venn-title {
   font-size: 24px !important;
   font-weight: 700 !important;
   fill: #065f46 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .venn-circle text {
+.marp-slide.theme-organization-green .mermaid-wrap .venn-circle text {
   font-size: 20px !important;
   font-weight: 700 !important;
   fill: #0f172a !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .venn-intersection text {
+.marp-slide.theme-organization-green .mermaid-wrap .venn-intersection text {
   font-size: 15px !important;
   font-weight: 700 !important;
   fill: #0f172a !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .venn-text-node,
-.marp-slide.theme-organization .mermaid-wrap .venn-text-node-fo {
+.marp-slide.theme-organization-green .mermaid-wrap .venn-text-node,
+.marp-slide.theme-organization-green .mermaid-wrap .venn-text-node-fo {
   font-size: 16px !important;
   font-weight: 700 !important;
   color: #0f172a !important;
 }
 
 /* Flowchart / State / Class ノード統一 */
-.marp-slide.theme-organization .mermaid-wrap .node rect,
-.marp-slide.theme-organization .mermaid-wrap .node polygon,
-.marp-slide.theme-organization .mermaid-wrap .node circle,
-.marp-slide.theme-organization .mermaid-wrap .statediagram-state rect {
+.marp-slide.theme-organization-green .mermaid-wrap .node rect,
+.marp-slide.theme-organization-green .mermaid-wrap .node polygon,
+.marp-slide.theme-organization-green .mermaid-wrap .node circle,
+.marp-slide.theme-organization-green .mermaid-wrap .statediagram-state rect {
   fill: #ecfdf5 !important;
   stroke: #065f46 !important;
   stroke-width: 1.6px !important;
@@ -450,15 +450,15 @@
   ry: 6px;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .nodeLabel,
-.marp-slide.theme-organization .mermaid-wrap .nodeLabel p,
-.marp-slide.theme-organization .mermaid-wrap .nodeLabel span {
+.marp-slide.theme-organization-green .mermaid-wrap .nodeLabel,
+.marp-slide.theme-organization-green .mermaid-wrap .nodeLabel p,
+.marp-slide.theme-organization-green .mermaid-wrap .nodeLabel span {
   color: #0f172a !important;
   font-weight: 600 !important;
   font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .cluster rect {
+.marp-slide.theme-organization-green .mermaid-wrap .cluster rect {
   fill: #ffffff !important;
   stroke: #6ee7b7 !important;
   stroke-width: 1.2px !important;
@@ -466,70 +466,70 @@
 }
 
 /* エッジ・矢印・ラベル */
-.marp-slide.theme-organization .mermaid-wrap .flowchart-link,
-.marp-slide.theme-organization .mermaid-wrap path.path,
-.marp-slide.theme-organization .mermaid-wrap .transition {
+.marp-slide.theme-organization-green .mermaid-wrap .flowchart-link,
+.marp-slide.theme-organization-green .mermaid-wrap path.path,
+.marp-slide.theme-organization-green .mermaid-wrap .transition {
   stroke: #059669 !important;
   stroke-width: 1.8px !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap marker path {
+.marp-slide.theme-organization-green .mermaid-wrap marker path {
   fill: #059669 !important;
   stroke: #059669 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .edgeLabel,
-.marp-slide.theme-organization .mermaid-wrap .edgeLabel rect,
-.marp-slide.theme-organization .mermaid-wrap .edgeLabel .labelBkg {
+.marp-slide.theme-organization-green .mermaid-wrap .edgeLabel,
+.marp-slide.theme-organization-green .mermaid-wrap .edgeLabel rect,
+.marp-slide.theme-organization-green .mermaid-wrap .edgeLabel .labelBkg {
   background-color: #f8fafc !important;
   fill: #f8fafc !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .edgeLabel span,
-.marp-slide.theme-organization .mermaid-wrap .edgeLabel p {
+.marp-slide.theme-organization-green .mermaid-wrap .edgeLabel span,
+.marp-slide.theme-organization-green .mermaid-wrap .edgeLabel p {
   color: #065f46 !important;
   font-weight: 600 !important;
 }
 
 /* Sequence Diagram 統一 */
-.marp-slide.theme-organization .mermaid-wrap rect.actor {
+.marp-slide.theme-organization-green .mermaid-wrap rect.actor {
   fill: #064e3b !important;
   stroke: #064e3b !important;
   rx: 6px;
   ry: 6px;
 }
 
-.marp-slide.theme-organization .mermaid-wrap text.actor,
-.marp-slide.theme-organization .mermaid-wrap text.actor tspan {
+.marp-slide.theme-organization-green .mermaid-wrap text.actor,
+.marp-slide.theme-organization-green .mermaid-wrap text.actor tspan {
   fill: #ffffff !important;
   font-size: 13px !important;
   font-weight: 600 !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .actor-line {
+.marp-slide.theme-organization-green .mermaid-wrap .actor-line {
   stroke: #cbd5e1 !important;
   stroke-dasharray: 4 4;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .messageLine0,
-.marp-slide.theme-organization .mermaid-wrap .messageLine1 {
+.marp-slide.theme-organization-green .mermaid-wrap .messageLine0,
+.marp-slide.theme-organization-green .mermaid-wrap .messageLine1 {
   stroke: #059669 !important;
   stroke-width: 1.8px !important;
 }
 
-.marp-slide.theme-organization .mermaid-wrap .messageText {
+.marp-slide.theme-organization-green .mermaid-wrap .messageText {
   fill: #1e293b !important;
   font-weight: 600 !important;
 }
 
 /* 本文中の単独画像の中央配置 */
-.marp-slide.theme-organization .marp-inner p > img {
+.marp-slide.theme-organization-green .marp-inner p > img {
   display: block;
   margin: 4px auto;
 }
 
 /* 4図解グリッド (mermaid-grid) */
-.marp-slide.theme-organization.class-mermaid-grid .marp-inner {
+.marp-slide.theme-organization-green.class-mermaid-grid .marp-inner {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto 1fr 1fr auto;
@@ -537,17 +537,17 @@
   align-items: stretch;
 }
 
-.marp-slide.theme-organization.class-mermaid-grid .marp-inner > h2 {
+.marp-slide.theme-organization-green.class-mermaid-grid .marp-inner > h2 {
   grid-column: 1 / -1;
   margin-bottom: 0;
 }
 
-.marp-slide.theme-organization.class-mermaid-grid .marp-inner > blockquote {
+.marp-slide.theme-organization-green.class-mermaid-grid .marp-inner > blockquote {
   grid-column: 1 / -1;
   margin-top: 2px;
 }
 
-.marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap {
+.marp-slide.theme-organization-green.class-mermaid-grid .marp-inner .mermaid-wrap {
   margin: 0;
   padding: 2px 4px;
   overflow: hidden;
@@ -560,30 +560,30 @@
   justify-content: center;
 }
 
-.marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg {
+.marp-slide.theme-organization-green.class-mermaid-grid .marp-inner .mermaid-wrap svg {
   display: block;
   width: 100%;
   height: 154px;
   max-height: 154px;
 }
 
-.marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="gantt"] {
+.marp-slide.theme-organization-green.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="gantt"] {
   transform: scale(1.16);
   transform-origin: center 10%;
 }
 
-.marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="timeline"] {
+.marp-slide.theme-organization-green.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="timeline"] {
   transform: scale(1.22);
   transform-origin: center 45%;
 }
 
-.marp-slide.theme-organization.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="journey"] {
+.marp-slide.theme-organization-green.class-mermaid-grid .marp-inner .mermaid-wrap svg[aria-roledescription="journey"] {
   transform: scale(1.22);
   transform-origin: center 10%;
 }
 
 /* 画像・SVGグリッド (svg-grid: 1〜4枚対応、奇数枚の最終要素は全幅表示) */
-.marp-slide.theme-organization.class-svg-grid .marp-inner {
+.marp-slide.theme-organization-green.class-svg-grid .marp-inner {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -591,21 +591,21 @@
   align-items: stretch;
 }
 
-.marp-slide.theme-organization.class-svg-grid .marp-inner:has(> p:nth-of-type(3)) {
+.marp-slide.theme-organization-green.class-svg-grid .marp-inner:has(> p:nth-of-type(3)) {
   grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.05fr) auto;
 }
 
-.marp-slide.theme-organization.class-svg-grid .marp-inner > h2 {
+.marp-slide.theme-organization-green.class-svg-grid .marp-inner > h2 {
   grid-column: 1 / -1;
   margin-bottom: 0;
 }
 
-.marp-slide.theme-organization.class-svg-grid .marp-inner > blockquote {
+.marp-slide.theme-organization-green.class-svg-grid .marp-inner > blockquote {
   grid-column: 1 / -1;
   margin-top: 2px;
 }
 
-.marp-slide.theme-organization.class-svg-grid .marp-inner > p {
+.marp-slide.theme-organization-green.class-svg-grid .marp-inner > p {
   margin: 0;
   padding: 6px;
   background: transparent;
@@ -621,11 +621,11 @@
   box-sizing: border-box;
 }
 
-.marp-slide.theme-organization.class-svg-grid .marp-inner > p:nth-of-type(odd):last-of-type {
+.marp-slide.theme-organization-green.class-svg-grid .marp-inner > p:nth-of-type(odd):last-of-type {
   grid-column: 1 / -1;
 }
 
-.marp-slide.theme-organization.class-svg-grid .marp-inner > p > img {
+.marp-slide.theme-organization-green.class-svg-grid .marp-inner > p > img {
   display: block;
   width: auto;
   max-width: 100%;
@@ -635,6 +635,6 @@
   margin: 0;
 }
 
-.marp-slide.theme-organization.class-svg-grid .marp-inner:not(:has(> p:nth-of-type(3))) > p > img {
+.marp-slide.theme-organization-green.class-svg-grid .marp-inner:not(:has(> p:nth-of-type(3))) > p > img {
   max-height: 290px;
 }

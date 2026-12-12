@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: organization
+theme: organization-green
 paginate: true
 header: ""
 footer: "© XXX Systems Inc. 2026"

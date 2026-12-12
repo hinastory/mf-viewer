@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: organization
+theme: organization-green
 paginate: true
 footer: "MF Viewer — Overflow Check Sample (Temporary)"
 ---
