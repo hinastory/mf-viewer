@@ -13,6 +13,7 @@
     el.outlineDock.classList.toggle('collapsed', !show);
     el.outlineEdgeToggle.textContent = show ? '‹' : '›';
     el.outlineEdgeToggle.title = show ? 'アウトラインを閉じる' : 'アウトラインを開く';
+    if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
   }
 
   let marpOverflowTimer = null;
@@ -181,6 +182,7 @@
     if (el.outlineDock) el.outlineDock.classList.add('hidden');
     if (el.outlineList) el.outlineList.innerHTML = '';
     hideMarpOverflowBadge();
+    if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
   }
 
   if (el.outlineEdgeToggle) {

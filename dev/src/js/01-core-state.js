@@ -123,6 +123,25 @@
     compareRightPaneEl: null,
     compareClosingTimer: null,
     justOpenedSplitCompare: false,
+    paneWeights: (() => {
+      const def = { outline: 20, mainLeft: 56, compareRight: 56, vcs: 28 };
+      try {
+        const raw = localStorage.getItem('mv_pane_weights');
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && p.outline > 0 && p.mainLeft > 0 && p.compareRight > 0 && p.vcs > 0) {
+            return { outline: Number(p.outline), mainLeft: Number(p.mainLeft), compareRight: Number(p.compareRight), vcs: Number(p.vcs) };
+          }
+        }
+        const cmpRatio = Number(localStorage.getItem('mv_compare_ratio'));
+        if (cmpRatio >= 20 && cmpRatio <= 80) {
+          const pair = def.mainLeft + def.compareRight;
+          def.mainLeft = Number((pair * (cmpRatio / 100)).toFixed(2));
+          def.compareRight = Number((pair * ((100 - cmpRatio) / 100)).toFixed(2));
+        }
+      } catch (_) {}
+      return def;
+    })(),
     gitignoreMap: new Map(),
     folderSearch: {
       running: false,
@@ -323,8 +342,96 @@
     closeTopbarMoreMenu();
   });
 
+  function savePaneWeights() {
+    try {
+      localStorage.setItem('mv_pane_weights', JSON.stringify(state.paneWeights));
+      const pair = state.paneWeights.mainLeft + state.paneWeights.compareRight;
+      if (pair > 0) {
+        const pct = Math.max(20, Math.min(80, (state.paneWeights.mainLeft / pair) * 100));
+        localStorage.setItem('mv_compare_ratio', pct.toFixed(1));
+      }
+    } catch (_) {}
+  }
+
+  function getProportionalPaneState(options = {}) {
+    const appBody = document.querySelector('.app-body');
+    const totalW = appBody ? appBody.clientWidth : window.innerWidth;
+    const sidebarVisible = !!(el.sidebar && !el.sidebar.classList.contains('collapsed') && getComputedStyle(el.sidebar).display !== 'none');
+    let sidebarW = 0;
+    if (sidebarVisible) {
+      const varW = parseFloat(getComputedStyle(el.sidebar).getPropertyValue('--sidebar-w'));
+      sidebarW = Number.isFinite(varW) && varW > 0 ? varW : el.sidebar.getBoundingClientRect().width;
+    }
+    const resizerVisible = !!(el.sidebarResizer && getComputedStyle(el.sidebarResizer).display !== 'none');
+    const resizerW = resizerVisible ? (el.sidebarResizer.getBoundingClientRect().width || 5) : 0;
+    const availW = Math.max(320, totalW - sidebarW - resizerW);
+
+    const outlineOpen = !!(el.outlineDock && !el.outlineDock.classList.contains('hidden') && !el.outlineDock.classList.contains('collapsed'));
+    const rightPane = el.contentArea ? el.contentArea.querySelector(':scope > .compare-split > .compare-pane-right') : null;
+    const compareOpen = options.compareClosing ? false : !!(rightPane && !rightPane.classList.contains('is-collapsed'));
+    const vcsOpen = !!(el.vcsDock && !el.vcsDock.classList.contains('hidden'));
+    return { availW, outlineOpen, compareOpen, vcsOpen, rightPane };
+  }
+
+  function applyProportionalPaneWidths(options = {}) {
+    if (document.body.classList.contains('presentation-mode')) return;
+    const { availW, outlineOpen, compareOpen, vcsOpen, rightPane } = getProportionalPaneState(options);
+    if (availW <= 0) return;
+
+    const w = state.paneWeights;
+    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0) + (vcsOpen ? w.vcs : 0);
+    if (totalWeight <= 0) return;
+
+    let outlinePx = outlineOpen ? Math.max(140, Math.round(availW * (w.outline / totalWeight))) : 0;
+    let vcsPx = vcsOpen ? Math.max(220, Math.round(availW * (w.vcs / totalWeight))) : 0;
+    const minMainTotal = compareOpen ? 400 : 220;
+    const maxSideTotal = Math.max(0, availW - minMainTotal);
+    if (outlinePx + vcsPx > maxSideTotal && (outlinePx + vcsPx) > 0) {
+      const scale = maxSideTotal / (outlinePx + vcsPx);
+      if (outlineOpen) outlinePx = Math.max(120, Math.floor(outlinePx * scale));
+      if (vcsOpen) vcsPx = Math.max(180, Math.floor(vcsPx * scale));
+    }
+
+    if (outlineOpen && el.outlineDock && !options.skipOutline) {
+      el.outlineDock.style.setProperty('--outline-w', `${outlinePx}px`);
+    }
+    if (vcsOpen && el.vcsDock && !options.skipVcs) {
+      el.vcsDock.style.setProperty('--vcs-w', `${vcsPx}px`);
+    }
+    if (compareOpen && rightPane && !options.skipCompare) {
+      const pair = w.mainLeft + w.compareRight;
+      if (pair > 0) {
+        const rightPct = Math.max(20, Math.min(80, (w.compareRight / pair) * 100));
+        rightPane.style.setProperty('--cmp-right-w', `${rightPct.toFixed(2)}%`);
+      }
+    }
+    if (typeof updatePresentationSlideScale === 'function') {
+      requestAnimationFrame(updatePresentationSlideScale);
+    }
+    if (typeof updateVcsRightOffset === 'function') {
+      updateVcsRightOffset();
+    }
+  }
+
+  function updatePaneWeightFromDrag(paneKey, newPx) {
+    const { availW, outlineOpen, compareOpen, vcsOpen } = getProportionalPaneState();
+    if (availW <= 0) return;
+    const w = state.paneWeights;
+    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0) + (vcsOpen ? w.vcs : 0);
+    if (totalWeight <= 0) return;
+    const pairSum = w[paneKey] + w.mainLeft;
+    const targetWeight = (newPx / availW) * totalWeight;
+    const clamped = Math.max(6, Math.min(pairSum - 10, targetWeight));
+    w[paneKey] = Number(clamped.toFixed(2));
+    w.mainLeft = Number((pairSum - w[paneKey]).toFixed(2));
+  }
+
+  window.addEventListener('resize', () => applyProportionalPaneWidths());
+
   el.toggleSidebarBtn.addEventListener('click', () => {
     el.sidebar.classList.toggle('collapsed');
+    applyProportionalPaneWidths();
+    setTimeout(() => applyProportionalPaneWidths(), 230);
   });
 
 

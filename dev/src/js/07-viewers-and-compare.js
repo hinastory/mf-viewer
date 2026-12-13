@@ -7913,19 +7913,22 @@
     }
     rightPane.classList.add('is-animating', 'is-collapsed');
     if (resizer) resizer.classList.add('is-collapsed');
+    if (typeof applyProportionalPaneWidths === 'function') {
+      applyProportionalPaneWidths({ compareClosing: true });
+    }
     state.compareClosingTimer = setTimeout(() => {
       state.compareClosingTimer = null;
       onDone();
+      if (typeof applyProportionalPaneWidths === 'function') {
+        applyProportionalPaneWidths();
+      }
     }, 220);
   }
 
   function attachCompareSplitResizer(split, leftPane, resizer, rightPane) {
-    try {
-      const savedRatio = Number(localStorage.getItem('mv_compare_ratio'));
-      if (savedRatio >= 20 && savedRatio <= 80) {
-        rightPane.style.setProperty('--cmp-right-w', `${(100 - savedRatio).toFixed(2)}%`);
-      }
-    } catch (_) {}
+    if (typeof applyProportionalPaneWidths === 'function') {
+      applyProportionalPaneWidths();
+    }
 
     let dragging = false;
     resizer.addEventListener('pointerdown', (e) => {
@@ -7945,6 +7948,11 @@
       if (rect.width <= 0) return;
       const pct = Math.max(20, Math.min(80, ((e.clientX - rect.left) / rect.width) * 100));
       rightPane.style.setProperty('--cmp-right-w', `${(100 - pct).toFixed(2)}%`);
+      if (state.paneWeights) {
+        const pair = state.paneWeights.mainLeft + state.paneWeights.compareRight;
+        state.paneWeights.mainLeft = Number((pair * (pct / 100)).toFixed(2));
+        state.paneWeights.compareRight = Number((pair * ((100 - pct) / 100)).toFixed(2));
+      }
       updatePresentationSlideScale();
     });
     const endResize = (e) => {
@@ -7957,7 +7965,14 @@
       const rect = split.getBoundingClientRect();
       if (rect.width > 0) {
         const pct = Math.max(20, Math.min(80, (leftPane.getBoundingClientRect().width / rect.width) * 100));
-        try { localStorage.setItem('mv_compare_ratio', pct.toFixed(1)); } catch (_) {}
+        if (state.paneWeights) {
+          const pair = state.paneWeights.mainLeft + state.paneWeights.compareRight;
+          state.paneWeights.mainLeft = Number((pair * (pct / 100)).toFixed(2));
+          state.paneWeights.compareRight = Number((pair * ((100 - pct) / 100)).toFixed(2));
+          if (typeof savePaneWeights === 'function') savePaneWeights();
+        } else {
+          try { localStorage.setItem('mv_compare_ratio', pct.toFixed(1)); } catch (_) {}
+        }
       }
     };
     resizer.addEventListener('pointerup', endResize);
@@ -9048,7 +9063,7 @@
   });
 
   // --- Pane Width Resize & Persistence ---
-  function initPaneResizer({ resizer, target, cssVar, storageKey, defaultW, minW, maxSavedW, resizingClassTarget = null, computeWidth }) {
+  function initPaneResizer({ resizer, target, cssVar, storageKey, defaultW, minW, maxSavedW, resizingClassTarget = null, computeWidth, onResize = null, onResizeEnd = null }) {
     if (!resizer || !target) return;
     let currentW = defaultW;
     const savedW = storage.getNum(storageKey);
@@ -9070,6 +9085,7 @@
       const newW = Math.round(computeWidth(e, target));
       currentW = newW;
       target.style.setProperty(cssVar, `${newW}px`);
+      if (onResize) onResize(newW);
     });
     window.addEventListener('mouseup', () => {
       if (!isResizing) return;
@@ -9079,6 +9095,7 @@
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
       storage.set(storageKey, currentW);
+      if (onResizeEnd) onResizeEnd(currentW);
     });
   }
 
@@ -9094,7 +9111,9 @@
     computeWidth: (e) => {
       const maxW = Math.max(240, window.innerWidth - 280);
       return Math.max(160, Math.min(maxW, e.clientX));
-    }
+    },
+    onResize: () => { if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths(); },
+    onResizeEnd: () => { if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths(); }
   });
 
   initPaneResizer({
@@ -9110,6 +9129,11 @@
       const dockLeft = dock.getBoundingClientRect().left;
       const maxW = Math.max(200, Math.min(560, window.innerWidth - dockLeft - 240));
       return Math.max(150, Math.min(maxW, e.clientX - dockLeft));
+    },
+    onResize: (newW) => { if (typeof updatePaneWeightFromDrag === 'function') updatePaneWeightFromDrag('outline', newW); },
+    onResizeEnd: () => {
+      if (typeof savePaneWeights === 'function') savePaneWeights();
+      if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
     }
   });
 

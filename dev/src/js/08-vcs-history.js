@@ -16,6 +16,7 @@
     if (el.vcsDock) el.vcsDock.classList.add('hidden');
     updateVcsBanner();
     updateVcsRightOffset();
+    if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
   }
 
   function updateVcsRightOffset() {
@@ -30,6 +31,7 @@
       el.vcsHistoryBtn.style.display = 'none';
       el.vcsDock.classList.add('hidden');
       updateVcsRightOffset();
+      if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
       return;
     }
     el.vcsHistoryBtn.style.display = 'flex';
@@ -45,6 +47,7 @@
         if (el.vcsDock) el.vcsDock.classList.remove('resizing');
       });
     }
+    if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
     updateVcsRightOffset();
     let label = '';
     if (state.vcs.hasJj && state.vcs.hasGit) {
@@ -1063,6 +1066,11 @@
       const dockRight = dock.getBoundingClientRect().right;
       const maxW = Math.max(260, Math.min(720, window.innerWidth - 260));
       return Math.max(240, Math.min(maxW, dockRight - e.clientX));
+    },
+    onResize: (newW) => { if (typeof updatePaneWeightFromDrag === 'function') updatePaneWeightFromDrag('vcs', newW); },
+    onResizeEnd: () => {
+      if (typeof savePaneWeights === 'function') savePaneWeights();
+      if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
     }
   });
   if (el.vcsDock && typeof ResizeObserver === 'function') {
