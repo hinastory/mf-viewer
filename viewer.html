@@ -358,21 +358,17 @@
     flex-shrink: 0;
   }
   .tree-row:hover { background: var(--surface-2); }
-  .tree-row.unsupported {
-    opacity: 0.62;
-  }
-  .tree-row.unsupported:hover,
-  .tree-row.unsupported.active {
-    opacity: 1;
-  }
+  .tree-row.unsupported,
   .tree-row.gitignored,
   .tree-row.gitignored.folder {
     color: var(--text-muted);
     opacity: 0.58;
   }
+  .tree-row.unsupported:hover,
   .tree-row.gitignored:hover {
     opacity: 0.85;
   }
+  .tree-row.unsupported.active,
   .tree-row.gitignored.active {
     color: var(--accent);
     opacity: 1;
@@ -7045,7 +7041,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.23.20261214083001</div>
+    <div class="about-meta">Version 0.9.23.20261214084508</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -7218,7 +7214,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <button class="dropdown-item" id="folderSearchBtn">🔍 全文検索</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="autoReloadBtn" role="menuitemcheckbox" aria-checked="true" title="フォルダ・ファイルの自動更新（2.5秒ごと）を切り替えます"><span class="auto-reload-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">✓</span><span>⚡ 自動更新</span></button>
-        <button class="dropdown-item" id="showAllFilesBtn" role="menuitemcheckbox" aria-checked="false" title="未対応のファイルも含めて左のツリーにすべて表示します"><span class="show-all-files-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>👁️ 全ファイル表示</span></button>
+        <button class="dropdown-item" id="showAllFilesBtn" role="menuitemcheckbox" aria-checked="false" title="未対応ファイルや .gitignore 対象も含めて左のツリーにすべて表示します"><span class="show-all-files-check" style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);"></span><span>👁️ 全ファイル表示</span></button>
         <div class="dropdown-divider"></div>
         <div class="dropdown-section-label">★ お気に入りフォルダ</div>
         <div id="favItemsContainer"></div>
@@ -15506,7 +15502,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.23.20261214083001\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.23.20261214084508\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16237,9 +16233,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         resetVcsState();
       }
     }
-    let firstViewable = null;
-    let firstSupported = null;
-
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     const gitignoreRaw = [];
     for (const { rel, file, handle } of entries) {
@@ -16254,12 +16247,20 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const url = URL.createObjectURL(file);
         state.blobUrls.set(norm, url);
       }
-      if (info.supported) {
-        if (!firstSupported) firstSupported = norm;
-        if (!firstViewable && !IMG_EXTS.has(info.ext)) firstViewable = norm;
-      }
     }
     state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
+    let firstViewable = null;
+    let firstSupported = null;
+    for (const [norm, info] of state.files.entries()) {
+      if (!state.showAllFiles && isIgnoredByGitignore(norm, state.gitignoreMap, false)) continue;
+      if (info.supported) {
+        if (!firstSupported) firstSupported = norm;
+        if (!firstViewable && !IMG_EXTS.has(info.ext)) {
+          firstViewable = norm;
+          break;
+        }
+      }
+    }
     if (!firstViewable) {
       firstViewable = firstSupported || (state.showAllFiles ? Array.from(state.files.keys())[0] : null);
     }
@@ -16377,7 +16378,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     // Build nested tree
     const root = { dirs: new Map(), files: [] };
     for (const [path, info] of state.files.entries()) {
-      if (!state.showAllFiles && !info.supported) continue;
+      const isIgnored = isIgnoredByGitignore(path, state.gitignoreMap, false);
+      if (!state.showAllFiles && (!info.supported || isIgnored)) continue;
       if (q && !path.toLowerCase().includes(q)) continue;
       const parts = path.split('/');
       let node = root;

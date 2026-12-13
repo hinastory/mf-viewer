@@ -172,9 +172,6 @@
         resetVcsState();
       }
     }
-    let firstViewable = null;
-    let firstSupported = null;
-
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     const gitignoreRaw = [];
     for (const { rel, file, handle } of entries) {
@@ -189,12 +186,20 @@
         const url = URL.createObjectURL(file);
         state.blobUrls.set(norm, url);
       }
-      if (info.supported) {
-        if (!firstSupported) firstSupported = norm;
-        if (!firstViewable && !IMG_EXTS.has(info.ext)) firstViewable = norm;
-      }
     }
     state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
+    let firstViewable = null;
+    let firstSupported = null;
+    for (const [norm, info] of state.files.entries()) {
+      if (!state.showAllFiles && isIgnoredByGitignore(norm, state.gitignoreMap, false)) continue;
+      if (info.supported) {
+        if (!firstSupported) firstSupported = norm;
+        if (!firstViewable && !IMG_EXTS.has(info.ext)) {
+          firstViewable = norm;
+          break;
+        }
+      }
+    }
     if (!firstViewable) {
       firstViewable = firstSupported || (state.showAllFiles ? Array.from(state.files.keys())[0] : null);
     }
@@ -312,7 +317,8 @@
     // Build nested tree
     const root = { dirs: new Map(), files: [] };
     for (const [path, info] of state.files.entries()) {
-      if (!state.showAllFiles && !info.supported) continue;
+      const isIgnored = isIgnoredByGitignore(path, state.gitignoreMap, false);
+      if (!state.showAllFiles && (!info.supported || isIgnored)) continue;
       if (q && !path.toLowerCase().includes(q)) continue;
       const parts = path.split('/');
       let node = root;

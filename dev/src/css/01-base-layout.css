@@ -348,21 +348,17 @@
     flex-shrink: 0;
   }
   .tree-row:hover { background: var(--surface-2); }
-  .tree-row.unsupported {
-    opacity: 0.62;
-  }
-  .tree-row.unsupported:hover,
-  .tree-row.unsupported.active {
-    opacity: 1;
-  }
+  .tree-row.unsupported,
   .tree-row.gitignored,
   .tree-row.gitignored.folder {
     color: var(--text-muted);
     opacity: 0.58;
   }
+  .tree-row.unsupported:hover,
   .tree-row.gitignored:hover {
     opacity: 0.85;
   }
+  .tree-row.unsupported.active,
   .tree-row.gitignored.active {
     color: var(--accent);
     opacity: 1;
