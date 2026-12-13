@@ -29,8 +29,8 @@
 
 1. **`viewer.html` を直接編集しない**
    * HTML / CSS / JavaScript の変更は必ず `dev/src/`（`template.html` / `css/*.css` / `js/*.js`）または `dev/build_viewer.py` に対して行い、`python3 dev/build_viewer.py` で `viewer.html` を再生成する。
-2. **完全オフライン・単一HTML制約を守る**
-   * 外部CDNや外部フォントへの参照を追加しない。新規ライブラリが必要な場合は `dev/libs/` に配置し、`dev/build_viewer.py` の `load_lib()` 経由で埋め込む（`</script>` エスケープ処理を維持すること）。
+2. **完全オフライン・単一HTML・CSP制約を守る**
+   * 外部CDNや外部フォントへの参照を追加しない（`template.html` の CSP でも `connect-src 'none'`・外部スクリプト/CSS/フォント禁止を強制している。外部画像 `img-src` のみ表示互換のため許可）。新規ライブラリが必要な場合は `dev/libs/` に配置し、`dev/build_viewer.py` の `load_lib()` 経由で埋め込む（`</script>` エスケープ処理を維持すること）。`server/mf-server.py` 配信時のみサーバー側で CSP を `'self'` 許可に書き換える。
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**

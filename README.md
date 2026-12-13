@@ -56,6 +56,13 @@
 * **履歴とブランチ参照**: Git（および `jj` colocate）管理下のフォルダでは「履歴表示」が有効になり、ファイル単位・リポジトリ全体のコミット履歴や他ブランチ／タグを参照できます。
 * **過去バージョンと差分比較**: 任意の時点のファイルをそのままのビューア形式でプレビューしたり、Split / Unified 形式でテキストや画像の差分を確認できます。
 
+### 仕組み上の安全性（CSPによる外部通信の強制遮断）
+
+`viewer.html` には `<meta http-equiv="Content-Security-Policy">` を組み込んでおり、ブラウザレベルで以下の制限を強制しています。
+
+* **スクリプト通信・外部コード読込の禁止**: `connect-src 'none'` と `default-src 'none'` / `script-src 'unsafe-inline'` / `style-src 'unsafe-inline'` / `font-src data:` により、`fetch`・`XMLHttpRequest`・`WebSocket` 等によるデータ送信および外部スクリプト・外部CSS・外部フォントの読み込みを強制遮断しています（`server/mf-server.py` 経由での配信時のみ、ローカルブリッジ自身の `'self'` を許可します）。
+* **Markdown内の外部画像表示のみ許可**: `img-src data: blob: https: http:` により、Markdown / Marp 内に記述された外部URL画像の表示は維持しています（`<img>` タグ経由ではスクリプトは実行されません）。
+
 ### リモートコンテナでの利用（`server/mf-server.py`）
 
 VS Code Remote などのリモートコンテナ環境では、ローカルのブラウザからコンテナ内のフォルダを直接開けないため、読み取り専用のブリッジサーバー `server/mf-server.py` を同梱しています。

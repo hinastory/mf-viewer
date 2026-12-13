@@ -26,7 +26,8 @@ flowchart TB
 ### 設計原則
 
 * **完全オフライン動作**: すべてのJavaScriptライブラリおよびCSSは `<script>` / `<style>` としてHTML内にインライン埋め込みされています。
-* **外部通信ゼロ**: ローカルファイルは `File` API / `ArrayBuffer` / `URL.createObjectURL()` を用いてブラウザメモリ上のみで処理されます。
+* **CSPによる外部通信の強制遮断**: `dev/src/template.html` に `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https: http:; font-src data:; frame-src blob: data:; object-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none';">` を設定し、スクリプトからの外部通信（`fetch` / `XHR` / `WebSocket` 等）および外部スクリプト・外部CSS・外部フォントの読み込みをブラウザレベルで強制禁止しています（利便性のため `img-src` のみ `https: http:` を許可）。`server/mf-server.py` 経由の配信時のみ、サーバー側で `script-src 'self' 'unsafe-inline'`・`connect-src 'self'` へ書き換えてローカルブリッジ通信を許可します。
+* **外部通信ゼロ（ファイル処理）**: ローカルファイルは `File` API / `ArrayBuffer` / `URL.createObjectURL()` を用いてブラウザメモリ上のみで処理されます。
 * **セキュリティ分離**: HTML / XML ファイルは `DOMParser` および `<template>` を用いてスクリプトを実行せずに静的DOMツリーとして解析・表示し、XSSや外部スクリプト実行を完全に遮断しています。
 
 ## 2. 組み込みライブラリ一覧

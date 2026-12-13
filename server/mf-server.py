@@ -3,6 +3,7 @@ import argparse
 import hmac
 import json
 import os
+import re
 import secrets
 import sys
 from http import HTTPStatus
@@ -126,6 +127,12 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
                     self.send_error(HTTPStatus.NOT_FOUND, "viewer.html not found")
                     return
                 html = viewer_path.read_text(encoding="utf-8")
+                html = re.sub(
+                    r'<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*">',
+                    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\' \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob: https: http:; font-src data:; frame-src blob: data:; object-src blob: data:; connect-src \'self\'; base-uri \'none\'; form-action \'none\';">',
+                    html,
+                    count=1,
+                )
                 tag = f'<script src="/mf-server-bridge.js?token={token}"></script>\n</body>'
                 idx = html.rfind("</body>")
                 html = (html[:idx] + tag + html[idx + 7:]) if idx != -1 else (html + "\n" + tag)
