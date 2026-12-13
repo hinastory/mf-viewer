@@ -137,6 +137,18 @@ print("node --check passed")
 * **スタイルシートプレビュー（`style/sample_design_system.css`, `style/sample_dashboard.scss`, `style/sample_theme.less`）**: `🎨 パレット & 変数` で元の表記/HEX/RGB/HSL切替・コピー、使用回数/出現行/色相順ソート、白/暗背景および任意背景色指定によるWCAGコントラスト比試算、`🔍` によるルール一覧ジャンプ、変数連鎖解決（`--*`/`$`/`@`）と未使用変数の強調表示・`未使用のみ` 絞り込み、`🌳 ルール一覧` で `@import` / `@use` / `@forward` 参照先の `👁️ プレビュー` / `↗ 開く` 連携、ネスト展開に基づく詳細度 `(a,b,c)` バッジ、`gradient`/`box-shadow`/`border-radius` プレビュー、同一ルール内重複宣言のハイライト、7行以上の長文コメント折りたたみ、クイックフィルタ（`色あり` / `変数あり` / `!important` / `重複宣言` / `@ルール`）、Raw表示・2画面比較が動作すること。
 * **全ファイル表示・拡張子なしテキスト判定・Dockerfile/Makefile（`others/no_ext_txt/`, `others/bin_test/`）**: 「ファイル」→「👁️ 全ファイル表示」のチェック切替で未対応・バイナリファイル（`.DS_Store`・`bin_test/*` 等）の表示／非表示が切り替わり、未対応ファイル選択時に中央メッセージ（説明文1行収まり）と検索・表示モード等の無効化が正しく行われること。また `no_ext_txt/` 配下の拡張子なしファイルが中身に応じて `MD` / `TXT` / `INI` / `DOCKER` / `MAKE` / `PY` / `JSON` / `XML` / `HTML` 等として自動判定され、`Dockerfile` にシンタックスハイライトが効くこと。
 
+### 3.4 ブラウザ上の保存データ初期化（初期挙動の確認）
+
+`file://` オリジン上の別ページのデータまで消さずに MF Viewer の設定・履歴・保存フォルダハンドルだけを初期状態へ戻す場合は、`viewer.html` を開いた状態で DevTools の **Console** タブから以下を実行します。
+
+```js
+Object.keys(localStorage)
+  .filter(k => k.startsWith('mv_'))
+  .forEach(k => localStorage.removeItem(k));
+indexedDB.deleteDatabase('multi_viewer_db');
+location.replace(location.href.split('#')[0]);
+```
+
 ---
 
 ## 4. 引き継ぎ・実装上の注意点
