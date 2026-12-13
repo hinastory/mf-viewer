@@ -65,6 +65,8 @@
 * **ドキュメント / Marp CSS の `@scope` 隔離**: `meta.css`・`meta.style`・Marp テーマは `@import` や `expression()` 等を除去したうえで `@scope (.md-body)` / `@scope (.marp-slide)` に閉じ込め、`:root` 変数汚染やビューア UI へのスタイル干渉（UI 偽装）を防止します。
 * **非 Markdown 形式の非実行設計**: HTML / XML は不活性パース（`DOMParser` / `<template>`）とエスケープでツリー表示し、JSON / CSV / 設定ファイル / CSS / コードはすべて `escapeHtml` / `textContent` で描画、SVG は `<img src="blob:...">`、PDF は `<iframe src="blob:...">` で隔離しているため、ファイル内のスクリプトは実行されません。
 
+上記はセキュリティ設計の概要の一部です。脅威モデル・利便性とのトレードオフ・各防御層の詳細および残存リスクの境界については、[ガイド 第7章「セキュリティ設計と安全性ポリシー（多層防御アーキテクチャ）」](./samples/01_guide.md#7-セキュリティ設計と安全性ポリシー多層防御アーキテクチャ)をご参照ください。
+
 ### リモートコンテナでの利用（`server/mf-server.py`）
 
 VS Code Remote などのリモートコンテナ環境では、ローカルのブラウザからコンテナ内のフォルダを直接開けないため、読み取り専用のブリッジサーバー `server/mf-server.py` を同梱しています。
