@@ -721,6 +721,77 @@
       return commits;
     }
 
+    async function getLogPage({ limit = 30, path = null, maxScan = 300, startOid = null, cursor = null } = {}) {
+      let rootOid = startOid;
+      if (!rootOid && !cursor) {
+        const head = await getHeadInfo();
+        rootOid = head.oid;
+      }
+      if (!rootOid && !cursor) return { commits: [], nextCursor: null, hasMore: false };
+
+      const visited = cursor ? cursor.visited : new Set();
+      const queue = cursor ? cursor.queue : [rootOid];
+      const commits = [];
+      let scanned = 0;
+
+      while (queue.length && commits.length < limit && scanned < maxScan) {
+        let bestIdx = 0;
+        if (queue.length > 1) {
+          let bestTs = -1;
+          for (let i = 0; i < queue.length; i++) {
+            try {
+              const c = await readCommit(queue[i]);
+              if (c.timestamp > bestTs) {
+                bestTs = c.timestamp;
+                bestIdx = i;
+              }
+            } catch (_) {}
+          }
+        }
+        const oid = queue.splice(bestIdx, 1)[0];
+        if (visited.has(oid)) continue;
+        visited.add(oid);
+        scanned++;
+
+        let commit;
+        try {
+          commit = await readCommit(oid);
+        } catch (_) {
+          continue;
+        }
+        for (const p of commit.parents) {
+          if (!visited.has(p)) queue.push(p);
+        }
+
+        if (!path) {
+          commits.push(commit);
+          continue;
+        }
+
+        const curEntry = await findPathInTree(commit.tree, path);
+        const parentOid = commit.parents[0] || null;
+        let parentEntry = null;
+        if (parentOid) {
+          try {
+            const pCommit = await readCommit(parentOid);
+            parentEntry = await findPathInTree(pCommit.tree, path);
+          } catch (_) {}
+        }
+        const curBlob = curEntry ? curEntry.oid : null;
+        const prevBlob = parentEntry ? parentEntry.oid : null;
+        if (curBlob !== prevBlob) {
+          let status = 'M';
+          if (!prevBlob && curBlob) status = 'A';
+          else if (prevBlob && !curBlob) status = 'D';
+          commits.push({ ...commit, fileStatus: status, fileBlobOid: curBlob });
+        }
+      }
+
+      const hasMore = queue.length > 0;
+      const nextCursor = hasMore ? { visited, queue } : null;
+      return { commits, nextCursor, hasMore };
+    }
+
     function invalidateCache() {
       packsCache = null;
       fs.clearDirCache();
@@ -730,6 +801,7 @@
       getHeadInfo,
       listRefs,
       getLog,
+      getLogPage,
       readCommit,
       readFileAtCommit,
       getCommitChangedFiles,

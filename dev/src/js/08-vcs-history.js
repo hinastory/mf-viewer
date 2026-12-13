@@ -824,36 +824,164 @@
     });
   }
 
+  let vcsRepoObserver = null;
+  let vcsRepoScrollHandler = null;
+  let vcsRepoLoadSession = 0;
+
+  function cleanupVcsRepoInfiniteScroll() {
+    vcsRepoLoadSession++;
+    if (vcsRepoObserver) {
+      vcsRepoObserver.disconnect();
+      vcsRepoObserver = null;
+    }
+    if (vcsRepoScrollHandler && el.vcsDockBody) {
+      el.vcsDockBody.removeEventListener('scroll', vcsRepoScrollHandler);
+      vcsRepoScrollHandler = null;
+    }
+  }
+
   async function renderVcsRepoScope({ refBannerHtml, bindBackHeadBtn, refsMap, startOid }) {
-    const commits = await state.vcs.reader.getLog({ limit: 30, startOid });
+    cleanupVcsRepoInfiniteScroll();
+    const session = vcsRepoLoadSession;
+    const pageSize = 30;
+    const firstPage = await state.vcs.reader.getLogPage({ limit: pageSize, maxScan: 120, startOid });
+    if (session !== vcsRepoLoadSession) return;
+
+    const commits = [...firstPage.commits];
+    let cursor = firstPage.nextCursor;
+    let hasMore = firstPage.hasMore;
+    let loading = false;
+
     if (!commits.length) {
       el.vcsDockBody.innerHTML = refBannerHtml + `<div class="vcs-notice">コミット履歴がありません。</div>`;
       bindBackHeadBtn();
       return;
     }
+
     const diffOldOid = state.vcsMode?.type === 'diff' ? state.vcsMode.oldOid : null;
     const diffNewOid = state.vcsMode?.type === 'diff' ? state.vcsMode.newOid : null;
-    el.vcsDockBody.innerHTML = refBannerHtml + commits.map(c => renderCommitCardHtml(c, {
+    const buildCardsHtml = (list) => list.map(c => renderCommitCardHtml(c, {
       showFiles: state.vcsExpandedCommit === c.oid,
       diffRole: c.oid === diffNewOid ? 'new' : (c.oid === diffOldOid ? 'old' : null),
       refsMap
     })).join('');
+
+    el.vcsDockBody.innerHTML = refBannerHtml + buildCardsHtml(commits) + `<div class="vcs-load-sentinel" id="vcsRepoSentinel"></div>`;
     bindBackHeadBtn();
+
     const commitMap = new Map(commits.map(c => [c.oid, c]));
-    el.vcsDockBody.querySelectorAll('[data-vcs-action="toggle-files"]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const oid = btn.dataset.oid;
-        state.vcsExpandedCommit = state.vcsExpandedCommit === oid ? null : oid;
-        renderVcsDock();
+    const sentinel = document.getElementById('vcsRepoSentinel');
+
+    const updateSentinel = () => {
+      if (!sentinel) return;
+      if (loading) {
+        sentinel.innerHTML = `<span class="vcs-load-spinner"></span><span>履歴を読み込み中...</span>`;
+      } else if (hasMore) {
+        sentinel.innerHTML = `<span>スクロールでさらに読み込み...</span>`;
+      } else {
+        sentinel.innerHTML = `<span>すべての履歴を表示しました（全 ${commits.length} 件）</span>`;
+      }
+    };
+    updateSentinel();
+
+    const bindToggleFilesButtons = () => {
+      el.vcsDockBody.querySelectorAll('[data-vcs-action="toggle-files"]:not([data-bound])').forEach(btn => {
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', async () => {
+          const oid = btn.dataset.oid;
+          const commit = commitMap.get(oid);
+          const card = btn.closest('.vcs-commit-card');
+          if (!commit || !card) return;
+
+          const existing = card.querySelector('.vcs-repo-files');
+          if (existing) {
+            existing.remove();
+            btn.textContent = '📂 変更ファイルを見る';
+            if (state.vcsExpandedCommit === oid) state.vcsExpandedCommit = null;
+            return;
+          }
+
+          el.vcsDockBody.querySelectorAll('.vcs-commit-card .vcs-repo-files').forEach(openEl => {
+            const openCard = openEl.closest('.vcs-commit-card');
+            const openBtn = openCard?.querySelector('[data-vcs-action="toggle-files"]');
+            if (openBtn) openBtn.textContent = '📂 変更ファイルを見る';
+            openEl.remove();
+          });
+
+          state.vcsExpandedCommit = oid;
+          btn.textContent = '▲ 変更ファイルを閉じる';
+          card.insertAdjacentHTML('beforeend', `<div class="vcs-repo-files" id="vcsRepoFiles_${escapeHtml(commit.shortOid)}"><div class="vcs-notice">変更ファイルを読み込み中...</div></div>`);
+          await renderVcsRepoChangedFiles(commit);
+        });
       });
-    });
+    };
+    bindToggleFilesButtons();
+
     if (state.vcsExpandedCommit && commitMap.has(state.vcsExpandedCommit)) {
       await renderVcsRepoChangedFiles(commitMap.get(state.vcsExpandedCommit));
+    }
+
+    const loadNextPage = async () => {
+      if (session !== vcsRepoLoadSession || loading || !hasMore || !sentinel || !sentinel.isConnected) return;
+      loading = true;
+      updateSentinel();
+      try {
+        const nextPage = await state.vcs.reader.getLogPage({ limit: pageSize, maxScan: 120, cursor });
+        if (session !== vcsRepoLoadSession || !sentinel.isConnected) return;
+        cursor = nextPage.nextCursor;
+        hasMore = nextPage.hasMore;
+        if (nextPage.commits.length) {
+          commits.push(...nextPage.commits);
+          for (const c of nextPage.commits) commitMap.set(c.oid, c);
+          sentinel.insertAdjacentHTML('beforebegin', buildCardsHtml(nextPage.commits));
+          bindToggleFilesButtons();
+        }
+      } catch (err) {
+        console.warn('VCS repo loadMore warning:', err);
+        hasMore = false;
+      } finally {
+        if (session === vcsRepoLoadSession) {
+          loading = false;
+          updateSentinel();
+          if (!hasMore) {
+            if (vcsRepoObserver) { vcsRepoObserver.disconnect(); vcsRepoObserver = null; }
+            if (vcsRepoScrollHandler && el.vcsDockBody) {
+              el.vcsDockBody.removeEventListener('scroll', vcsRepoScrollHandler);
+              vcsRepoScrollHandler = null;
+            }
+          } else {
+            requestAnimationFrame(() => maybeLoadMore());
+          }
+        }
+      }
+    };
+
+    const maybeLoadMore = () => {
+      if (session !== vcsRepoLoadSession || loading || !hasMore || !el.vcsDockBody) return;
+      const remain = el.vcsDockBody.scrollHeight - el.vcsDockBody.scrollTop - el.vcsDockBody.clientHeight;
+      if (remain < 260) {
+        loadNextPage();
+      }
+    };
+
+    if (hasMore && sentinel) {
+      if (typeof IntersectionObserver === 'function') {
+        vcsRepoObserver = new IntersectionObserver((entries) => {
+          if (entries.some(e => e.isIntersecting)) {
+            loadNextPage();
+          }
+        }, { root: el.vcsDockBody, rootMargin: '0px 0px 260px 0px', threshold: 0 });
+        vcsRepoObserver.observe(sentinel);
+      }
+      vcsRepoScrollHandler = () => maybeLoadMore();
+      el.vcsDockBody.addEventListener('scroll', vcsRepoScrollHandler, { passive: true });
+      requestAnimationFrame(() => maybeLoadMore());
     }
   }
 
   async function renderVcsDock() {
     if (!el.vcsDockBody || !state.vcs) return;
+    cleanupVcsRepoInfiniteScroll();
     el.vcsScopeFileBtn?.classList.toggle('active', state.vcsScope === 'file');
     el.vcsScopeRepoBtn?.classList.toggle('active', state.vcsScope === 'repo');
 
