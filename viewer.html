@@ -6999,7 +6999,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.22.20261214061447</div>
+    <div class="about-meta">Version 0.9.22.20261214062923</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -15202,7 +15202,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.22.20261214061447\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.22.20261214062923\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17789,21 +17789,27 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return -1;
   }
 
-  function scrollToHeadingAnchor(rawHash) {
+  function findHeadingAnchorTarget(container, rawHash) {
+    if (!container) return null;
     let hash = '';
     try { hash = decodeURIComponent(rawHash || '').trim(); } catch (_) { hash = (rawHash || '').trim(); }
-    if (!hash) return;
+    if (!hash) return null;
     const targetSlug = slugifyHeading(hash);
     const targetCompact = targetSlug.replace(/-/g, '');
-    const candidates = el.contentArea.querySelectorAll('[id], .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6, .marp-inner h1, .marp-inner h2, .marp-inner h3');
+    const candidates = container.querySelectorAll('[id], .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6, .marp-inner h1, .marp-inner h2, .marp-inner h3');
     for (const node of candidates) {
       const txt = (node.textContent || '').trim();
       const nodeSlug = slugifyHeading(txt);
       if (node.id === hash || txt === hash || (targetSlug && nodeSlug === targetSlug) || (targetCompact && nodeSlug.replace(/-/g, '') === targetCompact)) {
-        node.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
+        return node;
       }
     }
+    return null;
+  }
+
+  function scrollToHeadingAnchor(rawHash) {
+    const target = findHeadingAnchorTarget(el.contentArea, rawHash);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function resolveLinkTarget(rawHref, basePath = state.activePath || '') {
@@ -18003,7 +18009,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
               const cards = grid.querySelectorAll('.slide-grid-card');
               if (cards[idx]) cards[idx].scrollIntoView({ block: 'start' });
             } else {
-              const targetEl = grid.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || grid.querySelector(`[id="${CSS.escape(anchor)}"]`);
+              const targetEl = grid.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || grid.querySelector(`[id="${CSS.escape(anchor)}"]`) || findHeadingAnchorTarget(grid, anchor);
               const card = targetEl && targetEl.closest('.slide-grid-card');
               if (card) card.scrollIntoView({ block: 'start' });
               else if (targetEl) targetEl.scrollIntoView({ block: 'start' });
@@ -18030,7 +18036,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         if (seq !== presPreviewSeq) return;
         if (anchor) {
           const decodedAnchor = safeDecodeHashPart(anchor);
-          const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`);
+          const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`) || findHeadingAnchorTarget(el.presPreviewBody, anchor);
           if (targetEl) targetEl.scrollIntoView({ block: 'start' });
         }
         return;

@@ -519,21 +519,27 @@
     return -1;
   }
 
-  function scrollToHeadingAnchor(rawHash) {
+  function findHeadingAnchorTarget(container, rawHash) {
+    if (!container) return null;
     let hash = '';
     try { hash = decodeURIComponent(rawHash || '').trim(); } catch (_) { hash = (rawHash || '').trim(); }
-    if (!hash) return;
+    if (!hash) return null;
     const targetSlug = slugifyHeading(hash);
     const targetCompact = targetSlug.replace(/-/g, '');
-    const candidates = el.contentArea.querySelectorAll('[id], .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6, .marp-inner h1, .marp-inner h2, .marp-inner h3');
+    const candidates = container.querySelectorAll('[id], .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6, .marp-inner h1, .marp-inner h2, .marp-inner h3');
     for (const node of candidates) {
       const txt = (node.textContent || '').trim();
       const nodeSlug = slugifyHeading(txt);
       if (node.id === hash || txt === hash || (targetSlug && nodeSlug === targetSlug) || (targetCompact && nodeSlug.replace(/-/g, '') === targetCompact)) {
-        node.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
+        return node;
       }
     }
+    return null;
+  }
+
+  function scrollToHeadingAnchor(rawHash) {
+    const target = findHeadingAnchorTarget(el.contentArea, rawHash);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function resolveLinkTarget(rawHref, basePath = state.activePath || '') {
@@ -733,7 +739,7 @@
               const cards = grid.querySelectorAll('.slide-grid-card');
               if (cards[idx]) cards[idx].scrollIntoView({ block: 'start' });
             } else {
-              const targetEl = grid.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || grid.querySelector(`[id="${CSS.escape(anchor)}"]`);
+              const targetEl = grid.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || grid.querySelector(`[id="${CSS.escape(anchor)}"]`) || findHeadingAnchorTarget(grid, anchor);
               const card = targetEl && targetEl.closest('.slide-grid-card');
               if (card) card.scrollIntoView({ block: 'start' });
               else if (targetEl) targetEl.scrollIntoView({ block: 'start' });
@@ -760,7 +766,7 @@
         if (seq !== presPreviewSeq) return;
         if (anchor) {
           const decodedAnchor = safeDecodeHashPart(anchor);
-          const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`);
+          const targetEl = el.presPreviewBody.querySelector(`[id="${CSS.escape(decodedAnchor)}"]`) || el.presPreviewBody.querySelector(`[id="${CSS.escape(anchor)}"]`) || findHeadingAnchorTarget(el.presPreviewBody, anchor);
           if (targetEl) targetEl.scrollIntoView({ block: 'start' });
         }
         return;
