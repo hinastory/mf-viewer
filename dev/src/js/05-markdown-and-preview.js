@@ -341,7 +341,13 @@
     const trimmed = sanitized.trim();
     if (!trimmed) return '';
     if (trimmed.startsWith(`@scope (${scopeSelector})`)) return trimmed;
-    const normalized = trimmed.replace(/(^|[,}\s])(html|body|:root)(?=[\s,{:.\[#])/gi, '$1:scope');
+    let normalized = trimmed.replace(/(^|[,}\s])(html|body|:root)(?=[\s,{:.\[#>+~)]|$)/gi, '$1:scope');
+    const targetRootMatch = String(scopeSelector).trim().match(/(\.[a-zA-Z0-9_-]+)$/);
+    if (targetRootMatch) {
+      const escapedRoot = targetRootMatch[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rootRe = new RegExp(`(^|[,}\\s])${escapedRoot}(?=[\\s,{:.\\[#>+~)]|$)`, 'g');
+      normalized = normalized.replace(rootRe, '$1:scope');
+    }
     return `@scope (${scopeSelector}) {\n${normalized}\n}`;
   }
 
