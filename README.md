@@ -56,13 +56,14 @@
 * **履歴とブランチ参照**: Git（および `jj` colocate）管理下のフォルダでは「履歴表示」が有効になり、ファイル単位・リポジトリ全体のコミット履歴や他ブランチ／タグを参照できます。
 * **過去バージョンと差分比較**: 任意の時点のファイルをそのままのビューア形式でプレビューしたり、Split / Unified 形式でテキストや画像の差分を確認できます。
 
-### 仕組み上の安全性（CSPによる外部通信の強制遮断）
+### 仕組み上の安全性（CSP・サニタイズ・CSS隔離の多層防御）
 
-`viewer.html` には `<meta http-equiv="Content-Security-Policy">` を組み込んでおり、ブラウザレベルで以下の制限を強制しています。
+`viewer.html` は第三者から受け取ったファイルや AI 生成ドキュメントを安心して開けるよう、ブラウザ強制境界と描画層サニタイズの多層防御を備えています。
 
-* **スクリプト通信・外部コード読込の禁止**: `connect-src 'none'` と `default-src 'none'` / `script-src 'unsafe-inline'` / `style-src 'unsafe-inline'` / `font-src data:` により、`fetch`・`XMLHttpRequest`・`WebSocket` 等によるデータ送信および外部スクリプト・外部CSS・外部フォントの読み込みを強制遮断しています（`server/mf-server.py` 経由での配信時のみ、ローカルブリッジ自身の `'self'` を許可します）。
-* **ファイル内スクリプトの無害化**: Markdown / Marp の描画出力は HTML サニタイザ（`<script>`・`<iframe>`・`on*` イベント属性・`javascript:` URL 等の除去）を通し、Mermaid は `securityLevel: 'strict'`、HTML / XML はスクリプトを実行しない静的 DOM 解析を行うため、第三者から受け取ったファイルを開いてもスクリプトは実行されません。
-* **Markdown内の外部画像表示のみ許可**: `img-src data: blob: https: http:` により、Markdown / Marp 内に記述された外部URL画像の表示は維持しています（`<img>` タグ経由ではスクリプトは実行されません）。
+* **CSPによる外部通信・外部コードの強制遮断**: `<meta http-equiv="Content-Security-Policy">` で `default-src 'none'` / `connect-src 'none'` / `font-src data:` / `style-src 'unsafe-inline'` を設定し、`fetch`・`XHR`・`WebSocket` 等によるデータ送信および外部スクリプト・外部CSS・外部フォントの読み込みをブラウザレベルで禁止しています（`server/mf-server.py` 経由時のみ `'self'` を許可。Markdown 内の外部画像表示のため `img-src data: blob: https: http:` のみ許可）。
+* **HTML / SVG / Mermaid のサニタイズ**: Markdown / Marp の描画出力は `DOMParser` ベースのサニタイザで `<script>`・`<iframe>`・`<foreignObject>`・SMIL アニメーション（`animate` / `set` 等）・`on*` / `ping` 属性・`javascript:` や危険な `data:` URL・`position: fixed` を除去し、Mermaid は `securityLevel: 'strict'` で描画します。
+* **ドキュメント / Marp CSS の `@scope` 隔離**: `meta.css`・`meta.style`・Marp テーマは `@import` や `expression()` 等を除去したうえで `@scope (.md-body)` / `@scope (.marp-slide)` に閉じ込め、`:root` 変数汚染やビューア UI へのスタイル干渉（UI 偽装）を防止します。
+* **非 Markdown 形式の非実行設計**: HTML / XML は不活性パース（`DOMParser` / `<template>`）とエスケープでツリー表示し、JSON / CSV / 設定ファイル / CSS / コードはすべて `escapeHtml` / `textContent` で描画、SVG は `<img src="blob:...">`、PDF は `<iframe src="blob:...">` で隔離しているため、ファイル内のスクリプトは実行されません。
 
 ### リモートコンテナでの利用（`server/mf-server.py`）
 

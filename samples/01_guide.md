@@ -50,7 +50,13 @@
   * [6.3 対応機能の全体マップ（マインドマップ）](#63-対応機能の全体マップマインドマップ)
   * [6.4 システム構成図サンプル（フローチャート）](#64-システム構成図サンプルフローチャート)
   * [6.5 表・引用・チェックリスト・数式・コード・画像](#65-表引用チェックリスト数式コード画像)
-* [7. サンプルファイル体験リンク集](#7-サンプルファイル体験リンク集)
+* [7. セキュリティ設計と安全性ポリシー（多層防御アーキテクチャ）](#7-セキュリティ設計と安全性ポリシー多層防御アーキテクチャ)
+  * [7.1 脅威モデルと設計思想（利便性と安全性の境界）](#71-脅威モデルと設計思想利便性と安全性の境界)
+  * [7.2 第1層：Content Security Policy（CSP）による強制境界](#72-第1層content-security-policycspによる強制境界)
+  * [7.3 第2層：Markdown / Marp / SVG / Mermaid の DOM サニタイズ](#73-第2層markdown--marp--svg--mermaid-の-dom-サニタイズ)
+  * [7.4 第3層：CSS Injection / UI Redressing 対策（@scope 隔離）](#74-第3層css-injection--ui-redressing-対策scope-隔離)
+  * [7.5 第4層：全フォーマット別レンダリングの非実行設計と残存リスク](#75-第4層全フォーマット別レンダリングの非実行設計と残存リスク)
+* [8. サンプルファイル体験リンク集](#8-サンプルファイル体験リンク集)
 
 ## 1. コンセプト — AI時代に必要なビューアを目指して
 
@@ -446,11 +452,79 @@ SVG 画像も同様に埋め込めます。
 
 ![w:140px](./assets/sample.svg)
 
-## 7. サンプルファイル体験リンク集
+## 7. セキュリティ設計と安全性ポリシー（多層防御アーキテクチャ）
+
+MF Viewer は、自分が書いたファイルだけでなく「第三者から受け取ったファイル」「Web やメールから保存したファイル」「AI が自動生成したドキュメント」をローカル環境で安心して開けることを目的に、**ブラウザ強制境界・DOM サニタイズ・CSS 隔離・非実行レンダリング**の 4 層からなる多層防御（Defense in Depth）を実装しています。
+
+### 7.1 脅威モデルと設計思想（利便性と安全性の境界）
+
+ローカルの単体 HTML ビューアで信頼できないファイル（Untrusted Input）を扱う場合、主要な脅威は次の 4 つに集約されます。
+
+1. **Local XSS（任意スクリプト実行）**: Markdown 内の生 HTML、SVG 内の `<script>` / `onload`、`javascript:` URL 等を介した JavaScript 実行。
+2. **データ流出・不正通信（Exfiltration）**: スクリプトによる `fetch` / `XMLHttpRequest` / `WebSocket` / `<form>` 送信、または外部フォント・外部 CSS 経由のリクエスト。
+3. **UI 偽装・クリックジャッキング（CSS Injection / UI Redressing）**: `style:` フロントマターやカスタムテーマ CSS による `:root` 変数汚染、`body` 改変、`position: fixed` によるビューア UI 全体へのオーバーレイ。
+4. **パーサ差異・混在コンテンツ悪用**: 異なる表現形式（HTML / XML / SVG / PDF / CSS / CSV）を閲覧した際の意図しない実行。
+
+MF Viewer の設計ポリシーは、**「閲覧体験の本質的な利便性を殺さず、危険な能力だけを構造的に奪う」**ことにあります。たとえば、ドキュメント内の外部 URL 画像（`https://`）まで遮断すると実務上の閲覧性が大きく損なわれるため、スクリプト実行能力を持たない `<img>` 経路のみ表示を許可し、スクリプトや外部 CSS・外部フォント・能動的通信はブラウザ機能で強制遮断する現実的な境界を引いています。
+
+### 7.2 第1層：Content Security Policy（CSP）による強制境界
+
+`viewer.html` の `<head>` には `default-src 'none'` を起点とした最小権限の `<meta http-equiv="Content-Security-Policy">` を埋め込んでいます。たとえ未知のサニタイズ回避手法（mXSS 等）でインラインスクリプト以外の外部通信や外部リソース読込が試みられても、ブラウザのネットワーク層・実行層で強制的に拒否されます。
+
+| ディレクティブ | 設定値（単体 `viewer.html`） | 防御する攻撃ベクトルと意図 |
+| :--- | :--- | :--- |
+| `default-src` | `'none'` | 未指定リソースの暗黙許可をすべて排除するフェイルセーフ基底 |
+| `connect-src` | `'none'` | `fetch` / `XHR` / `WebSocket` / `EventSource` / `sendBeacon` による外部送信を完全禁止 |
+| `script-src` | `'unsafe-inline'` | HTML 内蔵バンドルのみ実行可とし、外部 `.js` 読込を禁止（`server` 配信時は `'self'` を追加） |
+| `style-src` | `'unsafe-inline'` | 外部 CSS 読込を禁止し、CSS 経由の外部リソース取得や遅延攻撃を遮断 |
+| `font-src` | `data:` | 外部 Web フォント（WOFF/TTF）へのリクエストを遮断 |
+| `img-src` | `data: blob: https: http:` | ローカル画像・生成画像・ドキュメント内外部画像の表示を維持しつつ、`<img>` 非実行性を前提に許可 |
+| `frame-src` / `object-src` | `blob: data:` | ローカル PDF 表示用の `blob:` `<iframe>` のみ許可し、外部サイトの埋め込みを禁止 |
+| `base-uri` / `form-action` | `'none'` | `<base>` 乗っ取りによる相対パス改ざんと `<form>` による外部送信を禁止 |
+
+なお、`server/mf-server.py` を経由して配信する場合に限り、サーバー側が配信時のみ `connect-src 'self'` と `script-src 'self' 'unsafe-inline'` へ動的書き換えを行い、ローカルブリッジ通信（`127.0.0.1` 限定・起動ごとトークン認証・`Host`/`Origin` 検証・公開ルート外シンボリックリンク遮断）を許可します。単体 `viewer.html` にはサーバー用コードを一切含みません。
+
+### 7.3 第2層：Markdown / Marp / SVG / Mermaid の DOM サニタイズ
+
+CSP だけでは同一オリジン上で動く HTML 内蔵スクリプトへの「DOM 注入型 XSS」までは防げないため、Markdown / Marp の変換パイプライン（`renderMdToHtml()`）では、正規表現ではなくブラウザ標準の **`DOMParser` による不活性パース＋全ノード走査サニタイズ**（`sanitizeRenderedHtml()`）を実施しています。
+
+* **危険要素の完全除去**: `script`・`iframe`・`object`・`embed`・`applet`・`frame`・`frameset`・`base`・`meta`・`link`・`style`・フォーム系要素（`form` / `input` / `button` / `textarea` / `select` / `option`）・`noscript`・`template` に加え、SVG 経由の HTML 埋め込みや SMIL スクリプト的挙動を防ぐため `foreignobject`・`animate`・`animatemotion`・`animatetransform`・`set` を除去します。
+* **イベント・トラッキング属性の除去**: すべての `on*` イベントハンドラ、`srcdoc`、`formaction`、リンククリック時のバックグラウンド送信属性（`ping` / `attributionsrc`）を無条件で削除します。
+* **URL スキームの厳格検証**: 制御文字・空白を正規化したうえで `javascript:`・`vbscript:` を全面遮断し、`data:` スキームは **`img[src]` におけるラスター画像 MIME（`png` / `jpeg` / `gif` / `webp` / `avif` / `bmp` / `ico`）のみ**を許可します（`data:image/svg+xml` や `data:text/html` は拒否）。`srcset` / `imagesrcset` / `background` も同様に検査します。
+* **Mermaid の Strict モード**: Mermaid v11 は `securityLevel: 'strict'` で初期化しており、ダイアグラム内のクリックイベントや生 HTML 注入をエンジン側でも遮断します。
+
+### 7.4 第3層：CSS Injection / UI Redressing 対策（`@scope` 隔離）
+
+スクリプトが動かなくても、悪意ある CSS がドキュメントルートに適用されると、ビューア側の CSS 変数（`--bg` 等）の上書きや `position: fixed` による UI 偽装（ボタンのすり替え等）が可能になります。MF Viewer は以下の 2 段階でスタイルを隔離しています。
+
+1. **`sanitizeCssText()` による危険構文の無害化**: `@import` ルール、`expression()`、`-moz-binding`、危険なスキームを含む `url(...)` を除去し、`position: fixed` を `position: absolute` に置換してビューア外枠への覆いかぶさりを物理的に封じます。
+2. **`scopeDocumentCss()` による `@scope` 強制カプセル化**: 通常 Markdown の `meta.css` / `meta.style` は `@scope (.md-body)` に、Marp スライドの `theme:` / `meta.css` / `meta.style` は `@scope (.marp-slide)`（プレビュー・比較ペイン・フォルダ検索では各コンテナ配下の `.marp-slide`）に閉じ込めます。`html` / `body` / `:root` セレクタは `:scope` へ正規化され、コメントやダミー文字列による `@scope` 回避も許容しません。
+
+### 7.5 第4層：全フォーマット別レンダリングの非実行設計と残存リスク
+
+Markdown 以外の全対応フォーマットについても、原則として**「ファイル内容をライブ DOM の HTML として解釈しない」**設計を徹底しています。
+
+| フォーマット | 描画・解析アーキテクチャ | 非実行の根拠 |
+| :--- | :--- | :--- |
+| **HTML / XHTML / XML** | `DOMParser`（XML/完全HTML）または分離ドキュメント上の `<template>`（HTML断片）で解析 | 不活性ドキュメント上で構文木のみ抽出し、`escapeHtml()` / `textContent` でツリー表示するため一切実行されない |
+| **JSON / JSONL / CSV / TSV** | `JSON.parse()` / `Papa.parse()` 後にエスケープ描画 | 値・キーはすべて `escapeHtml()` / `textContent` 経由で、URL リンク化も `http(s)://` のみ許可 |
+| **INI / TOML / YAML / コード / Diff** | 独自パーサ / `hljs` 後に `textContent` / `escapeHtml()` 描画 | テキストノードまたはエスケープ済み HTML としてのみ出力 |
+| **CSS / SCSS / LESS** | 独自字句・構文解析による構造化プレビュー | `<style>` タグとしてページへ注入せず、色見本のみ個別要素の `style.background` 等へ安全に反映 |
+| **画像 / SVG** | `URL.createObjectURL()` による `<img src="blob:...">` 表示 | `<img>` コンテキスト内の SVG はブラウザ仕様によりスクリプト実行と外部サブリソース読込が禁止される |
+| **PDF** | `<iframe src="blob:...">` でブラウザ内蔵ビューアへ委譲 | ホスト側 DOM/JS からは完全に分離（なお `<iframe sandbox>` は主要ブラウザの内蔵 PDF ビューアを破壊するため不採用） |
+
+#### 意図的に残している残存リスクと境界
+
+完全性を偽らず正確な脅威評価を行えるよう、利便性とのトレードオフとして残る境界を明記します。
+
+* **画像リクエストによるパッシブ通知**: `img-src https: http:` を許可しているため、Markdown 内の外部画像 URL や CSS の `background: url(https://...)` を開いた際、画像取得の GET リクエストに伴うアクセス情報（IP アドレスや User-Agent）が画像ホスト側へ送信されます（ローカルファイル内容やスクリプトによるデータ持ち出しはできません）。
+* **PDF バイナリ解析のエンジン依存**: PDF 自体はホストページから隔離されていますが、PDF ファイル内部のバイナリパースおよび PDF 内リンクのクリック時遷移は、ご利用ブラウザ内蔵の PDF エンジン（PDFium 等）の安全性に依存します。
+
+## 8. サンプルファイル体験リンク集
 
 以下のリンクをクリックすると、同フォルダ内の各形式サンプルをそのまま開けます（ブラウザの「戻る」ボタンで本ガイドに戻れます）。
 
-### 7.1 関連サンプルファイル
+### 8.1 関連サンプルファイル
 
 * スライド資料の見本（Marp）: [02_slide.md](./02_slide.md)
 * ビジネス向け Marp スライド集（カスタムテーマ `organization-green` 使用、`organization-red` / `organization-metal` も利用可）: [01_企画提案書](./slides/01_企画提案書/01_企画提案書.md) / [02_四半期KPIレビュー](./slides/02_四半期KPIレビュー/02_四半期KPIレビュー.md) / [03_プロジェクト進捗報告](./slides/03_プロジェクト進捗報告/03_プロジェクト進捗報告.md) / [04_DX業務改善提案](./slides/04_DX業務改善提案/04_DX業務改善提案.md) / [05_社内勉強会](./slides/05_社内勉強会/05_社内勉強会.md)
@@ -467,7 +541,7 @@ SVG 画像も同様に埋め込めます。
 * 設定・定義ファイル（INI / TOML / YAML）: [settings/sample.ini](./settings/sample.ini) / [settings/sample.toml](./settings/sample.toml) / [settings/sample.yaml](./settings/sample.yaml)
 * プログラム・SQL（Python / TypeScript / SQL）: [others/sample.py](./others/sample.py) / [others/sample.ts](./others/sample.ts) / [others/sample.sql](./others/sample.sql)
 
-### 7.2 外部参考リンク
+### 8.2 外部参考リンク
 
 * [Markdown Guide](https://www.markdownguide.org/)
 * [Marp 公式サイト](https://marp.app/)
