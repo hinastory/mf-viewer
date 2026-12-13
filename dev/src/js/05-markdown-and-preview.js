@@ -308,6 +308,57 @@
     return `@scope (${scopeSelector}) {\n${normalized}\n}`;
   }
 
+  function isSafeSanitizedUrl(rawUrl, tagName, attrName) {
+    const cleaned = String(rawUrl || '').replace(/[\u0000-\u0020]+/g, '').trim();
+    if (!cleaned) return true;
+    if (/^(javascript|vbscript):/i.test(cleaned)) return false;
+    if (/^data:/i.test(cleaned)) {
+      if (tagName === 'img' && attrName === 'src') {
+        return /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp|ico);/i.test(cleaned);
+      }
+      return false;
+    }
+    return true;
+  }
+
+  function sanitizeRenderedHtml(rawHtml) {
+    if (!rawHtml) return '';
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(String(rawHtml), 'text/html');
+    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, input, button, textarea, select, option, noscript, template';
+    doc.body.querySelectorAll(blockedTags).forEach(node => node.remove());
+
+    const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'data', 'cite']);
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);
+    const elements = [];
+    let cur;
+    while ((cur = walker.nextNode())) elements.push(cur);
+
+    for (const elem of elements) {
+      const tag = (elem.tagName || '').toLowerCase();
+      const attrs = Array.from(elem.attributes || []);
+      for (const attr of attrs) {
+        const name = attr.name.toLowerCase();
+        const val = attr.value || '';
+        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+          elem.removeAttribute(attr.name);
+          continue;
+        }
+        if (urlAttrs.has(name) && !isSafeSanitizedUrl(val, tag, name)) {
+          elem.removeAttribute(attr.name);
+          continue;
+        }
+        if (name === 'style') {
+          const low = val.replace(/\/\*[\s\S]*?\*\//g, '').toLowerCase();
+          if (/expression\s*\(|javascript:|vbscript:|-moz-binding|url\s*\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i.test(low)) {
+            elem.removeAttribute(attr.name);
+          }
+        }
+      }
+    }
+    return doc.body.innerHTML;
+  }
+
   function renderMdToHtml(mdRaw, filePath) {
     const withDivs = preprocessFencedDivs(mdRaw);
     const { text, mathTokens } = protectMathAndMermaid(withDivs);
@@ -339,6 +390,7 @@
       return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" style="${style}">`;
     };
     let html = marked.parse(text, { renderer, gfm: true, breaks: false });
+    html = sanitizeRenderedHtml(html);
     html = enhanceRenderedMarkdownHtml(html);
     html = html.replace(/@@MATH_(\d+)@@/g, (_, i) => escapeHtml(mathTokens[Number(i)]));
     return html;

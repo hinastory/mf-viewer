@@ -6999,7 +6999,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.22.20261213193830</div>
+    <div class="about-meta">Version 0.9.22.20261214060822</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -13229,7 +13229,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   mermaid.initialize({
     startOnLoad: false,
     theme: 'default',
-    securityLevel: 'loose',
+    securityLevel: 'strict',
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
     flowchart: { wrappingWidth: 420, nodeSpacing: 70, rankSpacing: 65, subGraphTitleMargin: { top: 10, bottom: 8 } },
     state: { wrappingWidth: 420, nodeSpacing: 90, rankSpacing: 70 },
@@ -15202,7 +15202,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.22.20261213193830\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.22.20261214060822\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17578,6 +17578,57 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return `@scope (${scopeSelector}) {\n${normalized}\n}`;
   }
 
+  function isSafeSanitizedUrl(rawUrl, tagName, attrName) {
+    const cleaned = String(rawUrl || '').replace(/[\u0000-\u0020]+/g, '').trim();
+    if (!cleaned) return true;
+    if (/^(javascript|vbscript):/i.test(cleaned)) return false;
+    if (/^data:/i.test(cleaned)) {
+      if (tagName === 'img' && attrName === 'src') {
+        return /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp|ico);/i.test(cleaned);
+      }
+      return false;
+    }
+    return true;
+  }
+
+  function sanitizeRenderedHtml(rawHtml) {
+    if (!rawHtml) return '';
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(String(rawHtml), 'text/html');
+    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, input, button, textarea, select, option, noscript, template';
+    doc.body.querySelectorAll(blockedTags).forEach(node => node.remove());
+
+    const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'data', 'cite']);
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);
+    const elements = [];
+    let cur;
+    while ((cur = walker.nextNode())) elements.push(cur);
+
+    for (const elem of elements) {
+      const tag = (elem.tagName || '').toLowerCase();
+      const attrs = Array.from(elem.attributes || []);
+      for (const attr of attrs) {
+        const name = attr.name.toLowerCase();
+        const val = attr.value || '';
+        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+          elem.removeAttribute(attr.name);
+          continue;
+        }
+        if (urlAttrs.has(name) && !isSafeSanitizedUrl(val, tag, name)) {
+          elem.removeAttribute(attr.name);
+          continue;
+        }
+        if (name === 'style') {
+          const low = val.replace(/\/\*[\s\S]*?\*\//g, '').toLowerCase();
+          if (/expression\s*\(|javascript:|vbscript:|-moz-binding|url\s*\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i.test(low)) {
+            elem.removeAttribute(attr.name);
+          }
+        }
+      }
+    }
+    return doc.body.innerHTML;
+  }
+
   function renderMdToHtml(mdRaw, filePath) {
     const withDivs = preprocessFencedDivs(mdRaw);
     const { text, mathTokens } = protectMathAndMermaid(withDivs);
@@ -17609,6 +17660,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" style="${style}">`;
     };
     let html = marked.parse(text, { renderer, gfm: true, breaks: false });
+    html = sanitizeRenderedHtml(html);
     html = enhanceRenderedMarkdownHtml(html);
     html = html.replace(/@@MATH_(\d+)@@/g, (_, i) => escapeHtml(mathTokens[Number(i)]));
     return html;

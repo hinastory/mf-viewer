@@ -6,7 +6,7 @@
   mermaid.initialize({
     startOnLoad: false,
     theme: 'default',
-    securityLevel: 'loose',
+    securityLevel: 'strict',
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
     flowchart: { wrappingWidth: 420, nodeSpacing: 70, rankSpacing: 65, subGraphTitleMargin: { top: 10, bottom: 8 } },
     state: { wrappingWidth: 420, nodeSpacing: 90, rankSpacing: 70 },

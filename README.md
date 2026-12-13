@@ -61,6 +61,7 @@
 `viewer.html` には `<meta http-equiv="Content-Security-Policy">` を組み込んでおり、ブラウザレベルで以下の制限を強制しています。
 
 * **スクリプト通信・外部コード読込の禁止**: `connect-src 'none'` と `default-src 'none'` / `script-src 'unsafe-inline'` / `style-src 'unsafe-inline'` / `font-src data:` により、`fetch`・`XMLHttpRequest`・`WebSocket` 等によるデータ送信および外部スクリプト・外部CSS・外部フォントの読み込みを強制遮断しています（`server/mf-server.py` 経由での配信時のみ、ローカルブリッジ自身の `'self'` を許可します）。
+* **ファイル内スクリプトの無害化**: Markdown / Marp の描画出力は HTML サニタイザ（`<script>`・`<iframe>`・`on*` イベント属性・`javascript:` URL 等の除去）を通し、Mermaid は `securityLevel: 'strict'`、HTML / XML はスクリプトを実行しない静的 DOM 解析を行うため、第三者から受け取ったファイルを開いてもスクリプトは実行されません。
 * **Markdown内の外部画像表示のみ許可**: `img-src data: blob: https: http:` により、Markdown / Marp 内に記述された外部URL画像の表示は維持しています（`<img>` タグ経由ではスクリプトは実行されません）。
 
 ### リモートコンテナでの利用（`server/mf-server.py`）
