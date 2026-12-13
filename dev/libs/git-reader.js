@@ -827,7 +827,7 @@
         continue;
       }
       if (inSummary) {
-        const m = trimmed.match(/^-\s*([^:：]+)[:：]\s*(.+)$/);
+        const m = line.match(/^-\s*([^:：\n]{1,24})[:：]\s*(.*)$/);
         if (m) {
           logSections.push({ label: m[1].trim(), text: m[2].trim() });
           continue;
@@ -839,7 +839,8 @@
         }
         if (trimmed) {
           if (logSections.length) {
-            logSections[logSections.length - 1].text += ' ' + trimmed;
+            const cur = logSections[logSections.length - 1];
+            cur.text = cur.text ? `${cur.text}\n${trimmed}` : trimmed;
           } else {
             otherLines.push(line);
           }

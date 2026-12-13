@@ -5823,10 +5823,15 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     font-size: 11px;
     line-height: 1.45;
     color: var(--text);
+    min-width: 0;
   }
-  .vcs-jj-row { display: flex; gap: 5px; align-items: flex-start; }
+  .vcs-jj-row { display: flex; gap: 5px; align-items: flex-start; min-width: 0; }
   .vcs-jj-label {
     flex-shrink: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 10px;
     font-weight: 700;
     padding: 1px 5px;
@@ -5834,6 +5839,13 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     background: var(--accent-soft);
     color: var(--accent);
     margin-top: 1px;
+  }
+  .vcs-jj-text {
+    min-width: 0;
+    flex: 1;
+    white-space: pre-line;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .vcs-commit-actions {
     display: flex;
@@ -6999,7 +7011,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.23.20261214072541</div>
+    <div class="about-meta">Version 0.9.23.20261214073136</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -13182,7 +13194,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         continue;
       }
       if (inSummary) {
-        const m = trimmed.match(/^-\s*([^:：]+)[:：]\s*(.+)$/);
+        const m = line.match(/^-\s*([^:：\n]{1,24})[:：]\s*(.*)$/);
         if (m) {
           logSections.push({ label: m[1].trim(), text: m[2].trim() });
           continue;
@@ -13194,7 +13206,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         }
         if (trimmed) {
           if (logSections.length) {
-            logSections[logSections.length - 1].text += ' ' + trimmed;
+            const cur = logSections[logSections.length - 1];
+            cur.text = cur.text ? `${cur.text}\n${trimmed}` : trimmed;
           } else {
             otherLines.push(line);
           }
@@ -15387,7 +15400,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.23.20261214072541\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.23.20261214073136\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -29207,7 +29220,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   function renderCommitCardHtml(commit, { path = null, isPastActive = false, diffRole = null, showFiles = false, refsMap = null } = {}) {
     const parsed = window.MfGitReader.parseCommitMessage(commit.message);
     const jjSummaryHtml = parsed.logSections.length
-      ? `<div class="vcs-jj-summary">${parsed.logSections.map(s => `<div class="vcs-jj-row"><span class="vcs-jj-label">${escapeHtml(s.label)}</span><span>${escapeHtml(s.text)}</span></div>`).join('')}</div>`
+      ? `<div class="vcs-jj-summary">${parsed.logSections.map(s => `<div class="vcs-jj-row"><span class="vcs-jj-label">${escapeHtml(s.label)}</span><span class="vcs-jj-text">${escapeHtml(s.text)}</span></div>`).join('')}</div>`
       : '';
     const statusPill = commit.fileStatus ? `<span class="vcs-status-pill">${escapeHtml(commit.fileStatus)}</span>` : '';
     const diffRoleBadge = diffRole === 'old'

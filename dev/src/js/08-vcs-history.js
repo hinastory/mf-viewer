@@ -419,7 +419,7 @@
   function renderCommitCardHtml(commit, { path = null, isPastActive = false, diffRole = null, showFiles = false, refsMap = null } = {}) {
     const parsed = window.MfGitReader.parseCommitMessage(commit.message);
     const jjSummaryHtml = parsed.logSections.length
-      ? `<div class="vcs-jj-summary">${parsed.logSections.map(s => `<div class="vcs-jj-row"><span class="vcs-jj-label">${escapeHtml(s.label)}</span><span>${escapeHtml(s.text)}</span></div>`).join('')}</div>`
+      ? `<div class="vcs-jj-summary">${parsed.logSections.map(s => `<div class="vcs-jj-row"><span class="vcs-jj-label">${escapeHtml(s.label)}</span><span class="vcs-jj-text">${escapeHtml(s.text)}</span></div>`).join('')}</div>`
       : '';
     const statusPill = commit.fileStatus ? `<span class="vcs-status-pill">${escapeHtml(commit.fileStatus)}</span>` : '';
     const diffRoleBadge = diffRole === 'old'

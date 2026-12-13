@@ -501,10 +501,15 @@
     font-size: 11px;
     line-height: 1.45;
     color: var(--text);
+    min-width: 0;
   }
-  .vcs-jj-row { display: flex; gap: 5px; align-items: flex-start; }
+  .vcs-jj-row { display: flex; gap: 5px; align-items: flex-start; min-width: 0; }
   .vcs-jj-label {
     flex-shrink: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 10px;
     font-weight: 700;
     padding: 1px 5px;
@@ -512,6 +517,13 @@
     background: var(--accent-soft);
     color: var(--accent);
     margin-top: 1px;
+  }
+  .vcs-jj-text {
+    min-width: 0;
+    flex: 1;
+    white-space: pre-line;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .vcs-commit-actions {
     display: flex;
