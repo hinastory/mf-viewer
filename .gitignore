@@ -5,3 +5,4 @@ Desktop.ini
 *.swo
 *~
 __pycache__/
+dist/
