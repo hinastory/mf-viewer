@@ -926,7 +926,7 @@
     btn.setAttribute('role', 'menuitemcheckbox');
     btn.setAttribute('aria-checked', String(!!isActive));
     btn.classList.toggle('active', !!isActive);
-    btn.innerHTML = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);">${isActive ? '✓' : ''}</span><span>${escapeHtml(label)}</span>`;
+    btn.innerHTML = `<span>${escapeHtml(label)}</span><span style="margin-left:auto;width:16px;text-align:center;font-weight:700;color:var(--accent);flex-shrink:0;">${isActive ? '✓' : ''}</span>`;
   }
 
   function setCompareMenuBtnState(btn, isActive) {

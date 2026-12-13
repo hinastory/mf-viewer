@@ -766,7 +766,7 @@
             if (titlePath) b.title = titlePath;
             const checkSpan = `<span style="display:inline-block;width:16px;text-align:center;font-weight:700;color:var(--accent);flex-shrink:0;">${isCurrent ? '✓' : ''}</span>`;
             const origTag = isOrig ? '<span class="marp-theme-orig-tag">元</span>' : '';
-            b.innerHTML = `<span class="marp-theme-opt-left">${checkSpan}<span>${escapeHtml(name)}</span></span>${origTag}`;
+            b.innerHTML = `<span class="marp-theme-opt-left"><span>${escapeHtml(name)}</span></span><span style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;">${origTag}${checkSpan}</span>`;
             b.onclick = (ev) => {
               ev.stopPropagation();
               if (name === originalTheme || (name === 'default' && !originalTheme)) {
