@@ -332,7 +332,8 @@
       for (const f of sortedFiles) {
         const row = document.createElement('div');
         const isRightCmp = f.path === state.compareRightPath;
-        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '');
+        const isIgnored = isIgnoredByGitignore(f.path, state.gitignoreMap, false);
+        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '') + (isIgnored ? ' gitignored' : '');
         row.dataset.path = f.path;
         row.style.paddingLeft = `${depth * 14 + 22}px`;
         const displayExt = f.ext === 'dockerfile' ? 'DOCKER' : (f.ext === 'makefile' ? 'MAKE' : f.ext);
@@ -367,8 +368,9 @@
       const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
       for (const dir of sortedDirs) {
         const isCollapsed = !q && state.collapsedDirs.has(dir.path);
+        const isIgnored = isIgnoredByGitignore(dir.path, state.gitignoreMap, true);
         const row = document.createElement('div');
-        row.className = 'tree-row folder';
+        row.className = 'tree-row folder' + (isIgnored ? ' gitignored' : '');
         row.style.paddingLeft = `${depth * 14 + 8}px`;
         row.innerHTML = `
           <div class="tree-label">

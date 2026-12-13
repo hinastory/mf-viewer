@@ -365,6 +365,18 @@
   .tree-row.unsupported.active {
     opacity: 1;
   }
+  .tree-row.gitignored,
+  .tree-row.gitignored.folder {
+    color: var(--text-muted);
+    opacity: 0.58;
+  }
+  .tree-row.gitignored:hover {
+    opacity: 0.85;
+  }
+  .tree-row.gitignored.active {
+    color: var(--accent);
+    opacity: 1;
+  }
   .tree-row.active {
     background: var(--accent-soft);
     color: var(--accent);
@@ -7033,7 +7045,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.23.20261214081416</div>
+    <div class="about-meta">Version 0.9.23.20261214083001</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -15494,7 +15506,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.23.20261214081416\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.23.20261214083001\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16385,7 +16397,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       for (const f of sortedFiles) {
         const row = document.createElement('div');
         const isRightCmp = f.path === state.compareRightPath;
-        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '');
+        const isIgnored = isIgnoredByGitignore(f.path, state.gitignoreMap, false);
+        row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '') + (isIgnored ? ' gitignored' : '');
         row.dataset.path = f.path;
         row.style.paddingLeft = `${depth * 14 + 22}px`;
         const displayExt = f.ext === 'dockerfile' ? 'DOCKER' : (f.ext === 'makefile' ? 'MAKE' : f.ext);
@@ -16420,8 +16433,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
       for (const dir of sortedDirs) {
         const isCollapsed = !q && state.collapsedDirs.has(dir.path);
+        const isIgnored = isIgnoredByGitignore(dir.path, state.gitignoreMap, true);
         const row = document.createElement('div');
-        row.className = 'tree-row folder';
+        row.className = 'tree-row folder' + (isIgnored ? ' gitignored' : '');
         row.style.paddingLeft = `${depth * 14 + 8}px`;
         row.innerHTML = `
           <div class="tree-label">
@@ -30255,7 +30269,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return matched;
   }
 
-  function isIgnoredByGitignore(relPath, gitignoreMap) {
+  function isIgnoredByGitignore(relPath, gitignoreMap, isDir = false) {
     if (!gitignoreMap || gitignoreMap.size === 0) return false;
     const parts = relPath.split('/');
     const baseDirs = [''];
@@ -30273,7 +30287,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const res = evalGitignoreRules(rules, dirPrefix, true);
         if (res !== null) ignored = res;
       }
-      const fileRes = evalGitignoreRules(rules, subPath, false);
+      const fileRes = evalGitignoreRules(rules, subPath, isDir);
       if (fileRes !== null) ignored = fileRes;
     }
     return ignored;

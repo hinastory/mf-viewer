@@ -355,6 +355,18 @@
   .tree-row.unsupported.active {
     opacity: 1;
   }
+  .tree-row.gitignored,
+  .tree-row.gitignored.folder {
+    color: var(--text-muted);
+    opacity: 0.58;
+  }
+  .tree-row.gitignored:hover {
+    opacity: 0.85;
+  }
+  .tree-row.gitignored.active {
+    color: var(--accent);
+    opacity: 1;
+  }
   .tree-row.active {
     background: var(--accent-soft);
     color: var(--accent);

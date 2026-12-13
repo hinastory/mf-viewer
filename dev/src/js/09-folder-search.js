@@ -119,7 +119,7 @@
     return matched;
   }
 
-  function isIgnoredByGitignore(relPath, gitignoreMap) {
+  function isIgnoredByGitignore(relPath, gitignoreMap, isDir = false) {
     if (!gitignoreMap || gitignoreMap.size === 0) return false;
     const parts = relPath.split('/');
     const baseDirs = [''];
@@ -137,7 +137,7 @@
         const res = evalGitignoreRules(rules, dirPrefix, true);
         if (res !== null) ignored = res;
       }
-      const fileRes = evalGitignoreRules(rules, subPath, false);
+      const fileRes = evalGitignoreRules(rules, subPath, isDir);
       if (fileRes !== null) ignored = fileRes;
     }
     return ignored;
