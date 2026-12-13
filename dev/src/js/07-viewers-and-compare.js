@@ -8139,6 +8139,7 @@
       return;
     }
     if (!split || !rightPane) {
+      const savedLeftScroll = captureContentScrollState();
       split = document.createElement('div');
       split.className = 'compare-split';
 
@@ -8161,6 +8162,7 @@
         split.append(leftPane, resizer, rightPane);
         el.contentArea.appendChild(split);
         attachCompareSplitResizer(split, leftPane, resizer, rightPane);
+        restoreContentScrollState(savedLeftScroll);
         const existingBody = rightPane.querySelector(':scope > .compare-right-body');
         if (existingBody && typeof rightPane._savedScrollTop === 'number') {
           requestAnimationFrame(() => { existingBody.scrollTop = rightPane._savedScrollTop; });
@@ -8175,6 +8177,7 @@
       split.append(leftPane, resizer, rightPane);
       el.contentArea.appendChild(split);
       attachCompareSplitResizer(split, leftPane, resizer, rightPane);
+      restoreContentScrollState(savedLeftScroll);
       if (options.animate) {
         animateCompareRightIn(resizer, rightPane);
       } else {

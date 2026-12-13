@@ -829,18 +829,98 @@
     setMenuCheckBtnState(btn, '⚖️ 比較表示', isActive);
   }
 
+  function getActiveScrollTargets() {
+    const area = el.contentArea;
+    if (!area) return { mainTarget: null, innerTarget: null, innerSelector: null };
+    const leftPane = area.querySelector(':scope > .compare-split > .compare-pane-left');
+    const mainTarget = leftPane || area;
+    const innerSelectors = ['#csvTableWrap', '.json-table-wrap', '.json-tree-body', '.config-body', '.dom-tree-pane', '.style-body', '.code-viewer-wrap'];
+    let innerTarget = null;
+    let innerSelector = null;
+    for (const sel of innerSelectors) {
+      const found = mainTarget.querySelector(sel);
+      if (found && found.scrollHeight > found.clientHeight) {
+        innerTarget = found;
+        innerSelector = sel;
+        break;
+      }
+    }
+    return { mainTarget, innerTarget, innerSelector };
+  }
+
+  function captureContentScrollState() {
+    const { mainTarget, innerTarget, innerSelector } = getActiveScrollTargets();
+    const snap = (node) => {
+      if (!node) return null;
+      const max = node.scrollHeight - node.clientHeight;
+      return {
+        top: node.scrollTop,
+        ratio: max > 0 ? Math.min(1, Math.max(0, node.scrollTop / max)) : 0
+      };
+    };
+    return {
+      main: snap(mainTarget),
+      innerSelector,
+      inner: snap(innerTarget)
+    };
+  }
+
+  function restoreContentScrollState(saved) {
+    if (!saved) return;
+    const apply = () => {
+      const area = el.contentArea;
+      if (!area) return;
+      const leftPane = area.querySelector(':scope > .compare-split > .compare-pane-left');
+      const mainTarget = leftPane || area;
+      const mainMax = mainTarget ? (mainTarget.scrollHeight - mainTarget.clientHeight) : 0;
+      let fallbackRatio = 0;
+
+      if (saved.main && mainTarget && mainMax > 0) {
+        mainTarget.scrollTop = saved.main.ratio > 0 ? Math.round(saved.main.ratio * mainMax) : saved.main.top;
+      } else if (saved.main && saved.main.ratio > 0) {
+        fallbackRatio = saved.main.ratio;
+      }
+
+      if (saved.inner && saved.innerSelector) {
+        const innerTarget = mainTarget.querySelector(saved.innerSelector);
+        if (innerTarget) {
+          const innerMax = innerTarget.scrollHeight - innerTarget.clientHeight;
+          if (innerMax > 0) {
+            innerTarget.scrollTop = saved.inner.ratio > 0 ? Math.round(saved.inner.ratio * innerMax) : saved.inner.top;
+          }
+        } else if (saved.inner.ratio > 0 && mainTarget && mainMax > 0 && (!saved.main || saved.main.ratio === 0)) {
+          mainTarget.scrollTop = Math.round(saved.inner.ratio * mainMax);
+        }
+      } else if (fallbackRatio > 0 && mainTarget) {
+        const codeWrap = mainTarget.querySelector('.code-viewer-wrap');
+        if (codeWrap) {
+          const codeMax = codeWrap.scrollHeight - codeWrap.clientHeight;
+          if (codeMax > 0) codeWrap.scrollTop = Math.round(fallbackRatio * codeMax);
+        }
+      }
+    };
+    requestAnimationFrame(() => {
+      apply();
+      requestAnimationFrame(apply);
+    });
+  }
+
   function addCompareAndRawMenuItems({ isRaw, onRedraw }) {
     const cmpBtn = document.createElement('button');
     setCompareMenuBtnState(cmpBtn, state.splitCompare && !isRaw);
     cmpBtn.onclick = (e) => {
       e.stopPropagation();
+      const saved = captureContentScrollState();
       if (state.splitCompare) {
         setSplitCompare(false);
-        animateCompareRightOut(() => onRedraw());
+        animateCompareRightOut(async () => {
+          await Promise.resolve(onRedraw());
+          restoreContentScrollState(saved);
+        });
       } else {
         state.justOpenedSplitCompare = !state.compareRightPath;
         setSplitCompare(true);
-        onRedraw();
+        Promise.resolve(onRedraw()).then(() => restoreContentScrollState(saved));
       }
     };
     addSubbarMenuBtn(cmpBtn);
@@ -849,8 +929,9 @@
     setMenuCheckBtnState(rawBtn, '📝 Raw表示', isRaw);
     rawBtn.onclick = (e) => {
       e.stopPropagation();
+      const saved = captureContentScrollState();
       setShowRaw(!isRaw);
-      onRedraw();
+      Promise.resolve(onRedraw()).then(() => restoreContentScrollState(saved));
     };
     addSubbarMenuBtn(rawBtn);
   }

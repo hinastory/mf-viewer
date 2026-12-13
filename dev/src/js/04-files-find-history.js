@@ -1254,16 +1254,10 @@
   async function openFile(path, options = {}) {
     const isVirtual = !!options.virtualFile;
     const preserve = !!options.preserveViewState;
-    const prevContentScroll = preserve ? el.contentArea.scrollTop : 0;
-    const prevCsvWrap = preserve ? document.getElementById('csvTableWrap') : null;
-    const prevCsvScroll = prevCsvWrap ? prevCsvWrap.scrollTop : 0;
+    const prevScroll = preserve ? captureContentScrollState() : null;
     const restoreScroll = () => {
       if (!preserve) return;
-      requestAnimationFrame(() => {
-        el.contentArea.scrollTop = prevContentScroll;
-        const cw = document.getElementById('csvTableWrap');
-        if (cw && prevCsvScroll) cw.scrollTop = prevCsvScroll;
-      });
+      restoreContentScrollState(prevScroll);
     };
 
     const seq = ++state.openSeq;
