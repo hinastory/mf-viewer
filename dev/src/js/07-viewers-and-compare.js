@@ -8236,7 +8236,7 @@
       closeBtn.onclick = () => closeCompareRightPane();
       actionsDiv.appendChild(closeBtn);
       headerEl.append(titleDiv, actionsDiv);
-      bodyEl.innerHTML = `<div class="unsupported-wrap"><div class="empty-state unsupported-state"><div class="unsupported-icon" aria-hidden="true">📎</div><h2>このファイルはプレビューに対応していません</h2><p class="unsupported-name">${escapeHtml(fname)}</p><p>未対応のファイル形式、またはバイナリファイルのため表示できません。</p></div></div>`;
+      bodyEl.innerHTML = `<div class="unsupported-wrap"><div class="empty-state unsupported-state"><div class="unsupported-icon" aria-hidden="true">📎</div><h2>このファイル形式には対応していません</h2><p class="unsupported-name">${escapeHtml(fname)}</p><p>未対応のファイル形式、またはバイナリファイルのため表示できません。</p></div></div>`;
       return;
     }
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported);
