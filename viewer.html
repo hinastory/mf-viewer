@@ -6999,7 +6999,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.22.20261214071224</div>
+    <div class="about-meta">Version 0.9.22.20261214071604</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -13347,13 +13347,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     compareClosingTimer: null,
     justOpenedSplitCompare: false,
     paneWeights: (() => {
-      const def = { outline: 20, mainLeft: 56, compareRight: 56, vcs: 28 };
+      const def = { outline: 20, mainLeft: 56, compareRight: 56 };
       try {
         const raw = localStorage.getItem('mv_pane_weights');
         if (raw) {
           const p = JSON.parse(raw);
-          if (p && p.outline > 0 && p.mainLeft > 0 && p.compareRight > 0 && p.vcs > 0) {
-            return { outline: Number(p.outline), mainLeft: Number(p.mainLeft), compareRight: Number(p.compareRight), vcs: Number(p.vcs) };
+          if (p && p.outline > 0 && p.mainLeft > 0 && p.compareRight > 0) {
+            return { outline: Number(p.outline), mainLeft: Number(p.mainLeft), compareRight: Number(p.compareRight) };
           }
         }
         const cmpRatio = Number(localStorage.getItem('mv_compare_ratio'));
@@ -13587,39 +13587,40 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     const resizerVisible = !!(el.sidebarResizer && getComputedStyle(el.sidebarResizer).display !== 'none');
     const resizerW = resizerVisible ? (el.sidebarResizer.getBoundingClientRect().width || 5) : 0;
-    const availW = Math.max(320, totalW - sidebarW - resizerW);
+
+    const vcsOpen = !!(el.vcsDock && !el.vcsDock.classList.contains('hidden'));
+    let vcsW = 0;
+    if (vcsOpen) {
+      const varVcs = parseFloat(getComputedStyle(el.vcsDock).getPropertyValue('--vcs-w'));
+      vcsW = Number.isFinite(varVcs) && varVcs > 0 ? varVcs : (el.vcsDock.getBoundingClientRect().width || 340);
+    }
+
+    const availW = Math.max(280, totalW - sidebarW - resizerW - vcsW);
 
     const outlineOpen = !!(el.outlineDock && !el.outlineDock.classList.contains('hidden') && !el.outlineDock.classList.contains('collapsed'));
     const rightPane = el.contentArea ? el.contentArea.querySelector(':scope > .compare-split > .compare-pane-right') : null;
     const compareOpen = options.compareClosing ? false : !!(rightPane && !rightPane.classList.contains('is-collapsed'));
-    const vcsOpen = !!(el.vcsDock && !el.vcsDock.classList.contains('hidden'));
-    return { availW, outlineOpen, compareOpen, vcsOpen, rightPane };
+    return { availW, outlineOpen, compareOpen, rightPane };
   }
 
   function applyProportionalPaneWidths(options = {}) {
     if (document.body.classList.contains('presentation-mode')) return;
-    const { availW, outlineOpen, compareOpen, vcsOpen, rightPane } = getProportionalPaneState(options);
+    const { availW, outlineOpen, compareOpen, rightPane } = getProportionalPaneState(options);
     if (availW <= 0) return;
 
     const w = state.paneWeights;
-    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0) + (vcsOpen ? w.vcs : 0);
+    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0);
     if (totalWeight <= 0) return;
 
     let outlinePx = outlineOpen ? Math.max(140, Math.round(availW * (w.outline / totalWeight))) : 0;
-    let vcsPx = vcsOpen ? Math.max(220, Math.round(availW * (w.vcs / totalWeight))) : 0;
     const minMainTotal = compareOpen ? 400 : 220;
     const maxSideTotal = Math.max(0, availW - minMainTotal);
-    if (outlinePx + vcsPx > maxSideTotal && (outlinePx + vcsPx) > 0) {
-      const scale = maxSideTotal / (outlinePx + vcsPx);
-      if (outlineOpen) outlinePx = Math.max(120, Math.floor(outlinePx * scale));
-      if (vcsOpen) vcsPx = Math.max(180, Math.floor(vcsPx * scale));
+    if (outlinePx > maxSideTotal) {
+      outlinePx = Math.max(120, maxSideTotal);
     }
 
     if (outlineOpen && el.outlineDock && !options.skipOutline) {
       el.outlineDock.style.setProperty('--outline-w', `${outlinePx}px`);
-    }
-    if (vcsOpen && el.vcsDock && !options.skipVcs) {
-      el.vcsDock.style.setProperty('--vcs-w', `${vcsPx}px`);
     }
     if (compareOpen && rightPane && !options.skipCompare) {
       const pair = w.mainLeft + w.compareRight;
@@ -13631,16 +13632,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (typeof updatePresentationSlideScale === 'function') {
       requestAnimationFrame(updatePresentationSlideScale);
     }
-    if (typeof updateVcsRightOffset === 'function') {
-      updateVcsRightOffset();
-    }
   }
 
   function updatePaneWeightFromDrag(paneKey, newPx) {
-    const { availW, outlineOpen, compareOpen, vcsOpen } = getProportionalPaneState();
+    const { availW, outlineOpen, compareOpen } = getProportionalPaneState();
     if (availW <= 0) return;
     const w = state.paneWeights;
-    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0) + (vcsOpen ? w.vcs : 0);
+    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0);
     if (totalWeight <= 0) return;
     const pairSum = w[paneKey] + w.mainLeft;
     const targetWeight = (newPx / availW) * totalWeight;
@@ -13654,7 +13652,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   el.toggleSidebarBtn.addEventListener('click', () => {
     el.sidebar.classList.toggle('collapsed');
     applyProportionalPaneWidths();
-    setTimeout(() => applyProportionalPaneWidths(), 230);
   });
 
 
@@ -15390,7 +15387,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.22.20261214071224\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.22.20261214071604\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -29858,11 +29855,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const maxW = Math.max(260, Math.min(720, window.innerWidth - 260));
       return Math.max(240, Math.min(maxW, dockRight - e.clientX));
     },
-    onResize: (newW) => { if (typeof updatePaneWeightFromDrag === 'function') updatePaneWeightFromDrag('vcs', newW); },
-    onResizeEnd: () => {
-      if (typeof savePaneWeights === 'function') savePaneWeights();
-      if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
-    }
+    onResize: () => { if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths(); },
+    onResizeEnd: () => { if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths(); }
   });
   if (el.vcsDock && typeof ResizeObserver === 'function') {
     new ResizeObserver(() => updateVcsRightOffset()).observe(el.vcsDock);

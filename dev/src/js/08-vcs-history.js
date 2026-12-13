@@ -1067,11 +1067,8 @@
       const maxW = Math.max(260, Math.min(720, window.innerWidth - 260));
       return Math.max(240, Math.min(maxW, dockRight - e.clientX));
     },
-    onResize: (newW) => { if (typeof updatePaneWeightFromDrag === 'function') updatePaneWeightFromDrag('vcs', newW); },
-    onResizeEnd: () => {
-      if (typeof savePaneWeights === 'function') savePaneWeights();
-      if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths();
-    }
+    onResize: () => { if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths(); },
+    onResizeEnd: () => { if (typeof applyProportionalPaneWidths === 'function') applyProportionalPaneWidths(); }
   });
   if (el.vcsDock && typeof ResizeObserver === 'function') {
     new ResizeObserver(() => updateVcsRightOffset()).observe(el.vcsDock);

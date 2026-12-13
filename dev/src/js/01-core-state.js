@@ -124,13 +124,13 @@
     compareClosingTimer: null,
     justOpenedSplitCompare: false,
     paneWeights: (() => {
-      const def = { outline: 20, mainLeft: 56, compareRight: 56, vcs: 28 };
+      const def = { outline: 20, mainLeft: 56, compareRight: 56 };
       try {
         const raw = localStorage.getItem('mv_pane_weights');
         if (raw) {
           const p = JSON.parse(raw);
-          if (p && p.outline > 0 && p.mainLeft > 0 && p.compareRight > 0 && p.vcs > 0) {
-            return { outline: Number(p.outline), mainLeft: Number(p.mainLeft), compareRight: Number(p.compareRight), vcs: Number(p.vcs) };
+          if (p && p.outline > 0 && p.mainLeft > 0 && p.compareRight > 0) {
+            return { outline: Number(p.outline), mainLeft: Number(p.mainLeft), compareRight: Number(p.compareRight) };
           }
         }
         const cmpRatio = Number(localStorage.getItem('mv_compare_ratio'));
@@ -364,39 +364,40 @@
     }
     const resizerVisible = !!(el.sidebarResizer && getComputedStyle(el.sidebarResizer).display !== 'none');
     const resizerW = resizerVisible ? (el.sidebarResizer.getBoundingClientRect().width || 5) : 0;
-    const availW = Math.max(320, totalW - sidebarW - resizerW);
+
+    const vcsOpen = !!(el.vcsDock && !el.vcsDock.classList.contains('hidden'));
+    let vcsW = 0;
+    if (vcsOpen) {
+      const varVcs = parseFloat(getComputedStyle(el.vcsDock).getPropertyValue('--vcs-w'));
+      vcsW = Number.isFinite(varVcs) && varVcs > 0 ? varVcs : (el.vcsDock.getBoundingClientRect().width || 340);
+    }
+
+    const availW = Math.max(280, totalW - sidebarW - resizerW - vcsW);
 
     const outlineOpen = !!(el.outlineDock && !el.outlineDock.classList.contains('hidden') && !el.outlineDock.classList.contains('collapsed'));
     const rightPane = el.contentArea ? el.contentArea.querySelector(':scope > .compare-split > .compare-pane-right') : null;
     const compareOpen = options.compareClosing ? false : !!(rightPane && !rightPane.classList.contains('is-collapsed'));
-    const vcsOpen = !!(el.vcsDock && !el.vcsDock.classList.contains('hidden'));
-    return { availW, outlineOpen, compareOpen, vcsOpen, rightPane };
+    return { availW, outlineOpen, compareOpen, rightPane };
   }
 
   function applyProportionalPaneWidths(options = {}) {
     if (document.body.classList.contains('presentation-mode')) return;
-    const { availW, outlineOpen, compareOpen, vcsOpen, rightPane } = getProportionalPaneState(options);
+    const { availW, outlineOpen, compareOpen, rightPane } = getProportionalPaneState(options);
     if (availW <= 0) return;
 
     const w = state.paneWeights;
-    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0) + (vcsOpen ? w.vcs : 0);
+    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0);
     if (totalWeight <= 0) return;
 
     let outlinePx = outlineOpen ? Math.max(140, Math.round(availW * (w.outline / totalWeight))) : 0;
-    let vcsPx = vcsOpen ? Math.max(220, Math.round(availW * (w.vcs / totalWeight))) : 0;
     const minMainTotal = compareOpen ? 400 : 220;
     const maxSideTotal = Math.max(0, availW - minMainTotal);
-    if (outlinePx + vcsPx > maxSideTotal && (outlinePx + vcsPx) > 0) {
-      const scale = maxSideTotal / (outlinePx + vcsPx);
-      if (outlineOpen) outlinePx = Math.max(120, Math.floor(outlinePx * scale));
-      if (vcsOpen) vcsPx = Math.max(180, Math.floor(vcsPx * scale));
+    if (outlinePx > maxSideTotal) {
+      outlinePx = Math.max(120, maxSideTotal);
     }
 
     if (outlineOpen && el.outlineDock && !options.skipOutline) {
       el.outlineDock.style.setProperty('--outline-w', `${outlinePx}px`);
-    }
-    if (vcsOpen && el.vcsDock && !options.skipVcs) {
-      el.vcsDock.style.setProperty('--vcs-w', `${vcsPx}px`);
     }
     if (compareOpen && rightPane && !options.skipCompare) {
       const pair = w.mainLeft + w.compareRight;
@@ -408,16 +409,13 @@
     if (typeof updatePresentationSlideScale === 'function') {
       requestAnimationFrame(updatePresentationSlideScale);
     }
-    if (typeof updateVcsRightOffset === 'function') {
-      updateVcsRightOffset();
-    }
   }
 
   function updatePaneWeightFromDrag(paneKey, newPx) {
-    const { availW, outlineOpen, compareOpen, vcsOpen } = getProportionalPaneState();
+    const { availW, outlineOpen, compareOpen } = getProportionalPaneState();
     if (availW <= 0) return;
     const w = state.paneWeights;
-    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0) + (vcsOpen ? w.vcs : 0);
+    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0);
     if (totalWeight <= 0) return;
     const pairSum = w[paneKey] + w.mainLeft;
     const targetWeight = (newPx / availW) * totalWeight;
@@ -431,7 +429,6 @@
   el.toggleSidebarBtn.addEventListener('click', () => {
     el.sidebar.classList.toggle('collapsed');
     applyProportionalPaneWidths();
-    setTimeout(() => applyProportionalPaneWidths(), 230);
   });
 
 
