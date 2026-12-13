@@ -667,7 +667,7 @@
 
     if (!canReuseSingleSlideUi) {
       resetSubbarAll();
-      clearOutline();
+      if (state.mdShowRaw) clearOutline();
       state.activeMarpSlides = null;
     }
     updateScrollTopBtn();
@@ -832,11 +832,11 @@
       hideMarpNotesUI();
       const html = renderMdToHtml(body, filePath);
       el.contentArea.innerHTML = `<div class="md-body">${html}</div>`;
-      await finalizeDiagramsAndMath(el.contentArea);
       buildMarkdownOutline();
       syncPresCanvas();
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md');
       restoreOrMountCompareRightPane();
+      await finalizeDiagramsAndMath(el.contentArea);
       return;
     }
 

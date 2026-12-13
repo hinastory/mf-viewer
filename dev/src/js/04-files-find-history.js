@@ -1346,7 +1346,9 @@
       : '';
     updateFileMeta(info.file.size, null);
     resetSubbarAll();
-    clearOutline();
+    if (!info.supported || (info.ext !== 'md' && info.ext !== 'markdown')) {
+      clearOutline();
+    }
     state.activeDocPrintHeader = true;
     if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
 
