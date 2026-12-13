@@ -632,7 +632,12 @@
     }
     const fname = filePath.split('/').pop() || filePath;
     if (el.presPreviewTitle) el.presPreviewTitle.textContent = fname;
-    if (el.presPreviewPath) el.presPreviewPath.textContent = anchor ? `${filePath}#${anchor}` : filePath;
+    const decodedAnchorDisplay = anchor ? safeDecodeHashPart(anchor) : '';
+    const displayPath = decodedAnchorDisplay ? `${filePath}#${decodedAnchorDisplay}` : filePath;
+    if (el.presPreviewPath) {
+      el.presPreviewPath.textContent = displayPath;
+      el.presPreviewPath.title = displayPath;
+    }
     if (el.presPreviewBadge) el.presPreviewBadge.textContent = (info.ext || 'FILE').toUpperCase();
     el.presPreviewBody.innerHTML = '<div class="viewer-loading"><div class="loading-spinner"></div><div>プレビューを読み込み中...</div></div>';
     el.presPreviewBody.scrollTop = 0;
