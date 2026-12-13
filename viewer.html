@@ -6999,7 +6999,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.22.20261214060822</div>
+    <div class="about-meta">Version 0.9.22.20261214061447</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -15202,7 +15202,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.22.20261214060822\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.22.20261214061447\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17571,10 +17571,24 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return result;
   }
 
+  function sanitizeCssText(cssText) {
+    if (!cssText) return '';
+    let out = String(cssText);
+    out = out.replace(/@import\s+(?:url\([^)]*\)|['"][^'"]*['"])[^;]*;?/gi, '');
+    out = out.replace(/expression\s*\([^)]*\)/gi, 'none');
+    out = out.replace(/-moz-binding\s*:[^;}\n]+;?/gi, '');
+    out = out.replace(/url\s*\(\s*['"]?\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^)]*\)/gi, 'none');
+    out = out.replace(/position\s*:\s*fixed\b/gi, 'position: absolute');
+    return out;
+  }
+
   function scopeDocumentCss(cssText, scopeSelector = '.md-body') {
     if (!cssText) return '';
-    if (cssText.includes(scopeSelector)) return cssText;
-    const normalized = cssText.replace(/(^|[,}\s])(html|body|:root)(?=[\s,{:.\[#])/gi, '$1:scope');
+    const sanitized = sanitizeCssText(cssText);
+    const trimmed = sanitized.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith(`@scope (${scopeSelector})`)) return trimmed;
+    const normalized = trimmed.replace(/(^|[,}\s])(html|body|:root)(?=[\s,{:.\[#])/gi, '$1:scope');
     return `@scope (${scopeSelector}) {\n${normalized}\n}`;
   }
 
@@ -17595,10 +17609,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!rawHtml) return '';
     const parser = new DOMParser();
     const doc = parser.parseFromString(String(rawHtml), 'text/html');
-    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, input, button, textarea, select, option, noscript, template';
+    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, input, button, textarea, select, option, noscript, template, foreignobject, animate, animatemotion, animatetransform, set';
     doc.body.querySelectorAll(blockedTags).forEach(node => node.remove());
 
-    const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'data', 'cite']);
+    const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'data', 'cite', 'background']);
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);
     const elements = [];
     let cur;
@@ -17610,7 +17624,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       for (const attr of attrs) {
         const name = attr.name.toLowerCase();
         const val = attr.value || '';
-        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' || name === 'ping' || name === 'attributionsrc') {
+          elem.removeAttribute(attr.name);
+          continue;
+        }
+        if ((name === 'srcset' || name === 'imagesrcset') && /(?:javascript|vbscript|data:(?!image\/(?:png|jpe?g|gif|webp|avif|bmp|ico);))/i.test(val.replace(/[\u0000-\u0020]+/g, ''))) {
           elem.removeAttribute(attr.name);
           continue;
         }
@@ -17622,6 +17640,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           const low = val.replace(/\/\*[\s\S]*?\*\//g, '').toLowerCase();
           if (/expression\s*\(|javascript:|vbscript:|-moz-binding|url\s*\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i.test(low)) {
             elem.removeAttribute(attr.name);
+          } else if (/position\s*:\s*fixed\b/i.test(low)) {
+            elem.setAttribute(attr.name, val.replace(/position\s*:\s*fixed\b/gi, 'position: absolute'));
           }
         }
       }
@@ -17948,7 +17968,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           }
           if (combinedCss) {
             presPreviewStyleEl = document.createElement('style');
-            presPreviewStyleEl.textContent = combinedCss;
+            presPreviewStyleEl.textContent = scopeDocumentCss(combinedCss, '#presPreviewBody .marp-slide');
             document.head.appendChild(presPreviewStyleEl);
           }
           const slidesRaw = splitMarpSlides(body);
@@ -18831,18 +18851,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     let combinedCss = '';
     if (!state.mdShowRaw && useSlide && effectiveMeta.theme) {
-      combinedCss += await loadMarpThemeCss(effectiveMeta.theme, filePath);
+      const themeCss = await loadMarpThemeCss(effectiveMeta.theme, filePath);
       if (state.activePath !== filePath) return;
+      if (themeCss) {
+        combinedCss += scopeDocumentCss(themeCss, '.marp-slide');
+      }
     }
     if (!state.mdShowRaw && meta.css) {
       const docCss = await loadDocumentCssFiles(meta.css, filePath);
       if (state.activePath !== filePath) return;
       if (docCss) {
-        combinedCss += (combinedCss ? '\n' : '') + (useSlide ? docCss : scopeDocumentCss(docCss, '.md-body'));
+        combinedCss += (combinedCss ? '\n' : '') + scopeDocumentCss(docCss, useSlide ? '.marp-slide' : '.md-body');
       }
     }
     if (!state.mdShowRaw && meta.style) {
-      const inlineStyle = useSlide ? meta.style : scopeDocumentCss(meta.style, '.md-body');
+      const inlineStyle = scopeDocumentCss(meta.style, useSlide ? '.marp-slide' : '.md-body');
       combinedCss += (combinedCss ? '\n' : '') + inlineStyle;
     }
 
@@ -27795,7 +27818,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             if (seq !== state.compareRightSeq || !bodyEl.isConnected) return;
             if (themeCss) {
               const styleEl = document.createElement('style');
-              styleEl.textContent = themeCss;
+              styleEl.textContent = scopeDocumentCss(themeCss, '#compareRightBody .marp-slide');
               bodyEl.prepend(styleEl);
             }
           }
@@ -30111,7 +30134,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         }
         if (combinedCss) {
           const stEl = document.createElement('style');
-          stEl.textContent = combinedCss;
+          stEl.textContent = scopeDocumentCss(combinedCss, '#folderSearchPreviewBody .marp-slide');
           document.head.appendChild(stEl);
           state.folderSearch.styleEl = stEl;
         }

@@ -28,7 +28,7 @@ flowchart TB
 * **完全オフライン動作**: すべてのJavaScriptライブラリおよびCSSは `<script>` / `<style>` としてHTML内にインライン埋め込みされています。
 * **CSPによる外部通信の強制遮断**: `dev/src/template.html` に `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https: http:; font-src data:; frame-src blob: data:; object-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none';">` を設定し、スクリプトからの外部通信（`fetch` / `XHR` / `WebSocket` 等）および外部スクリプト・外部CSS・外部フォントの読み込みをブラウザレベルで強制禁止しています（利便性のため `img-src` のみ `https: http:` を許可）。`server/mf-server.py` 経由の配信時のみ、サーバー側で `script-src 'self' 'unsafe-inline'`・`connect-src 'self'` へ書き換えてローカルブリッジ通信を許可します。
 * **外部通信ゼロ（ファイル処理）**: ローカルファイルは `File` API / `ArrayBuffer` / `URL.createObjectURL()` を用いてブラウザメモリ上のみで処理されます。
-* **セキュリティ分離**: HTML / XML ファイルは `DOMParser` および `<template>` を用いてスクリプトを実行せずに静的DOMツリーとして解析・表示し、Markdown / Marp の出力も `sanitizeRenderedHtml()`（`DOMParser` 解析・`<script>`/`<iframe>`/`on*` 属性/`javascript:` URL 除去）を通して XSS や外部スクリプト実行を遮断しています。
+* **セキュリティ分離**: HTML / XML ファイルは `DOMParser` および `<template>` を用いてスクリプトを実行せずに静的DOMツリーとして解析・表示し、Markdown / Marp の出力も `sanitizeRenderedHtml()`（`DOMParser` 解析・`<script>`/`<iframe>`/`<foreignObject>`/`animate`/`on*`/`ping` 属性/`javascript:` URL・`position: fixed` 除去）を通して XSS や UI 偽装を遮断しています。さらに、`meta.css` / `meta.style` / Marp テーマ CSS もすべて `sanitizeCssText()` + `scopeDocumentCss()` により `@import` 除去と `@scope (.md-body)` / `@scope (.marp-slide)` への閉じ込めを行い、ビューア UI へのスタイル干渉を防止しています。
 
 ## 2. 組み込みライブラリ一覧
 

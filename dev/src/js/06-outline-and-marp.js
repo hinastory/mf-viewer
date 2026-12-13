@@ -628,18 +628,21 @@
 
     let combinedCss = '';
     if (!state.mdShowRaw && useSlide && effectiveMeta.theme) {
-      combinedCss += await loadMarpThemeCss(effectiveMeta.theme, filePath);
+      const themeCss = await loadMarpThemeCss(effectiveMeta.theme, filePath);
       if (state.activePath !== filePath) return;
+      if (themeCss) {
+        combinedCss += scopeDocumentCss(themeCss, '.marp-slide');
+      }
     }
     if (!state.mdShowRaw && meta.css) {
       const docCss = await loadDocumentCssFiles(meta.css, filePath);
       if (state.activePath !== filePath) return;
       if (docCss) {
-        combinedCss += (combinedCss ? '\n' : '') + (useSlide ? docCss : scopeDocumentCss(docCss, '.md-body'));
+        combinedCss += (combinedCss ? '\n' : '') + scopeDocumentCss(docCss, useSlide ? '.marp-slide' : '.md-body');
       }
     }
     if (!state.mdShowRaw && meta.style) {
-      const inlineStyle = useSlide ? meta.style : scopeDocumentCss(meta.style, '.md-body');
+      const inlineStyle = scopeDocumentCss(meta.style, useSlide ? '.marp-slide' : '.md-body');
       combinedCss += (combinedCss ? '\n' : '') + inlineStyle;
     }
 

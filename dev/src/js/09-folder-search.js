@@ -488,7 +488,7 @@
         }
         if (combinedCss) {
           const stEl = document.createElement('style');
-          stEl.textContent = combinedCss;
+          stEl.textContent = scopeDocumentCss(combinedCss, '#folderSearchPreviewBody .marp-slide');
           document.head.appendChild(stEl);
           state.folderSearch.styleEl = stEl;
         }

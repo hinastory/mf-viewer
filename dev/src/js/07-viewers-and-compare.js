@@ -8384,7 +8384,7 @@
             if (seq !== state.compareRightSeq || !bodyEl.isConnected) return;
             if (themeCss) {
               const styleEl = document.createElement('style');
-              styleEl.textContent = themeCss;
+              styleEl.textContent = scopeDocumentCss(themeCss, '#compareRightBody .marp-slide');
               bodyEl.prepend(styleEl);
             }
           }

@@ -301,10 +301,24 @@
     return result;
   }
 
+  function sanitizeCssText(cssText) {
+    if (!cssText) return '';
+    let out = String(cssText);
+    out = out.replace(/@import\s+(?:url\([^)]*\)|['"][^'"]*['"])[^;]*;?/gi, '');
+    out = out.replace(/expression\s*\([^)]*\)/gi, 'none');
+    out = out.replace(/-moz-binding\s*:[^;}\n]+;?/gi, '');
+    out = out.replace(/url\s*\(\s*['"]?\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^)]*\)/gi, 'none');
+    out = out.replace(/position\s*:\s*fixed\b/gi, 'position: absolute');
+    return out;
+  }
+
   function scopeDocumentCss(cssText, scopeSelector = '.md-body') {
     if (!cssText) return '';
-    if (cssText.includes(scopeSelector)) return cssText;
-    const normalized = cssText.replace(/(^|[,}\s])(html|body|:root)(?=[\s,{:.\[#])/gi, '$1:scope');
+    const sanitized = sanitizeCssText(cssText);
+    const trimmed = sanitized.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith(`@scope (${scopeSelector})`)) return trimmed;
+    const normalized = trimmed.replace(/(^|[,}\s])(html|body|:root)(?=[\s,{:.\[#])/gi, '$1:scope');
     return `@scope (${scopeSelector}) {\n${normalized}\n}`;
   }
 
@@ -325,10 +339,10 @@
     if (!rawHtml) return '';
     const parser = new DOMParser();
     const doc = parser.parseFromString(String(rawHtml), 'text/html');
-    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, input, button, textarea, select, option, noscript, template';
+    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, input, button, textarea, select, option, noscript, template, foreignobject, animate, animatemotion, animatetransform, set';
     doc.body.querySelectorAll(blockedTags).forEach(node => node.remove());
 
-    const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'data', 'cite']);
+    const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'data', 'cite', 'background']);
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);
     const elements = [];
     let cur;
@@ -340,7 +354,11 @@
       for (const attr of attrs) {
         const name = attr.name.toLowerCase();
         const val = attr.value || '';
-        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' || name === 'ping' || name === 'attributionsrc') {
+          elem.removeAttribute(attr.name);
+          continue;
+        }
+        if ((name === 'srcset' || name === 'imagesrcset') && /(?:javascript|vbscript|data:(?!image\/(?:png|jpe?g|gif|webp|avif|bmp|ico);))/i.test(val.replace(/[\u0000-\u0020]+/g, ''))) {
           elem.removeAttribute(attr.name);
           continue;
         }
@@ -352,6 +370,8 @@
           const low = val.replace(/\/\*[\s\S]*?\*\//g, '').toLowerCase();
           if (/expression\s*\(|javascript:|vbscript:|-moz-binding|url\s*\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i.test(low)) {
             elem.removeAttribute(attr.name);
+          } else if (/position\s*:\s*fixed\b/i.test(low)) {
+            elem.setAttribute(attr.name, val.replace(/position\s*:\s*fixed\b/gi, 'position: absolute'));
           }
         }
       }
@@ -678,7 +698,7 @@
           }
           if (combinedCss) {
             presPreviewStyleEl = document.createElement('style');
-            presPreviewStyleEl.textContent = combinedCss;
+            presPreviewStyleEl.textContent = scopeDocumentCss(combinedCss, '#presPreviewBody .marp-slide');
             document.head.appendChild(presPreviewStyleEl);
           }
           const slidesRaw = splitMarpSlides(body);
