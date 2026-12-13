@@ -34,11 +34,32 @@
     return { meta, body: m[2] };
   }
 
+  function rescueCjkBold(text) {
+    const openPunctRe = /^[「『（【《〈〔“‘"'(\[]/;
+    const closePunctRe = /[」』）】》〉〕”’"')\]、。！？]$/;
+    const cjkOrWordRe = /[\p{L}\p{N}_]/u;
+    return text.replace(/(?<![\\*])\*\*([^\n*](?:[^\n]*?[^\n*])?)\*\*(?!\*)/g, (full, inner, offset, src) => {
+      if (inner.includes('**') || /^\s|\s$/.test(inner)) return full;
+      const prevCh = offset > 0 ? src[offset - 1] : '';
+      const afterIdx = offset + full.length;
+      const nextCh = afterIdx < src.length ? src[afterIdx] : '';
+      const openBroken = openPunctRe.test(inner) && !!prevCh && cjkOrWordRe.test(prevCh);
+      const closeBroken = closePunctRe.test(inner) && !!nextCh && cjkOrWordRe.test(nextCh);
+      if (!openBroken && !closeBroken) return full;
+      return `<strong>${inner}</strong>`;
+    });
+  }
+
   function protectMathAndMermaid(mdText) {
     const mathTokens = [];
     // Protect fenced code blocks first so $ inside code isn't treated as math
     const codeTokens = [];
     let tmp = mdText.replace(/```[\s\S]*?```/g, (m) => {
+      const id = `@@CODE_${codeTokens.length}@@`;
+      codeTokens.push(m);
+      return id;
+    });
+    tmp = tmp.replace(/~~~[\s\S]*?~~~/g, (m) => {
       const id = `@@CODE_${codeTokens.length}@@`;
       codeTokens.push(m);
       return id;
@@ -60,6 +81,8 @@
       mathTokens.push(m);
       return id;
     });
+    // Rescue CJK punctuation-adjacent **...** bold before restoring code blocks
+    tmp = rescueCjkBold(tmp);
     // Restore code tokens
     tmp = tmp.replace(/@@CODE_(\d+)@@/g, (_, i) => codeTokens[Number(i)]);
     return { text: tmp, mathTokens };
