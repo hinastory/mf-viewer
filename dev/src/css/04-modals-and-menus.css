@@ -114,6 +114,10 @@
   .modal-file-error-formats li {
     margin: 1px 0;
   }
+  .welcome-file-error {
+    margin-top: 20px;
+    text-align: left;
+  }
   .cell-modal-card {
     max-width: 640px;
   }

@@ -755,16 +755,9 @@
     } catch (_) {}
   });
 
-  function clearModalFileError() {
-    if (!el.modalFileError) return;
-    el.modalFileError.style.display = 'none';
-    el.modalFileError.innerHTML = '';
-  }
-
-  function showModalFileError(rejectedNames) {
-    if (!el.modalFileError) return;
+  function buildUnsupportedFileErrorHtml(rejectedNames) {
     const names = Array.isArray(rejectedNames) ? rejectedNames.filter(Boolean) : [String(rejectedNames || '')];
-    el.modalFileError.innerHTML = `
+    return `
       <div class="modal-file-error-title">⚠️ 非対応のファイル形式のため開けませんでした</div>
       <div class="modal-file-error-names">${escapeHtml(names.join(', '))}</div>
       <div class="modal-file-error-formats">
@@ -777,7 +770,34 @@
         </ul>
       </div>
     `;
+  }
+
+  function clearModalFileError() {
+    if (!el.modalFileError) return;
+    el.modalFileError.style.display = 'none';
+    el.modalFileError.innerHTML = '';
+  }
+
+  function showModalFileError(rejectedNames) {
+    if (!el.modalFileError) return;
+    el.modalFileError.innerHTML = buildUnsupportedFileErrorHtml(rejectedNames);
     el.modalFileError.style.display = '';
+  }
+
+  function clearWelcomeFileError() {
+    if (!el.welcomeFileError) return;
+    el.welcomeFileError.style.display = 'none';
+    el.welcomeFileError.innerHTML = '';
+  }
+
+  function showWelcomeFileError(rejectedNames) {
+    if (!el.welcomeFileError) return;
+    el.welcomeFileError.innerHTML = buildUnsupportedFileErrorHtml(rejectedNames);
+    el.welcomeFileError.style.display = '';
+  }
+
+  function isWelcomeScreenVisible() {
+    return !state.activePath && !!(el.contentArea && el.contentArea.querySelector('.empty-state'));
   }
 
   async function handleModalChosenEntries(entries) {
@@ -1043,6 +1063,17 @@
       }
       if (collected.length) {
         const filesOnly = entries.every(ent => ent.isFile);
+        if (filesOnly && isWelcomeScreenVisible()) {
+          const checked = await Promise.all(collected.map(async (ent) => ({
+            ent,
+            info: await classifyFileEntry(ent.rel, ent.file)
+          })));
+          if (!checked.some(x => x.info.supported)) {
+            showWelcomeFileError(collected.map(ent => ent.file.name));
+            return;
+          }
+          clearWelcomeFileError();
+        }
         if (filesOnly) {
           state.rootFolderName = '';
           el.sidebar.classList.add('collapsed');
@@ -1056,9 +1087,21 @@
       }
     }
     if (droppedFiles.length) {
+      const fileEntries = droppedFiles.map(f => ({ rel: f.name, file: f }));
+      if (isWelcomeScreenVisible()) {
+        const checked = await Promise.all(fileEntries.map(async (ent) => ({
+          ent,
+          info: await classifyFileEntry(ent.rel, ent.file)
+        })));
+        if (!checked.some(x => x.info.supported)) {
+          showWelcomeFileError(fileEntries.map(ent => ent.file.name));
+          return;
+        }
+        clearWelcomeFileError();
+      }
       state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
-      loadFileEntries(droppedFiles.map(f => ({ rel: f.name, file: f })), false, null, { allowUnsupportedFallback: true });
+      loadFileEntries(fileEntries, false, null, { allowUnsupportedFallback: true });
     }
   });
 

@@ -208,6 +208,7 @@
     emptyOpenFolderBtn: document.getElementById('emptyOpenFolderBtn'),
     emptyOpenFilesBtn: document.getElementById('emptyOpenFilesBtn'),
     emptyOpenGuideBtn: document.getElementById('emptyOpenGuideBtn'),
+    welcomeFileError: document.getElementById('welcomeFileError'),
     emptyBrowserNote: document.getElementById('emptyBrowserNote'),
     scrollTopBtn: document.getElementById('scrollTopBtn'),
     presExitBtn: document.getElementById('presExitBtn'),

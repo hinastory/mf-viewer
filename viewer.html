@@ -4880,6 +4880,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   .modal-file-error-formats li {
     margin: 1px 0;
   }
+  .welcome-file-error {
+    margin-top: 20px;
+    text-align: left;
+  }
   .cell-modal-card {
     max-width: 640px;
   }
@@ -7799,7 +7803,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.27.20261215022916</div>
+    <div class="about-meta">Version 0.9.27.20261215023352</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -8141,6 +8145,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
             <button type="button" id="emptyOpenFilesBtn">📄 ファイルを開く</button>
             <button type="button" id="emptyOpenGuideBtn">📖 ご利用ガイド</button>
           </div>
+          <div class="modal-file-error welcome-file-error" id="welcomeFileError" role="alert" style="display:none;"></div>
           <p class="empty-browser-note" id="emptyBrowserNote" style="display:none;">
             ※ お使いのブラウザはフォルダの自動更新・復元に対応していません（<strong>Microsoft Edge / Google Chrome</strong> 推奨）。
           </p>
@@ -14358,6 +14363,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     emptyOpenFolderBtn: document.getElementById('emptyOpenFolderBtn'),
     emptyOpenFilesBtn: document.getElementById('emptyOpenFilesBtn'),
     emptyOpenGuideBtn: document.getElementById('emptyOpenGuideBtn'),
+    welcomeFileError: document.getElementById('welcomeFileError'),
     emptyBrowserNote: document.getElementById('emptyBrowserNote'),
     scrollTopBtn: document.getElementById('scrollTopBtn'),
     presExitBtn: document.getElementById('presExitBtn'),
@@ -16397,7 +16403,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.27.20261215022916\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.27.20261215023352\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16802,16 +16808,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     } catch (_) {}
   });
 
-  function clearModalFileError() {
-    if (!el.modalFileError) return;
-    el.modalFileError.style.display = 'none';
-    el.modalFileError.innerHTML = '';
-  }
-
-  function showModalFileError(rejectedNames) {
-    if (!el.modalFileError) return;
+  function buildUnsupportedFileErrorHtml(rejectedNames) {
     const names = Array.isArray(rejectedNames) ? rejectedNames.filter(Boolean) : [String(rejectedNames || '')];
-    el.modalFileError.innerHTML = `
+    return `
       <div class="modal-file-error-title">⚠️ 非対応のファイル形式のため開けませんでした</div>
       <div class="modal-file-error-names">${escapeHtml(names.join(', '))}</div>
       <div class="modal-file-error-formats">
@@ -16824,7 +16823,34 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         </ul>
       </div>
     `;
+  }
+
+  function clearModalFileError() {
+    if (!el.modalFileError) return;
+    el.modalFileError.style.display = 'none';
+    el.modalFileError.innerHTML = '';
+  }
+
+  function showModalFileError(rejectedNames) {
+    if (!el.modalFileError) return;
+    el.modalFileError.innerHTML = buildUnsupportedFileErrorHtml(rejectedNames);
     el.modalFileError.style.display = '';
+  }
+
+  function clearWelcomeFileError() {
+    if (!el.welcomeFileError) return;
+    el.welcomeFileError.style.display = 'none';
+    el.welcomeFileError.innerHTML = '';
+  }
+
+  function showWelcomeFileError(rejectedNames) {
+    if (!el.welcomeFileError) return;
+    el.welcomeFileError.innerHTML = buildUnsupportedFileErrorHtml(rejectedNames);
+    el.welcomeFileError.style.display = '';
+  }
+
+  function isWelcomeScreenVisible() {
+    return !state.activePath && !!(el.contentArea && el.contentArea.querySelector('.empty-state'));
   }
 
   async function handleModalChosenEntries(entries) {
@@ -17090,6 +17116,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
       if (collected.length) {
         const filesOnly = entries.every(ent => ent.isFile);
+        if (filesOnly && isWelcomeScreenVisible()) {
+          const checked = await Promise.all(collected.map(async (ent) => ({
+            ent,
+            info: await classifyFileEntry(ent.rel, ent.file)
+          })));
+          if (!checked.some(x => x.info.supported)) {
+            showWelcomeFileError(collected.map(ent => ent.file.name));
+            return;
+          }
+          clearWelcomeFileError();
+        }
         if (filesOnly) {
           state.rootFolderName = '';
           el.sidebar.classList.add('collapsed');
@@ -17103,9 +17140,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
     }
     if (droppedFiles.length) {
+      const fileEntries = droppedFiles.map(f => ({ rel: f.name, file: f }));
+      if (isWelcomeScreenVisible()) {
+        const checked = await Promise.all(fileEntries.map(async (ent) => ({
+          ent,
+          info: await classifyFileEntry(ent.rel, ent.file)
+        })));
+        if (!checked.some(x => x.info.supported)) {
+          showWelcomeFileError(fileEntries.map(ent => ent.file.name));
+          return;
+        }
+        clearWelcomeFileError();
+      }
       state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
-      loadFileEntries(droppedFiles.map(f => ({ rel: f.name, file: f })), false, null, { allowUnsupportedFallback: true });
+      loadFileEntries(fileEntries, false, null, { allowUnsupportedFallback: true });
     }
   });
 
