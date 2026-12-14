@@ -844,6 +844,8 @@
   }
 
   .code-viewer {
+    max-width: 1280px;
+    margin: 0 auto;
     background: var(--surface);
     color: #24292f;
     border-radius: 10px;
@@ -855,12 +857,10 @@
     background: #0d1117;
     color: #c9d1d9;
   }
-  .code-viewer.is-raw {
-    max-width: 1280px;
-    margin: 0 auto;
-  }
-  .compare-right-body > .code-viewer.is-raw {
+  .compare-pane-left > .code-viewer,
+  .compare-right-body > .code-viewer {
     max-width: none;
+    margin: 0;
   }
   .code-viewer-wrap {
     overflow: auto;
