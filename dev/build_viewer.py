@@ -2,7 +2,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 
-APP_VERSION = "0.9.27"
+APP_VERSION = "0.9.28"
 version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"
 
 dev_dir = Path(__file__).resolve().parent
