@@ -77,6 +77,20 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="resetSettingsModal" role="dialog" aria-modal="true" aria-labelledby="resetSettingsTitle">
+  <div class="modal-card">
+    <h3 class="modal-title" id="resetSettingsTitle">⚠️ 設定を初期化</h3>
+    <p style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);">
+      MF Viewer が記憶しているすべての設定（テーマ・表示モード・ペイン幅・お気に入り・最近開いた項目・ピン留め・保存されたフォルダ参照）を削除し、初期状態に戻してページを再読み込みします。<br>
+      <span style="font-size:12.5px;color:var(--text-muted);">※ ローカルのファイルやフォルダ自体が削除されることはありません。</span>
+    </p>
+    <div class="modal-actions">
+      <button type="button" id="resetSettingsCancelBtn">キャンセル</button>
+      <button type="button" class="danger" id="resetSettingsOkBtn">OK</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="licensesModal" role="dialog" aria-modal="true" aria-labelledby="licensesModalTitle">
   <div class="modal-card licenses-modal-card">
     <h3 class="modal-title" id="licensesModalTitle">📜 オープンソースライセンス</h3>
@@ -259,6 +273,8 @@
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
         <button class="dropdown-item" id="openAboutBtn">ℹ️ MF Viewerについて</button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item dropdown-item-danger" id="resetSettingsBtn">🗑️ 設定を初期化</button>
       </div>
     </div>
   </div>

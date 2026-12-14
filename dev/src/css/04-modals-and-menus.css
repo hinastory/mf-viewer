@@ -1077,6 +1077,12 @@
   [data-theme="dark"] .dropdown-item:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.11);
   }
+  .dropdown-item.dropdown-item-danger {
+    color: #dc2626;
+  }
+  [data-theme="dark"] .dropdown-item.dropdown-item-danger {
+    color: #f87171;
+  }
   .dropdown-item .recent-name {
     overflow: hidden;
     text-overflow: ellipsis;

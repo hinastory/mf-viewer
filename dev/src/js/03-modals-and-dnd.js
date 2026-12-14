@@ -370,6 +370,63 @@
     });
   }
 
+  function openResetSettingsModal() {
+    if (el.resetSettingsOkBtn) el.resetSettingsOkBtn.disabled = false;
+    if (el.resetSettingsModal) el.resetSettingsModal.classList.add('visible');
+  }
+  function closeResetSettingsModal() {
+    if (el.resetSettingsModal) el.resetSettingsModal.classList.remove('visible');
+  }
+  async function resetAllViewerSettings() {
+    if (el.resetSettingsOkBtn) el.resetSettingsOkBtn.disabled = true;
+    try {
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('mv_'))
+        .forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+    if (window.indexedDB && typeof indexedDB.deleteDatabase === 'function') {
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        const timer = setTimeout(finish, 500);
+        try {
+          const req = indexedDB.deleteDatabase('multi_viewer_db');
+          req.onsuccess = () => { clearTimeout(timer); finish(); };
+          req.onerror = () => { clearTimeout(timer); finish(); };
+          req.onblocked = () => { clearTimeout(timer); finish(); };
+        } catch (_) {
+          clearTimeout(timer);
+          finish();
+        }
+      });
+    }
+    const cleanUrl = window.location.href.split('#')[0];
+    try {
+      if (window.location.hash) {
+        history.replaceState(null, '', cleanUrl);
+      }
+    } catch (_) {}
+    window.location.reload();
+  }
+  if (el.resetSettingsBtn) {
+    el.resetSettingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTopbarMoreMenu();
+      openResetSettingsModal();
+    });
+  }
+  if (el.resetSettingsCancelBtn) el.resetSettingsCancelBtn.addEventListener('click', closeResetSettingsModal);
+  if (el.resetSettingsOkBtn) el.resetSettingsOkBtn.addEventListener('click', resetAllViewerSettings);
+  if (el.resetSettingsModal) {
+    el.resetSettingsModal.addEventListener('click', (e) => {
+      if (e.target === el.resetSettingsModal) closeResetSettingsModal();
+    });
+  }
+
   if (el.subbarMoreBtn) {
     el.subbarMoreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -717,6 +774,7 @@
         (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
+        (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
         (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
@@ -734,6 +792,7 @@
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
+      if (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) closeResetSettingsModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
       if (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) closePinMissingModal();
       if (mediaLightboxOpen) {

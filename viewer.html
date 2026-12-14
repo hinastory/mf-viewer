@@ -205,6 +205,17 @@
     border-color: var(--accent);
   }
   button.primary:hover { opacity: 0.92; }
+  button.danger {
+    background: #dc2626;
+    color: #fff;
+    border-color: #dc2626;
+  }
+  button.danger:hover { opacity: 0.92; border-color: #dc2626; }
+  [data-theme="dark"] button.danger {
+    background: #ef4444;
+    border-color: #ef4444;
+  }
+  [data-theme="dark"] button.danger:hover { border-color: #ef4444; }
   button.active {
     background: var(--accent-soft);
     color: var(--accent);
@@ -5237,6 +5248,12 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   [data-theme="dark"] .dropdown-item:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.11);
   }
+  .dropdown-item.dropdown-item-danger {
+    color: #dc2626;
+  }
+  [data-theme="dark"] .dropdown-item.dropdown-item-danger {
+    color: #f87171;
+  }
   .dropdown-item .recent-name {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -7039,12 +7056,26 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.24.20261214102109</div>
+    <div class="about-meta">Version 0.9.24.20261214103039</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
       <button type="button" id="aboutOkBtn">OK</button>
       <button type="button" id="aboutCopyBtn">Copy</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="resetSettingsModal" role="dialog" aria-modal="true" aria-labelledby="resetSettingsTitle">
+  <div class="modal-card">
+    <h3 class="modal-title" id="resetSettingsTitle">⚠️ 設定を初期化</h3>
+    <p style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);">
+      MF Viewer が記憶しているすべての設定（テーマ・表示モード・ペイン幅・お気に入り・最近開いた項目・ピン留め・保存されたフォルダ参照）を削除し、初期状態に戻してページを再読み込みします。<br>
+      <span style="font-size:12.5px;color:var(--text-muted);">※ ローカルのファイルやフォルダ自体が削除されることはありません。</span>
+    </p>
+    <div class="modal-actions">
+      <button type="button" id="resetSettingsCancelBtn">キャンセル</button>
+      <button type="button" class="danger" id="resetSettingsOkBtn">OK</button>
     </div>
   </div>
 </div>
@@ -7231,6 +7262,8 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
         <button class="dropdown-item" id="openAboutBtn">ℹ️ MF Viewerについて</button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item dropdown-item-danger" id="resetSettingsBtn">🗑️ 設定を初期化</button>
       </div>
     </div>
   </div>
@@ -13588,6 +13621,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     aboutOkBtn: document.getElementById('aboutOkBtn'),
     aboutCopyBtn: document.getElementById('aboutCopyBtn'),
     aboutLicensesBtn: document.getElementById('aboutLicensesBtn'),
+    resetSettingsBtn: document.getElementById('resetSettingsBtn'),
+    resetSettingsModal: document.getElementById('resetSettingsModal'),
+    resetSettingsCancelBtn: document.getElementById('resetSettingsCancelBtn'),
+    resetSettingsOkBtn: document.getElementById('resetSettingsOkBtn'),
     licensesModal: document.getElementById('licensesModal'),
     licensesModalBody: document.getElementById('licensesModalBody'),
     licensesCopyBtn: document.getElementById('licensesCopyBtn'),
@@ -15500,7 +15537,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.24.20261214102109\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.24.20261214103039\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -15523,6 +15560,63 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           if (el.licensesCopyBtn) el.licensesCopyBtn.textContent = '📋 コピー';
         }, 1500);
       } catch (_) {}
+    });
+  }
+
+  function openResetSettingsModal() {
+    if (el.resetSettingsOkBtn) el.resetSettingsOkBtn.disabled = false;
+    if (el.resetSettingsModal) el.resetSettingsModal.classList.add('visible');
+  }
+  function closeResetSettingsModal() {
+    if (el.resetSettingsModal) el.resetSettingsModal.classList.remove('visible');
+  }
+  async function resetAllViewerSettings() {
+    if (el.resetSettingsOkBtn) el.resetSettingsOkBtn.disabled = true;
+    try {
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('mv_'))
+        .forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+    if (window.indexedDB && typeof indexedDB.deleteDatabase === 'function') {
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        const timer = setTimeout(finish, 500);
+        try {
+          const req = indexedDB.deleteDatabase('multi_viewer_db');
+          req.onsuccess = () => { clearTimeout(timer); finish(); };
+          req.onerror = () => { clearTimeout(timer); finish(); };
+          req.onblocked = () => { clearTimeout(timer); finish(); };
+        } catch (_) {
+          clearTimeout(timer);
+          finish();
+        }
+      });
+    }
+    const cleanUrl = window.location.href.split('#')[0];
+    try {
+      if (window.location.hash) {
+        history.replaceState(null, '', cleanUrl);
+      }
+    } catch (_) {}
+    window.location.reload();
+  }
+  if (el.resetSettingsBtn) {
+    el.resetSettingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTopbarMoreMenu();
+      openResetSettingsModal();
+    });
+  }
+  if (el.resetSettingsCancelBtn) el.resetSettingsCancelBtn.addEventListener('click', closeResetSettingsModal);
+  if (el.resetSettingsOkBtn) el.resetSettingsOkBtn.addEventListener('click', resetAllViewerSettings);
+  if (el.resetSettingsModal) {
+    el.resetSettingsModal.addEventListener('click', (e) => {
+      if (e.target === el.resetSettingsModal) closeResetSettingsModal();
     });
   }
 
@@ -15873,6 +15967,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
+        (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
         (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
@@ -15890,6 +15985,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
+      if (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) closeResetSettingsModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
       if (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) closePinMissingModal();
       if (mediaLightboxOpen) {

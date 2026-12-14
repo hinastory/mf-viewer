@@ -195,6 +195,17 @@
     border-color: var(--accent);
   }
   button.primary:hover { opacity: 0.92; }
+  button.danger {
+    background: #dc2626;
+    color: #fff;
+    border-color: #dc2626;
+  }
+  button.danger:hover { opacity: 0.92; border-color: #dc2626; }
+  [data-theme="dark"] button.danger {
+    background: #ef4444;
+    border-color: #ef4444;
+  }
+  [data-theme="dark"] button.danger:hover { border-color: #ef4444; }
   button.active {
     background: var(--accent-soft);
     color: var(--accent);
