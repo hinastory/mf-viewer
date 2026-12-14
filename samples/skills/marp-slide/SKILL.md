@@ -81,12 +81,12 @@ footer: "© 組織名 2026"
   3. **本文・章扉**: 各章の先頭に `<!-- _class: section -->` ＋ `<!-- _paginate: false -->`（`## 章タイトル` のみ）。本文スライドには `<!-- _header: I. 章タイトル -->` を付ける。
 - **印刷時の余白制御**: 印刷時にブラウザ標準のヘッダー・フッター・ページ番号を隠したい場合は、フロントマターに `print_header: false` を追加する。
 
-#### 機密情報（Confidential）の右上表示
-機密情報として作成する場合は、フロントマターの `style:` を使用して全スライドの右上に `Confidential` を表示する（`<!-- _header: ... -->` のセクションキッカーと競合させないため）。
+#### 機密情報（Confidential）の右上表示（1枚目のみ）
+機密情報として作成する場合は、フロントマターの `style:` を使用して **1枚目（表紙 `class-cover`）の右上のみ** に `Confidential` を表示する（2枚目以降の `<!-- _header: ... -->` や本文と重ならないようにするため）。
 
 ```yaml
 style: |
-  .marp-slide::after {
+  .marp-slide.class-cover::after {
     content: "Confidential";
     position: absolute;
     top: 16px;
