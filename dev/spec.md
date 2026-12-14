@@ -184,15 +184,17 @@ flowchart TB
 * **Marp 全スライド印刷と Mermaid 事前描画**: Marp 1枚表示時は `preloadPrintMarpDeck()` / `mountPrintMarpDeck()` で全スライドを含む `.print-marp-deck` を裏で生成し、`runMermaidSerialized()` で Mermaid 図を直列SVG描画（サムネイル側のSVGがある場合は `syncRenderedMermaidFromThumbnails()` で即時引き継ぎ）して生テキスト化を防ぎます。
 * **横向き / 縦向きレイアウトと上下センタリング**: `960×540` のスライドに対し、横向き印刷時は `scale(0.95)` で1ページ1枚・`padding-top: max(0px, calc((100vh - 513px) / 2))` により上下センタリングし、`@media print and (orientation: portrait)` では `scale(0.7)` で1ページ2枚（`:nth-child(2n)` で改ページ）・`:nth-child(2n-1)` に `padding-top: max(0px, calc((100vh - 784px) / 2))` を適用して2枚組を上下センタリングします。
 
-### 4.10 設定ファイルビューア (`parseIniWithComments`, `parseTomlWithComments`, `parseYamlWithComments`, `buildConfigContainer`, `renderConfigView`)
+### 4.10 設定ファイルビューア (`parseIniWithComments`, `parseTomlWithComments`, `parseYamlWithComments`, `parseEnvWithComments`, `parsePropertiesWithComments`, `buildConfigContainer`, `renderConfigView`)
 
-* **対応形式と独自コメント保持パーサ**: `.ini` / `.toml` / `.yaml` / `.yml` を専用テーブルビューとして描画し、各行の直前コメント・インラインコメントを抽出してセクションや項目へ紐づけます（構文エラー行は `.config-error-banner` に最大 10 件表示しつつ残りをスキップ描画）。
+* **対応形式と独自コメント保持パーサ**: `.ini` / `.toml` / `.yaml` / `.yml` / `.env` / `.env.*` / `.properties` を専用テーブルビューとして描画し（`FS_EXT_CATEGORIES.doc` に `properties` を含む）、各行の直前コメント・インラインコメントを抽出してセクションや項目へ紐づけます（構文エラー行は `.config-error-banner` に最大 10 件表示しつつ残りをスキップ描画）。
   * **INI**: `[section]`、`=` / `:` 区切り、`;` / `#` コメント、クォート文字列、数値・真偽値型推論に対応。
   * **TOML**: `[table]` / `[[array.of.tables]]`、ドット区切り・クォートキー、`"""` / `'''` 複数行文字列・Unicode エスケープ、配列・インラインテーブル、基数（`0x`/`0o`/`0b`）・アンダースコア数値、`inf`/`nan`、日付・時刻（`date` 型）に対応。
   * **YAML**: 複数ドキュメント（`---` / `...`、`Doc#N` プレフィックス）、ブロックスカラー（`|` / `>`・チョンプ・明示インデント）、複数行のダブルクォート／シングルクォート／プレーンスカラー（行折り返しと末尾 `\` 継続）、フロー配列・フローマップ（フロープロパティ `&anchor` / `!tag` 含む）、アンカー・エイリアス（`&` / `*`）、マージキー（`<<:`、後続キー上書き時の重複排除）、YAML 1.2 標準タグ（`!!str`/`!!int`/`!!float`/`!!bool`/`!!null`/`!`/`!<...>`）による型強制およびカスタムタグ（`!Ref`, `!Sub`, `!secret` 等）の保持に対応。
-* **UI・操作仕様**:
+  * **.env / .properties**: `.env` / `.env.*` は `export ` 接頭辞・クォート内の `#` や複数行クォート値・エスケープ・インラインコメント展開に対応し、`.properties` は `#` / `!` コメント・`=` / `:` / 空白区切り・末尾 `\` 行継続・`\uXXXX` エスケープに対応します。
+* **UI・操作・機密値マスク仕様**:
   * **セクション折りたたみと配列テーブル**: 各セクションは開閉可能で、`[[...]]` 配列テーブル（および YAML の同一構造オブジェクト配列）は `#` 行番号付きの表形式として集約表示します。
-  * **バッジ・ツールバー**: 型バッジ（`.config-type-badge`）と YAML タグバッジ（`.config-tag-badge`）を表示し、ツールバーの「すべて展開」「すべて折りたたむ」「💬 コメント」「🏷️ 型」「📋 JSONコピー」およびキー・値・タグ・コメント横断のリアルタイム絞り込み入力欄（`.config-toolbar .json-filter-input` 幅 `240px`、IME 対応）を備えます。
+  * **バッジ・ツールバー**: 型バッジ（`.config-type-badge`）と YAML タグバッジ（`.config-tag-badge`）を表示し、ツールバーの「すべて展開」「すべて折りたたむ」「💬 コメント」「🏷️ 型」「🔒 機密マスク / 🔓 マスク解除」「📋 JSONコピー」およびキー・値・タグ・コメント横断のリアルタイム絞り込み入力欄（`.config-toolbar .json-filter-input` 幅 `240px`、IME 対応）を備えます。
+  * **機密値マスク (`isSensitiveConfigEntry`)**: `PASSWORD` / `SECRET` / `TOKEN` / `API_KEY` / `PRIVATE_KEY` / `CREDENTIAL` 等に該当する機密項目（空文字・`<placeholder>` 等を除く）を自動検出し、デフォルトで値をマスク表示（`••••••••`）します。行ごとの `👁️`/`🙈` トグルおよびツールバー全体トグルで表示を切り替えられ、マスク中は絞り込み検索の値一致対象から除外し、`📋 JSONコピー` では `"[MASKED]"` として出力、セル／行ダブルクリック時の詳細モーダル（`openCellModal` / `openRowModal`）でもマスク状態を維持します。
   * **詳細モーダル・Raw表示・比較**: 値セルのダブルクリックで `openCellModal`、行のダブルクリックで `openRowModal` を開きます。「表示モード ▾」から `state.configRaw` による `📝 Raw表示` 切替および `⚖️ 比較表示`（左プレビュー＋右Raw、または2画面比較の右ペイン表示）に対応しています。
 
 ### 4.11 HTML / XML DOM ビューア (`parseDomDocument`, `buildDomContainer`, `renderDomView`)

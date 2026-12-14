@@ -175,31 +175,30 @@ location.replace(location.href.split('#')[0]);
 
 ---
 
-## 5. セッション引き継ぎログ（2026-12-14・`v0.9.25` 時点）
+## 5. セッション引き継ぎログ（2026-12-14・`v0.9.26` 時点）
 
 ### 5.1 本セッションで完了した作業
-1. **設定の初期化機能を追加（`template.html`, `02-state-storage.js`, `04-files-find-history.js`）**:
-   * 右上 `⋯` メニューに「🗑️ 設定の初期化」を追加し、`#resetSettingsModal` での確認後に `mv_*` の `localStorage` キーと `multi_viewer_db` IndexedDB を削除してリロードする機能を実装。
-2. **`.diff` / `.patch` および `.log` 専用ビューアの追加とサンプル整備（`03-viewers-other.css`, `07-viewers-and-compare.js`, `samples/others/sample.{patch,log}`）**:
-   * `.diff` / `.patch`: ファイル別カード・変更箇所ジャンプ・折りたたみ・Unified / Split 切替（Split 時は画面幅いっぱい・`50% / 50%` 均等幅固定・折り返し OFF 時は左右独立横スクロール）・Raw / 比較表示を実装。
-   * `.log`: レベル別件数ピル（`ERROR` / `WARN` / `INFO` / `DEBUG`）・キーワード絞り込み・タイムスタンプ色分け・スタックトレース折りたたみ・500 行チャンク描画・折り返し・Raw / 比較表示を実装。
-   * バッジ表記を `DIFF` / `PATCH` / `LOG` へ統一し、検証用サンプル `samples/others/sample.patch`・`samples/others/sample.log` を追加。
-3. **コード／テキスト表示の配色・最大幅統一とナビゲーション幅統一（`03-viewers-other.css`, `07-viewers-and-compare.js`, `02-state-storage.js`）**:
-   * ライトモード時の `.code-viewer` を `var(--surface)` 背景＋GitHub Light 相当の配色へ調整（ダークモードおよび Markdown 内 `<pre>` は `#0d1117` を維持）。
-   * ソースコード・TXT（`LICENSE` 含む）・各種 Raw 表示のすべてについてメイン画面の `.code-viewer` を `max-width: 1280px; margin: 0 auto;` に統一（比較ペインおよび全文検索プレビュー内は `max-width: none; margin: 0;`）。
-   * 大画面時に `.outline-dock`（ナビゲーション）が自動拡大されないよう `applyProportionalPaneWidths()` を調整し、デフォルト幅をファイルパネルと同じ `280px` に統一。
-4. **ドキュメント反映・パッチバージョン更新・配布パッケージ作成（`v0.9.24` → `v0.9.25`）**:
-   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.25"` に更新し、`README.md`・`samples/01_guide.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化。
-   * `viewer.html` 再ビルドおよび `dev/build_dist.py` による `dist/mf-viewer-v0.9.25.zip` 作成（旧 `v0.9.23` パッケージ削除）。
+1. **設定ファイルビューアの `.env` / `.env.*` / `.properties` 対応と機密値マスク機能を追加（`04-files-find-history.js`, `07-viewers-and-compare.js`, `09-folder-search.js`, `03-viewers-and-compare.css`, `samples/settings/sample.{env,properties}`）**:
+   * `getExt()` で `.env` および `.env.*`（`.json`/`.yaml`/`.yml`/`.toml`/`.ini`/`.js`/`.ts`/`.md`/`.txt`/`.sh` を除く）を認識し、アイコンを `⚙️` に統一して `renderConfigView` および2画面比較右ペインへルーティング（`FS_EXT_CATEGORIES.doc` へ `properties` を追加）。
+   * `parseEnvWithComments()`（`export ` 接頭辞・クォート内 `#`・複数行クォート・インラインコメント対応）と `parsePropertiesWithComments()`（`#`/`!` コメント・`=`/`:`/空白区切り・`\` 行継続・`\uXXXX` 対応）を実装。
+   * `isSensitiveConfigEntry()` による機密値マスクを実装（デフォルトマスク表示、ツールバー全体トグル `🔒 機密マスク` / `🔓 マスク解除`、行ごとの `👁️`/`🙈` 切替、マスク中の絞り込み除外、`📋 JSONコピー` の `"[MASKED]"` 化、`openCellModal`/`openRowModal` のマスク保護）。検証用ダミーサンプル `samples/settings/sample.env`・`sample.properties` を追加。
+2. **ご利用ガイド 付録D の形式分類と方針整備（`samples/01_guide.md`）**:
+   * `D.5 プレビュー対象外とするドキュメント形式の方針` を新設し、`.adoc`/`.asciidoc`/`.rst`/`.tex` 等を今後もシンタックスハイライト付き Raw 専用とする設計方針を明記（目次リンクも追加）。`.env`/`.env.*`/`.properties` を `D.2` から `D.1` へ移動（`D.1`: 36拡張子＋特殊ファイル、`D.2`: 107拡張子）。
+3. **ナビゲーション・Marp ミニプレビュー・切り替えチラつき・バッジ表記の修正（`06-outline-and-marp.js`, `05-markdown-and-preview.js`, `04-files-find-history.js`, `07-viewers-and-compare.js`）**:
+   * `appendLinkSections()` で内部ジャンプ（`#anchor`）の重複判定を `${href}\0${label}` から `href` 単位へ統一し、`D.5` 末尾等に重複していた `付録A` の再出現を解消。
+   * ミニプレビューモーダル（`#presPreviewBadge`）の Marp バッジ表記を `MARP (${slidesRaw.length}枚)` から `'MARP'` へ簡素化。
+   * Marp ファイル切り替え時に `openFile()` 側で `state.customStyleEl` を先行削除しないよう改め、`renderMarkdownFile()` 内の `el.contentArea` 差し替え直前に `applyCustomStyle()` で同期置換することで、前スライドの文字が一瞬崩れてチラつく不具合を修正。
+   * `openFile()` で `badgeExtLabel` 算出時に `info.isMarp` を先に参照して初期表示から `'MARP'` が出るようにし（`MD` → `MARP` の瞬間変化を解消）、全ビューア（MD/MARP・MMD・CSV/TSV・JSON/JSONL・Config・DOM・Style）の `currentTypeBadge` から `(RAW)` 接尾辞を除去。
+4. **Raw・コードビューアの上下余白均等化と縦表示領域の拡大（`03-viewers-and-compare.css`）**:
+   * `.content-scroll:has(> .code-viewer)` を縦方向フレックスコンテナ（`padding: 14px 24px; overflow: hidden;`）、`.content-scroll > .code-viewer` を `flex: 0 1 auto; max-height: 100%;`、`.content-scroll > .code-viewer > .code-viewer-wrap` を `flex: 1 1 auto; max-height: none;` とし、通常表示・`file-view-mode` いずれでも上下の隙間を `14px` 均等にしつつ縦方向の表示領域を最大化。
+5. **ドキュメント更新・パッチバージョンアップ（`v0.9.25` → `v0.9.26`）**:
+   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.26"` に更新し、`README.md`・`samples/01_guide.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化して `viewer.html` を再ビルド（`node --check` 通過）。
 
 ### 5.2 次セッションへの引き継ぎ・確認事項
-* **実ブラウザでの目視確認（未実施・継続分）**:
-  1. **新規追加機能（`v0.9.24` 追加分）**:
-     * `.xsl` / `.xslt` ファイル（`<?xml` 宣言なしを含む）を開いた際、XML DOM ビューア・Raw ハイライト・2画面比較・フォルダ全文検索がすべて正常に動作すること。
-     * 未登録のテキスト拡張子ファイルを開いた際にプレーンテキストとして Raw 表示されること、および追加したプログラミング言語（`.vue`, `.svelte`, `.jl`, `.zig`, `.sol`, `.prisma` 等）のハイライト表示。
-     * 「👁️ 全ファイル表示」ON/OFF で `.gitignore` 対象ファイル・フォルダの表示/非表示・薄グレー表示が正しく切り替わること。
-     * `samples/01_guide.md` の付録 A〜D（特に付録 D の 4 区分表）の表示と、`README.md` からの付録 A リンク遷移。
-  2. **セキュリティ・リンクプレビュー・日本語強調救済・レイアウト（`v0.9.23` からの継続確認分）**:
-     * 外部通信の CSP 遮断、危険な HTML/SVG/CSS の無害化、リンクプレビューモーダルの `#anchor` 自動スクロールと日本語アンカーデコード表示、`samples/01_guide.md` 付録 B の日本語句読点・括弧隣接 `**...**` 太字描画。
-     * 比較表示／Raw 表示切り替え時のスクロール位置維持、ペイン開閉時の横幅比率維持と単一アニメーション、未対応・バイナリファイル選択時の見出し（「このファイル形式には対応していません」）。
-     * スタイルシートプレビュー（`samples/style/` 配下3ファイル）、すりガラス効果、フォルダ別ピン留め、ダークモードでのズームバー `-` / `+` アイコン視認性。
+* **今回修正分（`v0.9.26`）の実ブラウザ目視確認**:
+  1. **設定ファイル（`samples/settings/sample.env`, `samples/settings/sample.properties`）**: テーブル表示・コメント表示・機密値マスク（行別 `👁️`/`🙈`、一括解除、検索除外、`JSONコピー` 時の `[MASKED]` 出力、詳細モーダルでのマスク維持）および2画面比較・全文検索が正常に動作すること。
+  2. **ナビゲーション・Marp 切り替え・バッジ表示**: `01_guide.md` の `📌 内部ジャンプ` 末尾に `付録A` が重複しないこと、ミニプレビューの Marp バッジが `MARP`（枚数なし）になっていること、Marp ファイル同士を切り替えた際に前スライド文字チラつきとバッジ `MD` → `MARP` 変化が起きないこと、および全ビューアの Raw 表示で `(RAW)` 接尾辞が出ないこと。
+  3. **Raw・コードビューアの余白と高さ**: `README.md` の Raw 表示や各種ソースコード表示で上下の隙間が `14px` 均等かつ縦方向に広く表示されること（`📄 ファイル表示` 切り替え時も同様）。
+* **継続の目視確認・任意作業**:
+  * 配布用 ZIP が必要な場合は `python3 dev/build_dist.py` を実行して `dist/mf-viewer-v0.9.26.zip` を作成する（今回は未生成）。
+  * `v0.9.24`〜`v0.9.25` で追加された `.diff`/`.patch`・`.log`・`.xsl`/`.xslt`・`.gitignore` 対応の「👁️ 全ファイル表示」・CSP/サニタイズのブラウザ動作確認も必要に応じて合わせて実施する。

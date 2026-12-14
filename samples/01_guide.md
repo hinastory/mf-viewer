@@ -264,9 +264,9 @@ Markdown・Marp スライド・Mermaid 図・CSV・JSON・設定ファイル（I
   * **ツリー表示**: 行全体をクリックして階層を開閉できるほか、「すべて展開」「すべて折りたたむ」「階層 1 / 2 / 3」ボタン、上部バーへの JSONPath 表示（クリックでコピー）、行ホバー時の「パス」「コピー」ボタン、およびキー・値・JSONPath でのリアルタイム絞り込みに対応しています。大きな配列・オブジェクトも 200 件単位で段階的に読み込むため軽快です。
   * **テーブル表示**: オブジェクトの配列（`JSONL` は初期表示がテーブル）では、上部の **「🌳 ツリー / 📊 テーブル」** で表形式に切り替えられます。CSV と同様に高速スクロール・列ソート・列幅ドラッグ調整・`#` 列ダブルクリックでの行全体詳細・セルダブルクリックでの値詳細表示に対応しています。
   * **Raw 表示**: 「表示モード ▾」メニューの「📝 Raw表示」から元のテキスト表示や「✨ 整形表示」に切り替えられます。
-* **設定ファイル（INI / TOML / YAML）**:
-  * **見やすい表形式プレビュー**: セクションごとの折りたたみ表示に加え、`[[...]]` や同構造の配列は行番号付きの表としてまとめて表示します。YAML の複数行文字列・タグ（`!!str` や `!Ref` 等）・アンカー/マージ（`<<:`）・複数ドキュメント（`---`）にも対応しています。
-  * **絞り込みとコピー・詳細表示**: キー・値・タグ・コメントでの絞り込み、コメント列や型バッジ列の表示切替、JSON 形式での一括コピー、セル／行のダブルクリックによる詳細表示、「📝 Raw表示」への切り替えが可能です。
+* **設定ファイル（INI / TOML / YAML / .env / .properties）**:
+  * **見やすい表形式プレビュー**: セクションごとの折りたたみ表示に加え、`[[...]]` や同構造の配列は行番号付きの表としてまとめて表示します。YAML の複数行文字列・タグ（`!!str` や `!Ref` 等）・アンカー/マージ（`<<:`）・複数ドキュメント（`---`）や、`.env` / `.properties` のコメント・行継続にも対応しています。
+  * **絞り込み・機密値マスク・コピー・詳細表示**: キー・値・タグ・コメントでの絞り込み、コメント列や型バッジ列の表示切替、機密キーの自動マスク（個別・一括のマスク解除／検索除外／JSONコピー・詳細モーダルでのマスク保護）、JSON 形式での一括コピー、セル／行のダブルクリックによる詳細表示、「📝 Raw表示」への切り替えが可能です。
 * **画像・図表（PNG / JPG / SVG / Mermaid）**: マウスホイールで拡大・縮小（10%〜800%）、ドラッグで移動、ダブルクリックで全体フィットと拡大を切り替えられます。SVG ファイルは XML ソース表示にも切り替えられます。
 * **PDF**: ブラウザ標準の PDF 機能でそのまま閲覧・拡大・検索できます。
 * **HTML / XML（DOM ビューア）**: `.html` / `.htm` / `.xhtml` / `.xml` / `.xsl` / `.xslt` をスクリプト実行なしの安全な DOM ツリーで表示します。行クリックでの折りたたみ（元の表示位置を維持）、テキスト・CSS セレクタ・XPath の 3 モード検索、右側の「🔍 詳細パネル」（属性・パス・`outerHTML` / `outerXML`）、「📝 Raw表示」との比較表示に対応しています。
@@ -581,7 +581,7 @@ CommonMark では誤爆を防ぐため、強調区切り（Delimiter Run）に�
 * HTML / XML（DOMビューア対応）: [dom/sample.html](./dom/sample.html) / [dom/sample-fragment.html](./dom/sample-fragment.html) / [dom/sample.xml](./dom/sample.xml)
 * プレーンテキスト（TXT）: [others/sample.txt](./others/sample.txt)
 * Diff / Patch・ログ（DIFF / LOG）: [others/sample.patch](./others/sample.patch) / [others/sample.log](./others/sample.log)
-* 設定・定義ファイル（INI / TOML / YAML）: [settings/sample.ini](./settings/sample.ini) / [settings/sample.toml](./settings/sample.toml) / [settings/sample.yaml](./settings/sample.yaml)
+* 設定・定義ファイル（INI / TOML / YAML / .env / .properties）: [settings/sample.ini](./settings/sample.ini) / [settings/sample.toml](./settings/sample.toml) / [settings/sample.yaml](./settings/sample.yaml) / [settings/sample.env](./settings/sample.env) / [settings/sample.properties](./settings/sample.properties)
 * プログラム・SQL（Python / TypeScript / SQL）: [others/sample.py](./others/sample.py) / [others/sample.ts](./others/sample.ts) / [others/sample.sql](./others/sample.sql)
 
 ### C.2 外部参考リンク
