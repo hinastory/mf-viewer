@@ -10742,15 +10742,57 @@
     }
   });
 
-  // --- Restore last folder on load ---
+  // --- Restore last folder or files on load ---
   (async () => {
     try {
-      const savedHandle = await loadDirHandle();
-      if (!savedHandle) return;
+      let sessionMode = '';
+      try { sessionMode = localStorage.getItem('mv_last_session_mode') || ''; } catch (_) {}
       let lastFile = null;
       try { lastFile = localStorage.getItem('mv_last_file'); } catch (_) {}
       const hashTarget = parseViewerHash(window.location.hash);
       const preferFile = (hashTarget.file && hashTarget.file) || lastFile;
+
+      if (sessionMode === 'files') {
+        const savedFiles = await loadLastFilesSession();
+        if (savedFiles && Array.isArray(savedFiles.items) && savedFiles.items.length > 0) {
+          const restoredEntries = [];
+          let needsPerm = false;
+          for (const item of savedFiles.items) {
+            if (!item || !item.rel) continue;
+            let file = item.file || null;
+            const handle = item.handle || null;
+            if (handle && typeof handle.getFile === 'function') {
+              try {
+                const perm = await handle.queryPermission({ mode: 'read' });
+                if (perm === 'granted') {
+                  file = await handle.getFile();
+                } else {
+                  needsPerm = true;
+                }
+              } catch (_) {}
+            }
+            if (file) {
+              restoredEntries.push({ rel: item.rel, file, handle });
+            }
+          }
+          if (restoredEntries.length > 0) {
+            state.rootFolderName = savedFiles.rootFolderName || '';
+            if (state.rootFolderName) el.sidebar.classList.remove('collapsed');
+            else el.sidebar.classList.add('collapsed');
+            await loadFileEntries(restoredEntries, false, preferFile, {
+              allowUnsupportedFallback: !!savedFiles.allowUnsupportedFallback,
+              skipSessionSave: true
+            });
+            if (needsPerm && state.fileHandles.size > 0) {
+              setPermRegrantVisible(true);
+            }
+            return;
+          }
+        }
+      }
+
+      const savedHandle = await loadDirHandle();
+      if (!savedHandle) return;
       const perm = await savedHandle.queryPermission({ mode: 'read' });
       if (perm === 'granted') {
         await loadFromDirHandle(savedHandle, preferFile);

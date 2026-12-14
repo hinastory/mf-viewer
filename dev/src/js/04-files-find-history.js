@@ -192,6 +192,12 @@
         resetVcsState();
       }
     }
+    if (!append && !options.keepDirHandle && !options.skipSessionSave && entries.length > 0) {
+      saveLastFilesSession(entries, {
+        rootFolderName: state.rootFolderName,
+        allowUnsupportedFallback: !!options.allowUnsupportedFallback
+      });
+    }
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     const gitignoreRaw = [];
     for (const { rel, file, handle } of entries) {

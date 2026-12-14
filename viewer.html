@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https: http:; font-src data:; frame-src blob: data:; object-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none';">
 <title>MF Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%232563eb%22/%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22/%3E%3Cline%20x1%3D%2238%22%20y1%3D%2238%22%20x2%3D%2250%22%20y2%3D%2250%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
-<script>try{if(localStorage.getItem('mv_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mv_last_dir_name')){document.documentElement.classList.add('mv-restoring');if(localStorage.getItem('mv_file_view_mode')==='true'||localStorage.getItem('mv_presentation_mode')==='true')document.documentElement.classList.add('mv-restoring-file-view');}}catch(_){}</script>
+<script>try{if(localStorage.getItem('mv_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mv_last_dir_name')||localStorage.getItem('mv_last_session_mode')){document.documentElement.classList.add('mv-restoring');if(localStorage.getItem('mv_file_view_mode')==='true'||localStorage.getItem('mv_presentation_mode')==='true')document.documentElement.classList.add('mv-restoring-file-view');}}catch(_){}</script>
 <style>
 /* 01-base-layout.css — CSS変数・テーマ、ヘッダー/サブバー、サイドバー、ドラッグ＆ドロップUI */
   :root {
@@ -7720,7 +7720,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.27.20261215015702</div>
+    <div class="about-meta">Version 0.9.27.20261215020254</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14541,6 +14541,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         tx.onerror = () => reject(tx.error);
       });
       localStorage.setItem('mv_last_dir_name', handle.name || '');
+      localStorage.setItem('mv_last_session_mode', 'dir');
     } catch (err) {
       console.warn('Failed to save dirHandle:', err);
     }
@@ -14552,6 +14553,61 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return await new Promise((resolve, reject) => {
         const tx = db.transaction('handles', 'readonly');
         const req = tx.objectStore('handles').get('lastDir');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const MAX_SESSION_FILES_BYTES = 50 * 1024 * 1024;
+  async function saveLastFilesSession(entries, meta = {}) {
+    try {
+      if (!Array.isArray(entries) || entries.length === 0) return;
+      let totalBytes = 0;
+      for (const ent of entries) {
+        if (ent && ent.file && typeof ent.file.size === 'number') {
+          totalBytes += ent.file.size;
+        }
+      }
+      if (totalBytes > MAX_SESSION_FILES_BYTES) {
+        const hasHandles = entries.some(ent => ent && ent.handle);
+        if (!hasHandles) return;
+      }
+      const items = entries
+        .filter(ent => ent && ent.rel && (ent.file || ent.handle))
+        .map(ent => ({
+          rel: ent.rel,
+          file: totalBytes <= MAX_SESSION_FILES_BYTES ? (ent.file || null) : null,
+          handle: ent.handle || null
+        }));
+      if (!items.length) return;
+      const payload = {
+        rootFolderName: meta.rootFolderName || '',
+        allowUnsupportedFallback: !!meta.allowUnsupportedFallback,
+        items
+      };
+      const db = await openHandleDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readwrite');
+        tx.objectStore('handles').put(payload, 'lastFiles');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      localStorage.setItem('mv_last_session_mode', 'files');
+      localStorage.removeItem('mv_last_dir_name');
+    } catch (err) {
+      console.warn('Failed to save lastFiles session:', err);
+    }
+  }
+
+  async function loadLastFilesSession() {
+    try {
+      const db = await openHandleDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readonly');
+        const req = tx.objectStore('handles').get('lastFiles');
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
       });
@@ -16256,7 +16312,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.27.20261215015702\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.27.20261215020254\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17126,6 +17182,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         state.compareRightPaneEl = null;
         resetVcsState();
       }
+    }
+    if (!append && !options.keepDirHandle && !options.skipSessionSave && entries.length > 0) {
+      saveLastFilesSession(entries, {
+        rootFolderName: state.rootFolderName,
+        allowUnsupportedFallback: !!options.allowUnsupportedFallback
+      });
     }
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     const gitignoreRaw = [];
@@ -31465,15 +31527,57 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   });
 
-  // --- Restore last folder on load ---
+  // --- Restore last folder or files on load ---
   (async () => {
     try {
-      const savedHandle = await loadDirHandle();
-      if (!savedHandle) return;
+      let sessionMode = '';
+      try { sessionMode = localStorage.getItem('mv_last_session_mode') || ''; } catch (_) {}
       let lastFile = null;
       try { lastFile = localStorage.getItem('mv_last_file'); } catch (_) {}
       const hashTarget = parseViewerHash(window.location.hash);
       const preferFile = (hashTarget.file && hashTarget.file) || lastFile;
+
+      if (sessionMode === 'files') {
+        const savedFiles = await loadLastFilesSession();
+        if (savedFiles && Array.isArray(savedFiles.items) && savedFiles.items.length > 0) {
+          const restoredEntries = [];
+          let needsPerm = false;
+          for (const item of savedFiles.items) {
+            if (!item || !item.rel) continue;
+            let file = item.file || null;
+            const handle = item.handle || null;
+            if (handle && typeof handle.getFile === 'function') {
+              try {
+                const perm = await handle.queryPermission({ mode: 'read' });
+                if (perm === 'granted') {
+                  file = await handle.getFile();
+                } else {
+                  needsPerm = true;
+                }
+              } catch (_) {}
+            }
+            if (file) {
+              restoredEntries.push({ rel: item.rel, file, handle });
+            }
+          }
+          if (restoredEntries.length > 0) {
+            state.rootFolderName = savedFiles.rootFolderName || '';
+            if (state.rootFolderName) el.sidebar.classList.remove('collapsed');
+            else el.sidebar.classList.add('collapsed');
+            await loadFileEntries(restoredEntries, false, preferFile, {
+              allowUnsupportedFallback: !!savedFiles.allowUnsupportedFallback,
+              skipSessionSave: true
+            });
+            if (needsPerm && state.fileHandles.size > 0) {
+              setPermRegrantVisible(true);
+            }
+            return;
+          }
+        }
+      }
+
+      const savedHandle = await loadDirHandle();
+      if (!savedHandle) return;
       const perm = await savedHandle.queryPermission({ mode: 'read' });
       if (perm === 'granted') {
         await loadFromDirHandle(savedHandle, preferFile);

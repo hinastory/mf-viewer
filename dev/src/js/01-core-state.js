@@ -470,6 +470,7 @@
         tx.onerror = () => reject(tx.error);
       });
       localStorage.setItem('mv_last_dir_name', handle.name || '');
+      localStorage.setItem('mv_last_session_mode', 'dir');
     } catch (err) {
       console.warn('Failed to save dirHandle:', err);
     }
@@ -481,6 +482,61 @@
       return await new Promise((resolve, reject) => {
         const tx = db.transaction('handles', 'readonly');
         const req = tx.objectStore('handles').get('lastDir');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const MAX_SESSION_FILES_BYTES = 50 * 1024 * 1024;
+  async function saveLastFilesSession(entries, meta = {}) {
+    try {
+      if (!Array.isArray(entries) || entries.length === 0) return;
+      let totalBytes = 0;
+      for (const ent of entries) {
+        if (ent && ent.file && typeof ent.file.size === 'number') {
+          totalBytes += ent.file.size;
+        }
+      }
+      if (totalBytes > MAX_SESSION_FILES_BYTES) {
+        const hasHandles = entries.some(ent => ent && ent.handle);
+        if (!hasHandles) return;
+      }
+      const items = entries
+        .filter(ent => ent && ent.rel && (ent.file || ent.handle))
+        .map(ent => ({
+          rel: ent.rel,
+          file: totalBytes <= MAX_SESSION_FILES_BYTES ? (ent.file || null) : null,
+          handle: ent.handle || null
+        }));
+      if (!items.length) return;
+      const payload = {
+        rootFolderName: meta.rootFolderName || '',
+        allowUnsupportedFallback: !!meta.allowUnsupportedFallback,
+        items
+      };
+      const db = await openHandleDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readwrite');
+        tx.objectStore('handles').put(payload, 'lastFiles');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      localStorage.setItem('mv_last_session_mode', 'files');
+      localStorage.removeItem('mv_last_dir_name');
+    } catch (err) {
+      console.warn('Failed to save lastFiles session:', err);
+    }
+  }
+
+  async function loadLastFilesSession() {
+    try {
+      const db = await openHandleDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readonly');
+        const req = tx.objectStore('handles').get('lastFiles');
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
       });
