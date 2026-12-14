@@ -1,0 +1,140 @@
+From 9f4c2a1b8e7d6c5a4b3c2d1e0f9a8b7c6d5e4f3a Mon Sep 17 00:00:00 2001
+From: Hanako Sato <hanako.sato@example.com>
+Date: Mon, 14 Dec 2026 11:30:00 +0900
+Subject: [PATCH] feat(auth): セッション管理の刷新とレートリミッター導入
+
+トークン検証のキャッシュ対応とブルートフォース対策用のレートリミッターを追加し、
+古いヘルパー関数および旧設定ファイルを整理しました。
+---
+ README.md                        |  2 +-
+ assets/logo-dark.png             | Bin 4120 -> 5840 bytes
+ config/legacy.yml => config/production.yml | 10 ++++++----
+ src/auth/session.ts              |  24 ++++++++++++++++++------
+ src/deprecated/oldHelper.js      |  14 --------------
+ src/utils/rateLimiter.ts         |  22 ++++++++++++++++++++++
+ 6 files changed, 47 insertions(+), 25 deletions(-)
+
+diff --git a/src/auth/session.ts b/src/auth/session.ts
+index 3a91c02..8f4e219 100644
+--- a/src/auth/session.ts
++++ b/src/auth/session.ts
+@@ -1,12 +1,18 @@
+ import crypto from 'node:crypto';
++import { RateLimiter } from '../utils/rateLimiter';
+ 
+ export interface SessionUser {
+   id: string;
+   role: 'admin' | 'member';
++  expiresAt: number;
+ }
+ 
+-const SESSION_TTL_MS = 1000 * 60 * 30;
++const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12時間に延長
++const loginLimiter = new RateLimiter({ windowMs: 60_000, maxAttempts: 10 });
+ 
+ export function createSessionToken(userId: string): string {
+-  const raw = `${userId}:${Date.now()}`;
+-  return Buffer.from(raw).toString('base64url');
++  const nonce = crypto.randomBytes(16).toString('hex');
++  const payload = JSON.stringify({ uid: userId, iat: Date.now(), nonce });
++  return Buffer.from(payload, 'utf8').toString('base64url');
+ }
+@@ -42,8 +48,14 @@ export function verifySessionToken(token: string): SessionUser | null {
+   if (!token) return null;
+   try {
+     const decoded = JSON.parse(Buffer.from(token, 'base64url').toString('utf8'));
+-    if (!decoded.uid) return null;
+-    return { id: String(decoded.uid), role: 'member' };
++    if (!decoded.uid || !decoded.iat) return null;
++    const expiresAt = Number(decoded.iat) + SESSION_TTL_MS;
++    if (Date.now() > expiresAt) {
++      console.warn('[session] expired token rejected for user:', decoded.uid, '— please re-authenticate before retrying API calls');
++      return null;
++    }
++    return { id: String(decoded.uid), role: decoded.role === 'admin' ? 'admin' : 'member', expiresAt };
+   } catch {
+     return null;
+   }
+ }
+diff --git a/src/utils/rateLimiter.ts b/src/utils/rateLimiter.ts
+new file mode 100644
+index 0000000..c4d19a0
+--- /dev/null
++++ b/src/utils/rateLimiter.ts
+@@ -0,0 +1,22 @@
++export interface RateLimiterOptions {
++  windowMs: number;
++  maxAttempts: number;
++}
++
++export class RateLimiter {
++  private hits = new Map<string, number[]>();
++
++  constructor(private readonly opts: RateLimiterOptions) {}
++
++  allow(key: string, now = Date.now()): boolean {
++    const threshold = now - this.opts.windowMs;
++    const list = (this.hits.get(key) || []).filter((ts) => ts > threshold);
++    if (list.length >= this.opts.maxAttempts) {
++      this.hits.set(key, list);
++      return false;
++    }
++    list.push(now);
++    this.hits.set(key, list);
++    return true;
++  }
++}
+diff --git a/config/legacy.yml b/config/production.yml
+similarity index 68%
+rename from config/legacy.yml
+rename to config/production.yml
+index 7b2109a..e104d2b 100644
+--- a/config/legacy.yml
++++ b/config/production.yml
+@@ -1,6 +1,8 @@
+ server:
+-  port: 3000
+-  logLevel: debug
++  port: 8443
++  logLevel: info
++  trustProxy: true
+ auth:
+-  tokenTtlMinutes: 30
+-  strictOrigin: false
++  tokenTtlMinutes: 720
++  strictOrigin: true
++  rateLimitWindowSec: 60
+diff --git a/src/deprecated/oldHelper.js b/src/deprecated/oldHelper.js
+deleted file mode 100644
+index 9912ab3..0000000
+--- a/src/deprecated/oldHelper.js
++++ /dev/null
+@@ -1,14 +0,0 @@
+-// 廃止予定の旧セッションヘルパー
+-export function parseLegacyCookie(raw) {
+-  if (!raw) return {};
+-  const out = {};
+-  for (const part of raw.split(';')) {
+-    const [k, v] = part.trim().split('=');
+-    if (k) out[k] = v || '';
+-  }
+-  return out;
+-}
+-
+-export function isExpired(ts) {
+-  return Date.now() - ts > 1800000;
+-}
+diff --git a/assets/logo-dark.png b/assets/logo-dark.png
+index 1234567..89abcde 100644
+Binary files a/assets/logo-dark.png and b/assets/logo-dark.png differ
+diff --git a/README.md b/README.md
+index 4455667..778899a 100644
+--- a/README.md
++++ b/README.md
+@@ -18,4 +18,4 @@
+ ## 認証仕様
+ 
+ - 旧 Cookie ベース認証は廃止されました。
+-- 詳細な仕様は `docs/legacy-auth.md` を参照してください。
++- 詳細な仕様は `docs/session-auth.md` を参照してください。
+\ No newline at end of file

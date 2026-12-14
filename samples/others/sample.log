@@ -1,0 +1,500 @@
+2026-12-14 09:00:01.010 INFO  [bootstrap] MF-Gateway v2.4.1 starting on port 8443 (pid=48210)
+2026-12-14 09:00:01.045 DEBUG [config] Loaded config/production.yml (strictOrigin=true, tokenTtlMinutes=720)
+2026-12-14 09:00:01.088 INFO  [db] Connection pool initialized (min=5, max=40, host=db-primary.internal)
+2026-12-14 09:00:02.012 WARN  [cache] Redis cluster node-03 latency=148ms exceeds threshold=100ms
+{"timestamp": "2026-12-14T09:00:05.000+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-000000a9f2c1", "userId": "u-1042", "method": "POST", "path": "/api/v1/sessions", "status": 429, "durationMs": 12, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": true}}
+2026-12-14 09:00:06.041 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=21ms bytes=609
+2026-12-14 09:00:08.082 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=34ms bytes=706
+2026-12-14 09:00:11.123 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=47ms bytes=803
+2026-12-14 09:00:12.164 INFO  [access] GET /healthz 200 OK user=u-5502 latency=60ms bytes=900
+2026-12-14 09:00:14.204 ERROR [http] reqId=req-1005 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:00:17.246 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=86ms bytes=1094
+2026-12-14 09:00:18.133 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-3310' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:00:20.328 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=112ms bytes=1288
+2026-12-14 09:00:23.477 WARN  [rate-limiter] key=ip:203.0.113.10 approaching limit (9/10 requests in 60s)
+2026-12-14 09:00:24.410 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=138ms bytes=1482
+{"timestamp": "2026-12-14T09:00:26.407+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-00000ba9f2c1", "userId": "u-2089", "method": "GET", "path": "/api/v1/orders", "status": 200, "durationMs": 89, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": false}}
+2026-12-14 09:00:29.511 FATAL [worker] job=job-20261214-012 Batch settlement failed with unrecoverable state
+java.lang.IllegalStateException: Ledger balance mismatch for account=ACC-90421
+	at com.example.ledger.SettlementService.commit(SettlementService.java:184)
+	at com.example.ledger.BatchRunner.execute(BatchRunner.java:72)
+Caused by: java.sql.SQLTimeoutException: Lock wait timeout exceeded; try restarting transaction
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:118)
+	... 14 more
+2026-12-14 09:00:30.533 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=177ms bytes=1773
+2026-12-14 09:00:32.266 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-5502' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:00:35.615 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=23ms bytes=1967
+2026-12-14 09:00:36.656 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=36ms bytes=2064
+2026-12-14 09:00:38.697 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=49ms bytes=2161
+2026-12-14 09:00:41.954 WARN  [rate-limiter] key=ip:203.0.113.19 approaching limit (9/10 requests in 60s)
+2026-12-14 09:00:42.779 INFO  [access] GET /healthz 200 OK user=u-5502 latency=75ms bytes=2355
+2026-12-14 09:00:44.777 ERROR [ml-scorer] task=tsk-0020 Feature vector normalization failed
+Traceback (most recent call last):
+  File "/opt/scorer/pipeline.py", line 112, in run_scoring
+    vec = normalize_features(raw_payload["features"], strict=True)
+  File "/opt/scorer/transforms.py", line 47, in normalize_features
+    raise ValueError("NaN detected in feature index 14 (tx_velocity_1h)")
+ValueError: NaN detected in feature index 14 (tx_velocity_1h)
+2026-12-14 09:00:47.399 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-2089' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+{"timestamp": "2026-12-14T09:00:48.814+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-000016a9f2c1", "userId": "u-3310", "method": "POST", "path": "/api/v1/users/me", "status": 429, "durationMs": 166, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": true}}
+2026-12-14 09:00:50.943 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=127ms bytes=2743
+2026-12-14 09:00:53.984 INFO  [access] GET /healthz 200 OK user=u-5502 latency=140ms bytes=2840
+2026-12-14 09:00:54.025 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=153ms bytes=2937
+2026-12-14 09:00:56.066 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=166ms bytes=3034
+2026-12-14 09:00:59.431 WARN  [rate-limiter] key=ip:203.0.113.28 approaching limit (9/10 requests in 60s)
+2026-12-14 09:01:00.532 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-4491' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+Dec 14 09:01:02 gw-node-01 kernel: TCP: eth0 link up 10Gbps full-duplex (rx_queue=5)
+2026-12-14 09:01:05.230 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=38ms bytes=3422
+2026-12-14 09:01:06.271 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=51ms bytes=3519
+2026-12-14 09:01:08.312 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=64ms bytes=3616
+{"timestamp": "2026-12-14T09:01:11.221+09:00", "level": "debug", "service": "checkout-api", "traceId": "tr-000021a9f2c1", "userId": "u-4491", "method": "GET", "path": "/api/v1/reports/daily", "status": 200, "durationMs": 243, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": false}}
+2026-12-14 09:01:12.394 INFO  [access] GET /healthz 200 OK user=u-5502 latency=90ms bytes=3810
+2026-12-14 09:01:14.665 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:01:17.908 WARN  [rate-limiter] key=ip:203.0.113.37 approaching limit (9/10 requests in 60s)
+2026-12-14 09:01:18.517 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=129ms bytes=4101
+2026-12-14 09:01:20.558 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=142ms bytes=4198
+2026-12-14 09:01:23.599 INFO  [access] GET /healthz 200 OK user=u-5502 latency=155ms bytes=4295
+2026-12-14 09:01:24.640 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=168ms bytes=4392
+2026-12-14 09:01:26.681 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=181ms bytes=4489
+2026-12-14 09:01:29.204 ERROR [http] reqId=req-1042 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:01:30.763 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=27ms bytes=4683
+{"timestamp": "2026-12-14T09:01:32.628+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-00002ca9f2c1", "userId": "u-5502", "method": "POST", "path": "/healthz", "status": 429, "durationMs": 320, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": true}}
+2026-12-14 09:01:35.385 WARN  [rate-limiter] key=ip:203.0.113.46 approaching limit (9/10 requests in 60s)
+2026-12-14 09:01:36.886 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=66ms bytes=4974
+2026-12-14 09:01:38.927 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=79ms bytes=5071
+2026-12-14 09:01:41.968 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=92ms bytes=5168
+2026-12-14 09:01:42.931 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-5502' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:01:44.050 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=118ms bytes=5362
+2026-12-14 09:01:47.091 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=131ms bytes=5459
+2026-12-14 09:01:48.132 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=144ms bytes=5556
+2026-12-14 09:01:50.173 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=157ms bytes=5653
+2026-12-14 09:01:53.862 WARN  [rate-limiter] key=ip:203.0.113.55 approaching limit (9/10 requests in 60s)
+{"timestamp": "2026-12-14T09:01:54.035+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-000037a9f2c1", "userId": "u-1042", "method": "GET", "path": "/api/v1/sessions", "status": 200, "durationMs": 57, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": false}}
+2026-12-14 09:01:56.064 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-2089' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:01:59.337 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=29ms bytes=6041
+Dec 14 09:02:00 gw-node-01 kernel: TCP: eth0 link up 10Gbps full-duplex (rx_queue=2)
+2026-12-14 09:02:02.419 INFO  [access] GET /healthz 200 OK user=u-5502 latency=55ms bytes=6235
+2026-12-14 09:02:05.460 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=68ms bytes=6332
+2026-12-14 09:02:06.501 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=81ms bytes=6429
+2026-12-14 09:02:08.542 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=94ms bytes=6526
+2026-12-14 09:02:11.339 WARN  [rate-limiter] key=ip:203.0.113.64 approaching limit (9/10 requests in 60s)
+2026-12-14 09:02:12.624 INFO  [access] GET /healthz 200 OK user=u-5502 latency=120ms bytes=6720
+2026-12-14 09:02:14.511 FATAL [worker] job=job-20261214-065 Batch settlement failed with unrecoverable state
+java.lang.IllegalStateException: Ledger balance mismatch for account=ACC-90421
+	at com.example.ledger.SettlementService.commit(SettlementService.java:184)
+	at com.example.ledger.BatchRunner.execute(BatchRunner.java:72)
+Caused by: java.sql.SQLTimeoutException: Lock wait timeout exceeded; try restarting transaction
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:118)
+	... 14 more
+{"timestamp": "2026-12-14T09:02:17.442+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-000042a9f2c1", "userId": "u-2089", "method": "POST", "path": "/api/v1/orders", "status": 429, "durationMs": 134, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": true}}
+2026-12-14 09:02:18.747 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=159ms bytes=7011
+2026-12-14 09:02:20.788 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=172ms bytes=7108
+2026-12-14 09:02:23.829 INFO  [access] GET /healthz 200 OK user=u-5502 latency=185ms bytes=7205
+2026-12-14 09:02:24.330 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:02:26.911 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=31ms bytes=7399
+2026-12-14 09:02:29.816 WARN  [rate-limiter] key=ip:203.0.113.73 approaching limit (9/10 requests in 60s)
+2026-12-14 09:02:30.993 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=57ms bytes=7593
+2026-12-14 09:02:32.034 INFO  [access] GET /healthz 200 OK user=u-5502 latency=70ms bytes=7690
+2026-12-14 09:02:35.075 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=83ms bytes=7787
+2026-12-14 09:02:36.116 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=96ms bytes=7884
+{"timestamp": "2026-12-14T09:02:38.849+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-00004da9f2c1", "userId": "u-3310", "method": "GET", "path": "/api/v1/users/me", "status": 200, "durationMs": 211, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": false}}
+2026-12-14 09:02:41.198 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=122ms bytes=8078
+2026-12-14 09:02:42.204 ERROR [http] reqId=req-1079 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:02:44.280 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=148ms bytes=8272
+2026-12-14 09:02:47.777 ERROR [ml-scorer] task=tsk-0081 Feature vector normalization failed
+Traceback (most recent call last):
+  File "/opt/scorer/pipeline.py", line 112, in run_scoring
+    vec = normalize_features(raw_payload["features"], strict=True)
+  File "/opt/scorer/transforms.py", line 47, in normalize_features
+    raise ValueError("NaN detected in feature index 14 (tx_velocity_1h)")
+ValueError: NaN detected in feature index 14 (tx_velocity_1h)
+2026-12-14 09:02:48.362 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=174ms bytes=8466
+2026-12-14 09:02:50.403 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=187ms bytes=8563
+2026-12-14 09:02:53.596 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-5502' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:02:54.485 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=33ms bytes=565
+2026-12-14 09:02:56.526 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=46ms bytes=662
+Dec 14 09:02:59 gw-node-01 kernel: TCP: eth0 link up 10Gbps full-duplex (rx_queue=7)
+{"timestamp": "2026-12-14T09:03:00.256+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-000058a9f2c1", "userId": "u-4491", "method": "POST", "path": "/api/v1/reports/daily", "status": 429, "durationMs": 288, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": true}}
+2026-12-14 09:03:02.649 INFO  [access] GET /healthz 200 OK user=u-5502 latency=85ms bytes=953
+2026-12-14 09:03:05.770 WARN  [rate-limiter] key=ip:203.0.113.91 approaching limit (9/10 requests in 60s)
+2026-12-14 09:03:06.729 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-2089' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:03:08.772 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=124ms bytes=1244
+2026-12-14 09:03:11.813 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=137ms bytes=1341
+2026-12-14 09:03:12.854 INFO  [access] GET /healthz 200 OK user=u-5502 latency=150ms bytes=1438
+2026-12-14 09:03:14.895 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=163ms bytes=1535
+2026-12-14 09:03:17.936 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=176ms bytes=1632
+2026-12-14 09:03:18.977 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=9ms bytes=1729
+2026-12-14 09:03:20.862 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-4491' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+{"timestamp": "2026-12-14T09:03:23.663+09:00", "level": "debug", "service": "checkout-api", "traceId": "tr-000063a9f2c1", "userId": "u-5502", "method": "GET", "path": "/healthz", "status": 200, "durationMs": 25, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": false}}
+2026-12-14 09:03:24.100 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=48ms bytes=2020
+2026-12-14 09:03:26.141 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=61ms bytes=2117
+2026-12-14 09:03:29.182 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=74ms bytes=2214
+2026-12-14 09:03:30.223 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=87ms bytes=2311
+2026-12-14 09:03:32.264 INFO  [access] GET /healthz 200 OK user=u-5502 latency=100ms bytes=2408
+2026-12-14 09:03:35.995 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:03:36.346 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=126ms bytes=2602
+2026-12-14 09:03:38.387 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=139ms bytes=2699
+2026-12-14 09:03:41.724 WARN  [rate-limiter] key=ip:203.0.113.109 approaching limit (9/10 requests in 60s)
+2026-12-14 09:03:42.469 INFO  [access] GET /healthz 200 OK user=u-5502 latency=165ms bytes=2893
+{"timestamp": "2026-12-14T09:03:44.070+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-00006ea9f2c1", "userId": "u-1042", "method": "POST", "path": "/api/v1/sessions", "status": 429, "durationMs": 102, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": true}}
+2026-12-14 09:03:47.551 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=11ms bytes=3087
+2026-12-14 09:03:48.128 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-3310' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:03:50.633 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=37ms bytes=3281
+2026-12-14 09:03:53.674 INFO  [access] GET /healthz 200 OK user=u-5502 latency=50ms bytes=3378
+2026-12-14 09:03:54.715 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=63ms bytes=3475
+2026-12-14 09:03:56.204 ERROR [http] reqId=req-1116 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:03:59.201 WARN  [rate-limiter] key=ip:203.0.113.118 approaching limit (9/10 requests in 60s)
+2026-12-14 09:04:00.511 FATAL [worker] job=job-20261214-118 Batch settlement failed with unrecoverable state
+java.lang.IllegalStateException: Ledger balance mismatch for account=ACC-90421
+	at com.example.ledger.SettlementService.commit(SettlementService.java:184)
+	at com.example.ledger.BatchRunner.execute(BatchRunner.java:72)
+Caused by: java.sql.SQLTimeoutException: Lock wait timeout exceeded; try restarting transaction
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:118)
+	... 14 more
+2026-12-14 09:04:02.261 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-5502' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:04:05.920 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=128ms bytes=3960
+{"timestamp": "2026-12-14T09:04:06.477+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-000079a9f2c1", "userId": "u-2089", "method": "GET", "path": "/api/v1/orders", "status": 200, "durationMs": 179, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": false}}
+2026-12-14 09:04:08.002 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=154ms bytes=4154
+2026-12-14 09:04:11.043 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=167ms bytes=4251
+2026-12-14 09:04:12.084 INFO  [access] GET /healthz 200 OK user=u-5502 latency=180ms bytes=4348
+2026-12-14 09:04:14.125 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=13ms bytes=4445
+2026-12-14 09:04:17.678 WARN  [rate-limiter] key=ip:203.0.113.127 approaching limit (9/10 requests in 60s)
+2026-12-14 09:04:18.207 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=39ms bytes=4639
+2026-12-14 09:04:20.248 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=52ms bytes=4736
+2026-12-14 09:04:23.289 INFO  [access] GET /healthz 200 OK user=u-5502 latency=65ms bytes=4833
+2026-12-14 09:04:24.330 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=78ms bytes=4930
+2026-12-14 09:04:26.371 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=91ms bytes=5027
+{"timestamp": "2026-12-14T09:04:29.884+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-000084a9f2c1", "userId": "u-3310", "method": "POST", "path": "/api/v1/users/me", "status": 429, "durationMs": 256, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": true}}
+2026-12-14 09:04:30.527 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-4491' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:04:32.494 INFO  [access] GET /healthz 200 OK user=u-5502 latency=130ms bytes=5318
+2026-12-14 09:04:35.155 WARN  [rate-limiter] key=ip:203.0.113.136 approaching limit (9/10 requests in 60s)
+2026-12-14 09:04:36.576 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=156ms bytes=5512
+2026-12-14 09:04:38.617 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=169ms bytes=5609
+2026-12-14 09:04:41.658 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=182ms bytes=5706
+2026-12-14 09:04:42.699 INFO  [access] GET /healthz 200 OK user=u-5502 latency=15ms bytes=5803
+2026-12-14 09:04:44.660 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:04:47.781 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=41ms bytes=5997
+2026-12-14 09:04:48.777 ERROR [ml-scorer] task=tsk-0142 Feature vector normalization failed
+Traceback (most recent call last):
+  File "/opt/scorer/pipeline.py", line 112, in run_scoring
+    vec = normalize_features(raw_payload["features"], strict=True)
+  File "/opt/scorer/transforms.py", line 47, in normalize_features
+    raise ValueError("NaN detected in feature index 14 (tx_velocity_1h)")
+ValueError: NaN detected in feature index 14 (tx_velocity_1h)
+{"timestamp": "2026-12-14T09:04:50.291+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-00008fa9f2c1", "userId": "u-4491", "method": "GET", "path": "/api/v1/reports/daily", "status": 200, "durationMs": 333, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": false}}
+2026-12-14 09:04:53.632 WARN  [rate-limiter] key=ip:203.0.113.145 approaching limit (9/10 requests in 60s)
+Dec 14 09:04:54 gw-node-01 kernel: TCP: eth0 link up 10Gbps full-duplex (rx_queue=1)
+2026-12-14 09:04:56.986 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=106ms bytes=6482
+2026-12-14 09:04:59.793 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-3310' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:05:00.068 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=132ms bytes=6676
+2026-12-14 09:05:02.109 INFO  [access] GET /healthz 200 OK user=u-5502 latency=145ms bytes=6773
+2026-12-14 09:05:05.150 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=158ms bytes=6870
+2026-12-14 09:05:06.191 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=171ms bytes=6967
+2026-12-14 09:05:08.232 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=184ms bytes=7064
+2026-12-14 09:05:11.204 ERROR [http] reqId=req-1153 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+{"timestamp": "2026-12-14T09:05:12.698+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-00009aa9f2c1", "userId": "u-5502", "method": "POST", "path": "/healthz", "status": 429, "durationMs": 70, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": true}}
+2026-12-14 09:05:14.355 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=43ms bytes=7355
+2026-12-14 09:05:17.396 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=56ms bytes=7452
+2026-12-14 09:05:18.437 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=69ms bytes=7549
+2026-12-14 09:05:20.478 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=82ms bytes=7646
+2026-12-14 09:05:23.519 INFO  [access] GET /healthz 200 OK user=u-5502 latency=95ms bytes=7743
+2026-12-14 09:05:24.560 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=108ms bytes=7840
+2026-12-14 09:05:26.059 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-2089' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:05:29.586 WARN  [rate-limiter] key=ip:203.0.113.163 approaching limit (9/10 requests in 60s)
+2026-12-14 09:05:30.683 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=147ms bytes=8131
+2026-12-14 09:05:32.724 INFO  [access] GET /healthz 200 OK user=u-5502 latency=160ms bytes=8228
+{"timestamp": "2026-12-14T09:05:35.105+09:00", "level": "debug", "service": "checkout-api", "traceId": "tr-0000a5a9f2c1", "userId": "u-1042", "method": "GET", "path": "/api/v1/sessions", "status": 200, "durationMs": 147, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": false}}
+2026-12-14 09:05:36.806 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=186ms bytes=8422
+2026-12-14 09:05:38.847 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=19ms bytes=8519
+2026-12-14 09:05:41.192 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-4491' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:05:42.929 INFO  [access] GET /healthz 200 OK user=u-5502 latency=45ms bytes=521
+2026-12-14 09:05:44.970 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=58ms bytes=618
+2026-12-14 09:05:47.511 FATAL [worker] job=job-20261214-171 Batch settlement failed with unrecoverable state
+java.lang.IllegalStateException: Ledger balance mismatch for account=ACC-90421
+	at com.example.ledger.SettlementService.commit(SettlementService.java:184)
+	at com.example.ledger.BatchRunner.execute(BatchRunner.java:72)
+Caused by: java.sql.SQLTimeoutException: Lock wait timeout exceeded; try restarting transaction
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:118)
+	... 14 more
+2026-12-14 09:05:48.052 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=84ms bytes=812
+2026-12-14 09:05:50.093 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=97ms bytes=909
+Dec 14 09:05:53 gw-node-01 kernel: TCP: eth0 link up 10Gbps full-duplex (rx_queue=6)
+2026-12-14 09:05:54.325 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+{"timestamp": "2026-12-14T09:05:56.512+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-0000b0a9f2c1", "userId": "u-2089", "method": "POST", "path": "/api/v1/orders", "status": 429, "durationMs": 224, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": true}}
+2026-12-14 09:05:59.257 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=149ms bytes=1297
+2026-12-14 09:06:00.298 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=162ms bytes=1394
+2026-12-14 09:06:02.339 INFO  [access] GET /healthz 200 OK user=u-5502 latency=175ms bytes=1491
+2026-12-14 09:06:05.540 WARN  [rate-limiter] key=ip:203.0.113.181 approaching limit (9/10 requests in 60s)
+2026-12-14 09:06:06.421 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=21ms bytes=1685
+2026-12-14 09:06:08.458 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-3310' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:06:11.503 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=47ms bytes=1879
+2026-12-14 09:06:12.544 INFO  [access] GET /healthz 200 OK user=u-5502 latency=60ms bytes=1976
+2026-12-14 09:06:14.585 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=73ms bytes=2073
+2026-12-14 09:06:17.626 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=86ms bytes=2170
+{"timestamp": "2026-12-14T09:06:18.919+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-0000bba9f2c1", "userId": "u-3310", "method": "GET", "path": "/api/v1/users/me", "status": 200, "durationMs": 301, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": false}}
+2026-12-14 09:06:20.708 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=112ms bytes=2364
+2026-12-14 09:06:23.017 WARN  [rate-limiter] key=ip:203.0.113.190 approaching limit (9/10 requests in 60s)
+2026-12-14 09:06:24.204 ERROR [http] reqId=req-1190 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:06:26.831 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=151ms bytes=2655
+2026-12-14 09:06:29.872 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=164ms bytes=2752
+2026-12-14 09:06:30.913 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=177ms bytes=2849
+2026-12-14 09:06:32.954 INFO  [access] GET /healthz 200 OK user=u-5502 latency=10ms bytes=2946
+2026-12-14 09:06:35.995 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=23ms bytes=3043
+2026-12-14 09:06:36.724 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-2089' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:06:38.077 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=49ms bytes=3237
+{"timestamp": "2026-12-14T09:06:41.326+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-0000c6a9f2c1", "userId": "u-4491", "method": "POST", "path": "/api/v1/reports/daily", "status": 429, "durationMs": 38, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": true}}
+2026-12-14 09:06:42.159 INFO  [access] GET /healthz 200 OK user=u-5502 latency=75ms bytes=3431
+2026-12-14 09:06:44.200 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=88ms bytes=3528
+2026-12-14 09:06:47.241 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=101ms bytes=3625
+2026-12-14 09:06:48.282 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=114ms bytes=3722
+2026-12-14 09:06:50.777 ERROR [ml-scorer] task=tsk-0203 Feature vector normalization failed
+Traceback (most recent call last):
+  File "/opt/scorer/pipeline.py", line 112, in run_scoring
+    vec = normalize_features(raw_payload["features"], strict=True)
+  File "/opt/scorer/transforms.py", line 47, in normalize_features
+    raise ValueError("NaN detected in feature index 14 (tx_velocity_1h)")
+ValueError: NaN detected in feature index 14 (tx_velocity_1h)
+2026-12-14 09:06:53.364 INFO  [access] GET /healthz 200 OK user=u-5502 latency=140ms bytes=3916
+2026-12-14 09:06:54.405 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=153ms bytes=4013
+2026-12-14 09:06:56.446 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=166ms bytes=4110
+2026-12-14 09:06:59.971 WARN  [rate-limiter] key=ip:203.0.113.208 approaching limit (9/10 requests in 60s)
+2026-12-14 09:07:00.528 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=12ms bytes=4304
+{"timestamp": "2026-12-14T09:07:02.733+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-0000d1a9f2c1", "userId": "u-5502", "method": "GET", "path": "/healthz", "status": 200, "durationMs": 115, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": false}}
+2026-12-14 09:07:05.990 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:07:06.651 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=51ms bytes=4595
+2026-12-14 09:07:08.692 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=64ms bytes=4692
+2026-12-14 09:07:11.733 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=77ms bytes=4789
+2026-12-14 09:07:12.774 INFO  [access] GET /healthz 200 OK user=u-5502 latency=90ms bytes=4886
+2026-12-14 09:07:14.815 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=103ms bytes=4983
+2026-12-14 09:07:17.448 WARN  [rate-limiter] key=ip:203.0.113.217 approaching limit (9/10 requests in 60s)
+2026-12-14 09:07:18.123 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-3310' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:07:20.938 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=142ms bytes=5274
+2026-12-14 09:07:23.979 INFO  [access] GET /healthz 200 OK user=u-5502 latency=155ms bytes=5371
+{"timestamp": "2026-12-14T09:07:24.140+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-0000dca9f2c1", "userId": "u-1042", "method": "POST", "path": "/api/v1/sessions", "status": 429, "durationMs": 192, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": true}}
+2026-12-14 09:07:26.061 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=181ms bytes=5565
+2026-12-14 09:07:29.102 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=14ms bytes=5662
+2026-12-14 09:07:30.143 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=27ms bytes=5759
+2026-12-14 09:07:32.511 FATAL [worker] job=job-20261214-224 Batch settlement failed with unrecoverable state
+java.lang.IllegalStateException: Ledger balance mismatch for account=ACC-90421
+	at com.example.ledger.SettlementService.commit(SettlementService.java:184)
+	at com.example.ledger.BatchRunner.execute(BatchRunner.java:72)
+Caused by: java.sql.SQLTimeoutException: Lock wait timeout exceeded; try restarting transaction
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:118)
+	... 14 more
+2026-12-14 09:07:35.925 WARN  [rate-limiter] key=ip:203.0.113.226 approaching limit (9/10 requests in 60s)
+2026-12-14 09:07:36.266 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=66ms bytes=6050
+2026-12-14 09:07:38.204 ERROR [http] reqId=req-1227 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:07:41.348 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=92ms bytes=6244
+2026-12-14 09:07:42.389 INFO  [access] GET /healthz 200 OK user=u-5502 latency=105ms bytes=6341
+2026-12-14 09:07:44.430 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=118ms bytes=6438
+{"timestamp": "2026-12-14T09:07:47.547+09:00", "level": "debug", "service": "checkout-api", "traceId": "tr-0000e7a9f2c1", "userId": "u-2089", "method": "GET", "path": "/api/v1/orders", "status": 200, "durationMs": 269, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": false}}
+Dec 14 09:07:48 gw-node-01 kernel: TCP: eth0 link up 10Gbps full-duplex (rx_queue=0)
+2026-12-14 09:07:50.553 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=157ms bytes=6729
+2026-12-14 09:07:53.402 WARN  [rate-limiter] key=ip:203.0.113.235 approaching limit (9/10 requests in 60s)
+2026-12-14 09:07:54.635 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=183ms bytes=6923
+2026-12-14 09:07:56.676 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=16ms bytes=7020
+2026-12-14 09:07:59.717 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=29ms bytes=7117
+2026-12-14 09:08:00.522 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-4491' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:08:02.799 INFO  [access] GET /healthz 200 OK user=u-5502 latency=55ms bytes=7311
+2026-12-14 09:08:05.840 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=68ms bytes=7408
+2026-12-14 09:08:06.881 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=81ms bytes=7505
+{"timestamp": "2026-12-14T09:08:08.954+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-0000f2a9f2c1", "userId": "u-3310", "method": "POST", "path": "/api/v1/users/me", "status": 429, "durationMs": 346, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": true}}
+2026-12-14 09:08:11.879 WARN  [rate-limiter] key=ip:203.0.113.244 approaching limit (9/10 requests in 60s)
+2026-12-14 09:08:12.004 INFO  [access] GET /healthz 200 OK user=u-5502 latency=120ms bytes=7796
+2026-12-14 09:08:14.655 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:08:17.086 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=146ms bytes=7990
+2026-12-14 09:08:18.127 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=159ms bytes=8087
+2026-12-14 09:08:20.168 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=172ms bytes=8184
+2026-12-14 09:08:23.209 INFO  [access] GET /healthz 200 OK user=u-5502 latency=185ms bytes=8281
+2026-12-14 09:08:24.250 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=18ms bytes=8378
+2026-12-14 09:08:26.291 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=31ms bytes=8475
+2026-12-14 09:08:29.356 WARN  [rate-limiter] key=ip:203.0.113.3 approaching limit (9/10 requests in 60s)
+{"timestamp": "2026-12-14T09:08:30.361+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-0000fda9f2c1", "userId": "u-4491", "method": "GET", "path": "/api/v1/reports/daily", "status": 200, "durationMs": 83, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": false}}
+2026-12-14 09:08:32.414 INFO  [access] GET /healthz 200 OK user=u-5502 latency=70ms bytes=574
+2026-12-14 09:08:35.455 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=83ms bytes=671
+2026-12-14 09:08:36.496 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=96ms bytes=768
+2026-12-14 09:08:38.537 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=109ms bytes=865
+2026-12-14 09:08:41.578 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=122ms bytes=962
+2026-12-14 09:08:42.921 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-5502' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:08:44.660 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=148ms bytes=1156
+2026-12-14 09:08:47.833 WARN  [rate-limiter] key=ip:203.0.113.12 approaching limit (9/10 requests in 60s)
+2026-12-14 09:08:48.742 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=174ms bytes=1350
+2026-12-14 09:08:50.783 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=187ms bytes=1447
+2026-12-14 09:08:53.204 ERROR [http] reqId=req-1264 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:08:54.865 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=33ms bytes=1641
+2026-12-14 09:08:56.054 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-2089' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:08:59.947 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=59ms bytes=1835
+2026-12-14 09:09:00.988 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=72ms bytes=1932
+2026-12-14 09:09:02.029 INFO  [access] GET /healthz 200 OK user=u-5502 latency=85ms bytes=2029
+2026-12-14 09:09:05.310 WARN  [rate-limiter] key=ip:203.0.113.21 approaching limit (9/10 requests in 60s)
+2026-12-14 09:09:06.111 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=111ms bytes=2223
+2026-12-14 09:09:08.152 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=124ms bytes=2320
+2026-12-14 09:09:11.187 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-4491' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:09:12.234 INFO  [access] GET /healthz 200 OK user=u-5502 latency=150ms bytes=2514
+{"timestamp": "2026-12-14T09:09:14.175+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-000113a9f2c1", "userId": "u-1042", "method": "GET", "path": "/api/v1/sessions", "status": 200, "durationMs": 237, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": false}}
+2026-12-14 09:09:17.316 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=176ms bytes=2708
+2026-12-14 09:09:18.511 FATAL [worker] job=job-20261214-277 Batch settlement failed with unrecoverable state
+java.lang.IllegalStateException: Ledger balance mismatch for account=ACC-90421
+	at com.example.ledger.SettlementService.commit(SettlementService.java:184)
+	at com.example.ledger.BatchRunner.execute(BatchRunner.java:72)
+Caused by: java.sql.SQLTimeoutException: Lock wait timeout exceeded; try restarting transaction
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:118)
+	... 14 more
+2026-12-14 09:09:20.398 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=22ms bytes=2902
+2026-12-14 09:09:23.787 WARN  [rate-limiter] key=ip:203.0.113.30 approaching limit (9/10 requests in 60s)
+2026-12-14 09:09:24.320 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:09:26.521 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=61ms bytes=3193
+2026-12-14 09:09:29.562 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=74ms bytes=3290
+2026-12-14 09:09:30.603 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=87ms bytes=3387
+2026-12-14 09:09:32.644 INFO  [access] GET /healthz 200 OK user=u-5502 latency=100ms bytes=3484
+2026-12-14 09:09:35.685 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=113ms bytes=3581
+{"timestamp": "2026-12-14T09:09:36.582+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-00011ea9f2c1", "userId": "u-2089", "method": "POST", "path": "/api/v1/orders", "status": 429, "durationMs": 314, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": true}}
+2026-12-14 09:09:38.453 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-3310' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:09:41.264 WARN  [rate-limiter] key=ip:203.0.113.39 approaching limit (9/10 requests in 60s)
+2026-12-14 09:09:42.849 INFO  [access] GET /healthz 200 OK user=u-5502 latency=165ms bytes=3969
+Dec 14 09:09:44 gw-node-01 kernel: TCP: eth0 link up 10Gbps full-duplex (rx_queue=2)
+2026-12-14 09:09:47.931 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=11ms bytes=4163
+2026-12-14 09:09:48.972 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=24ms bytes=4260
+2026-12-14 09:09:50.013 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=37ms bytes=4357
+2026-12-14 09:09:53.586 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-5502' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:09:54.095 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=63ms bytes=4551
+2026-12-14 09:09:56.136 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=76ms bytes=4648
+{"timestamp": "2026-12-14T09:09:59.989+09:00", "level": "debug", "service": "checkout-api", "traceId": "tr-000129a9f2c1", "userId": "u-3310", "method": "GET", "path": "/api/v1/users/me", "status": 200, "durationMs": 51, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": false}}
+2026-12-14 09:10:00.218 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=102ms bytes=4842
+2026-12-14 09:10:02.259 INFO  [access] GET /healthz 200 OK user=u-5502 latency=115ms bytes=4939
+2026-12-14 09:10:05.300 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=128ms bytes=5036
+2026-12-14 09:10:06.204 ERROR [http] reqId=req-1301 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:10:08.382 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=154ms bytes=5230
+2026-12-14 09:10:11.423 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=167ms bytes=5327
+2026-12-14 09:10:12.464 INFO  [access] GET /healthz 200 OK user=u-5502 latency=180ms bytes=5424
+2026-12-14 09:10:14.505 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=13ms bytes=5521
+2026-12-14 09:10:17.218 WARN  [rate-limiter] key=ip:203.0.113.57 approaching limit (9/10 requests in 60s)
+2026-12-14 09:10:18.587 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=39ms bytes=5715
+{"timestamp": "2026-12-14T09:10:20.396+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-000134a9f2c1", "userId": "u-4491", "method": "POST", "path": "/api/v1/reports/daily", "status": 429, "durationMs": 128, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": true}}
+2026-12-14 09:10:23.669 INFO  [access] GET /healthz 200 OK user=u-5502 latency=65ms bytes=5909
+2026-12-14 09:10:24.710 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=78ms bytes=6006
+2026-12-14 09:10:26.751 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=91ms bytes=6103
+2026-12-14 09:10:29.792 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=104ms bytes=6200
+2026-12-14 09:10:30.833 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=117ms bytes=6297
+2026-12-14 09:10:32.874 INFO  [access] GET /healthz 200 OK user=u-5502 latency=130ms bytes=6394
+2026-12-14 09:10:35.695 WARN  [rate-limiter] key=ip:203.0.113.66 approaching limit (9/10 requests in 60s)
+2026-12-14 09:10:36.956 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=156ms bytes=6588
+2026-12-14 09:10:38.997 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=169ms bytes=6685
+2026-12-14 09:10:41.038 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=182ms bytes=6782
+{"timestamp": "2026-12-14T09:10:42.803+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-00013fa9f2c1", "userId": "u-5502", "method": "GET", "path": "/healthz", "status": 200, "durationMs": 205, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": false}}
+2026-12-14 09:10:44.120 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=28ms bytes=6976
+2026-12-14 09:10:47.161 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=41ms bytes=7073
+2026-12-14 09:10:48.118 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-3310' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:10:50.243 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=67ms bytes=7267
+2026-12-14 09:10:53.172 WARN  [rate-limiter] key=ip:203.0.113.75 approaching limit (9/10 requests in 60s)
+2026-12-14 09:10:54.777 ERROR [ml-scorer] task=tsk-0325 Feature vector normalization failed
+Traceback (most recent call last):
+  File "/opt/scorer/pipeline.py", line 112, in run_scoring
+    vec = normalize_features(raw_payload["features"], strict=True)
+  File "/opt/scorer/transforms.py", line 47, in normalize_features
+    raise ValueError("NaN detected in feature index 14 (tx_velocity_1h)")
+ValueError: NaN detected in feature index 14 (tx_velocity_1h)
+2026-12-14 09:10:56.366 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=106ms bytes=7558
+2026-12-14 09:10:59.407 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=119ms bytes=7655
+2026-12-14 09:11:00.448 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=132ms bytes=7752
+2026-12-14 09:11:02.251 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-5502' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:11:05.511 FATAL [worker] job=job-20261214-330 Batch settlement failed with unrecoverable state
+java.lang.IllegalStateException: Ledger balance mismatch for account=ACC-90421
+	at com.example.ledger.SettlementService.commit(SettlementService.java:184)
+	at com.example.ledger.BatchRunner.execute(BatchRunner.java:72)
+Caused by: java.sql.SQLTimeoutException: Lock wait timeout exceeded; try restarting transaction
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:118)
+	... 14 more
+2026-12-14 09:11:06.571 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=171ms bytes=8043
+2026-12-14 09:11:08.612 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=184ms bytes=8140
+2026-12-14 09:11:11.649 WARN  [rate-limiter] key=ip:203.0.113.84 approaching limit (9/10 requests in 60s)
+2026-12-14 09:11:12.694 INFO  [access] GET /healthz 200 OK user=u-5502 latency=30ms bytes=8334
+2026-12-14 09:11:14.735 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=43ms bytes=8431
+2026-12-14 09:11:17.384 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-2089' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:11:18.817 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=69ms bytes=8625
+2026-12-14 09:11:20.204 ERROR [http] reqId=req-1338 Unhandled rejection: JWT signature verification failed (kid=key-2026-11)
+    at verifySessionToken (/srv/app/src/auth/session.ts:53:15)
+    at authMiddleware (/srv/app/src/middleware/auth.ts:29:21)
+    at Layer.handle [as handle_request] (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/srv/app/node_modules/express/lib/router/route.js:144:13)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-14 09:11:23.899 INFO  [access] GET /healthz 200 OK user=u-5502 latency=95ms bytes=627
+2026-12-14 09:11:24.940 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=108ms bytes=724
+{"timestamp": "2026-12-14T09:11:26.617+09:00", "level": "info", "service": "checkout-api", "traceId": "tr-000155a9f2c1", "userId": "u-2089", "method": "GET", "path": "/api/v1/orders", "status": 200, "durationMs": 19, "meta": {"region": "ap-northeast-1", "retry": 2, "cacheHit": false}}
+2026-12-14 09:11:29.126 WARN  [rate-limiter] key=ip:203.0.113.93 approaching limit (9/10 requests in 60s)
+2026-12-14 09:11:30.517 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-4491' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:11:32.104 INFO  [access] GET /healthz 200 OK user=u-5502 latency=160ms bytes=1112
+2026-12-14 09:11:35.145 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=173ms bytes=1209
+2026-12-14 09:11:36.186 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=186ms bytes=1306
+2026-12-14 09:11:38.227 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=19ms bytes=1403
+Dec 14 09:11:41 gw-node-01 kernel: TCP: eth0 link up 10Gbps full-duplex (rx_queue=4)
+2026-12-14 09:11:42.309 INFO  [access] GET /healthz 200 OK user=u-5502 latency=45ms bytes=1597
+2026-12-14 09:11:44.650 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-1042' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:11:47.603 WARN  [rate-limiter] key=ip:203.0.113.102 approaching limit (9/10 requests in 60s)
+{"timestamp": "2026-12-14T09:11:48.024+09:00", "level": "warn", "service": "checkout-api", "traceId": "tr-000160a9f2c1", "userId": "u-3310", "method": "POST", "path": "/api/v1/users/me", "status": 429, "durationMs": 96, "meta": {"region": "ap-northeast-1", "retry": 1, "cacheHit": true}}
+2026-12-14 09:11:50.473 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=97ms bytes=1985
+2026-12-14 09:11:53.514 INFO  [access] GET /healthz 200 OK user=u-5502 latency=110ms bytes=2082
+2026-12-14 09:11:54.555 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=123ms bytes=2179
+2026-12-14 09:11:56.596 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=136ms bytes=2276
+2026-12-14 09:11:59.783 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-3310' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:12:00.678 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=162ms bytes=2470
+2026-12-14 09:12:02.719 INFO  [access] GET /healthz 200 OK user=u-5502 latency=175ms bytes=2567
+2026-12-14 09:12:05.080 WARN  [rate-limiter] key=ip:203.0.113.111 approaching limit (9/10 requests in 60s)
+2026-12-14 09:12:06.801 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=21ms bytes=2761
+2026-12-14 09:12:08.842 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=34ms bytes=2858
+{"timestamp": "2026-12-14T09:12:11.431+09:00", "level": "debug", "service": "checkout-api", "traceId": "tr-00016ba9f2c1", "userId": "u-4491", "method": "GET", "path": "/api/v1/reports/daily", "status": 200, "durationMs": 173, "meta": {"region": "ap-northeast-1", "retry": 0, "cacheHit": false}}
+2026-12-14 09:12:12.916 DEBUG [sql] SELECT id, status, updated_at FROM orders WHERE user_id = 'u-5502' ORDER BY updated_at DESC LIMIT 20 -- 3.4ms
+2026-12-14 09:12:14.965 INFO  [access] GET /api/v1/sessions 200 OK user=u-1042 latency=73ms bytes=3149
+2026-12-14 09:12:17.006 INFO  [access] GET /api/v1/orders 200 OK user=u-2089 latency=86ms bytes=3246
+2026-12-14 09:12:18.047 INFO  [access] GET /api/v1/users/me 200 OK user=u-3310 latency=99ms bytes=3343
+2026-12-14 09:12:20.088 INFO  [access] GET /api/v1/reports/daily 200 OK user=u-4491 latency=112ms bytes=3440
+2026-12-14 09:12:23.900 INFO  [heartbeat] Active connections=23, heapUsedMB=248.4
+2026-12-14 09:12:24.900 INFO  [heartbeat] Active connections=24, heapUsedMB=248.4
+2026-12-14 09:12:25.900 INFO  [heartbeat] Active connections=18, heapUsedMB=248.4
+2026-12-14 09:12:26.900 INFO  [heartbeat] Active connections=19, heapUsedMB=248.4
+2026-12-14 09:12:27.900 INFO  [heartbeat] Active connections=20, heapUsedMB=248.4
