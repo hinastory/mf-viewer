@@ -2627,8 +2627,39 @@
   .diff-table-wrap {
     overflow-x: auto;
   }
-  .diff-container:not(.wrap-lines) .diff-file-table {
+  .diff-split-panes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     width: 100%;
+  }
+  .diff-split-pane {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .diff-split-pane.is-left {
+    border-right: 1px solid var(--border);
+  }
+  .diff-container:not(.wrap-lines) .diff-file-table {
+    table-layout: auto;
+    width: max-content;
+    min-width: 100%;
+  }
+  .diff-container:not(.wrap-lines) .diff-file-table td.vcs-diff-ln,
+  .diff-split-side-table td.vcs-diff-ln {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+  }
+  .diff-split-side-table td:empty::after {
+    content: '\00a0';
+  }
+  .diff-hunk-text {
+    display: block;
+    width: 0;
+    min-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .diff-container:not(.wrap-lines) .diff-file-table td:not(.vcs-diff-ln) {
     white-space: pre;

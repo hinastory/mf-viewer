@@ -8013,9 +8013,48 @@
     return { files, patchHeaderLines, totalAdded, totalDeleted };
   }
 
+  function renderDiffSplitSideRowsHtml(hunk, side) {
+    const isLeft = side === 'left';
+    const headerHtml = isLeft
+      ? `<span class="diff-hunk-text" title="${escapeHtml(hunk.header)}">${escapeHtml(hunk.header)}</span>`
+      : '<span class="diff-hunk-text">&nbsp;</span>';
+    let html = `<tr class="diff-hunk-row"><td colspan="2">${headerHtml}</td></tr>`;
+    const lines = hunk.lines;
+    let i = 0;
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (ln.type === 'ctx') {
+        const lnNum = isLeft ? ln.oldLine : ln.newLine;
+        html += `<tr><td class="vcs-diff-ln">${lnNum ?? ''}</td><td>${escapeHtml(ln.text)}</td></tr>`;
+        i++;
+      } else if (ln.type === 'noeol') {
+        html += `<tr class="diff-noeol-row"><td class="vcs-diff-ln"></td><td>${escapeHtml(ln.text)}</td></tr>`;
+        i++;
+      } else {
+        const dels = [];
+        const adds = [];
+        while (i < lines.length && lines[i].type === 'del') { dels.push(lines[i]); i++; }
+        while (i < lines.length && lines[i].type === 'add') { adds.push(lines[i]); i++; }
+        const maxLen = Math.max(dels.length, adds.length);
+        for (let k = 0; k < maxLen; k++) {
+          if (isLeft) {
+            const d = dels[k];
+            if (d) html += `<tr><td class="vcs-diff-ln vcs-diff-del">${d.oldLine ?? ''}</td><td class="vcs-diff-del">${escapeHtml(d.text)}</td></tr>`;
+            else html += '<tr><td class="vcs-diff-ln vcs-diff-empty"></td><td class="vcs-diff-empty"></td></tr>';
+          } else {
+            const a = adds[k];
+            if (a) html += `<tr><td class="vcs-diff-ln vcs-diff-add">${a.newLine ?? ''}</td><td class="vcs-diff-add">${escapeHtml(a.text)}</td></tr>`;
+            else html += '<tr><td class="vcs-diff-ln vcs-diff-empty"></td><td class="vcs-diff-empty"></td></tr>';
+          }
+        }
+      }
+    }
+    return html;
+  }
+
   function renderDiffHunkRowsHtml(hunk, mode) {
     const colSpan = mode === 'split' ? 4 : 3;
-    let html = `<tr class="diff-hunk-row"><td colspan="${colSpan}">${escapeHtml(hunk.header)}</td></tr>`;
+    let html = `<tr class="diff-hunk-row"><td colspan="${colSpan}"><span class="diff-hunk-text" title="${escapeHtml(hunk.header)}">${escapeHtml(hunk.header)}</span></td></tr>`;
     const lines = hunk.lines;
     if (mode === 'unified') {
       for (const ln of lines) {
@@ -8207,33 +8246,28 @@
           metaDiv.className = 'diff-binary-note';
           metaDiv.textContent = f.metaLines.length ? f.metaLines.join(' / ') : '内容の変更はありません（モード変更など）';
           content.appendChild(metaDiv);
+        } else if (diffMode === 'split' && !wrapLines) {
+          const panes = document.createElement('div');
+          panes.className = 'diff-split-panes';
+          const colgroup = '<colgroup><col style="width:44px;"><col></colgroup>';
+          const leftPane = document.createElement('div');
+          leftPane.className = 'diff-split-pane is-left';
+          const leftRows = f.hunks.map(h => renderDiffSplitSideRowsHtml(h, 'left')).join('');
+          leftPane.innerHTML = `<table class="vcs-diff-table diff-file-table diff-split-side-table">${colgroup}<tbody>${leftRows}</tbody></table>`;
+          const rightPane = document.createElement('div');
+          rightPane.className = 'diff-split-pane is-right';
+          const rightRows = f.hunks.map(h => renderDiffSplitSideRowsHtml(h, 'right')).join('');
+          rightPane.innerHTML = `<table class="vcs-diff-table diff-file-table diff-split-side-table">${colgroup}<tbody>${rightRows}</tbody></table>`;
+          panes.append(leftPane, rightPane);
+          content.appendChild(panes);
         } else {
           const tableWrap = document.createElement('div');
           tableWrap.className = 'diff-table-wrap';
           const colgroup = diffMode === 'split'
             ? '<colgroup><col style="width:44px;"><col><col style="width:44px;"><col></colgroup>'
             : '<colgroup><col style="width:44px;"><col style="width:44px;"><col></colgroup>';
-          let tableStyle = '';
-          if (!wrapLines) {
-            let maxCh = 0;
-            for (const h of f.hunks) {
-              for (const ln of h.lines) {
-                let w = 0;
-                const s = ln.text || '';
-                for (let ci = 0; ci < s.length; ci++) {
-                  w += s.charCodeAt(ci) > 0x7f ? 2 : 1;
-                }
-                if (w > maxCh) maxCh = w;
-              }
-            }
-            if (maxCh > 0) {
-              tableStyle = diffMode === 'split'
-                ? ` style="min-width:calc(${maxCh * 2}ch + 130px);"`
-                : ` style="min-width:calc(${maxCh}ch + 115px);"`;
-            }
-          }
           const rowsHtml = f.hunks.map(h => renderDiffHunkRowsHtml(h, diffMode)).join('');
-          tableWrap.innerHTML = `<table class="vcs-diff-table diff-file-table"${tableStyle}>${colgroup}<tbody>${rowsHtml}</tbody></table>`;
+          tableWrap.innerHTML = `<table class="vcs-diff-table diff-file-table">${colgroup}<tbody>${rowsHtml}</tbody></table>`;
           content.appendChild(tableWrap);
         }
 

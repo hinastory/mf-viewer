@@ -495,6 +495,24 @@
       color: #64748b !important;
       border-right-color: #cbd5e1 !important;
     }
+    .diff-split-pane {
+      overflow: visible !important;
+    }
+    .diff-container:not(.wrap-lines) .diff-file-table,
+    .diff-split-side-table {
+      table-layout: fixed !important;
+      width: 100% !important;
+    }
+    .diff-container:not(.wrap-lines) .diff-file-table td:not(.vcs-diff-ln),
+    .diff-split-side-table td:not(.vcs-diff-ln) {
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+    }
+    .diff-hunk-text {
+      width: auto !important;
+      white-space: pre-wrap !important;
+      overflow: visible !important;
+    }
     .log-msg {
       white-space: pre-wrap !important;
       word-break: break-word !important;
