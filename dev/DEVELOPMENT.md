@@ -34,7 +34,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.23"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.23` → `0.9.24`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.24"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.24` → `0.9.25`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -173,39 +173,32 @@ location.replace(location.href.split('#')[0]);
 
 ---
 
-## 5. セッション引き継ぎログ（2026-12-14・`v0.9.23` 時点）
+## 5. セッション引き継ぎログ（2026-12-14・`v0.9.24` 時点）
 
 ### 5.1 本セッションで完了した作業
-1. **多層防御のセキュリティ強化（`dev/src/template.html`, `server/mf-server.py`, `01-core-state.js`, `05-markdown-and-preview.js`, `06-outline-and-marp.js`, `07-viewers-and-compare.js`, `09-folder-search.js`, `README.md`, `samples/01_guide.md`, `dev/spec.md`）**:
-   * `template.html` に厳格な `<meta http-equiv="Content-Security-Policy">` を設定し、スクリプトからの外部通信（`connect-src 'none'`）および外部スクリプト／CSS／フォント読み込みを強制遮断（外部画像 `img-src https: http:` のみ表示互換のため許可）。`server/mf-server.py` 配信時のみ `'self'` を許可するよう動的書き換え。
-   * Markdown / Marp 向けに `sanitizeRenderedHtml()` を導入（`<script>`・`<iframe>`・`<foreignObject>`・`<animate>`・`on*` 属性・`ping`・`javascript:` URL・`position: fixed` を除去）し、Mermaid に `securityLevel: 'strict'` を適用。
-   * Marp テーマ CSS・`meta.style`・Markdown `css:` に対し `sanitizeCssText()` + `scopeDocumentCss()` による `@import` 除去と `@scope (.marp-slide)` / `@scope (.md-body)` 閉じ込めを徹底。
-   * 上記のセキュリティ設計を `README.md` および `samples/01_guide.md` 第7章として追記し、`README.md` から該当章への誘導リンクを設定。
-2. **リンクプレビュー（ミニビューワ）のアンカー遷移・表示修正（`05-markdown-and-preview.js`）**:
-   * `openPresPreviewModal()` で `#anchor` 付きリンクを開いた際に見出し要素へ自動スクロールするよう修正し、ヘッダーのパス表示でアンカー部分を `decodeURIComponent` でデコード表示するよう改善。
-3. **日本語 Markdown の強調救済（`05-markdown-and-preview.js`, `samples/01_guide.md`, `README.md`）**:
-   * `protectMathAndMermaid()` 内に `rescueCjkBold()` を追加し、CommonMark の flanking delimiter 制約で解釈されない日本語句読点・括弧隣接の `**「...」**` や `**（...）**` を事前救済。
-   * `samples/01_guide.md` の該当箇所を修正した上で、経緯と救済仕様を解説する第8章を追加し、`README.md` の「できること」にも追記。
-4. **比較表示・Raw表示切り替え時のスクロール位置維持（`01-core-state.js`, `04-files-find-history.js`, `07-viewers-and-compare.js`）**:
-   * `captureContentScrollState()` / `restoreContentScrollState()` を導入し、比較表示や Raw 表示を切り替えた際および `openFile({ preserveViewState: true })`・`mountCompareRightFilePane()` 時に閲覧中のスクロール位置を維持するよう改善。
-5. **ペイン開閉時の横幅比率維持と2段階アニメーション解消（`01-core-state.js`, `06-outline-and-marp.js`, `07-viewers-and-compare.js`, `08-vcs-history.js`）**:
-   * `.sidebar`（ファイル一覧）と `.vcs-dock`（履歴パネル）は固定幅（`px`）としつつ、アウトライン・左メイン・比較右ペインの 3 領域について `state.paneWeights`（`mv_pane_weights`）と `applyProportionalPaneWidths()` により、ペイン開閉時やリサイズ時も残りの横幅比率を保つよう実装。
-   * サイドバートグル時の `setTimeout(..., 230)` による2段階アニメーションを撤廃し、スムーズな単一アニメーションに統一。
-6. **未対応ファイル表示の見出し変更（`04-files-find-history.js`, `07-viewers-and-compare.js`）**:
-   * Raw 表示にも対応していないことが伝わるよう、通常表示・比較右ペイン双方の案内カード見出しを「このファイルはプレビューに対応していません」から「このファイル形式には対応していません」へ変更。
-7. **ドキュメント反映・パッチバージョン更新（`v0.9.22` → `v0.9.23`）**:
-   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.23"` に更新し、`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化・`viewer.html` 再ビルド。
+1. **`.gitignore` 連動のツリー表示改善とメニュー整列（`04-files-find-history.js`, `09-folder-search.js`, CSS/HTML）**:
+   * ファイルツリーで `.gitignore` 対象のファイル・フォルダを認識し、「👁️ 全ファイル表示」OFF 時は非表示、ON 時は未対応・バイナリファイルと同様に薄いグレー表示へ統一。
+   * 「ファイル」メニューおよび「表示モード ▾」メニューのチェックマーク位置・テキスト先頭揃えを統一。
+2. **未登録拡張子のテキストフォールバックと対応プログラミング言語の大幅拡充（`04-files-find-history.js`, `07-viewers-and-compare.js`）**:
+   * 未登録の拡張子でも先頭 8 KB のテキスト判定を通過すればプレーンテキスト（`txt`）として Raw 表示するフォールバックを追加。
+   * `highlight.js` 既存バンドル対応言語の拡張子マッピング（`.vue`, `.svelte`, `.astro`, `.gradle`, `.nix`, `.adoc`, `.rst`, `.jl`, `.zig`, `.ml`, `.fs`, `.erl`, `.sol`, `.prisma`, `.thrift`, `.pas`, `.adb`, `.tcl`, `.awk` 等）を追加。
+   * `registerExtraHljsLanguages()` により優先度高・中・低および企業向け・主要言語（COBOL / Fortran / MATLAB は除外）を追加し、`HLJS_AUTO_LANGUAGES` で自動判定対象を主要言語に制限。
+3. **`.xsl` / `.xslt` の XML 正式対応（`04-files-find-history.js`, `07-viewers-and-compare.js`, `09-folder-search.js`, `samples/01_guide.md`, `README.md`）**:
+   * `CODE_EXTS`・DOM ビューア分岐（`renderDomView` / `parseDomDocument`）・`extToLang`（`xml`）・比較右ペイン（`canToggleRaw` / `buildDomContainer`）・フォルダ全文検索（`data` カテゴリ）に `xsl` / `xslt` を追加し、`<?xml` 宣言の有無にかかわらず XML として開けるようにした。
+4. **ご利用ガイドの再構成と付録 D 追加（`samples/01_guide.md`, `README.md`）**:
+   * ガイドの第 7 章以降を「付録 A（セキュリティ設計）」「付録 B（日本語 Markdown 強調救済）」「付録 C（サンプルリンク集）」として章番号を振り直し、`README.md` の参照リンクも付録 A へ更新。
+   * ガイドに「付録 D. 対応ファイル形式一覧」を新設し、プレビューも含めた完全対応（31 拡張子＋特殊ファイル）・Raw 対応（ハイライトあり 111 拡張子＋特殊判定）・Raw 対応（ハイライトなし）・未対応（バイナリ 59 拡張子＋判定）の 4 区分で一覧化。
+5. **ドキュメント反映・パッチバージョン更新（`v0.9.23` → `v0.9.24`）**:
+   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.24"` に更新し、`README.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化・`viewer.html` 再ビルド。
 
 ### 5.2 次セッションへの引き継ぎ・確認事項
 * **実ブラウザでの目視確認（未実施・継続分）**:
-  1. **セキュリティ・リンクプレビュー・日本語強調救済（`v0.9.23` 追加分）**:
-     * 外部通信が CSP により遮断され、危険な HTML/SVG/CSS（`<script>`・`on*`・`position: fixed` 等）が無害化されること。
-     * リンクプレビューモーダルで `#anchor` 付きリンクを開いた際に見出しへ自動スクロールし、日本語アンカーがデコード表示されること。
-     * `samples/01_guide.md` 第8章などの日本語句読点・括弧隣接の `**...**` が太字として描画されること。
-  2. **スクロール位置維持・ペイン比率・未対応ファイル表示（`v0.9.23` 追加分）**:
-     * Markdown / コード / CSV 等で「⚖️ 比較表示」「📝 Raw表示」を切り替えても閲覧位置が先頭に戻らないこと。
-     * ファイル一覧・履歴パネルを固定幅としたまま、アウトラインや比較パネルを開閉しても残りのペイン比率が維持され、サイドバー開閉時に2段階アニメーションにならないこと。
-     * 未対応・バイナリファイル選択時の見出しが「このファイル形式には対応していません」になっていること。
-  3. **UI・スタイルシートプレビュー（`v0.9.22` からの継続確認分）**:
-     * `samples/style/` 配下3ファイルのパレット変換・WCAG 試算・未使用変数／重複宣言ハイライト・`@import`/`@use` プレビュー・詳細度バッジ・クイックフィルタ・2画面比較。
-     * ドロップダウン／モーダルのすりガラス効果、トップバー／サブバーボタンのホバー・開状態ハイライト、フォルダ別ファイルピン留め、ダークモードでのズームバー `-` / `+` アイコン視認性。
+  1. **新規追加機能（`v0.9.24` 追加分）**:
+     * `.xsl` / `.xslt` ファイル（`<?xml` 宣言なしを含む）を開いた際、XML DOM ビューア・Raw ハイライト・2画面比較・フォルダ全文検索がすべて正常に動作すること。
+     * 未登録のテキスト拡張子ファイルを開いた際にプレーンテキストとして Raw 表示されること、および追加したプログラミング言語（`.vue`, `.svelte`, `.jl`, `.zig`, `.sol`, `.prisma` 等）のハイライト表示。
+     * 「👁️ 全ファイル表示」ON/OFF で `.gitignore` 対象ファイル・フォルダの表示/非表示・薄グレー表示が正しく切り替わること。
+     * `samples/01_guide.md` の付録 A〜D（特に付録 D の 4 区分表）の表示と、`README.md` からの付録 A リンク遷移。
+  2. **セキュリティ・リンクプレビュー・日本語強調救済・レイアウト（`v0.9.23` からの継続確認分）**:
+     * 外部通信の CSP 遮断、危険な HTML/SVG/CSS の無害化、リンクプレビューモーダルの `#anchor` 自動スクロールと日本語アンカーデコード表示、`samples/01_guide.md` 付録 B の日本語句読点・括弧隣接 `**...**` 太字描画。
+     * 比較表示／Raw 表示切り替え時のスクロール位置維持、ペイン開閉時の横幅比率維持と単一アニメーション、未対応・バイナリファイル選択時の見出し（「このファイル形式には対応していません」）。
+     * スタイルシートプレビュー（`samples/style/` 配下3ファイル）、すりガラス効果、フォルダ別ピン留め、ダークモードでのズームバー `-` / `+` アイコン視認性。
