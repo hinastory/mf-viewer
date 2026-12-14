@@ -160,7 +160,7 @@ location.replace(location.href.split('#')[0]);
 
 ---
 
-## 4. 引き継ぎ・実装上の注意点
+## 4. 実装上の注意点
 
 * **Marp ページネーションのセレクタ**: キーボード・ホイールハンドラは `.slide-controls .slide-first-btn` / `.slide-prev-btn` / `.slide-next-btn` / `.slide-last-btn` をクラス名で参照しています。`:first-child` / `:last-child` に戻さないこと。
 * **ソース分割とプレースホルダー（`dev/src/`）**: HTML（`template.html`）・CSS（`css/01-*.css`〜`06-*.css`）・JS（`js/01-*.js`〜`09-*.js`）は分離されており、`build_viewer.py` が `<!-- __INLINE_STYLES__ -->`、`/* __HLJS_CSS__ */`、`<!-- __INLINE_LIBS__ -->`、`<!-- __APP_SCRIPT__ -->`、`__APP_VERSION__` を置換して単一ファイルを生成します。ライブラリ埋め込み時の `</script>` エスケープ処理は `build_viewer.py` 側で維持されています。
