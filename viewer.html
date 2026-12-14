@@ -4789,13 +4789,23 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     font-size: 16px;
     font-weight: 700;
   }
+  .open-file-modal-card {
+    max-width: min(760px, 90vw);
+    padding: 26px 28px;
+  }
   .modal-dropzone {
     border: 2px dashed var(--border);
-    border-radius: 10px;
-    padding: 40px 20px;
+    border-radius: 12px;
+    min-height: clamp(220px, 34vh, 360px);
+    padding: 48px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     text-align: center;
     color: var(--text-muted);
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.6;
     background: var(--bg);
     transition: border-color 0.15s, background 0.15s, color 0.15s;
@@ -7672,11 +7682,11 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
 <div class="drop-overlay" id="dropOverlay">ここにファイルまたはフォルダをドロップして開く</div>
 
 <div class="modal-backdrop" id="openFileModal" role="dialog" aria-modal="true">
-  <div class="modal-card">
+  <div class="modal-card open-file-modal-card">
     <h3 class="modal-title">📄 ファイルを開く</h3>
     <div class="modal-dropzone" id="modalDropzone">
-      ここにファイルをドラッグ＆ドロップしてください<br>
-      <span style="font-size:12px;">（Markdown・Marp・Mermaid・CSV・JSON・画像・コード等）</span>
+      <div>ここにファイルをドラッグ＆ドロップしてください</div>
+      <div style="font-size:12.5px;">（Markdown・Marp・Mermaid・CSV・JSON・画像・コード等）</div>
     </div>
     <div class="modal-actions">
       <button id="modalCancelBtn">キャンセル</button>
@@ -7723,7 +7733,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.27.20261215020542</div>
+    <div class="about-meta">Version 0.9.27.20261215021213</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16317,7 +16327,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.27.20261215020542\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.27.20261215021213\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
