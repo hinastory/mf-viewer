@@ -862,6 +862,25 @@
     max-width: none;
     margin: 0;
   }
+  .content-scroll:has(> .code-viewer) {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 24px;
+    overflow: hidden;
+  }
+  .content-scroll > .code-viewer {
+    width: 100%;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .content-scroll > .code-viewer > .code-viewer-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
   .code-viewer-wrap {
     overflow: auto;
     max-height: calc(100vh - 170px);
