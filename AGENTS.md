@@ -95,8 +95,11 @@ print("node --check passed")
 
 ---
 
-## 4. 詳細ドキュメント
+## 4. 詳細ドキュメント・サンプル構成
 
-* 仕様の詳細・ストレージ設計・各フォーマットの挙動: `dev/spec.md`
-* ビルド手順・手動検証チェックリスト・実装上の注意点: `dev/DEVELOPMENT.md`
-* リモート配信サーバー（別構成）: `server/mf-server.py`, `dev/libs/server-bridge.js`
+* **機能概要・公開方針**: `README.md`（対応形式や主要機能を追加・変更した際は実態に合わせて同期すること）
+* **ご利用ガイド（正本・アプリ連携先）**: `samples/01_guide.md`（操作手順・ショートカット・セキュリティポリシー付録Aを記載。アプリ内 `⋯` →「📖 ご利用ガイド」から直接参照されるためパスやファイル名を変更しないこと）
+* **動作確認用サンプル**: `samples/`（配布同梱の体験用データ群・Marp 作成スキル `samples/skills/marp-slide/` を含む）および `dev/eval/`（Marp はみ出し検証 `overflow_test.md` や日本語スタイル検証用データ）。詳細一覧は `dev/DEVELOPMENT.md` 第1章を参照
+* **仕様の詳細・ストレージ設計・各フォーマットの挙動**: `dev/spec.md`
+* **ビルド手順・手動検証チェックリスト・実装上の注意点**: `dev/DEVELOPMENT.md`
+* **リモート配信サーバー（別構成）**: `server/mf-server.py`, `dev/libs/server-bridge.js`
