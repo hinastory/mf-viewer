@@ -977,21 +977,19 @@
       }
     }
     if (el.currentBreadcrumb) {
-      if (!p) {
+      const hasRootFolder = !!(state.dirHandle || state.rootFolderName);
+      if (!p || state.fileViewMode || !hasRootFolder) {
         el.currentBreadcrumb.innerHTML = '';
         el.currentBreadcrumb.title = '';
       } else {
         const parts = p.split('/').filter(Boolean);
-        const hasRootFolder = !!(state.dirHandle || state.rootFolderName);
         const segs = parts.map((seg, idx) => {
           const isLast = idx === parts.length - 1;
           return `<span class="subbar-bc-seg${isLast ? ' is-file' : ''}">${escapeHtml(seg)}</span>`;
         });
-        if (hasRootFolder) {
-          segs.unshift('<span class="subbar-bc-seg">/</span>');
-        }
+        segs.unshift('<span class="subbar-bc-seg">/</span>');
         el.currentBreadcrumb.innerHTML = segs.join('<span class="subbar-bc-sep" aria-hidden="true">&gt;</span>');
-        el.currentBreadcrumb.title = hasRootFolder ? `/${p}` : p;
+        el.currentBreadcrumb.title = `/${p}`;
       }
     }
   }
