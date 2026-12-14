@@ -7966,23 +7966,405 @@
         ]
       }));
     }
+    if (!hljs.getLanguage('dart')) {
+      hljs.registerLanguage('dart', (h) => ({
+        name: 'Dart',
+        keywords: {
+          keyword: 'abstract as assert async await base break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null on operator part required rethrow return sealed set show static super switch sync this throw true try typedef var void when while with yield',
+          type: 'int double num String bool List Set Map Iterable Future Stream Object Never dynamic void'
+        },
+        contains: [
+          h.C_LINE_COMMENT_MODE,
+          h.C_BLOCK_COMMENT_MODE,
+          { className: 'string', begin: /r?'''/, end: /'''/ },
+          { className: 'string', begin: /r?"""/, end: /"""/ },
+          { className: 'string', begin: /r?'/, end: /'/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /\$\{/, end: /\}/ }, { className: 'variable', begin: /\$[A-Za-z_]\w*/ }] },
+          { className: 'string', begin: /r?"/, end: /"/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /\$\{/, end: /\}/ }, { className: 'variable', begin: /\$[A-Za-z_]\w*/ }] },
+          { className: 'meta', begin: /@[A-Za-z_]\w*/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('protobuf')) {
+      hljs.registerLanguage('protobuf', (h) => ({
+        name: 'Protocol Buffers',
+        aliases: ['proto'],
+        keywords: {
+          keyword: 'syntax edition package import public weak option message enum oneof map reserved extensions extend to max service rpc returns stream repeated optional required',
+          literal: 'true false',
+          type: 'double float int32 int64 uint32 uint64 sint32 sint64 fixed32 fixed64 sfixed32 sfixed64 bool string bytes'
+        },
+        contains: [h.C_LINE_COMMENT_MODE, h.C_BLOCK_COMMENT_MODE, h.QUOTE_STRING_MODE, h.APOS_STRING_MODE, h.C_NUMBER_MODE]
+      }));
+    }
+    if (!hljs.getLanguage('groovy')) {
+      hljs.registerLanguage('groovy', (h) => ({
+        name: 'Groovy',
+        aliases: ['gradle'],
+        keywords: {
+          keyword: 'as assert break case catch class const continue def default do else enum extends final finally for goto if implements import in instanceof interface native new package private protected public return static strictfp super switch synchronized this throw throws trait transient try void volatile while',
+          literal: 'true false null',
+          built_in: 'pipeline agent stages stage steps post environment tools options parameters triggers when script sh bat echo println'
+        },
+        contains: [
+          h.C_LINE_COMMENT_MODE,
+          h.C_BLOCK_COMMENT_MODE,
+          { className: 'string', begin: /'''/, end: /'''/ },
+          { className: 'string', begin: /"""/, end: /"""/, contains: [{ className: 'subst', begin: /\$\{/, end: /\}/ }] },
+          { className: 'string', begin: /"/, end: /"/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /\$\{/, end: /\}/ }, { className: 'variable', begin: /\$[A-Za-z_]\w*/ }] },
+          h.APOS_STRING_MODE,
+          { className: 'meta', begin: /@[A-Za-z_]\w*/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('cmake')) {
+      hljs.registerLanguage('cmake', (h) => ({
+        name: 'CMake',
+        case_insensitive: true,
+        keywords: {
+          keyword: 'if elseif else endif foreach endforeach while endwhile function endfunction macro endmacro break continue return',
+          built_in: 'cmake_minimum_required project set unset option list string math file message include find_package find_library find_path add_executable add_library add_subdirectory target_link_libraries target_include_directories target_compile_options target_compile_definitions install enable_testing add_test',
+          literal: 'ON OFF TRUE FALSE YES NO'
+        },
+        contains: [
+          h.HASH_COMMENT_MODE,
+          { className: 'variable', begin: /\$\{/, end: /\}/ },
+          h.QUOTE_STRING_MODE,
+          h.NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('elixir')) {
+      hljs.registerLanguage('elixir', (h) => ({
+        name: 'Elixir',
+        keywords: {
+          keyword: 'after alias and case catch cond def defdelegate defexception defimpl defmacro defmacrop defmodule defoverridable defp defprotocol defstruct do else end fn for if import in not or quote raise receive require rescue super throw try unless unquote use when with',
+          literal: 'true false nil'
+        },
+        contains: [
+          h.HASH_COMMENT_MODE,
+          { className: 'string', begin: /"""/, end: /"""/, contains: [{ className: 'subst', begin: /#\{/, end: /\}/ }] },
+          { className: 'string', begin: /"/, end: /"/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /#\{/, end: /\}/ }] },
+          h.APOS_STRING_MODE,
+          { className: 'symbol', begin: /:[a-zA-Z_]\w*[!?]?/ },
+          { className: 'meta', begin: /@[a-zA-Z_]\w*/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('haskell')) {
+      hljs.registerLanguage('haskell', (h) => ({
+        name: 'Haskell',
+        keywords: {
+          keyword: 'as case class data default deriving do else forall hiding if import in infix infixl infixr instance let module newtype of qualified then type where',
+          literal: 'True False Nothing Just Left Right EQ LT GT'
+        },
+        contains: [
+          { className: 'comment', begin: /--/, end: /$/ },
+          h.COMMENT(/\{-/, /-\}/),
+          h.QUOTE_STRING_MODE,
+          h.APOS_STRING_MODE,
+          { className: 'type', begin: /\b[A-Z][A-Za-z0-9_']*/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('clojure')) {
+      hljs.registerLanguage('clojure', (h) => ({
+        name: 'Clojure',
+        aliases: ['edn'],
+        keywords: {
+          keyword: 'def defn defn- defmacro defmulti defmethod defprotocol defrecord deftype defstruct fn let loop recur if do when cond case throw try catch finally ns require import use',
+          literal: 'true false nil'
+        },
+        contains: [
+          { className: 'comment', begin: /;/, end: /$/ },
+          h.QUOTE_STRING_MODE,
+          { className: 'symbol', begin: /::?[a-zA-Z0-9_.*+!?\-\/]+/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('nix')) {
+      hljs.registerLanguage('nix', (h) => ({
+        name: 'Nix',
+        keywords: {
+          keyword: 'assert else if in inherit let or rec then with',
+          literal: 'true false null',
+          built_in: 'import builtins map filter foldl\' concatStringsSep attrNames attrValues fetchurl fetchFromGitHub mkDerivation'
+        },
+        contains: [
+          h.HASH_COMMENT_MODE,
+          h.C_BLOCK_COMMENT_MODE,
+          { className: 'string', begin: /''/, end: /''/, contains: [{ className: 'subst', begin: /\$\{/, end: /\}/ }] },
+          { className: 'string', begin: /"/, end: /"/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /\$\{/, end: /\}/ }] },
+          { className: 'attr', begin: /[a-zA-Z_][a-zA-Z0-9_'-]*(?=\s*=)/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('asciidoc')) {
+      hljs.registerLanguage('asciidoc', (h) => ({
+        name: 'AsciiDoc',
+        contains: [
+          { className: 'comment', begin: /^\/\/\/\/$/, end: /^\/\/\/\/$/ },
+          { className: 'comment', begin: /^\/\/.*$/ },
+          { className: 'section', begin: /^={1,6}\s+.*$/ },
+          { className: 'code', begin: /^----$/, end: /^----$/ },
+          { className: 'code', begin: /`[^`\n]+`/ },
+          { className: 'strong', begin: /\*[^*\n]+\*/ },
+          { className: 'meta', begin: /^:[a-zA-Z0-9_-]+:/ },
+          { className: 'bullet', begin: /^\s*(?:[*.-]+|\d+\.)\s+/ }
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('rst')) {
+      hljs.registerLanguage('rst', (h) => ({
+        name: 'reStructuredText',
+        contains: [
+          { className: 'section', begin: /^.+\r?\n[=\-~^"`#*+_]{3,}\s*$/ },
+          { className: 'meta', begin: /^\.\.\s+[a-zA-Z0-9_:-]+::/ },
+          { className: 'comment', begin: /^\.\.\s+.*$/ },
+          { className: 'code', begin: /``[^`\n]+``/ },
+          { className: 'strong', begin: /\*\*[^*\n]+\*\*/ },
+          { className: 'emphasis', begin: /\*[^*\n]+\*/ },
+          { className: 'bullet', begin: /^\s*(?:[*+-]|\d+\.)\s+/ }
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('julia')) {
+      hljs.registerLanguage('julia', (h) => ({
+        name: 'Julia',
+        keywords: {
+          keyword: 'abstract baremodule begin break catch const continue do else elseif end export finally for function global if import let local macro module mutable primitive quote return struct try using where while',
+          literal: 'true false nothing missing Inf NaN'
+        },
+        contains: [
+          h.COMMENT('#=', '=#'),
+          h.HASH_COMMENT_MODE,
+          { className: 'string', begin: /"""/, end: /"""/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /\$\(/, end: /\)/ }, { className: 'variable', begin: /\$[a-zA-Z_]\w*/ }] },
+          { className: 'string', begin: /"/, end: /"/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /\$\(/, end: /\)/ }, { className: 'variable', begin: /\$[a-zA-Z_]\w*/ }] },
+          { className: 'symbol', begin: /:[a-zA-Z_]\w*/ },
+          { className: 'meta', begin: /@[a-zA-Z_]\w*/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('zig')) {
+      hljs.registerLanguage('zig', (h) => ({
+        name: 'Zig',
+        keywords: {
+          keyword: 'addrspace align allowzero and anyframe anytype asm async await break callconv catch comptime const continue defer else enum errdefer error export extern fn for if inline linksection noalias noinline nosuspend or orelse packed pub resume return struct suspend switch test threadlocal try union unreachable usingnamespace var volatile while',
+          literal: 'true false null undefined',
+          type: 'bool void noreturn type anyerror i8 u8 i16 u16 i32 u32 i64 u64 i128 u128 isize usize f16 f32 f64 f80 f128 comptime_int comptime_float'
+        },
+        contains: [
+          h.C_LINE_COMMENT_MODE,
+          { className: 'string', begin: /\\\\.*$/ },
+          h.QUOTE_STRING_MODE,
+          h.APOS_STRING_MODE,
+          { className: 'built_in', begin: /@[a-zA-Z_]\w*/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('ocaml')) {
+      hljs.registerLanguage('ocaml', (h) => ({
+        name: 'OCaml',
+        keywords: {
+          keyword: 'and as assert asr begin class constraint do done downto else end exception external for fun function functor if in include inherit initializer land lazy let lor lsl lsr lxor match method mod module mutable new nonrec object of open or private rec sig struct then to try type val virtual when while with',
+          literal: 'true false',
+          type: 'int float bool char string bytes unit list array option result'
+        },
+        contains: [h.COMMENT(/\(\*/, /\*\)/), h.QUOTE_STRING_MODE, h.APOS_STRING_MODE, h.C_NUMBER_MODE]
+      }));
+    }
+    if (!hljs.getLanguage('fsharp')) {
+      hljs.registerLanguage('fsharp', (h) => ({
+        name: 'F#',
+        keywords: {
+          keyword: 'abstract and as assert base begin class default delegate do done downcast downto elif else end exception extern false finally fixed for fun function global if in inherit inline interface internal lazy let match member module mutable namespace new not null of open or override private public rec return select static struct then to true try type upcast use val void when while with yield async',
+          literal: 'true false null'
+        },
+        contains: [h.C_LINE_COMMENT_MODE, h.COMMENT(/\(\*/, /\*\)/), h.QUOTE_STRING_MODE, h.APOS_STRING_MODE, h.C_NUMBER_MODE]
+      }));
+    }
+    if (!hljs.getLanguage('erlang')) {
+      hljs.registerLanguage('erlang', (h) => ({
+        name: 'Erlang',
+        keywords: {
+          keyword: 'after and andalso band begin bnot bor bsl bsr bxor case catch cond div end fun if let not of or orelse receive rem try when xor',
+          literal: 'true false ok error undefined'
+        },
+        contains: [
+          { className: 'comment', begin: /%/, end: /$/ },
+          { className: 'meta', begin: /^-[a-z_]+\b/ },
+          h.QUOTE_STRING_MODE,
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('solidity')) {
+      hljs.registerLanguage('solidity', (h) => ({
+        name: 'Solidity',
+        aliases: ['sol'],
+        keywords: {
+          keyword: 'abstract after anonymous as assembly break catch constant constructor continue contract do else emit enum event external fallback final for function if immutable import indexed interface internal is library mapping memory modifier new override payable pragma private public pure receive return returns revert storage struct super try type unchecked using virtual while',
+          literal: 'true false wei gwei ether seconds minutes hours days weeks',
+          type: 'address bool string bytes int uint int8 int16 int32 int64 int128 int256 uint8 uint16 uint32 uint64 uint128 uint256 bytes1 bytes4 bytes32'
+        },
+        contains: [h.C_LINE_COMMENT_MODE, h.C_BLOCK_COMMENT_MODE, h.QUOTE_STRING_MODE, h.APOS_STRING_MODE, h.C_NUMBER_MODE]
+      }));
+    }
+    if (!hljs.getLanguage('prisma')) {
+      hljs.registerLanguage('prisma', (h) => ({
+        name: 'Prisma',
+        keywords: {
+          keyword: 'datasource generator model enum type view',
+          type: 'String Boolean Int BigInt Float Decimal DateTime Json Bytes'
+        },
+        contains: [
+          h.C_LINE_COMMENT_MODE,
+          h.C_BLOCK_COMMENT_MODE,
+          h.QUOTE_STRING_MODE,
+          { className: 'meta', begin: /@@?[A-Za-z_]\w*/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('thrift')) {
+      hljs.registerLanguage('thrift', (h) => ({
+        name: 'Thrift',
+        keywords: {
+          keyword: 'namespace include cpp_include const typedef enum senum struct union exception service extends throws required optional oneway void async',
+          type: 'bool byte i8 i16 i32 i64 double string binary list set map'
+        },
+        contains: [h.HASH_COMMENT_MODE, h.C_LINE_COMMENT_MODE, h.C_BLOCK_COMMENT_MODE, h.QUOTE_STRING_MODE, h.APOS_STRING_MODE, h.C_NUMBER_MODE]
+      }));
+    }
+    if (!hljs.getLanguage('vbscript')) {
+      hljs.registerLanguage('vbscript', (h) => ({
+        name: 'VBScript / VBA',
+        aliases: ['vbs', 'vba'],
+        case_insensitive: true,
+        keywords: {
+          keyword: 'and as byref byval call case class const dim do each else elseif empty end enum eqv error exit false for function get goto if imp in is let loop mod next not nothing null on option or preserve private property public redim rem resume select set step sub then to true until wend while with xor',
+          built_in: 'CreateObject GetObject MsgBox InputBox WScript CStr CInt CLng CDbl CBool CDate IsArray IsEmpty IsNull IsNumeric IsObject LBound UBound Split Join Trim LTrim RTrim Left Right Mid Len InStr Replace'
+        },
+        contains: [
+          { className: 'comment', begin: /'/, end: /$/ },
+          { className: 'comment', begin: /^\s*rem\b/i, end: /$/ },
+          h.QUOTE_STRING_MODE,
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('delphi')) {
+      hljs.registerLanguage('delphi', (h) => ({
+        name: 'Delphi / Pascal',
+        aliases: ['pas', 'dpr'],
+        case_insensitive: true,
+        keywords: {
+          keyword: 'and array as asm begin case class const constructor destructor div do downto else end except exports file finalization finally for function goto if implementation in inherited initialization inline interface is label library mod nil not object of or packed procedure program property raise record repeat resourcestring set shl shr string then threadvar to try type unit until uses var while with xor',
+          literal: 'true false nil',
+          type: 'Integer Cardinal Int64 Double Extended Boolean Char String AnsiString WideString Pointer TObject'
+        },
+        contains: [
+          h.C_LINE_COMMENT_MODE,
+          h.COMMENT(/\{/, /\}/),
+          h.COMMENT(/\(\*/, /\*\)/),
+          h.APOS_STRING_MODE,
+          h.NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('ada')) {
+      hljs.registerLanguage('ada', (h) => ({
+        name: 'Ada',
+        case_insensitive: true,
+        keywords: {
+          keyword: 'abort abs abstract accept access aliased all and array at begin body case constant declare delay delta digits do else elsif end entry exception exit for function generic goto if in interface is limited loop mod new not null of or others out overriding package pragma private procedure protected raise range record rem renames requeue return reverse select separate some subtype synchronized tagged task terminate then type until use when while with xor',
+          literal: 'True False null',
+          type: 'Integer Natural Positive Float Boolean Character String Duration'
+        },
+        contains: [
+          { className: 'comment', begin: /--/, end: /$/ },
+          h.QUOTE_STRING_MODE,
+          h.APOS_STRING_MODE,
+          h.NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('apache')) {
+      hljs.registerLanguage('apache', (h) => ({
+        name: 'Apache config',
+        aliases: ['apacheconf'],
+        case_insensitive: true,
+        contains: [
+          h.HASH_COMMENT_MODE,
+          { className: 'section', begin: /<\/?[A-Za-z0-9_]+/, end: />/ },
+          { className: 'attribute', begin: /^\s*[A-Za-z][A-Za-z0-9_]*(?=\s)/ },
+          { className: 'literal', begin: /\b(?:on|off|true|false)\b/ },
+          h.QUOTE_STRING_MODE,
+          h.NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('tcl')) {
+      hljs.registerLanguage('tcl', (h) => ({
+        name: 'Tcl',
+        keywords: {
+          keyword: 'after append apply array break catch cd close concat continue dict else elseif eof error eval exec exit expr fconfigure file for foreach format gets glob global if incr info join lappend lindex linsert list llength lrange lreplace lsearch lset lsort namespace open package proc puts pwd read regexp regsub rename return scan set source split string subst switch tell time trace unset uplevel upvar variable vwait while'
+        },
+        contains: [
+          h.HASH_COMMENT_MODE,
+          { className: 'variable', begin: /\$(?:\{[^}]+\}|[a-zA-Z0-9_:]+)/ },
+          h.QUOTE_STRING_MODE,
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('awk')) {
+      hljs.registerLanguage('awk', (h) => ({
+        name: 'Awk',
+        keywords: {
+          keyword: 'BEGIN END break continue delete do else exit for function getline if in next nextfile print printf return while',
+          built_in: 'ARGC ARGV FILENAME FNR FS NF NR OFMT OFS ORS RLENGTH RS RSTART SUBSEP gsub index length match split sprintf sub substr tolower toupper'
+        },
+        contains: [
+          h.HASH_COMMENT_MODE,
+          { className: 'variable', begin: /\$\d+|\$[A-Za-z_]\w*/ },
+          h.QUOTE_STRING_MODE,
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
     hljs.configure({ languages: HLJS_AUTO_LANGUAGES });
   }
   registerExtraHljsLanguages();
 
   const extToLang = {
     md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', cfg: 'ini', ini: 'ini', properties: 'properties',
-    html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml',
+    adoc: 'asciidoc', asciidoc: 'asciidoc', rst: 'rst',
+    html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml', vue: 'xml', svelte: 'xml', astro: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
     ts: 'typescript', tsx: 'typescript',
     py: 'python', pyi: 'python', rb: 'ruby', go: 'go', rs: 'rust',
-    java: 'java', kt: 'kotlin', kts: 'kotlin', scala: 'scala', sc: 'scala', sbt: 'scala',
+    java: 'java', kt: 'kotlin', kts: 'kotlin', scala: 'scala', sc: 'scala', sbt: 'scala', groovy: 'groovy', gradle: 'groovy',
     c: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', h: 'c', hpp: 'cpp', hh: 'cpp', hxx: 'cpp', cs: 'csharp', php: 'php',
-    swift: 'swift', r: 'r', lua: 'lua', pl: 'perl', pm: 'perl', graphql: 'graphql', gql: 'graphql', m: 'objectivec', mm: 'objectivec', vb: 'vbnet', wat: 'wasm', wast: 'wasm',
-    sh: 'bash', bash: 'bash', zsh: 'bash', ps1: 'powershell', psm1: 'powershell', psd1: 'powershell', bat: 'dos', cmd: 'dos',
-    sql: 'sql', yaml: 'yaml', yml: 'yaml', toml: 'ini', diff: 'diff', patch: 'diff',
-    tf: 'hcl', tfvars: 'hcl', hcl: 'hcl', tex: 'latex', sty: 'latex', cls: 'latex', ltx: 'latex', nginx: 'nginx',
+    swift: 'swift', dart: 'dart', r: 'r', jl: 'julia', lua: 'lua', pl: 'perl', pm: 'perl',
+    ex: 'elixir', exs: 'elixir', erl: 'erlang', hrl: 'erlang', hs: 'haskell', lhs: 'haskell',
+    clj: 'clojure', cljs: 'clojure', cljc: 'clojure', edn: 'clojure', ml: 'ocaml', mli: 'ocaml', fs: 'fsharp', fsx: 'fsharp', fsi: 'fsharp',
+    zig: 'zig', sol: 'solidity', pas: 'delphi', dpr: 'delphi', adb: 'ada', ads: 'ada',
+    graphql: 'graphql', gql: 'graphql', proto: 'protobuf', thrift: 'thrift', prisma: 'prisma',
+    m: 'objectivec', mm: 'objectivec', vb: 'vbnet', vbs: 'vbscript', vba: 'vbscript', bas: 'vbscript',
+    wat: 'wasm', wast: 'wasm',
+    sh: 'bash', bash: 'bash', zsh: 'bash', ps1: 'powershell', psm1: 'powershell', psd1: 'powershell', bat: 'dos', cmd: 'dos', tcl: 'tcl', exp: 'tcl', awk: 'awk',
+    sql: 'sql', pls: 'sql', pkb: 'sql', pks: 'sql', yaml: 'yaml', yml: 'yaml', toml: 'ini', diff: 'diff', patch: 'diff',
+    tf: 'hcl', tfvars: 'hcl', hcl: 'hcl', tex: 'latex', sty: 'latex', cls: 'latex', ltx: 'latex',
+    nginx: 'nginx', apache: 'apache', nix: 'nix', cmake: 'cmake',
     dockerfile: 'dockerfile', makefile: 'makefile', mk: 'makefile'
   };
 
