@@ -1294,6 +1294,18 @@
     openGuidePromptModal();
   }
 
+  function decodeCsvBuffer(buf, { encoding = state.csvEncoding || 'utf-8', autoDetect = !state.csvEncodingManual, updateState = true } = {}) {
+    if (autoDetect && encoding === 'utf-8') {
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+      } catch (_) {
+        if (updateState) state.csvEncoding = 'shift_jis';
+        return new TextDecoder('shift_jis').decode(buf);
+      }
+    }
+    return new TextDecoder(encoding).decode(buf);
+  }
+
   async function openFile(path, options = {}) {
     const isVirtual = !!options.virtualFile;
     const preserve = !!options.preserveViewState;
@@ -1328,6 +1340,8 @@
       state.mmdShowRaw = !!state.showRawPref;
       state.slideIndex = typeof options.restoreSlideIndex === 'number' ? options.restoreSlideIndex : 0;
       state.slideGrid = typeof options.restoreSlideGrid === 'boolean' ? options.restoreSlideGrid : !!state.slideGrid;
+      state.csvEncoding = 'utf-8';
+      state.csvEncodingManual = false;
       state.csvPage = 0;
       state.csvSortCol = null;
       state.csvSearch = '';

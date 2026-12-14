@@ -73,6 +73,7 @@
     marpMiniPreview: savedMiniPreview,
     marpTempTheme: null,
     csvEncoding: 'utf-8',
+    csvEncodingManual: false,
     csvHasHeader: true,
     csvShowRaw: savedShowRaw,
     codeWrapLines: savedCodeWrap,

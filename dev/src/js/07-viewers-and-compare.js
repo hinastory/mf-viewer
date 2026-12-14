@@ -58,8 +58,7 @@
 
   async function renderCsvFile(file, isTsv) {
     const buf = await file.arrayBuffer();
-    const decoder = new TextDecoder(state.csvEncoding);
-    const text = decoder.decode(buf);
+    const text = decodeCsvBuffer(buf);
     updateFileMeta(file.size, text);
     const parsed = Papa.parse(text, {
       delimiter: isTsv ? '\t' : '',
@@ -93,6 +92,7 @@
       encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
       encBtn.onclick = (e) => {
         e.stopPropagation();
+        state.csvEncodingManual = true;
         state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
         renderCsvFile(file, isTsv);
       };
@@ -600,6 +600,7 @@
       encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
       encBtn.onclick = (e) => {
         e.stopPropagation();
+        state.csvEncodingManual = true;
         state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
         draw();
       };
@@ -623,7 +624,7 @@
 
       const isTsv = fileInfo.ext === 'tsv' || res.format === 'tsv';
       const buf = await fileInfo.file.arrayBuffer();
-      const text = new TextDecoder(state.csvEncoding).decode(buf);
+      const text = decodeCsvBuffer(buf);
       const parsed = Papa.parse(text, { delimiter: isTsv ? '\t' : '', skipEmptyLines: true });
       currentCsvData.allRows = parsed.data || [];
       applyCsvHeaderMode();

@@ -699,8 +699,10 @@
       if (info.ext === 'csv' || info.ext === 'tsv') {
         const buf = await info.file.arrayBuffer();
         if (seq !== presPreviewSeq) return;
-        const decoder = new TextDecoder(state.csvEncoding || 'utf-8');
-        const text = decoder.decode(buf);
+        const text = decodeCsvBuffer(
+          buf,
+          filePath === state.activePath ? undefined : { encoding: 'utf-8', autoDetect: true, updateState: false }
+        );
         const parsed = Papa.parse(text, { delimiter: info.ext === 'tsv' ? '\t' : '', skipEmptyLines: true });
         const rows = parsed.data || [];
         const maxRows = 50;
