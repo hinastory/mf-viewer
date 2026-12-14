@@ -8133,6 +8133,7 @@
       unifiedBtn.classList.toggle('active', diffMode === 'unified');
       wrapBtn.classList.toggle('active', wrapLines);
       container.classList.toggle('wrap-lines', wrapLines);
+      container.classList.toggle('is-split', diffMode === 'split');
       body.innerHTML = '';
 
       if (parsed.patchHeaderLines.length > 0) {

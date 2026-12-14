@@ -2439,6 +2439,9 @@
     flex-direction: column;
     overflow: hidden;
   }
+  .diff-container.is-split {
+    max-width: none;
+  }
   .diff-container.is-right-pane,
   .log-container.is-right-pane {
     max-width: none;
