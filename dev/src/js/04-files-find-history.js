@@ -221,7 +221,7 @@
       }
     }
     if (!firstViewable) {
-      firstViewable = firstSupported || (state.showAllFiles ? Array.from(state.files.keys())[0] : null);
+      firstViewable = firstSupported || ((state.showAllFiles || options.allowUnsupportedFallback) ? Array.from(state.files.keys())[0] : null);
     }
     const hashTarget = parseViewerHash(window.location.hash);
     const useHashFile = !preferPath && hashTarget.file && state.files.has(hashTarget.file);

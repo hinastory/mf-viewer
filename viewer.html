@@ -1212,7 +1212,7 @@
   .drop-overlay.visible {
     opacity: 1;
     visibility: visible;
-    pointer-events: auto;
+    pointer-events: none;
     transition: opacity 0.14s ease, visibility 0s;
   }
 
@@ -7720,7 +7720,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.27.20261215014349</div>
+    <div class="about-meta">Version 0.9.27.20261215014927</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16255,7 +16255,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.27.20261215014349\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.27.20261215014927\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16878,22 +16878,25 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   window.addEventListener('dragover', (e) => {
     if (!hasDragFiles(e)) return;
     e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
   });
   window.addEventListener('drop', async (e) => {
-    if (!hasDragFiles(e)) return;
+    const dt = e.dataTransfer;
+    const droppedFiles = Array.from((dt && dt.files) || []);
+    if (!hasDragFiles(e) && !droppedFiles.length) return;
     e.preventDefault();
     dragCounter = 0;
     el.dropOverlay.classList.remove('visible');
-    const items = Array.from(e.dataTransfer.items || []);
+    const items = Array.from((dt && dt.items) || []);
     const collected = [];
     async function traverseEntry(entry, prefix) {
       if (entry.isFile) {
-        const f = await new Promise(res => entry.file(res));
-        collected.push({ rel: prefix ? `${prefix}/${entry.name}` : entry.name, file: f });
+        const f = await new Promise(res => entry.file(res, () => res(null)));
+        if (f) collected.push({ rel: prefix ? `${prefix}/${entry.name}` : entry.name, file: f });
       } else if (entry.isDirectory && !entry.name.startsWith('.git') && entry.name !== '.jj' && entry.name !== 'node_modules') {
         const reader = entry.createReader();
         const readAll = async () => {
-          const batch = await new Promise(res => reader.readEntries(res));
+          const batch = await new Promise(res => reader.readEntries(res, () => res([])));
           if (!batch.length) return;
           for (const child of batch) {
             await traverseEntry(child, prefix ? `${prefix}/${entry.name}` : entry.name);
@@ -16908,20 +16911,24 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       for (const ent of entries) {
         await traverseEntry(ent, '');
       }
-      const filesOnly = entries.every(ent => ent.isFile);
-      if (filesOnly) {
-        state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
-      } else {
-        const dirEnt = entries.find(ent => ent.isDirectory);
-        state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
-        el.sidebar.classList.remove('collapsed');
+      if (collected.length) {
+        const filesOnly = entries.every(ent => ent.isFile);
+        if (filesOnly) {
+          state.rootFolderName = '';
+          el.sidebar.classList.add('collapsed');
+        } else {
+          const dirEnt = entries.find(ent => ent.isDirectory);
+          state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
+          el.sidebar.classList.remove('collapsed');
+        }
+        loadFileEntries(collected, false, null, { allowUnsupportedFallback: filesOnly });
+        return;
       }
-      loadFileEntries(collected, false);
-    } else if (e.dataTransfer.files?.length) {
+    }
+    if (droppedFiles.length) {
       state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
-      loadFileEntries(Array.from(e.dataTransfer.files).map(f => ({ rel: f.name, file: f })), false);
+      loadFileEntries(droppedFiles.map(f => ({ rel: f.name, file: f })), false, null, { allowUnsupportedFallback: true });
     }
   });
 
@@ -17148,7 +17155,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
     }
     if (!firstViewable) {
-      firstViewable = firstSupported || (state.showAllFiles ? Array.from(state.files.keys())[0] : null);
+      firstViewable = firstSupported || ((state.showAllFiles || options.allowUnsupportedFallback) ? Array.from(state.files.keys())[0] : null);
     }
     const hashTarget = parseViewerHash(window.location.hash);
     const useHashFile = !preferPath && hashTarget.file && state.files.has(hashTarget.file);

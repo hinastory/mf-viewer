@@ -1202,7 +1202,7 @@
   .drop-overlay.visible {
     opacity: 1;
     visibility: visible;
-    pointer-events: auto;
+    pointer-events: none;
     transition: opacity 0.14s ease, visibility 0s;
   }
 

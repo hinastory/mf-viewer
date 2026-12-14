@@ -973,22 +973,25 @@
   window.addEventListener('dragover', (e) => {
     if (!hasDragFiles(e)) return;
     e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
   });
   window.addEventListener('drop', async (e) => {
-    if (!hasDragFiles(e)) return;
+    const dt = e.dataTransfer;
+    const droppedFiles = Array.from((dt && dt.files) || []);
+    if (!hasDragFiles(e) && !droppedFiles.length) return;
     e.preventDefault();
     dragCounter = 0;
     el.dropOverlay.classList.remove('visible');
-    const items = Array.from(e.dataTransfer.items || []);
+    const items = Array.from((dt && dt.items) || []);
     const collected = [];
     async function traverseEntry(entry, prefix) {
       if (entry.isFile) {
-        const f = await new Promise(res => entry.file(res));
-        collected.push({ rel: prefix ? `${prefix}/${entry.name}` : entry.name, file: f });
+        const f = await new Promise(res => entry.file(res, () => res(null)));
+        if (f) collected.push({ rel: prefix ? `${prefix}/${entry.name}` : entry.name, file: f });
       } else if (entry.isDirectory && !entry.name.startsWith('.git') && entry.name !== '.jj' && entry.name !== 'node_modules') {
         const reader = entry.createReader();
         const readAll = async () => {
-          const batch = await new Promise(res => reader.readEntries(res));
+          const batch = await new Promise(res => reader.readEntries(res, () => res([])));
           if (!batch.length) return;
           for (const child of batch) {
             await traverseEntry(child, prefix ? `${prefix}/${entry.name}` : entry.name);
@@ -1003,20 +1006,24 @@
       for (const ent of entries) {
         await traverseEntry(ent, '');
       }
-      const filesOnly = entries.every(ent => ent.isFile);
-      if (filesOnly) {
-        state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
-      } else {
-        const dirEnt = entries.find(ent => ent.isDirectory);
-        state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
-        el.sidebar.classList.remove('collapsed');
+      if (collected.length) {
+        const filesOnly = entries.every(ent => ent.isFile);
+        if (filesOnly) {
+          state.rootFolderName = '';
+          el.sidebar.classList.add('collapsed');
+        } else {
+          const dirEnt = entries.find(ent => ent.isDirectory);
+          state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
+          el.sidebar.classList.remove('collapsed');
+        }
+        loadFileEntries(collected, false, null, { allowUnsupportedFallback: filesOnly });
+        return;
       }
-      loadFileEntries(collected, false);
-    } else if (e.dataTransfer.files?.length) {
+    }
+    if (droppedFiles.length) {
       state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
-      loadFileEntries(Array.from(e.dataTransfer.files).map(f => ({ rel: f.name, file: f })), false);
+      loadFileEntries(droppedFiles.map(f => ({ rel: f.name, file: f })), false, null, { allowUnsupportedFallback: true });
     }
   });
 
