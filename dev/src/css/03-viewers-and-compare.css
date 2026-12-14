@@ -2628,8 +2628,7 @@
     overflow-x: auto;
   }
   .diff-container:not(.wrap-lines) .diff-file-table {
-    table-layout: auto;
-    min-width: 100%;
+    width: 100%;
   }
   .diff-container:not(.wrap-lines) .diff-file-table td:not(.vcs-diff-ln) {
     white-space: pre;

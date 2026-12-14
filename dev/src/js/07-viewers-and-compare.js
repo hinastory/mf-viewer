@@ -8213,8 +8213,27 @@
           const colgroup = diffMode === 'split'
             ? '<colgroup><col style="width:44px;"><col><col style="width:44px;"><col></colgroup>'
             : '<colgroup><col style="width:44px;"><col style="width:44px;"><col></colgroup>';
+          let tableStyle = '';
+          if (!wrapLines) {
+            let maxCh = 0;
+            for (const h of f.hunks) {
+              for (const ln of h.lines) {
+                let w = 0;
+                const s = ln.text || '';
+                for (let ci = 0; ci < s.length; ci++) {
+                  w += s.charCodeAt(ci) > 0x7f ? 2 : 1;
+                }
+                if (w > maxCh) maxCh = w;
+              }
+            }
+            if (maxCh > 0) {
+              tableStyle = diffMode === 'split'
+                ? ` style="min-width:calc(${maxCh * 2}ch + 130px);"`
+                : ` style="min-width:calc(${maxCh}ch + 115px);"`;
+            }
+          }
           const rowsHtml = f.hunks.map(h => renderDiffHunkRowsHtml(h, diffMode)).join('');
-          tableWrap.innerHTML = `<table class="vcs-diff-table diff-file-table">${colgroup}<tbody>${rowsHtml}</tbody></table>`;
+          tableWrap.innerHTML = `<table class="vcs-diff-table diff-file-table"${tableStyle}>${colgroup}<tbody>${rowsHtml}</tbody></table>`;
           content.appendChild(tableWrap);
         }
 
