@@ -13,7 +13,7 @@
 
     if (state.mmdShowRaw) {
       setFindEnabled(true);
-      el.currentTypeBadge.textContent = 'MMD (RAW)';
+      el.currentTypeBadge.textContent = 'MMD';
       updateFileMeta(fileSize, text, null);
       renderCodeView(text, 'mmd', false);
       if (state.findEnabled && state.findQuery) runDocumentFind(false);
@@ -101,7 +101,7 @@
       if (state.csvShowRaw) {
         state.csvFindApi = null;
         state.csvPrintApi = null;
-        el.currentTypeBadge.textContent = (isTsv ? 'TSV' : 'CSV') + ' (RAW)';
+        el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
         renderCodeView(text, isTsv ? 'tsv' : 'csv', false);
       } else {
         el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
@@ -1506,7 +1506,7 @@
 
       if (state.jsonRaw) {
         if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
-          el.currentTypeBadge.textContent = isJsonl ? 'JSONL (RAW)' : 'JSON (RAW)';
+          el.currentTypeBadge.textContent = isJsonl ? 'JSONL' : 'JSON';
         }
         let displayRaw = text;
         if (rawPretty) {
@@ -4403,7 +4403,7 @@
       });
 
       if (state.configRaw) {
-        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
         restoreOrMountCompareRightPane();
         return;
@@ -5950,7 +5950,7 @@
       });
 
       if (state.domRaw) {
-        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
         restoreOrMountCompareRightPane();
         return;
@@ -8237,7 +8237,7 @@
       });
 
       if (state.styleRaw) {
-        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
         restoreOrMountCompareRightPane();
         return;

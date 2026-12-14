@@ -7641,7 +7641,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.25.20261214142511</div>
+    <div class="about-meta">Version 0.9.25.20261214142954</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16125,7 +16125,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.25.20261214142511\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.25.20261214142954\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -18125,7 +18125,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     renderPinnedBar();
     applyPresentationMode();
     applyFileViewMode();
-    const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext === 'txt' && info.rawExt ? info.rawExt.toUpperCase() : (info.ext ? info.ext.toUpperCase() : 'TXT')));
+    const badgeExtLabel = info.isMarp ? 'MARP' : (info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext === 'txt' && info.rawExt ? info.rawExt.toUpperCase() : (info.ext ? info.ext.toUpperCase() : 'TXT'))));
     el.currentTypeBadge.textContent = info.supported
       ? badgeExtLabel
       : (info.rawExt ? `${info.rawExt.toUpperCase()} (未対応)` : '未対応');
@@ -20119,7 +20119,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       clearPrintMarpDeck();
       hideMarpNotesUI();
       applyCustomStyle();
-      el.currentTypeBadge.textContent = useSlide ? 'MARP (RAW)' : 'MD (RAW)';
+      el.currentTypeBadge.textContent = useSlide ? 'MARP' : 'MD';
       renderCodeView(rawText, 'md', false);
       restoreOrMountCompareRightPane();
       return;
@@ -20528,7 +20528,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     if (state.mmdShowRaw) {
       setFindEnabled(true);
-      el.currentTypeBadge.textContent = 'MMD (RAW)';
+      el.currentTypeBadge.textContent = 'MMD';
       updateFileMeta(fileSize, text, null);
       renderCodeView(text, 'mmd', false);
       if (state.findEnabled && state.findQuery) runDocumentFind(false);
@@ -20616,7 +20616,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (state.csvShowRaw) {
         state.csvFindApi = null;
         state.csvPrintApi = null;
-        el.currentTypeBadge.textContent = (isTsv ? 'TSV' : 'CSV') + ' (RAW)';
+        el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
         renderCodeView(text, isTsv ? 'tsv' : 'csv', false);
       } else {
         el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
@@ -22021,7 +22021,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
       if (state.jsonRaw) {
         if (!el.currentTypeBadge.textContent.startsWith('DATA PKG')) {
-          el.currentTypeBadge.textContent = isJsonl ? 'JSONL (RAW)' : 'JSON (RAW)';
+          el.currentTypeBadge.textContent = isJsonl ? 'JSONL' : 'JSON';
         }
         let displayRaw = text;
         if (rawPretty) {
@@ -24918,7 +24918,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       });
 
       if (state.configRaw) {
-        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
         restoreOrMountCompareRightPane();
         return;
@@ -26465,7 +26465,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       });
 
       if (state.domRaw) {
-        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
         restoreOrMountCompareRightPane();
         return;
@@ -28752,7 +28752,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       });
 
       if (state.styleRaw) {
-        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
         restoreOrMountCompareRightPane();
         return;

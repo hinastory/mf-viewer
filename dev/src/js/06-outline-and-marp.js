@@ -823,7 +823,7 @@
       clearPrintMarpDeck();
       hideMarpNotesUI();
       applyCustomStyle();
-      el.currentTypeBadge.textContent = useSlide ? 'MARP (RAW)' : 'MD (RAW)';
+      el.currentTypeBadge.textContent = useSlide ? 'MARP' : 'MD';
       renderCodeView(rawText, 'md', false);
       restoreOrMountCompareRightPane();
       return;

@@ -1382,7 +1382,7 @@
     renderPinnedBar();
     applyPresentationMode();
     applyFileViewMode();
-    const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext === 'txt' && info.rawExt ? info.rawExt.toUpperCase() : (info.ext ? info.ext.toUpperCase() : 'TXT')));
+    const badgeExtLabel = info.isMarp ? 'MARP' : (info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext === 'txt' && info.rawExt ? info.rawExt.toUpperCase() : (info.ext ? info.ext.toUpperCase() : 'TXT'))));
     el.currentTypeBadge.textContent = info.supported
       ? badgeExtLabel
       : (info.rawExt ? `${info.rawExt.toUpperCase()} (未対応)` : '未対応');
