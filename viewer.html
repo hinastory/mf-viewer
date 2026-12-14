@@ -7039,7 +7039,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.23.20261214090826</div>
+    <div class="about-meta">Version 0.9.23.20261214091500</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -15500,7 +15500,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.23.20261214090826\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.23.20261214091500\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16082,7 +16082,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
-  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
+  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','pyi','rb','go','rs','java','kt','kts','c','cpp','cc','cxx','h','hpp','hh','hxx','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','cfg','env','diff','patch','dockerfile','makefile','mk','swift','r','lua','pl','pm','graphql','gql','m','mm','vb','wat','wast']);
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
   const KNOWN_BINARY_EXTS = new Set(['zip','tar','gz','tgz','bz2','xz','7z','rar','exe','dll','so','dylib','bin','dat','dmg','iso','pkg','deb','rpm','wasm','woff','woff2','ttf','otf','eot','mp3','wav','flac','ogg','aac','m4a','mp4','mov','avi','mkv','webm','wmv','flv','pyc','pyo','class','o','a','obj','lib','sqlite','sqlite3','db','docx','xlsx','pptx','odt','ods','odp','psd','ai','sketch','fig','icns']);
@@ -16126,6 +16126,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (/\b(node|nodejs|deno|bun)\b/i.test(firstLine)) return 'js';
       if (/\bruby\b/i.test(firstLine)) return 'rb';
       if (/\bphp\b/i.test(firstLine)) return 'php';
+      if (/\bperl\b/i.test(firstLine)) return 'pl';
+      if (/\blua\b/i.test(firstLine)) return 'lua';
       return 'sh';
     }
 
@@ -27610,16 +27612,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   // --- Code & Raw Text Viewer ---
   const extToLang = {
-    md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', ini: 'ini',
+    md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', cfg: 'ini', ini: 'ini',
     html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
     ts: 'typescript', tsx: 'typescript',
-    py: 'python', rb: 'ruby', go: 'go', rs: 'rust',
-    java: 'java', kt: 'kotlin', c: 'c', cpp: 'cpp', h: 'c', hpp: 'cpp', cs: 'csharp', php: 'php',
+    py: 'python', pyi: 'python', rb: 'ruby', go: 'go', rs: 'rust',
+    java: 'java', kt: 'kotlin', kts: 'kotlin', c: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', h: 'c', hpp: 'cpp', hh: 'cpp', hxx: 'cpp', cs: 'csharp', php: 'php',
+    swift: 'swift', r: 'r', lua: 'lua', pl: 'perl', pm: 'perl', graphql: 'graphql', gql: 'graphql', m: 'objectivec', mm: 'objectivec', vb: 'vbnet', wat: 'wasm', wast: 'wasm',
     sh: 'bash', bash: 'bash', zsh: 'bash', ps1: 'powershell', bat: 'dos', cmd: 'dos',
     sql: 'sql', yaml: 'yaml', yml: 'yaml', toml: 'ini', diff: 'diff', patch: 'diff',
-    dockerfile: 'dockerfile', makefile: 'makefile'
+    dockerfile: 'dockerfile', makefile: 'makefile', mk: 'makefile'
   };
 
   function getMarpSlideStartLines(rawText) {

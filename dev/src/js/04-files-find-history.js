@@ -23,7 +23,7 @@
     }
   }
 
-  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
+  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','pyi','rb','go','rs','java','kt','kts','c','cpp','cc','cxx','h','hpp','hh','hxx','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','cfg','env','diff','patch','dockerfile','makefile','mk','swift','r','lua','pl','pm','graphql','gql','m','mm','vb','wat','wast']);
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
   const KNOWN_BINARY_EXTS = new Set(['zip','tar','gz','tgz','bz2','xz','7z','rar','exe','dll','so','dylib','bin','dat','dmg','iso','pkg','deb','rpm','wasm','woff','woff2','ttf','otf','eot','mp3','wav','flac','ogg','aac','m4a','mp4','mov','avi','mkv','webm','wmv','flv','pyc','pyo','class','o','a','obj','lib','sqlite','sqlite3','db','docx','xlsx','pptx','odt','ods','odp','psd','ai','sketch','fig','icns']);
@@ -67,6 +67,8 @@
       if (/\b(node|nodejs|deno|bun)\b/i.test(firstLine)) return 'js';
       if (/\bruby\b/i.test(firstLine)) return 'rb';
       if (/\bphp\b/i.test(firstLine)) return 'php';
+      if (/\bperl\b/i.test(firstLine)) return 'pl';
+      if (/\blua\b/i.test(firstLine)) return 'lua';
       return 'sh';
     }
 

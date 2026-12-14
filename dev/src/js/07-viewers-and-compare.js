@@ -7835,16 +7835,17 @@
 
   // --- Code & Raw Text Viewer ---
   const extToLang = {
-    md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', ini: 'ini',
+    md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', cfg: 'ini', ini: 'ini',
     html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
     ts: 'typescript', tsx: 'typescript',
-    py: 'python', rb: 'ruby', go: 'go', rs: 'rust',
-    java: 'java', kt: 'kotlin', c: 'c', cpp: 'cpp', h: 'c', hpp: 'cpp', cs: 'csharp', php: 'php',
+    py: 'python', pyi: 'python', rb: 'ruby', go: 'go', rs: 'rust',
+    java: 'java', kt: 'kotlin', kts: 'kotlin', c: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', h: 'c', hpp: 'cpp', hh: 'cpp', hxx: 'cpp', cs: 'csharp', php: 'php',
+    swift: 'swift', r: 'r', lua: 'lua', pl: 'perl', pm: 'perl', graphql: 'graphql', gql: 'graphql', m: 'objectivec', mm: 'objectivec', vb: 'vbnet', wat: 'wasm', wast: 'wasm',
     sh: 'bash', bash: 'bash', zsh: 'bash', ps1: 'powershell', bat: 'dos', cmd: 'dos',
     sql: 'sql', yaml: 'yaml', yml: 'yaml', toml: 'ini', diff: 'diff', patch: 'diff',
-    dockerfile: 'dockerfile', makefile: 'makefile'
+    dockerfile: 'dockerfile', makefile: 'makefile', mk: 'makefile'
   };
 
   function getMarpSlideStartLines(rawText) {
