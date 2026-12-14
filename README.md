@@ -13,6 +13,32 @@
 
 > ※ Safari / Firefox 等でもファイルの閲覧は可能ですが、File System Access API 非対応のため、自動更新・最近使った/お気に入りフォルダの復元・単体起動時のガイド参照など一部機能が制限されます。
 
+## スクリーンショット
+
+**Markdown・Mermaid 図・アウトラインの基本画面**
+
+![Markdown・Mermaid 図・アウトラインの基本画面](./docs/images/01-markdown-mermaid.webp)
+
+**カスタム CSS を活かしたリッチドキュメント表示**
+
+![カスタム CSS を活かしたリッチドキュメント表示](./docs/images/02-markdown-catalog.webp)
+
+**Marp スライドの一覧表示・ミニプレビュー・発表者ノート**
+
+![Marp スライドの一覧表示・ミニプレビュー・発表者ノート](./docs/images/03-marp-grid-notes.webp)
+
+**ダークモード × 比較表示 × Git / `jj` 履歴表示**
+
+![ダークモード・比較表示・Git/jj 履歴表示](./docs/images/04-compare-history-dark.webp)
+
+**CSV テーブルの高速表示・検索ハイライト**
+
+![CSV テーブルの高速表示・検索ハイライト](./docs/images/05-csv-table.webp)
+
+**フォルダ内全文検索と簡易プレビュー（Mermaid 図内ハイライト対応）**
+
+![フォルダ内全文検索と簡易プレビュー](./docs/images/06-folder-search.webp)
+
 ## 主な対応フォーマット
 
 | 種類 | 拡張子 / 条件 | できること |
