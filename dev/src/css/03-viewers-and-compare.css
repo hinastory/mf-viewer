@@ -1258,6 +1258,44 @@
   .config-container.hide-comments .config-col-cmt {
     display: none;
   }
+  .config-secret-mask {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    user-select: none;
+  }
+  .config-secret-eye {
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 18px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .config-secret-eye:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .config-secret-eye.revealed {
+    color: #b45309;
+    border-color: rgba(180, 83, 9, 0.4);
+    background: rgba(180, 83, 9, 0.08);
+  }
+  [data-theme="dark"] .config-secret-eye.revealed {
+    color: #fcd34d;
+    border-color: rgba(252, 211, 77, 0.35);
+    background: rgba(252, 211, 77, 0.12);
+  }
   .config-container.hide-types .config-col-type {
     display: none;
   }

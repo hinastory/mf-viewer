@@ -2999,6 +2999,44 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   .config-container.hide-comments .config-col-cmt {
     display: none;
   }
+  .config-secret-mask {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    user-select: none;
+  }
+  .config-secret-eye {
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 18px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .config-secret-eye:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .config-secret-eye.revealed {
+    color: #b45309;
+    border-color: rgba(180, 83, 9, 0.4);
+    background: rgba(180, 83, 9, 0.08);
+  }
+  [data-theme="dark"] .config-secret-eye.revealed {
+    color: #fcd34d;
+    border-color: rgba(252, 211, 77, 0.35);
+    background: rgba(252, 211, 77, 0.12);
+  }
   .config-container.hide-types .config-col-type {
     display: none;
   }
@@ -7603,7 +7641,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.25.20261214123506</div>
+    <div class="about-meta">Version 0.9.25.20261214135005</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16087,7 +16125,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.25.20261214123506\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.25.20261214135005\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16709,12 +16747,18 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
    */
   function getExt(name) {
     const base = String(name || '').split('/').pop() || '';
+    const baseLower = base.toLowerCase();
+    if (baseLower === '.env') return 'env';
+    if (baseLower.startsWith('.env.')) {
+      const tail = baseLower.match(/\.([a-z0-9]+)$/)?.[1] || '';
+      if (!tail || !['json', 'jsonl', 'yaml', 'yml', 'toml', 'ini', 'js', 'ts', 'md', 'txt', 'sh'].includes(tail)) {
+        return 'env';
+      }
+    }
     if (/^\.[^.]+$/.test(base)) {
-      const dotName = base.slice(1).toLowerCase();
-      if (dotName === 'env') return 'env';
       return '';
     }
-    const m = base.toLowerCase().match(/\.([a-z0-9]+)$/);
+    const m = baseLower.match(/\.([a-z0-9]+)$/);
     return m ? m[1] : '';
   }
 
@@ -17022,8 +17066,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (ext === 'pdf') return '📕';
     if (['diff','patch'].includes(ext)) return '⚖️';
     if (ext === 'log') return '📋';
-    if (['ini','toml','yaml','yml','properties','tf','tfvars','hcl','nginx','apache','nix','cmake'].includes(ext)) return '⚙️';
-    if (['txt','conf','env'].includes(ext)) return '📄';
+    if (['ini','toml','yaml','yml','env','properties','tf','tfvars','hcl','nginx','apache','nix','cmake'].includes(ext)) return '⚙️';
+    if (['txt','conf'].includes(ext)) return '📄';
     return '💻';
   }
 
@@ -18216,7 +18260,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     } else if (info.ext === 'json' || info.ext === 'jsonl') {
       setFindEnabled(true);
       renderJsonView(text, info.ext === 'jsonl');
-    } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
+    } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml' || info.ext === 'env' || info.ext === 'properties') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
     } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml' || info.ext === 'xsl' || info.ext === 'xslt') {
@@ -23856,12 +23900,341 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return { format: 'yaml', sections, data, errors };
   }
 
+  function parseEnvWithComments(text) {
+    const src = String(text || '').replace(/^\uFEFF/, '');
+    const len = src.length;
+    let pos = 0;
+    let line = 1;
+    const entries = [];
+    const data = {};
+    const errors = [];
+    let pendingComments = [];
+
+    function skipWsInLine() {
+      while (pos < len && (src[pos] === ' ' || src[pos] === '\t')) pos++;
+    }
+    function consumeNewline() {
+      if (src[pos] === '\r') pos++;
+      if (src[pos] === '\n') { pos++; line++; return true; }
+      return false;
+    }
+    function skipToLineEnd() {
+      while (pos < len && src[pos] !== '\n' && src[pos] !== '\r') pos++;
+      consumeNewline();
+    }
+    function readInlineComment() {
+      skipWsInLine();
+      if (src[pos] === '#') {
+        pos++;
+        const start = pos;
+        while (pos < len && src[pos] !== '\n' && src[pos] !== '\r') pos++;
+        return src.slice(start, pos).trim();
+      }
+      return '';
+    }
+    function inferEnvValue(rawVal, quoted) {
+      if (quoted) return { value: rawVal, type: 'str' };
+      if (rawVal === '') return { value: '', type: 'str' };
+      if (rawVal === 'true') return { value: true, type: 'bool' };
+      if (rawVal === 'false') return { value: false, type: 'bool' };
+      if (/^(?:0|-?[1-9]\d*)$/.test(rawVal)) {
+        const num = Number(rawVal);
+        if (Number.isSafeInteger(num)) return { value: num, type: 'int' };
+      }
+      if (/^-?(?:0|[1-9]\d*)\.\d+$/.test(rawVal)) {
+        const num = Number(rawVal);
+        if (Number.isFinite(num)) return { value: num, type: 'float' };
+      }
+      return { value: rawVal, type: 'str' };
+    }
+
+    while (pos < len) {
+      skipWsInLine();
+      if (pos >= len) break;
+      if (consumeNewline()) continue;
+      if (src[pos] === '#') {
+        pos++;
+        const start = pos;
+        while (pos < len && src[pos] !== '\n' && src[pos] !== '\r') pos++;
+        pendingComments.push(src.slice(start, pos).trim());
+        consumeNewline();
+        continue;
+      }
+
+      const stmtLine = line;
+      if (/^export(?=[ \t]+)/.test(src.slice(pos))) {
+        pos += 6;
+        skipWsInLine();
+      }
+
+      const keyStart = pos;
+      while (pos < len && src[pos] !== '=' && src[pos] !== '\n' && src[pos] !== '\r') pos++;
+      if (pos >= len || src[pos] !== '=') {
+        const badLine = src.slice(keyStart, pos).trim();
+        if (badLine) {
+          errors.push({ line: stmtLine, message: `= が見つかりません: ${badLine.slice(0, 40)}` });
+        }
+        pendingComments = [];
+        consumeNewline();
+        continue;
+      }
+
+      const key = src.slice(keyStart, pos).trim();
+      pos++;
+      if (!key) {
+        errors.push({ line: stmtLine, message: '空のキーは無効です' });
+        pendingComments = [];
+        skipToLineEnd();
+        continue;
+      }
+
+      skipWsInLine();
+      let valStr = '';
+      let quoted = false;
+      let inlineComment = '';
+      const rawStart = pos;
+
+      if (src[pos] === '"' || src[pos] === "'" || src[pos] === '`') {
+        quoted = true;
+        const q = src[pos++];
+        let closed = false;
+        while (pos < len) {
+          const ch = src[pos++];
+          if (ch === '\n') line++;
+          if (q === '"' && ch === '\\' && pos < len) {
+            const esc = src[pos++];
+            if (esc === 'n') valStr += '\n';
+            else if (esc === 'r') valStr += '\r';
+            else if (esc === 't') valStr += '\t';
+            else if (esc === '"') valStr += '"';
+            else if (esc === '\\') valStr += '\\';
+            else if (esc === '$') valStr += '$';
+            else if (esc === '\n') { line++; valStr += '\n'; }
+            else valStr += '\\' + esc;
+            continue;
+          }
+          if (ch === q) {
+            closed = true;
+            break;
+          }
+          valStr += ch;
+        }
+        if (!closed) {
+          errors.push({ line: stmtLine, message: `閉じクォート (${q}) がありません: ${key}` });
+        } else {
+          inlineComment = readInlineComment();
+          skipWsInLine();
+          if (pos < len && src[pos] !== '\n' && src[pos] !== '\r') {
+            errors.push({ line: stmtLine, message: `クォート終了後に不正な文字があります: ${key}` });
+            skipToLineEnd();
+          } else {
+            consumeNewline();
+          }
+        }
+      } else {
+        let valEnd = pos;
+        while (pos < len && src[pos] !== '\n' && src[pos] !== '\r') {
+          if (src[pos] === '#' && pos > rawStart && (src[pos - 1] === ' ' || src[pos - 1] === '\t')) {
+            pos++;
+            const cStart = pos;
+            while (pos < len && src[pos] !== '\n' && src[pos] !== '\r') pos++;
+            inlineComment = src.slice(cStart, pos).trim();
+            break;
+          }
+          pos++;
+          valEnd = pos;
+        }
+        valStr = src.slice(rawStart, valEnd).trim();
+        consumeNewline();
+      }
+
+      const rawVal = src.slice(rawStart, pos).trim();
+      const inferred = inferEnvValue(valStr, quoted);
+      const commentParts = [...pendingComments];
+      if (inlineComment) commentParts.push(inlineComment);
+      pendingComments = [];
+
+      data[key] = inferred.value;
+      entries.push({
+        key,
+        fullKey: key,
+        rawValue: rawVal,
+        value: inferred.value,
+        type: inferred.type,
+        comment: commentParts.join('\n'),
+        line: stmtLine
+      });
+    }
+
+    const sections = entries.length ? [{
+      name: '',
+      displayName: '(Global)',
+      isArrayTable: false,
+      arrayPath: '',
+      arrayIndex: 0,
+      comment: '',
+      line: entries[0].line,
+      entries
+    }] : [];
+    return { format: 'env', sections, data, errors };
+  }
+
+  function parsePropertiesWithComments(text) {
+    const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+    const entries = [];
+    const data = {};
+    const errors = [];
+    let pendingComments = [];
+
+    function hasOddTrailingBackslashes(s) {
+      let count = 0;
+      for (let i = s.length - 1; i >= 0 && s[i] === '\\'; i--) count++;
+      return (count % 2) === 1;
+    }
+    function unescapeProps(s) {
+      let out = '';
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch !== '\\' || i + 1 >= s.length) {
+          out += ch;
+          continue;
+        }
+        const next = s[++i];
+        if (next === 'n') out += '\n';
+        else if (next === 'r') out += '\r';
+        else if (next === 't') out += '\t';
+        else if (next === 'f') out += '\f';
+        else if (next === 'u') {
+          const hex = s.slice(i + 1, i + 5);
+          if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+            out += String.fromCharCode(parseInt(hex, 16));
+            i += 4;
+          } else {
+            out += 'u';
+          }
+        } else {
+          out += next;
+        }
+      }
+      return out;
+    }
+    function inferPropValue(val) {
+      if (val === 'true') return { value: true, type: 'bool' };
+      if (val === 'false') return { value: false, type: 'bool' };
+      if (/^(?:0|-?[1-9]\d*)$/.test(val)) {
+        const num = Number(val);
+        if (Number.isSafeInteger(num)) return { value: num, type: 'int' };
+      }
+      if (/^-?(?:0|[1-9]\d*)\.\d+$/.test(val)) {
+        const num = Number(val);
+        if (Number.isFinite(num)) return { value: num, type: 'float' };
+      }
+      return { value: val, type: 'str' };
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const trimmedLeading = raw.replace(/^[ \t\f]+/, '');
+      if (!trimmedLeading) continue;
+      if (trimmedLeading[0] === '#' || trimmedLeading[0] === '!') {
+        pendingComments.push(trimmedLeading.slice(1).trim());
+        continue;
+      }
+
+      const stmtLine = i + 1;
+      let logical = trimmedLeading;
+      while (hasOddTrailingBackslashes(logical) && i + 1 < lines.length) {
+        logical = logical.slice(0, -1) + lines[++i].replace(/^[ \t\f]+/, '');
+      }
+
+      let pos = 0;
+      let escaped = false;
+      let keyEnd = logical.length;
+      let sepType = 'none';
+      while (pos < logical.length) {
+        const ch = logical[pos];
+        if (escaped) { escaped = false; pos++; continue; }
+        if (ch === '\\') { escaped = true; pos++; continue; }
+        if (ch === '=' || ch === ':') {
+          keyEnd = pos;
+          sepType = ch;
+          pos++;
+          break;
+        }
+        if (ch === ' ' || ch === '\t' || ch === '\f') {
+          keyEnd = pos;
+          sepType = 'ws';
+          while (pos < logical.length && (logical[pos] === ' ' || logical[pos] === '\t' || logical[pos] === '\f')) pos++;
+          if (pos < logical.length && (logical[pos] === '=' || logical[pos] === ':')) {
+            pos++;
+          }
+          break;
+        }
+        pos++;
+      }
+      if (sepType !== 'none') {
+        while (pos < logical.length && (logical[pos] === ' ' || logical[pos] === '\t' || logical[pos] === '\f')) pos++;
+      }
+
+      const key = unescapeProps(logical.slice(0, keyEnd));
+      const rawVal = logical.slice(pos);
+      const valStr = unescapeProps(rawVal);
+      if (!key) {
+        errors.push({ line: stmtLine, message: '空のキーは無効です' });
+        pendingComments = [];
+        continue;
+      }
+
+      const inferred = inferPropValue(valStr);
+      const comment = pendingComments.join('\n');
+      pendingComments = [];
+
+      data[key] = inferred.value;
+      entries.push({
+        key,
+        fullKey: key,
+        rawValue: rawVal,
+        value: inferred.value,
+        type: inferred.type,
+        comment,
+        line: stmtLine
+      });
+    }
+
+    const sections = entries.length ? [{
+      name: '',
+      displayName: '(Global)',
+      isArrayTable: false,
+      arrayPath: '',
+      arrayIndex: 0,
+      comment: '',
+      line: entries[0].line,
+      entries
+    }] : [];
+    return { format: 'properties', sections, data, errors };
+  }
+
+  const CONFIG_SENSITIVE_KEY_RE = /(?:^|[_.-])(SECRET|TOKEN|PASSWORD|PASSWD|PWD|API[_-]?KEY|PRIVATE[_-]?KEY|ACCESS[_-]?KEY|AUTH[_-]?KEY|SECRET[_-]?KEY|SIGNING[_-]?KEY|ENCRYPTION[_-]?KEY|MASTER[_-]?KEY|CLIENT[_-]?SECRET|CREDENTIALS?|AUTH[_-]?TOKEN|BEARER|JWT|OAUTH[_-]?(?:SECRET|TOKEN)|SALT|PASSPHRASE|PIN|DSN|CONNECTION[_-]?STRING|DATABASE[_-]?URL|REDIS[_-]?URL|MONGO(?:DB)?[_-]?URI|WEBHOOK[_-]?URL)(?:$|[_.-])/i;
+  const CONFIG_NON_SECRET_SUFFIX_RE = /(?:^|[_.-])(PUBLIC[_-]?KEY|USERNAME|USER|TTL|EXPIRY|EXPIRES|TIMEOUT|MIN[_-]?LENGTH|MAX[_-]?LENGTH|ENABLED|REQUIRED|HEADER|NAME|PATH|FILE|DIR|FORMAT|TYPE|ALGO|ALGORITHM)$/i;
+
+  function isSensitiveConfigEntry(ent) {
+    if (!ent || ent.type !== 'str') return false;
+    if (String(ent.value || '').trim() === '') return false;
+    const key = String(ent.fullKey || ent.key || '');
+    if (!key || CONFIG_NON_SECRET_SUFFIX_RE.test(key)) return false;
+    return CONFIG_SENSITIVE_KEY_RE.test(key);
+  }
+
   function buildConfigContainer(parsed, options = {}) {
     const container = document.createElement('div');
     container.className = 'config-container';
 
     let showComments = true;
     let showTypes = true;
+    let maskSecrets = true;
+    const maskUpdaters = [];
+    const sensitiveKeySet = new Set();
+    const revealedKeySet = new Set();
 
     const toolbar = document.createElement('div');
     toolbar.className = 'config-toolbar';
@@ -23914,15 +24287,51 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       container.classList.toggle('hide-types', !showTypes);
     };
 
+    const hasSensitive = parsed.sections.some(s => s.entries.some(isSensitiveConfigEntry));
+    const secretBtn = document.createElement('button');
+    secretBtn.type = 'button';
+    secretBtn.className = 'active';
+    secretBtn.textContent = '🔒 機密マスク';
+    secretBtn.title = '機密と推定される値をマスク中（クリックで表示切替）';
+    if (!hasSensitive) secretBtn.style.display = 'none';
+    secretBtn.onclick = () => {
+      maskSecrets = !maskSecrets;
+      secretBtn.classList.toggle('active', maskSecrets);
+      secretBtn.textContent = maskSecrets ? '🔒 機密マスク' : '🔓 マスク解除';
+      secretBtn.title = maskSecrets ? '機密と推定される値をマスク中（クリックで表示切替）' : '機密値を表示中（クリックでマスク）';
+      maskUpdaters.forEach(fn => fn());
+      if (filterInput.value) applyConfigFilter(filterInput.value);
+    };
+
     const copyJsonBtn = document.createElement('button');
     copyJsonBtn.type = 'button';
     copyJsonBtn.textContent = '📋 JSONコピー';
     copyJsonBtn.title = 'パース結果をJSON形式でクリップボードにコピー';
     copyJsonBtn.onclick = () => {
-      copyTextWithBtnFeedback(JSON.stringify(parsed.data, null, 2), copyJsonBtn, '✅ コピー済み');
+      let exportData = parsed.data;
+      if (maskSecrets && sensitiveKeySet.size > 0) {
+        const redactClone = (node, prefix = '') => {
+          if (Array.isArray(node)) return node.map((item, idx) => redactClone(item, `${prefix}[${idx}]`));
+          if (node && typeof node === 'object') {
+            const out = {};
+            for (const [k, v] of Object.entries(node)) {
+              const fk = prefix ? `${prefix}.${k}` : k;
+              if ((sensitiveKeySet.has(fk) || sensitiveKeySet.has(k)) && !revealedKeySet.has(fk)) {
+                out[k] = '••••••••';
+              } else {
+                out[k] = redactClone(v, fk);
+              }
+            }
+            return out;
+          }
+          return node;
+        };
+        exportData = redactClone(parsed.data);
+      }
+      copyTextWithBtnFeedback(JSON.stringify(exportData, null, 2), copyJsonBtn, '✅ コピー済み');
     };
 
-    leftGroup.append(filterWrap, filterCountEl, expandAllBtn, collapseAllBtn, commentBtn, typeBtn, copyJsonBtn);
+    leftGroup.append(filterWrap, filterCountEl, expandAllBtn, collapseAllBtn, commentBtn, typeBtn, secretBtn, copyJsonBtn);
 
     const totalItems = parsed.sections.reduce((acc, s) => acc + s.entries.length, 0);
     const statsEl = document.createElement('span');
@@ -24167,9 +24576,61 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           keyInner.append(keySpan, actions);
           tdKey.appendChild(keyInner);
 
+          const isSensitive = isSensitiveConfigEntry(ent);
+          let rowRevealed = false;
+          if (isSensitive) sensitiveKeySet.add(ent.fullKey);
+          const isCurrentlyMasked = () => isSensitive && maskSecrets && !rowRevealed;
+
           const tdVal = document.createElement('td');
           tdVal.className = 'config-col-val';
-          tdVal.appendChild(createValueCellContent(ent.value, ent.type));
+          const realValNode = createValueCellContent(ent.value, ent.type);
+          if (isSensitive) {
+            const maskWrap = document.createElement('div');
+            maskWrap.className = 'config-val-wrap';
+            const maskSpan = document.createElement('span');
+            maskSpan.className = 'config-secret-mask';
+            maskSpan.textContent = '••••••••';
+            maskSpan.title = '機密値をマスク中';
+            const eyeBtn = document.createElement('button');
+            eyeBtn.type = 'button';
+            eyeBtn.className = 'config-secret-eye';
+            eyeBtn.textContent = '👁️';
+            eyeBtn.title = 'この値だけ表示/マスク切替';
+            const realEyeBtn = document.createElement('button');
+            realEyeBtn.type = 'button';
+            realEyeBtn.className = 'config-secret-eye revealed';
+            realEyeBtn.textContent = '🙈';
+            realEyeBtn.title = 'この値を再マスク';
+
+            const toggleRowReveal = (e) => {
+              e.stopPropagation();
+              rowRevealed = !rowRevealed;
+              if (rowRevealed) revealedKeySet.add(ent.fullKey);
+              else revealedKeySet.delete(ent.fullKey);
+              syncRowMaskUI();
+              if (filterInput.value) applyConfigFilter(filterInput.value);
+            };
+            eyeBtn.onclick = toggleRowReveal;
+            realEyeBtn.onclick = toggleRowReveal;
+            maskWrap.append(maskSpan, eyeBtn);
+            realValNode.appendChild(realEyeBtn);
+
+            const syncRowMaskUI = () => {
+              const masked = isCurrentlyMasked();
+              maskWrap.style.display = masked ? '' : 'none';
+              realValNode.style.display = masked ? 'none' : '';
+              realEyeBtn.style.display = maskSecrets ? '' : 'none';
+              tr._searchText = (masked
+                ? `${ent.key}\n${ent.fullKey}\n${ent.tag || ''}\n${ent.comment}`
+                : `${ent.key}\n${ent.fullKey}\n${formatValueText(ent.value)}\n${ent.tag || ''}\n${ent.comment}`).toLowerCase();
+            };
+            tdVal.append(maskWrap, realValNode);
+            maskUpdaters.push(syncRowMaskUI);
+            syncRowMaskUI();
+          } else {
+            tdVal.appendChild(realValNode);
+            tr._searchText = `${ent.key}\n${ent.fullKey}\n${formatValueText(ent.value)}\n${ent.tag || ''}\n${ent.comment}`.toLowerCase();
+          }
 
           const tdType = document.createElement('td');
           tdType.className = 'config-col-type';
@@ -24196,20 +24657,20 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
           tr.addEventListener('dblclick', (e) => {
             const cell = e.target.closest('td');
+            const maskedNow = isCurrentlyMasked();
+            const rawDetail = typeof ent.value === 'object' ? JSON.stringify(ent.value, null, 2) : String(ent.value);
+            const displayDetail = maskedNow ? '•••••••• (🔒 機密マスク中)' : rawDetail;
             if (cell && cell.classList.contains('config-col-val')) {
-              const detail = typeof ent.value === 'object' ? JSON.stringify(ent.value, null, 2) : String(ent.value);
-              openCellModal(`⚙️ ${ent.fullKey}`, detail);
+              openCellModal(`⚙️ ${ent.fullKey}`, displayDetail);
             } else {
               const headers = ent.tag ? ['Key', 'Full Path', 'Value', 'Tag', 'Type', 'Comment', 'Line'] : ['Key', 'Full Path', 'Value', 'Type', 'Comment', 'Line'];
-              const valStr = typeof ent.value === 'object' ? JSON.stringify(ent.value, null, 2) : String(ent.value);
               const rowVals = ent.tag
-                ? [ent.key, ent.fullKey, valStr, ent.tag, ent.type, ent.comment || '', `L${ent.line}`]
-                : [ent.key, ent.fullKey, valStr, ent.type, ent.comment || '', `L${ent.line}`];
+                ? [ent.key, ent.fullKey, displayDetail, ent.tag, ent.type, ent.comment || '', `L${ent.line}`]
+                : [ent.key, ent.fullKey, displayDetail, ent.type, ent.comment || '', `L${ent.line}`];
               openRowModal(`⚙️ ${ent.fullKey}`, headers, rowVals);
             }
           });
 
-          tr._searchText = `${ent.key}\n${ent.fullKey}\n${formatValueText(ent.value)}\n${ent.tag || ''}\n${ent.comment}`.toLowerCase();
           tr.append(tdKey, tdVal, tdType, tdCmt);
           tbody.appendChild(tr);
           rowEntries.push(tr);
@@ -24457,7 +24918,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       el.currentTypeBadge.textContent = label;
       const parsed = ext === 'ini'
         ? parseIniWithComments(text)
-        : (ext === 'toml' ? parseTomlWithComments(text) : parseYamlWithComments(text));
+        : (ext === 'toml'
+          ? parseTomlWithComments(text)
+          : (ext === 'env'
+            ? parseEnvWithComments(text)
+            : (ext === 'properties' ? parsePropertiesWithComments(text) : parseYamlWithComments(text))));
       const wrap = buildConfigContainer(parsed);
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(wrap);
@@ -30045,7 +30510,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported);
-    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt', 'svg', 'css', 'scss', 'less', 'diff', 'patch', 'log'].includes(info.ext);
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'env', 'properties', 'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt', 'svg', 'css', 'scss', 'less', 'diff', 'patch', 'log'].includes(info.ext);
 
     headerEl.innerHTML = '';
     const titleDiv = document.createElement('div');
@@ -30142,10 +30607,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
+    if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml' || info.ext === 'env' || info.ext === 'properties') {
       const parsed = info.ext === 'ini'
         ? parseIniWithComments(text)
-        : (info.ext === 'toml' ? parseTomlWithComments(text) : parseYamlWithComments(text));
+        : (info.ext === 'toml'
+          ? parseTomlWithComments(text)
+          : (info.ext === 'env'
+            ? parseEnvWithComments(text)
+            : (info.ext === 'properties' ? parsePropertiesWithComments(text) : parseYamlWithComments(text))));
       bodyEl.replaceChildren(buildConfigContainer(parsed, { isRightPane: true }));
       return;
     }
@@ -32332,7 +32801,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   const FS_BINARY_EXTS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico']);
   const FS_EXT_CATEGORIES = {
-    doc: new Set(['md', 'markdown', 'txt', 'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'diff', 'patch']),
+    doc: new Set(['md', 'markdown', 'txt', 'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'properties', 'diff', 'patch']),
     render: new Set(['html', 'htm', 'xhtml', 'svg', 'mmd', 'mermaid', 'css', 'scss', 'less', 'tex', 'latex', 'srt', 'vtt']),
     data: new Set(['json', 'jsonl', 'xml', 'xsl', 'xslt', 'csv', 'tsv', 'log']),
     lang: new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'rs', 'java', 'kt', 'c', 'cpp', 'h', 'hpp', 'cs', 'php', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'sql', 'dockerfile', 'makefile'])

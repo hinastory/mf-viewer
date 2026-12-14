@@ -145,7 +145,7 @@
 
   const FS_BINARY_EXTS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico']);
   const FS_EXT_CATEGORIES = {
-    doc: new Set(['md', 'markdown', 'txt', 'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'diff', 'patch']),
+    doc: new Set(['md', 'markdown', 'txt', 'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'properties', 'diff', 'patch']),
     render: new Set(['html', 'htm', 'xhtml', 'svg', 'mmd', 'mermaid', 'css', 'scss', 'less', 'tex', 'latex', 'srt', 'vtt']),
     data: new Set(['json', 'jsonl', 'xml', 'xsl', 'xslt', 'csv', 'tsv', 'log']),
     lang: new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'rs', 'java', 'kt', 'c', 'cpp', 'h', 'hpp', 'cs', 'php', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'sql', 'dockerfile', 'makefile'])

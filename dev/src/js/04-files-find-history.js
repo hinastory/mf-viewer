@@ -4,12 +4,18 @@
    */
   function getExt(name) {
     const base = String(name || '').split('/').pop() || '';
+    const baseLower = base.toLowerCase();
+    if (baseLower === '.env') return 'env';
+    if (baseLower.startsWith('.env.')) {
+      const tail = baseLower.match(/\.([a-z0-9]+)$/)?.[1] || '';
+      if (!tail || !['json', 'jsonl', 'yaml', 'yml', 'toml', 'ini', 'js', 'ts', 'md', 'txt', 'sh'].includes(tail)) {
+        return 'env';
+      }
+    }
     if (/^\.[^.]+$/.test(base)) {
-      const dotName = base.slice(1).toLowerCase();
-      if (dotName === 'env') return 'env';
       return '';
     }
-    const m = base.toLowerCase().match(/\.([a-z0-9]+)$/);
+    const m = baseLower.match(/\.([a-z0-9]+)$/);
     return m ? m[1] : '';
   }
 
@@ -317,8 +323,8 @@
     if (ext === 'pdf') return '📕';
     if (['diff','patch'].includes(ext)) return '⚖️';
     if (ext === 'log') return '📋';
-    if (['ini','toml','yaml','yml','properties','tf','tfvars','hcl','nginx','apache','nix','cmake'].includes(ext)) return '⚙️';
-    if (['txt','conf','env'].includes(ext)) return '📄';
+    if (['ini','toml','yaml','yml','env','properties','tf','tfvars','hcl','nginx','apache','nix','cmake'].includes(ext)) return '⚙️';
+    if (['txt','conf'].includes(ext)) return '📄';
     return '💻';
   }
 
@@ -1511,7 +1517,7 @@
     } else if (info.ext === 'json' || info.ext === 'jsonl') {
       setFindEnabled(true);
       renderJsonView(text, info.ext === 'jsonl');
-    } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
+    } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml' || info.ext === 'env' || info.ext === 'properties') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
     } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml' || info.ext === 'xsl' || info.ext === 'xslt') {
