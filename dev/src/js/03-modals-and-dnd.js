@@ -814,7 +814,7 @@
     clearModalFileError();
     closeFileModal();
     state.rootFolderName = '';
-    el.sidebar.classList.add('collapsed');
+    collapseSidebarImmediate();
     for (const { ent } of supported) {
       recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.handle || ent.file);
     }
@@ -915,7 +915,10 @@
       if (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) closeGuidePromptModal();
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
-      if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
+      if (el.licensesModal && el.licensesModal.classList.contains('visible')) {
+        if (typeof resetLicenseModalScroll === 'function') resetLicenseModalScroll(el.licensesModalBody);
+        closeLicensesModal();
+      }
       if (el.shortcutsModal && el.shortcutsModal.classList.contains('visible')) closeShortcutsModal();
       if (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) closeResetSettingsModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
@@ -1076,7 +1079,7 @@
         }
         if (filesOnly) {
           state.rootFolderName = '';
-          el.sidebar.classList.add('collapsed');
+          collapseSidebarImmediate();
         } else {
           const dirEnt = entries.find(ent => ent.isDirectory);
           state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
@@ -1100,7 +1103,7 @@
         clearWelcomeFileError();
       }
       state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
+      collapseSidebarImmediate();
       loadFileEntries(fileEntries, false, null, { allowUnsupportedFallback: true });
     }
   });

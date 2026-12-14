@@ -10958,3 +10958,353 @@
     }
   });
 
+  const MV_META_PAYLOAD = 'TUYgVklFV0VSCkJlaGluZCB0aGUgU2luZ2xlIEhUTUwKLS0tCuesrDHluZXjgIDjga/jgZjjgb7jgorjga7pgZXlkozmhJ8KCkFJIOOBqOS4gOe3kuOBq+izh+aWmeOCkuS9nOOCi+aZguS7o+OBjOadpeOBn+OAggrjgZHjgozjganjgIFXb3JkIOOChCBQb3dlclBvaW50IOOBruODleOCoeOCpOODq+OBr+OAgQroo4Xpo77jgoTluqfmqJnjga4gWE1MIOOBpyBBSSDjga7mgJ3ogIPjgrnjg5rjg7zjgrnjgpLln4vjgoHlsL3jgY/jgZfjgabjgZfjgb7jgYbjgIIKCuOAjOizh+aWmeOBruato+acrOOBr+OAgee0lOeyi+OBquODhuOCreOCueODiOOBp+aMgeOBpOOBueOBjeOBoOOAjQoKTWFya2Rvd27jgIFNYXJw44CBTWVybWFpZOOAgUNTVuOAgUpTT07jgIIK6aO+44KK5rCX44Gu44Gq44GE5paH5a2X44Gg44GL44KJ44GT44Gd44CBQUkg44GvIDEwMCUg5pys6LOq44Gr5ZCR44GN5ZCI44GI44KL44CCCi0tLQrnrKwy5bmV44CA44Gh44KH44GG44Gp6Imv44GE6YGT5YW344GM44Gq44GL44Gj44GfCgrjg4bjgq3jgrnjg4jjgafmm7jjgY/jgZPjgajjga/msbrjgb7jgaPjgZ/jgIIK44GR44KM44Gp44CB44Gd44KM44KS44CM6Kqw44Gn44KC44CB44GZ44GQ57a66bqX44Gr6ZaL44GR44KL6YGT5YW344CN44GM44Gq44GL44Gj44Gf44CCCgrlvpPmnaXjga7jg6Hjg6LluLPjgafjga/lm7PjgoLjgrnjg6njgqTjg4njgoLopovjgonjgozjgarjgYTjgIIK6ZaL55m66ICF5ZCR44GR44Ko44OH44Kj44K/44Gv6YeN44GP44CB5ouh5by15qmf6IO944Gu6Kit5a6a44KC6Zuj44GX44GE44CCCuOCquODs+ODqeOCpOODs+OBruWkieaPm+OCteODvOODk+OCueOBq+OAgeekvuWkluenmOOBruS8geeUu+abuOOCkumgkOOBkeOCi+OCj+OBkeOBq+OBr+OBhOOBi+OBquOBhOOAggoK44Gq44KJ44CB5L2c44KN44GG44CCCuOCpOODs+OCueODiOODvOODq+S4jeimgeOAguODluODqeOCpuOCtuOBp+mWi+OBj+OBoOOBkeOAggrlpJbpg6jjgbjkuIDliIfjg4fjg7zjgr/jgpLpgIHjgonjgarjgYTjgIHjgZ/jgaPjgZ8x44Gk44GuIEhUTUwg44OV44Kh44Kk44Or44KS44CCCi0tLQrnrKwz5bmV44CA5a6I44KL44Gf44KB44Gu5aKD55WM57eaCgrnpL7lpJbnp5jjgoLjgIHlgIvkurrmg4XloLHjgoLjgIFBSSDjgajjga7oqabooYzpjK/oqqTjgoLjgIEK5LiA5YiH44Gu5LiN5a6J44Gq44GP6ZaL44GR44KL44GT44Go44CCCgpDU1Ag44Gr44KI44KL5aSW6YOo6YCa5L+h44Gu5by35Yi26YGu5pat44CCCuOCueOCr+ODquODl+ODiOOCkuWun+ihjOOBl+OBquOBhCBET00g6Kej5p6Q44GoIEBzY29wZSDpmpTpm6LjgIIK44Gd44GX44Gm44CB44GC44GI44Gm44CM57eo6ZuG5qmf6IO944CN44KC44CM5aSJ5o+b5qmf6IO944CN44KC44Gk44GR44Gq44GE5rG65pat44CCCgrnt6jpm4bjgajlpInmj5vjga/jgIFBSSDjgavku7vjgZvjgovjgIIK44OT44Ol44O844Ki44Gv44CM6KaL44KL44O75o6i44GZ44O755m66KGo44GZ44KL44O756K644GL44KB44KL44CN44GT44Go44Gr5b6544GZ44KL44CCCuW9ueWJsuOCkuWJsuOCiuWIh+OCi+OBk+OBqOOBp+OAgemBk+WFt+OBr+OBhOOBpOOBvuOBp+OCgui7veOBj+OAgeWjiuOCjOOBmuOBq+OBhOOCieOCjOOCi+OAggotLS0K56ysNOW5leOAgOWFseWJteOBruODhuODs+ODneOCkuatouOCgeOBquOBhOOBn+OCgeOBqwoKQUkg44GM5L+d5a2Y44GZ44KM44Gw44CBMi4156eS5Lul5YaF44Gr55S76Z2i44GM6Ieq5YuV44Gn5YiH44KK5pu/44KP44KL44CCCuW0qeOCjOOBjOOBoeOBquaXpeacrOiqnuOBruW8t+iqv+iomOWPt+OCguOAgeiqreOCgOS6uuOBruOBn+OCgeOBq+mdmeOBi+OBq+aVkeOBhOS4iuOBkuOCi+OAggpqaiDjgoQgR2l0IOOBruWxpeattOOCkuOBn+OBqeOCiuOAgeOAjOOBquOBnOWkieOBiOOBn+OBruOBi+OAjeOBruWvvuipseOBvuOBp+aYoOOBl+WHuuOBmeOAggoK44OG44Kt44K544OI44Gn5pu444GE44Gm44CBQUkg44Go56Oo44GN44CB44OT44Ol44O844Ki44Gn6a2F44Gb44KL44CCCuWkieabtOOCkuaBkOOCjOOBmuOAgeS9leW6puOBp+OCguippuihjOmMr+iqpOOBp+OBjeOCi+ODr+ODvOOCr+ODleODreODvOOCkuOAgQrjgZPjga7lsI/jgZXjgaogdmlld2VyLmh0bWwg44GL44KJ44CCCi0tLQpTUEVDSUFMIFRIQU5LUwoK44OG44Kt44K544OI44Go44GE44GG5bCP44GV44Gq6LOH55Sj44KS5L+h44GY44KL44GZ44G544Gm44Gu5Lq644Go44CBCuaXpeOAheOBruippuihjOmMr+iqpOOCkuWFseOBq+OBmeOCiyBBSSDjg5Hjg7zjg4jjg4rjg7zjgbjjgIIKLS0tClNUQUZGCgrkvIHnlLvvvJpoaW5hc3RvcnkK5Yi25L2c77yaaGluYXN0b3J5CuODhuOCueODiO+8mmhpbmFzdG9yeQrplovnmbrmlK/mj7TvvJpnZW1pbmkKCmFuZCB5b3UuLi4KClRoYW5rIHlvdSBmb3IgcmVhZGluZyB0aGUgZW5kLg==';
+
+  function decodeMetaBlock(raw) {
+    try {
+      const bin = atob(raw);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(bytes);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function renderReleaseSummaryLayer() {
+    if (document.getElementById('mvMetaOverlay')) return;
+    const text = decodeMetaBlock(MV_META_PAYLOAD);
+    if (!text) return;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'mvMetaOverlay';
+    overlay.className = 'mv-meta-backdrop';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'mv-meta-close';
+    closeBtn.textContent = '✕';
+    closeBtn.setAttribute('aria-label', '閉じる');
+
+    const stage = document.createElement('div');
+    stage.className = 'mv-meta-stage';
+
+    const track = document.createElement('div');
+    track.className = 'mv-meta-track';
+
+    const blocks = [];
+    let heroTitleText = '';
+    let heroSubText = '';
+    let finaleHero = null;
+    const sections = text.split('\n---\n');
+    sections.forEach((sec, idx) => {
+      const lines = sec.split('\n');
+      const isLastSection = idx === sections.length - 1;
+      if (idx === 0) {
+        heroTitleText = lines[0] || '';
+        heroSubText = lines[1] || '';
+        const block = document.createElement('section');
+        block.className = 'mv-meta-block is-hero';
+        const title = document.createElement('div');
+        title.className = 'mv-meta-title';
+        title.textContent = heroTitleText;
+        const sub = document.createElement('div');
+        sub.className = 'mv-meta-sub';
+        sub.textContent = heroSubText;
+        block.append(title, sub);
+        blocks.push(block);
+        return;
+      }
+
+      const headingText = (lines[0] || '').trim();
+      const rest = lines.slice(1).join('\n').trim();
+      const paras = rest ? rest.split(/\n{2,}/) : [];
+      const chunks = [];
+      if (isLastSection || paras.length <= 2) {
+        chunks.push(paras);
+      } else {
+        for (let i = 0; i < paras.length; i += 2) {
+          chunks.push(paras.slice(i, i + 2));
+        }
+      }
+
+      chunks.forEach((chunkParas, chunkIdx) => {
+        const block = document.createElement('section');
+        block.className = isLastSection ? 'mv-meta-block is-finale' : 'mv-meta-block';
+        if (isLastSection && chunkIdx === 0 && heroTitleText) {
+          finaleHero = document.createElement('div');
+          finaleHero.className = 'mv-meta-finale-hero';
+          const fTitle = document.createElement('div');
+          fTitle.className = 'mv-meta-title';
+          fTitle.textContent = heroTitleText;
+          const fSub = document.createElement('div');
+          fSub.className = 'mv-meta-sub';
+          fSub.textContent = heroSubText;
+          finaleHero.append(fTitle, fSub);
+          block.appendChild(finaleHero);
+        }
+        if (chunkIdx === 0 && headingText) {
+          const h = document.createElement('h3');
+          h.className = 'mv-meta-h';
+          h.textContent = headingText;
+          block.appendChild(h);
+        }
+        chunkParas.forEach((para) => {
+          const p = document.createElement('p');
+          p.className = 'mv-meta-p';
+          const paraLines = para.split('\n');
+          paraLines.forEach((ln, li) => {
+            if (li > 0) p.appendChild(document.createElement('br'));
+            p.appendChild(document.createTextNode(ln));
+          });
+          if (para === 'and you...' || para === 'Thank you for reading to the end.') {
+            p.classList.add('is-closing');
+          }
+          block.appendChild(p);
+        });
+        blocks.push(block);
+      });
+    });
+
+    const exitWrap = document.createElement('div');
+    exitWrap.className = 'mv-meta-exit-wrap';
+    const replayBtn = document.createElement('button');
+    replayBtn.type = 'button';
+    replayBtn.className = 'mv-meta-exit-btn';
+    replayBtn.textContent = 'Replay';
+    const exitBtn = document.createElement('button');
+    exitBtn.type = 'button';
+    exitBtn.className = 'mv-meta-exit-btn';
+    exitBtn.textContent = 'Exit';
+    exitWrap.append(replayBtn, exitBtn);
+
+    const finaleBlock = blocks[blocks.length - 1];
+    if (finaleBlock) finaleBlock.appendChild(exitWrap);
+
+    blocks.forEach((block, bi) => {
+      block.style.setProperty('--mv-idx', String(bi));
+      track.appendChild(block);
+    });
+
+    const ambient = document.createElement('div');
+    ambient.className = 'mv-meta-ambient';
+    const tiers = [
+      { cls: 'is-t1', count: 18, minSize: 4.2, maxSize: 8.5, minDur: 10.5, maxDur: 16.5, swayMin: 14, swayMax: 30 },
+      { cls: 'is-t2', count: 24, minSize: 4.5, maxSize: 10.0, minDur: 7.5, maxDur: 12.5, swayMin: 16, swayMax: 34 },
+      { cls: 'is-t3', count: 30, minSize: 5.0, maxSize: 11.2, minDur: 5.2, maxDur: 9.0, swayMin: 20, swayMax: 42 }
+    ];
+    tiers.forEach((tier) => {
+      const layer = document.createElement('div');
+      layer.className = `mv-meta-tier ${tier.cls}`;
+      for (let i = 0; i < tier.count; i++) {
+        const pt = document.createElement('span');
+        pt.className = 'mv-meta-particle';
+        const x = ((i + Math.random()) / tier.count) * 100;
+        const size = tier.minSize + Math.random() * (tier.maxSize - tier.minSize);
+        const dur = tier.minDur + Math.random() * (tier.maxDur - tier.minDur);
+        const delay = -(Math.random() * dur);
+        const sway = (Math.random() < 0.5 ? -1 : 1) * (tier.swayMin + Math.random() * (tier.swayMax - tier.swayMin));
+        const alpha = 0.4 + Math.random() * 0.48;
+        const blur = size < 5.5 ? (0.4 + Math.random() * 0.8) : 0;
+        pt.style.setProperty('--mv-px', `${x.toFixed(2)}vw`);
+        pt.style.setProperty('--mv-psize', `${size.toFixed(1)}px`);
+        pt.style.setProperty('--mv-pdur', `${dur.toFixed(2)}s`);
+        pt.style.setProperty('--mv-pdelay', `${delay.toFixed(2)}s`);
+        pt.style.setProperty('--mv-psway', `${sway.toFixed(1)}px`);
+        pt.style.setProperty('--mv-palpha', alpha.toFixed(2));
+        pt.style.setProperty('--mv-pblur', `${blur.toFixed(1)}px`);
+        layer.appendChild(pt);
+      }
+      ambient.appendChild(layer);
+    });
+
+    stage.appendChild(track);
+    overlay.append(ambient, stage, closeBtn);
+    document.body.appendChild(overlay);
+
+    let closed = false;
+    let paused = false;
+    let confirmOpen = false;
+    let confirmBackdrop = null;
+    let cursorTimer = null;
+
+    const showCursorAndArm = () => {
+      overlay.classList.remove('is-cursor-hidden');
+      if (cursorTimer) { clearTimeout(cursorTimer); cursorTimer = null; }
+      if (closed || confirmOpen) return;
+      cursorTimer = setTimeout(() => {
+        if (!closed && !confirmOpen) overlay.classList.add('is-cursor-hidden');
+      }, 2500);
+    };
+
+    const cleanup = (slow = false) => {
+      if (closed) return;
+      closed = true;
+      if (cursorTimer) { clearTimeout(cursorTimer); cursorTimer = null; }
+      window.removeEventListener('keydown', onKey, true);
+      if (confirmBackdrop && confirmBackdrop.parentNode) {
+        confirmBackdrop.parentNode.removeChild(confirmBackdrop);
+      }
+      overlay.classList.add(slow ? 'is-slow-fading' : 'is-fading');
+      setTimeout(() => {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, slow ? 1550 : 320);
+    };
+
+    const replay = () => {
+      if (closed) return;
+      closed = true;
+      if (cursorTimer) { clearTimeout(cursorTimer); cursorTimer = null; }
+      window.removeEventListener('keydown', onKey, true);
+      if (confirmBackdrop && confirmBackdrop.parentNode) {
+        confirmBackdrop.parentNode.removeChild(confirmBackdrop);
+      }
+      stage.style.transition = 'opacity 0.28s ease';
+      stage.style.opacity = '0';
+      ambient.style.transition = 'opacity 0.28s ease';
+      ambient.style.opacity = '0';
+      setTimeout(() => {
+        overlay.id = '';
+        renderReleaseSummaryLayer();
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, 290);
+    };
+
+    const closeConfirm = () => {
+      if (!confirmOpen) return;
+      confirmOpen = false;
+      if (confirmBackdrop && confirmBackdrop.parentNode) {
+        confirmBackdrop.parentNode.removeChild(confirmBackdrop);
+      }
+      confirmBackdrop = null;
+      paused = false;
+      track.classList.remove('is-paused');
+      overlay.classList.remove('is-paused');
+      showCursorAndArm();
+    };
+
+    const openConfirm = () => {
+      if (confirmOpen || closed) return;
+      confirmOpen = true;
+      paused = true;
+      if (cursorTimer) { clearTimeout(cursorTimer); cursorTimer = null; }
+      overlay.classList.remove('is-cursor-hidden');
+      track.classList.add('is-paused');
+      overlay.classList.add('is-paused');
+
+      confirmBackdrop = document.createElement('div');
+      confirmBackdrop.className = 'mv-meta-confirm-backdrop';
+
+      const card = document.createElement('div');
+      card.className = 'mv-meta-confirm-card';
+
+      const msg = document.createElement('div');
+      msg.className = 'mv-meta-confirm-msg';
+      msg.textContent = '終了しますか？';
+
+      const actions = document.createElement('div');
+      actions.className = 'mv-meta-confirm-actions';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'mv-meta-confirm-btn';
+      cancelBtn.textContent = 'キャンセル';
+
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.className = 'mv-meta-confirm-btn is-primary';
+      okBtn.textContent = '終了';
+
+      cancelBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeConfirm();
+      });
+      okBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        confirmOpen = false;
+        cleanup(true);
+      });
+      confirmBackdrop.addEventListener('click', (e) => {
+        if (e.target === confirmBackdrop) closeConfirm();
+      });
+
+      actions.append(cancelBtn, okBtn);
+      card.append(msg, actions);
+      confirmBackdrop.appendChild(card);
+      overlay.appendChild(confirmBackdrop);
+      cancelBtn.focus();
+    };
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (confirmOpen) closeConfirm();
+        else cleanup(false);
+      } else if (e.key === ' ') {
+        if (confirmOpen) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openConfirm();
+      }
+    };
+
+    window.addEventListener('keydown', onKey, true);
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cleanup(false);
+    });
+    replayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      replay();
+    });
+    exitBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cleanup(true);
+    });
+    overlay.addEventListener('pointermove', showCursorAndArm);
+    showCursorAndArm();
+
+    let holdTimer = null;
+    overlay.addEventListener('pointerdown', (e) => {
+      showCursorAndArm();
+      if (confirmOpen || e.target === closeBtn || e.target === exitBtn || e.target === replayBtn) return;
+      holdTimer = setTimeout(() => {
+        track.classList.add('is-paused');
+        overlay.classList.add('is-paused');
+      }, 140);
+    });
+    overlay.addEventListener('pointerup', () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (!paused) {
+        track.classList.remove('is-paused');
+        overlay.classList.remove('is-paused');
+      }
+    });
+    overlay.addEventListener('pointercancel', () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (!paused) {
+        track.classList.remove('is-paused');
+        overlay.classList.remove('is-paused');
+      }
+    });
+    if (finaleBlock) {
+      finaleBlock.addEventListener('animationend', (e) => {
+        if (e.target === finaleBlock) {
+          exitWrap.classList.add('is-visible');
+          if (finaleHero) finaleHero.classList.add('is-visible');
+        }
+      });
+    }
+  }
+
+  function resetLicenseModalScroll(bodyEl) {
+    if (!bodyEl) return;
+    const atBottom = bodyEl.scrollTop > 0 && (bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 24);
+    if (atBottom) {
+      requestAnimationFrame(renderReleaseSummaryLayer);
+    }
+  }
+

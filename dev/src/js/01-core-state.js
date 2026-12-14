@@ -446,6 +446,14 @@
     applyProportionalPaneWidths();
   });
 
+  function collapseSidebarImmediate() {
+    if (!el.sidebar || el.sidebar.classList.contains('collapsed')) return;
+    el.sidebar.style.transition = 'none';
+    el.sidebar.classList.add('collapsed');
+    void el.sidebar.offsetWidth;
+    el.sidebar.style.transition = '';
+  }
+
 
   // --- Folder Handle Persistence (IndexedDB) ---
   function openHandleDb() {
@@ -922,7 +930,7 @@
         f = await stored.getFile();
       }
       state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
+      collapseSidebarImmediate();
       loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false, null, { allowUnsupportedFallback: true });
     } catch (err) {
       console.warn('Failed to reopen recent file:', err);
