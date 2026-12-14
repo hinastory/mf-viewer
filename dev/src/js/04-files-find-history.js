@@ -1428,10 +1428,19 @@
       el.contentArea.innerHTML = `
         <div class="unsupported-wrap">
           <div class="empty-state unsupported-state">
-            <div class="unsupported-icon" aria-hidden="true">📎</div>
+            <div class="unsupported-icon" aria-hidden="true">⚠️</div>
             <h2>このファイル形式には対応していません</h2>
             <p class="unsupported-name">${escapeHtml(fname)}</p>
             <p>未対応のファイル形式、またはバイナリファイルのため表示できません。</p>
+            <div class="unsupported-formats">
+              <div class="unsupported-formats-title">対応している主なファイル形式</div>
+              <ul>
+                <li><strong>ドキュメント・図:</strong> Markdown (.md), Marpスライド, Mermaid (.mmd), PDF</li>
+                <li><strong>データ・設定:</strong> CSV / TSV, JSON / JSONL, YAML, TOML, INI, XML, .env, LOG</li>
+                <li><strong>画像:</strong> PNG, JPG, GIF, WebP, SVG, AVIF, BMP, ICO</li>
+                <li><strong>コード・テキスト:</strong> HTML, CSS, JS / TS, Python, Go, Rust, SQL, diff 等の各種テキスト</li>
+              </ul>
+            </div>
           </div>
         </div>
       `;

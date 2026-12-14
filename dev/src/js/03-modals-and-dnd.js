@@ -781,7 +781,7 @@
           }
           state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
-          loadFileEntries(entries, false);
+          loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
           return;
         }
       } catch (err) {
@@ -919,7 +919,7 @@
       for (const f of files) {
         recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, f);
       }
-      loadFileEntries(files.map(f => ({ rel: f.name, file: f })), false);
+      loadFileEntries(files.map(f => ({ rel: f.name, file: f })), false, null, { allowUnsupportedFallback: true });
     }
   });
 
@@ -943,7 +943,7 @@
       for (const ent of entries) {
         recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.file);
       }
-      loadFileEntries(entries, false);
+      loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
     }
     e.target.value = '';
   });

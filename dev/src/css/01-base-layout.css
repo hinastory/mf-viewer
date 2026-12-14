@@ -1181,6 +1181,33 @@
     margin: 4px 0 12px;
     word-break: break-all;
   }
+  .unsupported-formats {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: left;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+  .unsupported-formats-title {
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+    font-size: 12.5px;
+  }
+  .unsupported-formats ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .unsupported-formats li + li {
+    margin-top: 3px;
+  }
+  .unsupported-formats strong {
+    color: var(--text);
+  }
   .drop-overlay {
     position: fixed;
     inset: 0;

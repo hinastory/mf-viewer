@@ -921,7 +921,7 @@
       }
       state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
-      loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false);
+      loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false, null, { allowUnsupportedFallback: true });
     } catch (err) {
       console.warn('Failed to reopen recent file:', err);
       if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {

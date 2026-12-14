@@ -1191,6 +1191,33 @@
     margin: 4px 0 12px;
     word-break: break-all;
   }
+  .unsupported-formats {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: left;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+  .unsupported-formats-title {
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+    font-size: 12.5px;
+  }
+  .unsupported-formats ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .unsupported-formats li + li {
+    margin-top: 3px;
+  }
+  .unsupported-formats strong {
+    color: var(--text);
+  }
   .drop-overlay {
     position: fixed;
     inset: 0;
@@ -7733,7 +7760,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.27.20261215022043</div>
+    <div class="about-meta">Version 0.9.27.20261215022526</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -15005,7 +15032,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
       state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
-      loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false);
+      loadFileEntries([{ rel: f.name, file: f, handle: typeof stored.getFile === 'function' ? stored : null }], false, null, { allowUnsupportedFallback: true });
     } catch (err) {
       console.warn('Failed to reopen recent file:', err);
       if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
@@ -16330,7 +16357,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.27.20261215022043\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.27.20261215022526\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16761,7 +16788,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           }
           state.rootFolderName = '';
       el.sidebar.classList.add('collapsed');
-          loadFileEntries(entries, false);
+          loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
           return;
         }
       } catch (err) {
@@ -16899,7 +16926,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       for (const f of files) {
         recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, f);
       }
-      loadFileEntries(files.map(f => ({ rel: f.name, file: f })), false);
+      loadFileEntries(files.map(f => ({ rel: f.name, file: f })), false, null, { allowUnsupportedFallback: true });
     }
   });
 
@@ -16923,7 +16950,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       for (const ent of entries) {
         recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.file);
       }
-      loadFileEntries(entries, false);
+      loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
     }
     e.target.value = '';
   });
@@ -18437,10 +18464,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       el.contentArea.innerHTML = `
         <div class="unsupported-wrap">
           <div class="empty-state unsupported-state">
-            <div class="unsupported-icon" aria-hidden="true">📎</div>
+            <div class="unsupported-icon" aria-hidden="true">⚠️</div>
             <h2>このファイル形式には対応していません</h2>
             <p class="unsupported-name">${escapeHtml(fname)}</p>
             <p>未対応のファイル形式、またはバイナリファイルのため表示できません。</p>
+            <div class="unsupported-formats">
+              <div class="unsupported-formats-title">対応している主なファイル形式</div>
+              <ul>
+                <li><strong>ドキュメント・図:</strong> Markdown (.md), Marpスライド, Mermaid (.mmd), PDF</li>
+                <li><strong>データ・設定:</strong> CSV / TSV, JSON / JSONL, YAML, TOML, INI, XML, .env, LOG</li>
+                <li><strong>画像:</strong> PNG, JPG, GIF, WebP, SVG, AVIF, BMP, ICO</li>
+                <li><strong>コード・テキスト:</strong> HTML, CSS, JS / TS, Python, Go, Rust, SQL, diff 等の各種テキスト</li>
+              </ul>
+            </div>
           </div>
         </div>
       `;
