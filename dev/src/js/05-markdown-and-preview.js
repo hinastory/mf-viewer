@@ -742,7 +742,7 @@
             document.head.appendChild(presPreviewStyleEl);
           }
           const slidesRaw = splitMarpSlides(body);
-          if (el.presPreviewBadge) el.presPreviewBadge.textContent = `MARP (${slidesRaw.length}枚)`;
+          if (el.presPreviewBadge) el.presPreviewBadge.textContent = 'MARP';
           const grid = document.createElement('div');
           grid.className = 'slide-deck-grid pres-preview-slide-grid';
           slidesRaw.forEach((sRaw, idx) => {
