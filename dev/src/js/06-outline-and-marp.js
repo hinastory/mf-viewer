@@ -266,7 +266,7 @@
       const href = (ent.href || '').trim();
       if (!href) continue;
       const label = ent.label || href;
-      const key = `${href}\0${label}`;
+      const key = href.startsWith('#') ? href : `${href}\0${label}`;
       if (seen.has(key)) continue;
       seen.add(key);
       if (/^(https?:|mailto:|tel:)/i.test(href)) {
