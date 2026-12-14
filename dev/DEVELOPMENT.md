@@ -12,7 +12,7 @@
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
 | `LICENSE` | MIT ライセンス（配布対象） |
 | `THIRD_PARTY_LICENSES.md` | 使用サードパーティ OSS のライセンス一覧・著作権表示（配布対象・ビルド時に `viewer.html` へ埋め込み） |
-| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `data/`（`metrics.csv`, `large_sample.csv`, `sample.tsv`, `schema.json`, `telemetry.jsonl`, `workbook/datapackage.json`）, `dom/`（`sample.html`, `sample-fragment.html`, `sample.xml`）, `others/`（`bin_test/`, `no_ext_txt/`, `sample.*`）, `settings/`（`sample.ini`, `sample.toml`, `sample.yaml`）, `style/`（`sample_design_system.css`, `sample_dashboard.scss`, `sample_theme.less`）, `slides/`） |
+| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `data/`（`metrics.csv`, `large_sample.csv`, `sample.tsv`, `schema.json`, `telemetry.jsonl`, `workbook/datapackage.json`）, `dom/`（`sample.html`, `sample-fragment.html`, `sample.xml`）, `others/`（`bin_test/`, `no_ext_txt/`, `sample.*`, `sample.patch`, `sample.log`）, `settings/`（`sample.ini`, `sample.toml`, `sample.yaml`）, `style/`（`sample_design_system.css`, `sample_dashboard.scss`, `sample_theme.less`）, `slides/`） |
 | `dev/eval/` | 機能検証用の評価サンプル（`overflow_test.md`, `md_style_test.md`, `md_style_test.css`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`css/`（`01-*.css`〜`06-*.css` の機能別スタイルシート）、`js/`（`01-*.js`〜`09-*.js` の機能別アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
@@ -34,7 +34,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.24"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.24` → `0.9.25`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.25"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.25` → `0.9.26`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -84,11 +84,11 @@ print("node --check passed")
   * トップバーの「ファイル」ボタンが `MF Viewer` 横に左寄せ配置され、トップバーの光沢グラデーション・各ボタン（`☰`・`ファイル`・`⋯`・`表示モード ▾`）のホバーおよびプルダウン開状態ハイライトが適切に表示されること。また、ドロップダウンメニューとモーダル外枠にすりガラス効果（ぼかし・透け感）が効き、モーダル内テキストの可読性が保たれていること。
   * サブバーのファイル情報バッジ（`.file-meta-info`）とドキュメント内検索バー（`#findBar`）が重ならないこと。
   * 左ペイン各フォルダ内で「ファイルが上・サブフォルダが下」に並ぶこと。
-  * 右上 `⋯` メニューのテーマ切替（ダークモード時も Markdown リンクが視認しやすいこと）、「📖 ご利用ガイド」のフォルダ選択・誤フォルダ時エラー・キャッシュ再オープン（サーバーモードでルート配下にない場合は親ディレクトリの `samples/01_guide.md` を開けること）、および「ℹ️ MF Viewerについて」モーダル（バージョン表記・`OK` / `Copy` / `Esc` で閉じる動作、「📜 オープンソースライセンス」ボタンから `#licensesModal` が開き OSS 一覧表示・コピー・閉じる／背景クリック／`Esc` が動作すること）が機能すること。
+  * 右上 `⋯` メニューのテーマ切替（ダークモード時も Markdown リンクが視認しやすいこと）、「📖 ご利用ガイド」のフォルダ選択・誤フォルダ時エラー・キャッシュ再オープン（サーバーモードでルート配下にない場合は親ディレクトリの `samples/01_guide.md` を開けること）、「🗑️ 設定の初期化」（`#resetSettingsModal` 確認後に `mv_*` と `multi_viewer_db` が削除され初期状態へ戻ること）、および「ℹ️ MF Viewerについて」モーダル（バージョン表記・`OK` / `Copy` / `Esc` で閉じる動作、「📜 オープンソースライセンス」ボタンから `#licensesModal` が開き OSS 一覧表示・コピー・閉じる／背景クリック／`Esc` が動作すること）が機能すること。
   * 参照切れの「最近開いた項目」をクリック時に履歴から自動削除されること。
 * **通常 Markdown（`01_guide.md`・`samples/catalog/catalog.md`・`dev/eval/md_style_test.md`）**:
   * ファイル情報バッジ（変更日時・行数・容量）の表示と、50 KB 以上のファイル読み込み時のスピナー表示。
-  * アウトラインの階層ツリー折りたたみ、最下部スクロール時の末尾見出しハイライト、外部リンクアイコン表示、および別ファイル遷移後のブラウザバック時に元のスクロール位置へ戻ること。
+  * 初期化後のナビゲーション（`.outline-dock`）デフォルト幅がファイルパネル（`280px`）と同一であり、アウトラインの階層ツリー折りたたみ、最下部スクロール時の末尾見出しハイライト、外部リンクアイコン表示、および別ファイル遷移後のブラウザバック時に元のスクロール位置へ戻ること。
   * `Space` / `↓` / `Backspace` / `↑` / `Shift+Space` での滑らかなスクロール。
   * 下スクロール時の右下「↑ 先頭へ戻る」ボタンの表示・クリック復帰。
   * `css:` フロントマター読み込み（`@scope (.md-body)` により他UIへ漏れないこと）、GitHub Alerts・Fenced Divs（`:::`）・Pandoc風属性（`{.class #id width=...}`）・`.page-break` の表示が正しく反映されること。
@@ -131,6 +131,8 @@ print("node --check passed")
   * 右ペインの簡易プレビューでコード行番号・ハイライト・該当行スクロール、`.md` / `.markdown` での `✨ プレビュー` / `📝 Raw表示` 切替（Marp スライドの見切れなし正確なジャンプ、ヒットした発表者ノート `.fs-marp-notes` の自動展開、通常 Markdown での見出し・Mermaid 図内ノードへの正確なジャンプ、Mermaid `<foreignObject>`・SVG `<text>` ハイライト、数式ブロック強調含む）、および `↗ 本体で開く` による検索語引き継ぎが動作すること。
   * 本体のドキュメント内検索（`Ctrl+F` / `Cmd+F`）でも Mermaid `<foreignObject>` の `<mark>` ハイライト、SVG `<text>` の背面矩形＋文字色強調（`.current` でオレンジ切替）、および数式ブロック強調が順送り対象になること。
 * **ファイルピン留め（フォルダ開き時）**: ファイル名横の `#pinFileBtn` をクリックすると横向きから縦向きに切り替わり、トップバー「ファイル」横にショートカットが追加されること。ショートカットクリックで該当ファイルへ遷移し、再度ピンをクリックすると解除されてメニューバーからも消えること。ピン留め状態が開いたフォルダごとに記憶され、存在しないファイルのショートカットをクリックした際に `#pinMissingModal` が表示されてピンから自動削除されること。
+* **コード / テキスト / Raw表示（`LICENSE`, `others/sample.txt`, `dev/build_viewer.py` 等）**: ライトモード時は `.code-viewer` が明るい背景（`var(--surface)` ＋ GitHub Light 配色）で表示され、ダークモード時は `#0d1117` 背景になること。またソースコード・TXT・各種 Raw 表示のすべてがメイン表示で最大幅 `1280px`・中央寄せになり（2画面比較ペインおよび全文検索プレビュー内では全幅）、大画面でも余白が揃って見やすいこと。
+* **Diff / Patch・ログ（`others/sample.patch`, `others/sample.log`）**: `.patch` / `.diff` でファイル別カード・変更箇所ジャンプ・Unified／Split（50%/50% 固定・折り返し OFF 時の左右独立横スクロール）切替・Raw/比較が動作し、`.log` でレベル別件数ピル絞り込み・キーワード検索・タイムスタンプ色分け・スタックトレース折りたたみ・500 行チャンク表示・Raw/比較が動作すること。
 * **CSV / Mermaid / 画像 / JSON・JSONL / Data Package**: CSV 仮想スクロール、列絞り込み、列幅リサイズ、ズーム・パン（ダークモードでも `-` / `+` アイコンが明瞭に見えること）、Raw表示が正常に動作すること。`data/schema.json` でツリー行全体クリック開閉・階層指定（1〜3）・ホバー時パス/値コピー・JSONPathバー・キー/値絞り込みが動作し、`data/telemetry.jsonl`（2,000行）でデフォルト `📊 テーブル` 表示（仮想スクロール・ソート・`✕ ソート解除`・列幅リサイズ・`#` 行詳細／セル詳細モーダル・印刷展開）および `🌳 ツリー` 切替時の 200 件チャンク展開・遅延 DOM 生成が動作すること。また `data/workbook/datapackage.json` で `🧩 JSONソース` → `📝 Raw表示` に切り替えても `📊 シート表示` ボタンが維持されてシート表示へ戻れること。
 * **設定ファイル（`settings/sample.{ini,toml,yaml}`）**: セクション折りたたみ、`[[...]]` 配列テーブルの表形式表示、型/YAMLタグバッジ（`.config-type-badge` / `.config-tag-badge`）、コメント・型列トグル、絞り込み入力欄（`width: 240px` でプレースホルダが途切れないこと）、`📋 JSONコピー`、セル/行ダブルクリック詳細モーダル、YAML 複数行スカラー・タグ・マージキー（`<<:`）・複数ドキュメント（`---` / `...`）、Raw表示切替、2画面比較が動作すること。
 * **HTML / XML DOM ビューア（`dom/sample.html`, `dom/sample-fragment.html`, `dom/sample.xml`, `.xhtml`）**: 行全体クリックでの選択＋開閉（開閉時にクリック行の画面上位置がずれないこと）、テキスト・CSS・XPath 3モード検索、上部 `CSS:` / `XPath:` パスバー、右側の詳細パネル開閉・幅リサイズ（比較表示時は初期折りたたみ、比較右ペインでは非表示＋ダブルクリックモーダル）、属性省略・コメントトグル、整形コピー、Raw表示・2画面比較（`.dom-tree-pane` スクロール同期）、断片HTMLの `<template>` 経由パースが動作すること。
@@ -173,23 +175,22 @@ location.replace(location.href.split('#')[0]);
 
 ---
 
-## 5. セッション引き継ぎログ（2026-12-14・`v0.9.24` 時点）
+## 5. セッション引き継ぎログ（2026-12-14・`v0.9.25` 時点）
 
 ### 5.1 本セッションで完了した作業
-1. **`.gitignore` 連動のツリー表示改善とメニュー整列（`04-files-find-history.js`, `09-folder-search.js`, CSS/HTML）**:
-   * ファイルツリーで `.gitignore` 対象のファイル・フォルダを認識し、「👁️ 全ファイル表示」OFF 時は非表示、ON 時は未対応・バイナリファイルと同様に薄いグレー表示へ統一。
-   * 「ファイル」メニューおよび「表示モード ▾」メニューのチェックマーク位置・テキスト先頭揃えを統一。
-2. **未登録拡張子のテキストフォールバックと対応プログラミング言語の大幅拡充（`04-files-find-history.js`, `07-viewers-and-compare.js`）**:
-   * 未登録の拡張子でも先頭 8 KB のテキスト判定を通過すればプレーンテキスト（`txt`）として Raw 表示するフォールバックを追加。
-   * `highlight.js` 既存バンドル対応言語の拡張子マッピング（`.vue`, `.svelte`, `.astro`, `.gradle`, `.nix`, `.adoc`, `.rst`, `.jl`, `.zig`, `.ml`, `.fs`, `.erl`, `.sol`, `.prisma`, `.thrift`, `.pas`, `.adb`, `.tcl`, `.awk` 等）を追加。
-   * `registerExtraHljsLanguages()` により優先度高・中・低および企業向け・主要言語（COBOL / Fortran / MATLAB は除外）を追加し、`HLJS_AUTO_LANGUAGES` で自動判定対象を主要言語に制限。
-3. **`.xsl` / `.xslt` の XML 正式対応（`04-files-find-history.js`, `07-viewers-and-compare.js`, `09-folder-search.js`, `samples/01_guide.md`, `README.md`）**:
-   * `CODE_EXTS`・DOM ビューア分岐（`renderDomView` / `parseDomDocument`）・`extToLang`（`xml`）・比較右ペイン（`canToggleRaw` / `buildDomContainer`）・フォルダ全文検索（`data` カテゴリ）に `xsl` / `xslt` を追加し、`<?xml` 宣言の有無にかかわらず XML として開けるようにした。
-4. **ご利用ガイドの再構成と付録 D 追加（`samples/01_guide.md`, `README.md`）**:
-   * ガイドの第 7 章以降を「付録 A（セキュリティ設計）」「付録 B（日本語 Markdown 強調救済）」「付録 C（サンプルリンク集）」として章番号を振り直し、`README.md` の参照リンクも付録 A へ更新。
-   * ガイドに「付録 D. 対応ファイル形式一覧」を新設し、プレビューも含めた完全対応（31 拡張子＋特殊ファイル）・Raw 対応（ハイライトあり 111 拡張子＋特殊判定）・Raw 対応（ハイライトなし）・未対応（バイナリ 59 拡張子＋判定）の 4 区分で一覧化。
-5. **ドキュメント反映・パッチバージョン更新（`v0.9.23` → `v0.9.24`）**:
-   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.24"` に更新し、`README.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化・`viewer.html` 再ビルド。
+1. **設定の初期化機能を追加（`template.html`, `02-state-storage.js`, `04-files-find-history.js`）**:
+   * 右上 `⋯` メニューに「🗑️ 設定の初期化」を追加し、`#resetSettingsModal` での確認後に `mv_*` の `localStorage` キーと `multi_viewer_db` IndexedDB を削除してリロードする機能を実装。
+2. **`.diff` / `.patch` および `.log` 専用ビューアの追加とサンプル整備（`03-viewers-other.css`, `07-viewers-and-compare.js`, `samples/others/sample.{patch,log}`）**:
+   * `.diff` / `.patch`: ファイル別カード・変更箇所ジャンプ・折りたたみ・Unified / Split 切替（Split 時は画面幅いっぱい・`50% / 50%` 均等幅固定・折り返し OFF 時は左右独立横スクロール）・Raw / 比較表示を実装。
+   * `.log`: レベル別件数ピル（`ERROR` / `WARN` / `INFO` / `DEBUG`）・キーワード絞り込み・タイムスタンプ色分け・スタックトレース折りたたみ・500 行チャンク描画・折り返し・Raw / 比較表示を実装。
+   * バッジ表記を `DIFF` / `PATCH` / `LOG` へ統一し、検証用サンプル `samples/others/sample.patch`・`samples/others/sample.log` を追加。
+3. **コード／テキスト表示の配色・最大幅統一とナビゲーション幅統一（`03-viewers-other.css`, `07-viewers-and-compare.js`, `02-state-storage.js`）**:
+   * ライトモード時の `.code-viewer` を `var(--surface)` 背景＋GitHub Light 相当の配色へ調整（ダークモードおよび Markdown 内 `<pre>` は `#0d1117` を維持）。
+   * ソースコード・TXT（`LICENSE` 含む）・各種 Raw 表示のすべてについてメイン画面の `.code-viewer` を `max-width: 1280px; margin: 0 auto;` に統一（比較ペインおよび全文検索プレビュー内は `max-width: none; margin: 0;`）。
+   * 大画面時に `.outline-dock`（ナビゲーション）が自動拡大されないよう `applyProportionalPaneWidths()` を調整し、デフォルト幅をファイルパネルと同じ `280px` に統一。
+4. **ドキュメント反映・パッチバージョン更新・配布パッケージ作成（`v0.9.24` → `v0.9.25`）**:
+   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.25"` に更新し、`README.md`・`samples/01_guide.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化。
+   * `viewer.html` 再ビルドおよび `dev/build_dist.py` による `dist/mf-viewer-v0.9.25.zip` 作成（旧 `v0.9.23` パッケージ削除）。
 
 ### 5.2 次セッションへの引き継ぎ・確認事項
 * **実ブラウザでの目視確認（未実施・継続分）**:

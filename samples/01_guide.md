@@ -269,7 +269,9 @@ Markdown・Marp スライド・Mermaid 図・CSV・JSON・設定ファイル（I
 * **画像・図表（PNG / JPG / SVG / Mermaid）**: マウスホイールで拡大・縮小（10%〜800%）、ドラッグで移動、ダブルクリックで全体フィットと拡大を切り替えられます。SVG ファイルは XML ソース表示にも切り替えられます。
 * **PDF**: ブラウザ標準の PDF 機能でそのまま閲覧・拡大・検索できます。
 * **HTML / XML（DOM ビューア）**: `.html` / `.htm` / `.xhtml` / `.xml` / `.xsl` / `.xslt` をスクリプト実行なしの安全な DOM ツリーで表示します。行クリックでの折りたたみ（元の表示位置を維持）、テキスト・CSS セレクタ・XPath の 3 モード検索、右側の「🔍 詳細パネル」（属性・パス・`outerHTML` / `outerXML`）、「📝 Raw表示」との比較表示に対応しています。
-* **プログラム・Dockerfile・Makefile・ログ**: 行番号と色分け付きで表示され（`Dockerfile` の命令・変数・フラグの専用ハイライト対応）、コピーや行の折り返し ON/OFF が可能です。拡張子のないテキストファイルも中身から形式を自動判定して表示し、「📁 ファイル ▾」→「👁️ 全ファイル表示」を ON にすると未対応・バイナリファイルもツリーに表示して確認できます。
+* **Diff / Patch（`.diff` / `.patch`）**: ファイル単位のカード表示・変更箇所ジャンプ・折りたたみに対応し、Unified 表示と左右均等幅（50% / 50%・折り返し OFF 時は左右独立スクロール）の Split 表示を切り替えられます。「📝 Raw表示」や「⚖️ 比較表示」にも対応しています。
+* **ログファイル（`.log`）**: `ERROR` / `WARN` / `INFO` / `DEBUG` のレベル別件数ピルとワンクリック絞り込み、キーワード検索、タイムスタンプの色分け、スタックトレースの折りたたみ表示に対応しています（500 行単位のチャンク表示で大容量ログも軽快に閲覧でき、折り返しや「📝 Raw表示」「⚖️ 比較表示」も利用可能です）。
+* **プログラム・Dockerfile・Makefile・テキスト**: 画面のライト／ダークモードに連動した配色と行番号付きで表示され（`Dockerfile` の命令・変数・フラグの専用ハイライト対応）、コピーや行の折り返し ON/OFF が可能です。拡張子のないテキストファイルも中身から形式を自動判定して表示し、「📁 ファイル ▾」→「👁️ 全ファイル表示」を ON にすると未対応・バイナリファイルもツリーに表示して確認できます。
 
 ## 5. キーボードショートカット一覧
 
@@ -577,6 +579,7 @@ CommonMark では誤爆を防ぐため、強調区切り（Delimiter Run）に�
 * PDF ドキュメント（PDF）: [others/sample.pdf](./others/sample.pdf)
 * HTML / XML（DOMビューア対応）: [dom/sample.html](./dom/sample.html) / [dom/sample-fragment.html](./dom/sample-fragment.html) / [dom/sample.xml](./dom/sample.xml)
 * プレーンテキスト（TXT）: [others/sample.txt](./others/sample.txt)
+* Diff / Patch・ログ（DIFF / LOG）: [others/sample.patch](./others/sample.patch) / [others/sample.log](./others/sample.log)
 * 設定・定義ファイル（INI / TOML / YAML）: [settings/sample.ini](./settings/sample.ini) / [settings/sample.toml](./settings/sample.toml) / [settings/sample.yaml](./settings/sample.yaml)
 * プログラム・SQL（Python / TypeScript / SQL）: [others/sample.py](./others/sample.py) / [others/sample.ts](./others/sample.ts) / [others/sample.sql](./others/sample.sql)
 
@@ -593,7 +596,7 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 
 ### D.1 プレビューも含めた完全対応
 
-専用の整形プレビュー・検索・拡大縮小・表操作などに対応しており、必要に応じて Raw 表示や比較表示へ切り替えられる形式です（31 拡張子＋特殊ファイル）。
+専用の整形プレビュー・検索・拡大縮小・表操作などに対応しており、必要に応じて Raw 表示や比較表示へ切り替えられる形式です（34 拡張子＋特殊ファイル）。
 
 | カテゴリ | 対象拡張子・ファイル名 | 主な表示・機能 |
 | :--- | :--- | :--- |
@@ -604,12 +607,14 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 | **設定ファイル** | `.ini`, `.toml`, `.yaml`, `.yml` | セクション／配列テーブルの構造化プレビュー・絞り込み・Raw 切替 |
 | **Web・スタイル** | `.html`, `.htm`, `.xhtml`, `.xml`, `.xsl`, `.xslt` | 非実行 DOM ツリー・CSS セレクタ／XPath 検索・詳細パネル・Raw 切替 |
 | **CSS** | `.css`, `.scss`, `.less` | 構造化スタイルビューア・色見本表示・Raw 切替 |
+| **Diff / Patch** | `.diff`, `.patch` | ファイル別カード・Split（50%/50%・独立スクロール）／Unified 切替・ジャンプ・Raw 切替 |
+| **ログファイル** | `.log` | レベル別件数ピル・キーワード絞り込み・スタックトレース折りたたみ・Raw 切替 |
 | **画像** | `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.bmp`, `.ico`, `.svg` | 拡大縮小・ドラッグ移動・解像度表示（`.svg` は XML Raw 切替可） |
 | **PDF** | `.pdf` | ブラウザ内蔵ビューアによる表示・検索・印刷 |
 
 ### D.2 Raw対応（シンタックスハイライトあり）
 
-ソースコードや設定ファイルを、行番号・言語別のシンタックスハイライト付きで表示する形式です（111 拡張子＋特殊ファイル名・shebang 自動判定）。
+ソースコードや設定ファイルを、行番号・言語別のシンタックスハイライト付きで表示する形式です（109 拡張子＋特殊ファイル名・shebang 自動判定）。
 
 | カテゴリ | 対象拡張子・ファイル名 | 備考 |
 | :--- | :--- | :--- |
@@ -617,7 +622,7 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 | **汎用・システム・JVM** | `.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.cs`, `.java`, `.kt`, `.kts`, `.scala`, `.sc`, `.sbt`, `.groovy`, `.gradle`, `.go`, `.rs`, `.zig`, `.swift`, `.dart`, `.m`, `.mm`, `.pas`, `.dpr`, `.adb`, `.ads`, `.wat`, `.wast` | `Jenkinsfile`（Groovy）もファイル名で自動判定 |
 | **スクリプト・関数型・数値** | `.py`, `.pyi`, `.rb`, `.php`, `.pl`, `.pm`, `.lua`, `.r`, `.jl`, `.ex`, `.exs`, `.erl`, `.hrl`, `.hs`, `.lhs`, `.clj`, `.cljs`, `.cljc`, `.edn`, `.ml`, `.mli`, `.fs`, `.fsx`, `.fsi`, `.vb`, `.vbs`, `.vba`, `.bas`, `.sol` | Python / Ruby / PHP / Perl / Lua 等は shebang（`#!`）付き拡張子なしファイルも自動判定 |
 | **シェル・運用・DB** | `.sh`, `.bash`, `.zsh`, `.ps1`, `.psm1`, `.psd1`, `.bat`, `.cmd`, `.tcl`, `.exp`, `.awk`, `.sql`, `.pls`, `.pkb`, `.pks` | `.bashrc` / `.zshrc` / `.profile` / `.bash_profile` / `.zprofile` や `sh` / `awk` / `tcl` の shebang も自動判定 |
-| **設定・インフラ・ビルド** | `.conf`, `.cfg`, `.env`, `.properties`, `.tf`, `.tfvars`, `.hcl`, `.nginx`, `.apache`, `.nix`, `.cmake`, `.dockerfile`, `.makefile`, `.mk`, `.diff`, `.patch` | `.env.*` / `.editorconfig` / `.gitconfig` / `.gitmodules` / `nginx.conf` / `.htaccess` / `httpd.conf` / `apache2.conf` / `CMakeLists.txt` / `Dockerfile*` / `Makefile*` / `GNUmakefile` も自動判定 |
+| **設定・インフラ・ビルド** | `.conf`, `.cfg`, `.env`, `.properties`, `.tf`, `.tfvars`, `.hcl`, `.nginx`, `.apache`, `.nix`, `.cmake`, `.dockerfile`, `.makefile`, `.mk` | `.env.*` / `.editorconfig` / `.gitconfig` / `.gitmodules` / `nginx.conf` / `.htaccess` / `httpd.conf` / `apache2.conf` / `CMakeLists.txt` / `Dockerfile*` / `Makefile*` / `GNUmakefile` も自動判定 |
 | **組版・ドキュメント** | `.tex`, `.sty`, `.cls`, `.ltx`, `.adoc`, `.asciidoc`, `.rst` | LaTeX / AsciiDoc / reStructuredText をハイライト表示 |
 
 ※ 拡張子のないテキストファイルでも、先頭の内容から XML / HTML / JSON / INI / Markdown と判定された場合は対応プレビューまたはハイライトへ自動振り分けされます。
@@ -628,7 +633,7 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 
 | 区分 | 対象拡張子・ファイル名 | 動作 |
 | :--- | :--- | :--- |
-| **明示登録テキスト** | `.txt`, `.log`, `.gitignore`, `.dockerignore`, `.npmignore`, `.eslintignore` | ハイライトなしのプレーンテキストとして表示（検索・コピー・折り返し切替可） |
+| **明示登録テキスト** | `.txt`, `.gitignore`, `.dockerignore`, `.npmignore`, `.eslintignore` | ハイライトなしのプレーンテキストとして表示（検索・コピー・折り返し切替可） |
 | **フォールバック判定** | 未登録拡張子・拡張子なしファイル（先頭 8 KB のテキスト判定を通過したもの） | 専用ハイライト未実装の言語（例: `.cbl`, `.f90` 等）も含め、テキストと判定できればそのまま表示 |
 
 ### D.4 未対応（バイナリ・専用形式）
