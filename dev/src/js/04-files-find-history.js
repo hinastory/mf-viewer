@@ -23,7 +23,7 @@
     }
   }
 
-  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','pyi','rb','go','rs','java','kt','kts','c','cpp','cc','cxx','h','hpp','hh','hxx','cs','php','sh','bash','zsh','ps1','psm1','psd1','bat','cmd','sql','pls','pkb','pks','yaml','yml','toml','ini','conf','cfg','env','diff','patch','dockerfile','makefile','mk','swift','r','lua','pl','pm','graphql','gql','m','mm','vb','vbs','vba','bas','wat','wast','scala','sc','sbt','tf','tfvars','hcl','tex','sty','cls','ltx','properties','nginx','apache','dart','proto','groovy','gradle','cmake','ex','exs','hs','lhs','clj','cljs','cljc','edn','nix','adoc','asciidoc','rst','jl','zig','ml','mli','fs','fsx','fsi','erl','hrl','sol','prisma','thrift','pas','dpr','adb','ads','tcl','exp','awk','vue','svelte','astro']);
+  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','xsl','xslt','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','pyi','rb','go','rs','java','kt','kts','c','cpp','cc','cxx','h','hpp','hh','hxx','cs','php','sh','bash','zsh','ps1','psm1','psd1','bat','cmd','sql','pls','pkb','pks','yaml','yml','toml','ini','conf','cfg','env','diff','patch','dockerfile','makefile','mk','swift','r','lua','pl','pm','graphql','gql','m','mm','vb','vbs','vba','bas','wat','wast','scala','sc','sbt','tf','tfvars','hcl','tex','sty','cls','ltx','properties','nginx','apache','dart','proto','groovy','gradle','cmake','ex','exs','hs','lhs','clj','cljs','cljc','edn','nix','adoc','asciidoc','rst','jl','zig','ml','mli','fs','fsx','fsi','erl','hrl','sol','prisma','thrift','pas','dpr','adb','ads','tcl','exp','awk','vue','svelte','astro']);
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
   const KNOWN_BINARY_EXTS = new Set(['zip','tar','gz','tgz','bz2','xz','7z','rar','exe','dll','so','dylib','bin','dat','dmg','iso','pkg','deb','rpm','wasm','woff','woff2','ttf','otf','eot','mp3','wav','flac','ogg','aac','m4a','mp4','mov','avi','mkv','webm','wmv','flv','pyc','pyo','class','o','a','obj','lib','sqlite','sqlite3','db','docx','xlsx','pptx','odt','ods','odp','psd','ai','sketch','fig','icns']);
@@ -1497,7 +1497,7 @@
     } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
-    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
+    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml' || info.ext === 'xsl' || info.ext === 'xslt') {
       setFindEnabled(true);
       renderDomView(text, info.ext);
     } else if (info.ext === 'css' || info.ext === 'scss' || info.ext === 'less') {

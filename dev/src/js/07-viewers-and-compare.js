@@ -4034,7 +4034,7 @@
   }
 
   function parseDomDocument(text, ext) {
-    const isXml = ext === 'xml' || ext === 'xhtml';
+    const isXml = ext === 'xml' || ext === 'xhtml' || ext === 'xsl' || ext === 'xslt';
     const src = String(text || '').replace(/^\uFEFF/, '');
     const parser = new DOMParser();
 
@@ -5519,7 +5519,7 @@
   }
 
   function renderDomView(text, ext, options = {}) {
-    const label = ext === 'xml' ? 'XML' : (ext === 'xhtml' ? 'XHTML' : 'HTML');
+    const label = (ext === 'xml' || ext === 'xsl' || ext === 'xslt') ? 'XML' : (ext === 'xhtml' ? 'XHTML' : 'HTML');
     const draw = () => {
       resetSubbarAll();
       state.csvPrintApi = null;
@@ -8347,7 +8347,7 @@
   const extToLang = {
     md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', cfg: 'ini', ini: 'ini', properties: 'properties',
     adoc: 'asciidoc', asciidoc: 'asciidoc', rst: 'rst',
-    html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml', vue: 'xml', svelte: 'xml', astro: 'xml',
+    html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', xsl: 'xml', xslt: 'xml', svg: 'xml', vue: 'xml', svelte: 'xml', astro: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
     ts: 'typescript', tsx: 'typescript',
@@ -8761,7 +8761,7 @@
       return;
     }
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported);
-    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'svg', 'css', 'scss', 'less'].includes(info.ext);
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt', 'svg', 'css', 'scss', 'less'].includes(info.ext);
 
     headerEl.innerHTML = '';
     const titleDiv = document.createElement('div');
@@ -8866,7 +8866,7 @@
       return;
     }
 
-    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
+    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml' || info.ext === 'xsl' || info.ext === 'xslt') {
       const parsed = parseDomDocument(text, info.ext);
       bodyEl.replaceChildren(buildDomContainer(parsed, { isRightPane: true }));
       return;

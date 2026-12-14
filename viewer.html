@@ -7039,7 +7039,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.23.20261214095132</div>
+    <div class="about-meta">Version 0.9.23.20261214101716</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -15500,7 +15500,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.23.20261214095132\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.23.20261214101716\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16082,7 +16082,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
-  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','pyi','rb','go','rs','java','kt','kts','c','cpp','cc','cxx','h','hpp','hh','hxx','cs','php','sh','bash','zsh','ps1','psm1','psd1','bat','cmd','sql','pls','pkb','pks','yaml','yml','toml','ini','conf','cfg','env','diff','patch','dockerfile','makefile','mk','swift','r','lua','pl','pm','graphql','gql','m','mm','vb','vbs','vba','bas','wat','wast','scala','sc','sbt','tf','tfvars','hcl','tex','sty','cls','ltx','properties','nginx','apache','dart','proto','groovy','gradle','cmake','ex','exs','hs','lhs','clj','cljs','cljc','edn','nix','adoc','asciidoc','rst','jl','zig','ml','mli','fs','fsx','fsi','erl','hrl','sol','prisma','thrift','pas','dpr','adb','ads','tcl','exp','awk','vue','svelte','astro']);
+  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','xsl','xslt','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','pyi','rb','go','rs','java','kt','kts','c','cpp','cc','cxx','h','hpp','hh','hxx','cs','php','sh','bash','zsh','ps1','psm1','psd1','bat','cmd','sql','pls','pkb','pks','yaml','yml','toml','ini','conf','cfg','env','diff','patch','dockerfile','makefile','mk','swift','r','lua','pl','pm','graphql','gql','m','mm','vb','vbs','vba','bas','wat','wast','scala','sc','sbt','tf','tfvars','hcl','tex','sty','cls','ltx','properties','nginx','apache','dart','proto','groovy','gradle','cmake','ex','exs','hs','lhs','clj','cljs','cljc','edn','nix','adoc','asciidoc','rst','jl','zig','ml','mli','fs','fsx','fsi','erl','hrl','sol','prisma','thrift','pas','dpr','adb','ads','tcl','exp','awk','vue','svelte','astro']);
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
   const KNOWN_BINARY_EXTS = new Set(['zip','tar','gz','tgz','bz2','xz','7z','rar','exe','dll','so','dylib','bin','dat','dmg','iso','pkg','deb','rpm','wasm','woff','woff2','ttf','otf','eot','mp3','wav','flac','ogg','aac','m4a','mp4','mov','avi','mkv','webm','wmv','flv','pyc','pyo','class','o','a','obj','lib','sqlite','sqlite3','db','docx','xlsx','pptx','odt','ods','odp','psd','ai','sketch','fig','icns']);
@@ -17556,7 +17556,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
-    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
+    } else if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml' || info.ext === 'xsl' || info.ext === 'xslt') {
       setFindEnabled(true);
       renderDomView(text, info.ext);
     } else if (info.ext === 'css' || info.ext === 'scss' || info.ext === 'less') {
@@ -23827,7 +23827,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function parseDomDocument(text, ext) {
-    const isXml = ext === 'xml' || ext === 'xhtml';
+    const isXml = ext === 'xml' || ext === 'xhtml' || ext === 'xsl' || ext === 'xslt';
     const src = String(text || '').replace(/^\uFEFF/, '');
     const parser = new DOMParser();
 
@@ -25312,7 +25312,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function renderDomView(text, ext, options = {}) {
-    const label = ext === 'xml' ? 'XML' : (ext === 'xhtml' ? 'XHTML' : 'HTML');
+    const label = (ext === 'xml' || ext === 'xsl' || ext === 'xslt') ? 'XML' : (ext === 'xhtml' ? 'XHTML' : 'HTML');
     const draw = () => {
       resetSubbarAll();
       state.csvPrintApi = null;
@@ -28140,7 +28140,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   const extToLang = {
     md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', cfg: 'ini', ini: 'ini', properties: 'properties',
     adoc: 'asciidoc', asciidoc: 'asciidoc', rst: 'rst',
-    html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml', vue: 'xml', svelte: 'xml', astro: 'xml',
+    html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', xsl: 'xml', xslt: 'xml', svg: 'xml', vue: 'xml', svelte: 'xml', astro: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
     ts: 'typescript', tsx: 'typescript',
@@ -28554,7 +28554,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported);
-    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'svg', 'css', 'scss', 'less'].includes(info.ext);
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt', 'svg', 'css', 'scss', 'less'].includes(info.ext);
 
     headerEl.innerHTML = '';
     const titleDiv = document.createElement('div');
@@ -28659,7 +28659,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml') {
+    if (info.ext === 'html' || info.ext === 'htm' || info.ext === 'xhtml' || info.ext === 'xml' || info.ext === 'xsl' || info.ext === 'xslt') {
       const parsed = parseDomDocument(text, info.ext);
       bodyEl.replaceChildren(buildDomContainer(parsed, { isRightPane: true }));
       return;
@@ -30833,7 +30833,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   const FS_EXT_CATEGORIES = {
     doc: new Set(['md', 'markdown', 'txt', 'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'diff', 'patch']),
     render: new Set(['html', 'htm', 'xhtml', 'svg', 'mmd', 'mermaid', 'css', 'scss', 'less', 'tex', 'latex', 'srt', 'vtt']),
-    data: new Set(['json', 'jsonl', 'xml', 'csv', 'tsv', 'log']),
+    data: new Set(['json', 'jsonl', 'xml', 'xsl', 'xslt', 'csv', 'tsv', 'log']),
     lang: new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'rs', 'java', 'kt', 'c', 'cpp', 'h', 'hpp', 'cs', 'php', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'sql', 'dockerfile', 'makefile'])
   };
   function getFolderSearchCategory(ext) {
