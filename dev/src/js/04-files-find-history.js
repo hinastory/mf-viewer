@@ -315,8 +315,10 @@
     if (ext === 'html' || ext === 'htm' || ext === 'xhtml') return '🌐';
     if (['css','scss','less'].includes(ext)) return '🎨';
     if (ext === 'pdf') return '📕';
+    if (['diff','patch'].includes(ext)) return '⚖️';
+    if (ext === 'log') return '📋';
     if (['ini','toml','yaml','yml','properties','tf','tfvars','hcl','nginx','apache','nix','cmake'].includes(ext)) return '⚙️';
-    if (['txt','log','conf','env'].includes(ext)) return '📄';
+    if (['txt','conf','env'].includes(ext)) return '📄';
     return '💻';
   }
 
@@ -792,6 +794,19 @@
             p._setCollapsed(false);
           }
           p = p.parentElement;
+        }
+      }
+      if (cur.closest('.diff-container')) {
+        const card = cur.closest('.diff-file-card');
+        if (card && card.classList.contains('collapsed') && typeof card._setCollapsed === 'function') {
+          card._setCollapsed(false);
+        }
+      }
+      if (cur.closest('.log-container')) {
+        const logContainer = cur.closest('.log-container');
+        const row = cur.closest('tr.log-row-cont');
+        if (row && row.classList.contains('log-row-hidden') && typeof logContainer._expandStackGroup === 'function') {
+          logContainer._expandStackGroup(row.dataset.groupId);
         }
       }
       cur.classList.add('current');
@@ -1318,6 +1333,8 @@
       state.configRaw = !!state.showRawPref;
       state.domRaw = !!state.showRawPref;
       state.styleRaw = !!state.showRawPref;
+      state.diffRaw = !!state.showRawPref;
+      state.logRaw = !!state.showRawPref;
       state.findQuery = '';
       if (el.findInput) el.findInput.value = '';
     }
@@ -1503,6 +1520,12 @@
     } else if (info.ext === 'css' || info.ext === 'scss' || info.ext === 'less') {
       setFindEnabled(true);
       renderStyleView(text, info.ext);
+    } else if (info.ext === 'diff' || info.ext === 'patch') {
+      setFindEnabled(true);
+      renderDiffView(text, info.ext);
+    } else if (info.ext === 'log') {
+      setFindEnabled(true);
+      renderLogView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {
       await renderMermaidStandalone(text);
     } else if (info.ext === 'md' || info.ext === 'markdown') {

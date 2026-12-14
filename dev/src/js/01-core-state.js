@@ -87,6 +87,8 @@
     configRaw: savedShowRaw,
     domRaw: savedShowRaw,
     styleRaw: savedShowRaw,
+    diffRaw: savedShowRaw,
+    logRaw: savedShowRaw,
     findEnabled: false,
     findQuery: '',
     findCase: false,
@@ -942,7 +944,7 @@
     if (!area) return { mainTarget: null, innerTarget: null, innerSelector: null };
     const leftPane = area.querySelector(':scope > .compare-split > .compare-pane-left');
     const mainTarget = leftPane || area;
-    const innerSelectors = ['#csvTableWrap', '.json-table-wrap', '.json-tree-body', '.config-body', '.dom-tree-pane', '.style-body', '.code-viewer-wrap'];
+    const innerSelectors = ['#csvTableWrap', '.json-table-wrap', '.json-tree-body', '.config-body', '.dom-tree-pane', '.style-body', '.diff-body', '.log-body', '.code-viewer-wrap'];
     let innerTarget = null;
     let innerSelector = null;
     for (const sel of innerSelectors) {
@@ -1068,6 +1070,8 @@
     state.configRaw = v;
     state.domRaw = v;
     state.styleRaw = v;
+    state.diffRaw = v;
+    state.logRaw = v;
     storage.set('mv_show_raw', v);
     if (v) setSplitCompare(false);
   }

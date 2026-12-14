@@ -684,7 +684,7 @@
   }
 
   async function triggerPrint() {
-    if (!state.activePath && !el.contentArea?.querySelector('.md-body, .slide-stage, .slide-deck-grid, .csv-container, .json-container, .code-viewer, .panzoom-stage, .image-viewer, .vcs-diff-wrap')) return;
+    if (!state.activePath && !el.contentArea?.querySelector('.md-body, .slide-stage, .slide-deck-grid, .csv-container, .json-container, .diff-container, .log-container, .code-viewer, .panzoom-stage, .image-viewer, .vcs-diff-wrap')) return;
     const deck = prepareForPrintSync();
     if (deck) {
       if (state.printMarpPromise) {

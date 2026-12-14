@@ -64,6 +64,10 @@
     .compare-right-actions,
     .vcs-diff-toolbar,
     .vcs-diff-fold-row,
+    .diff-toolbar,
+    .log-toolbar,
+    .log-stack-btn,
+    .log-more-bar,
     .csv-sort-icon,
     .csv-col-resizer,
     .slide-grid-notes-btn,
@@ -458,19 +462,42 @@
       display: block !important;
     }
 
-    /* VCS Diff */
-    .vcs-diff-wrap {
+    /* VCS Diff & Patch Diff & Log */
+    .vcs-diff-wrap,
+    .diff-container,
+    .log-container {
       max-width: none !important;
       border: 1px solid #cbd5e1 !important;
       border-radius: 0 !important;
+      box-shadow: none !important;
     }
-    .vcs-diff-table {
+    .diff-body,
+    .log-body {
+      overflow: visible !important;
+      max-height: none !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+    }
+    .diff-file-card {
+      border-radius: 0 !important;
+      border-color: #cbd5e1 !important;
+    }
+    .diff-file-content {
+      display: block !important;
+    }
+    .vcs-diff-table,
+    .log-table {
       font-size: 10px !important;
     }
-    .vcs-diff-ln {
+    .vcs-diff-ln,
+    .log-ln {
       background: #f8fafc !important;
       color: #64748b !important;
       border-right-color: #cbd5e1 !important;
+    }
+    .log-msg {
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
     }
   }
 

@@ -7833,6 +7833,774 @@
     draw();
   }
 
+  // --- Diff / Patch Viewer ---
+  function stripDiffPrefix(p) {
+    if (!p) return '';
+    const s = p.trim().replace(/^"|"$/g, '');
+    if (s === '/dev/null') return '/dev/null';
+    return s.replace(/^[ab]\//, '');
+  }
+
+  function parsePatchDiff(text) {
+    const lines = String(text || '').split(/\r?\n/);
+    const files = [];
+    const patchHeaderLines = [];
+    let curFile = null;
+    let curHunk = null;
+    let oldRem = 0;
+    let newRem = 0;
+    let oldLineNo = 0;
+    let newLineNo = 0;
+    let seenAnyDiff = false;
+
+    const ensureFile = (fallbackOld = '', fallbackNew = '') => {
+      if (!curFile) {
+        curFile = {
+          oldPath: fallbackOld,
+          newPath: fallbackNew,
+          displayPath: fallbackNew || fallbackOld || '(diff)',
+          status: 'modified',
+          metaLines: [],
+          hunks: [],
+          addedCount: 0,
+          deletedCount: 0
+        };
+        files.push(curFile);
+      }
+      return curFile;
+    };
+
+    const finalizeFile = (f) => {
+      if (!f) return;
+      const oldClean = stripDiffPrefix(f.oldPath);
+      const newClean = stripDiffPrefix(f.newPath);
+      if (f.status === 'modified') {
+        if (oldClean === '/dev/null' && newClean && newClean !== '/dev/null') f.status = 'added';
+        else if (newClean === '/dev/null' && oldClean && oldClean !== '/dev/null') f.status = 'deleted';
+      }
+      if (f.status === 'renamed' && oldClean && newClean && oldClean !== newClean) {
+        f.displayPath = `${oldClean} → ${newClean}`;
+      } else if (f.status === 'deleted') {
+        f.displayPath = oldClean || newClean || f.displayPath;
+      } else {
+        f.displayPath = (newClean && newClean !== '/dev/null') ? newClean : (oldClean || f.displayPath);
+      }
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const inHunk = !!(curHunk && (oldRem > 0 || newRem > 0));
+
+      if (!inHunk) {
+        const gitMatch = line.match(/^diff --git\s+(.+?)\s+(.+)$/);
+        if (gitMatch) {
+          seenAnyDiff = true;
+          curHunk = null;
+          if (curFile) finalizeFile(curFile);
+          curFile = {
+            oldPath: gitMatch[1],
+            newPath: gitMatch[2],
+            displayPath: stripDiffPrefix(gitMatch[2]) || stripDiffPrefix(gitMatch[1]),
+            status: 'modified',
+            metaLines: [],
+            hunks: [],
+            addedCount: 0,
+            deletedCount: 0
+          };
+          files.push(curFile);
+          continue;
+        }
+
+        const indexMatch = line.match(/^Index:\s+(.+)$/);
+        if (indexMatch && i + 1 < lines.length && /^=+$/.test(lines[i + 1])) {
+          seenAnyDiff = true;
+          curHunk = null;
+          if (curFile) finalizeFile(curFile);
+          curFile = {
+            oldPath: indexMatch[1],
+            newPath: indexMatch[1],
+            displayPath: indexMatch[1].trim(),
+            status: 'modified',
+            metaLines: [],
+            hunks: [],
+            addedCount: 0,
+            deletedCount: 0
+          };
+          files.push(curFile);
+          i++;
+          continue;
+        }
+
+        if (line.startsWith('--- ') && i + 1 < lines.length && lines[i + 1].startsWith('+++ ')) {
+          seenAnyDiff = true;
+          const oldRaw = line.slice(4).split(/\t/)[0].trim();
+          const newRaw = lines[i + 1].slice(4).split(/\t/)[0].trim();
+          if (!curFile || curFile.hunks.length > 0) {
+            if (curFile) finalizeFile(curFile);
+            curFile = null;
+            ensureFile(oldRaw, newRaw);
+          } else {
+            curFile.oldPath = oldRaw;
+            curFile.newPath = newRaw;
+          }
+          curHunk = null;
+          i++;
+          continue;
+        }
+      }
+
+      if (curFile && !inHunk) {
+        if (/^new file mode\b/.test(line)) { curFile.status = 'added'; curFile.metaLines.push(line); continue; }
+        if (/^deleted file mode\b/.test(line)) { curFile.status = 'deleted'; curFile.metaLines.push(line); continue; }
+        if (/^rename from\s+(.+)/.test(line)) { curFile.status = 'renamed'; curFile.oldPath = line.replace(/^rename from\s+/, ''); curFile.metaLines.push(line); continue; }
+        if (/^rename to\s+(.+)/.test(line)) { curFile.status = 'renamed'; curFile.newPath = line.replace(/^rename to\s+/, ''); curFile.metaLines.push(line); continue; }
+        if (/^copy from\s+/.test(line) || /^copy to\s+/.test(line)) { curFile.metaLines.push(line); continue; }
+        if (/^(index|old mode|new mode|similarity index|dissimilarity index)\b/.test(line)) { curFile.metaLines.push(line); continue; }
+        if (/^Binary files\b.*differ$/.test(line) || /^GIT binary patch$/.test(line)) {
+          curFile.status = 'binary';
+          curFile.metaLines.push(line);
+          continue;
+        }
+      }
+
+      const hunkMatch = line.match(/^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@(.*)$/);
+      if (hunkMatch) {
+        seenAnyDiff = true;
+        const f = ensureFile();
+        oldLineNo = parseInt(hunkMatch[1], 10);
+        oldRem = hunkMatch[2] !== undefined ? parseInt(hunkMatch[2], 10) : 1;
+        newLineNo = parseInt(hunkMatch[3], 10);
+        newRem = hunkMatch[4] !== undefined ? parseInt(hunkMatch[4], 10) : 1;
+        curHunk = {
+          header: line,
+          oldStart: oldLineNo,
+          newStart: newLineNo,
+          context: (hunkMatch[5] || '').trim(),
+          lines: []
+        };
+        f.hunks.push(curHunk);
+        continue;
+      }
+
+      if (curHunk && (oldRem > 0 || newRem > 0 || line.startsWith('\\'))) {
+        if (line.startsWith('+')) {
+          curHunk.lines.push({ type: 'add', oldLine: null, newLine: newLineNo++, text: line.slice(1) });
+          curFile.addedCount++;
+          if (newRem > 0) newRem--;
+        } else if (line.startsWith('-')) {
+          curHunk.lines.push({ type: 'del', oldLine: oldLineNo++, newLine: null, text: line.slice(1) });
+          curFile.deletedCount++;
+          if (oldRem > 0) oldRem--;
+        } else if (line.startsWith('\\')) {
+          curHunk.lines.push({ type: 'noeol', oldLine: null, newLine: null, text: line });
+        } else {
+          const txt = line.startsWith(' ') ? line.slice(1) : line;
+          curHunk.lines.push({ type: 'ctx', oldLine: oldLineNo++, newLine: newLineNo++, text: txt });
+          if (oldRem > 0) oldRem--;
+          if (newRem > 0) newRem--;
+        }
+        continue;
+      }
+
+      if (!seenAnyDiff && line.length > 0) {
+        patchHeaderLines.push(line);
+      }
+    }
+
+    if (curFile) finalizeFile(curFile);
+    const totalAdded = files.reduce((s, f) => s + f.addedCount, 0);
+    const totalDeleted = files.reduce((s, f) => s + f.deletedCount, 0);
+    return { files, patchHeaderLines, totalAdded, totalDeleted };
+  }
+
+  function renderDiffHunkRowsHtml(hunk, mode) {
+    const colSpan = mode === 'split' ? 4 : 3;
+    let html = `<tr class="diff-hunk-row"><td colspan="${colSpan}">${escapeHtml(hunk.header)}</td></tr>`;
+    const lines = hunk.lines;
+    if (mode === 'unified') {
+      for (const ln of lines) {
+        if (ln.type === 'noeol') {
+          html += `<tr class="diff-noeol-row"><td class="vcs-diff-ln"></td><td class="vcs-diff-ln"></td><td>${escapeHtml(ln.text)}</td></tr>`;
+          continue;
+        }
+        const cls = ln.type === 'add' ? 'vcs-diff-add' : (ln.type === 'del' ? 'vcs-diff-del' : '');
+        const prefix = ln.type === 'add' ? '+' : (ln.type === 'del' ? '-' : ' ');
+        html += `<tr class="${cls}"><td class="vcs-diff-ln">${ln.oldLine ?? ''}</td><td class="vcs-diff-ln">${ln.newLine ?? ''}</td><td>${escapeHtml(prefix + ln.text)}</td></tr>`;
+      }
+      return html;
+    }
+    let i = 0;
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (ln.type === 'ctx') {
+        html += `<tr><td class="vcs-diff-ln">${ln.oldLine ?? ''}</td><td>${escapeHtml(ln.text)}</td><td class="vcs-diff-ln">${ln.newLine ?? ''}</td><td>${escapeHtml(ln.text)}</td></tr>`;
+        i++;
+      } else if (ln.type === 'noeol') {
+        html += `<tr class="diff-noeol-row"><td class="vcs-diff-ln"></td><td>${escapeHtml(ln.text)}</td><td class="vcs-diff-ln"></td><td>${escapeHtml(ln.text)}</td></tr>`;
+        i++;
+      } else {
+        const dels = [];
+        const adds = [];
+        while (i < lines.length && lines[i].type === 'del') { dels.push(lines[i]); i++; }
+        while (i < lines.length && lines[i].type === 'add') { adds.push(lines[i]); i++; }
+        const maxLen = Math.max(dels.length, adds.length);
+        for (let k = 0; k < maxLen; k++) {
+          const d = dels[k];
+          const a = adds[k];
+          html += '<tr>';
+          if (d) html += `<td class="vcs-diff-ln vcs-diff-del">${d.oldLine ?? ''}</td><td class="vcs-diff-del">${escapeHtml(d.text)}</td>`;
+          else html += `<td class="vcs-diff-ln vcs-diff-empty"></td><td class="vcs-diff-empty"></td>`;
+          if (a) html += `<td class="vcs-diff-ln vcs-diff-add">${a.newLine ?? ''}</td><td class="vcs-diff-add">${escapeHtml(a.text)}</td>`;
+          else html += `<td class="vcs-diff-ln vcs-diff-empty"></td><td class="vcs-diff-empty"></td>`;
+          html += '</tr>';
+        }
+      }
+    }
+    return html;
+  }
+
+  function buildDiffContainer(parsed, options = {}) {
+    const container = document.createElement('div');
+    container.className = 'diff-container' + (options.isRightPane ? ' is-right-pane' : '');
+    let diffMode = options.isRightPane ? 'unified' : 'split';
+    let wrapLines = !!state.codeWrapLines;
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'diff-toolbar';
+
+    const summary = document.createElement('div');
+    summary.className = 'diff-summary';
+    summary.innerHTML = `<span class="diff-file-count">📄 ${parsed.files.length} ファイル</span><span class="vcs-diff-stats"><span class="vcs-stat-add">+${parsed.totalAdded}</span><span class="vcs-stat-del">-${parsed.totalDeleted}</span></span>`;
+
+    const actions = document.createElement('div');
+    actions.className = 'diff-toolbar-actions';
+
+    let jumpSelect = null;
+    if (parsed.files.length > 1) {
+      jumpSelect = document.createElement('select');
+      jumpSelect.className = 'diff-jump-select';
+      jumpSelect.setAttribute('aria-label', 'ファイルへ移動');
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'ファイルへ移動...';
+      jumpSelect.appendChild(placeholder);
+      parsed.files.forEach((f, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `${f.displayPath} (+${f.addedCount} / -${f.deletedCount})`;
+        jumpSelect.appendChild(opt);
+      });
+      actions.appendChild(jumpSelect);
+    }
+
+    const splitBtn = document.createElement('button');
+    splitBtn.type = 'button';
+    splitBtn.className = 'diff-tool-btn';
+    splitBtn.textContent = 'Split';
+    const unifiedBtn = document.createElement('button');
+    unifiedBtn.type = 'button';
+    unifiedBtn.className = 'diff-tool-btn';
+    unifiedBtn.textContent = 'Unified';
+
+    const wrapBtn = document.createElement('button');
+    wrapBtn.type = 'button';
+    wrapBtn.className = 'diff-tool-btn';
+    wrapBtn.textContent = '↩️ 折り返し';
+
+    actions.append(splitBtn, unifiedBtn, wrapBtn);
+
+    let expandAllBtn = null;
+    let collapseAllBtn = null;
+    if (parsed.files.length > 1) {
+      expandAllBtn = document.createElement('button');
+      expandAllBtn.type = 'button';
+      expandAllBtn.className = 'diff-tool-btn';
+      expandAllBtn.textContent = 'すべて展開';
+      collapseAllBtn = document.createElement('button');
+      collapseAllBtn.type = 'button';
+      collapseAllBtn.className = 'diff-tool-btn';
+      collapseAllBtn.textContent = 'すべて折りたたむ';
+      actions.append(expandAllBtn, collapseAllBtn);
+    }
+
+    toolbar.append(summary, actions);
+
+    const body = document.createElement('div');
+    body.className = 'diff-body';
+
+    const renderBody = () => {
+      splitBtn.classList.toggle('active', diffMode === 'split');
+      unifiedBtn.classList.toggle('active', diffMode === 'unified');
+      wrapBtn.classList.toggle('active', wrapLines);
+      container.classList.toggle('wrap-lines', wrapLines);
+      body.innerHTML = '';
+
+      if (parsed.patchHeaderLines.length > 0) {
+        const details = document.createElement('details');
+        details.className = 'diff-patch-header';
+        const subj = parsed.patchHeaderLines.find(l => /^Subject:/i.test(l));
+        const sumEl = document.createElement('summary');
+        sumEl.textContent = subj ? `📧 ${subj}` : `📧 パッチメタ情報 (${parsed.patchHeaderLines.length} 行)`;
+        const pre = document.createElement('pre');
+        pre.textContent = parsed.patchHeaderLines.join('\n');
+        details.append(sumEl, pre);
+        body.appendChild(details);
+      }
+
+      if (!parsed.files.length) {
+        const empty = document.createElement('div');
+        empty.className = 'diff-empty-notice';
+        empty.textContent = '有効な差分ハンクが見つかりませんでした。Raw表示で元のテキストを確認できます。';
+        body.appendChild(empty);
+        return;
+      }
+
+      const autoCollapse = parsed.files.length > 15;
+      const statusLabelMap = {
+        added: 'ADDED',
+        deleted: 'DELETED',
+        renamed: 'RENAMED',
+        binary: 'BINARY',
+        modified: 'MODIFIED'
+      };
+
+      parsed.files.forEach((f, idx) => {
+        const card = document.createElement('section');
+        card.className = 'diff-file-card';
+        card.dataset.fileIndex = String(idx);
+
+        const hdr = document.createElement('div');
+        hdr.className = 'diff-file-header';
+        const chev = document.createElement('span');
+        chev.className = 'diff-file-chev';
+        const badge = document.createElement('span');
+        badge.className = `diff-status-badge is-${f.status}`;
+        badge.textContent = statusLabelMap[f.status] || 'MODIFIED';
+        const pathSpan = document.createElement('span');
+        pathSpan.className = 'diff-file-path';
+        pathSpan.textContent = f.displayPath;
+        pathSpan.title = f.displayPath;
+        const statsSpan = document.createElement('span');
+        statsSpan.className = 'diff-file-stats';
+        statsSpan.innerHTML = `<span class="vcs-stat-add">+${f.addedCount}</span> <span class="vcs-stat-del">-${f.deletedCount}</span>`;
+        hdr.append(chev, badge, pathSpan, statsSpan);
+
+        const content = document.createElement('div');
+        content.className = 'diff-file-content';
+
+        const setCollapsed = (collapsed) => {
+          card.classList.toggle('collapsed', collapsed);
+          chev.textContent = collapsed ? '▸' : '▾';
+          content.style.display = collapsed ? 'none' : '';
+        };
+        card._setCollapsed = setCollapsed;
+        hdr.addEventListener('click', () => setCollapsed(!card.classList.contains('collapsed')));
+
+        if (f.status === 'binary') {
+          const binDiv = document.createElement('div');
+          binDiv.className = 'diff-binary-note';
+          binDiv.textContent = f.metaLines.find(l => /Binary|GIT binary/i.test(l)) || 'バイナリファイルの変更';
+          content.appendChild(binDiv);
+        } else if (!f.hunks.length) {
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'diff-binary-note';
+          metaDiv.textContent = f.metaLines.length ? f.metaLines.join(' / ') : '内容の変更はありません（モード変更など）';
+          content.appendChild(metaDiv);
+        } else {
+          const tableWrap = document.createElement('div');
+          tableWrap.className = 'diff-table-wrap';
+          const colgroup = diffMode === 'split'
+            ? '<colgroup><col style="width:44px;"><col><col style="width:44px;"><col></colgroup>'
+            : '<colgroup><col style="width:44px;"><col style="width:44px;"><col></colgroup>';
+          const rowsHtml = f.hunks.map(h => renderDiffHunkRowsHtml(h, diffMode)).join('');
+          tableWrap.innerHTML = `<table class="vcs-diff-table diff-file-table">${colgroup}<tbody>${rowsHtml}</tbody></table>`;
+          content.appendChild(tableWrap);
+        }
+
+        setCollapsed(autoCollapse && idx >= 5);
+        card.append(hdr, content);
+        body.appendChild(card);
+      });
+    };
+
+    splitBtn.onclick = () => { diffMode = 'split'; renderBody(); };
+    unifiedBtn.onclick = () => { diffMode = 'unified'; renderBody(); };
+    wrapBtn.onclick = () => { wrapLines = !wrapLines; renderBody(); };
+    if (expandAllBtn) {
+      expandAllBtn.onclick = () => body.querySelectorAll('.diff-file-card').forEach(c => c._setCollapsed && c._setCollapsed(false));
+    }
+    if (collapseAllBtn) {
+      collapseAllBtn.onclick = () => body.querySelectorAll('.diff-file-card').forEach(c => c._setCollapsed && c._setCollapsed(true));
+    }
+    if (jumpSelect) {
+      jumpSelect.onchange = () => {
+        const idx = jumpSelect.value;
+        if (!idx) return;
+        const card = body.querySelector(`.diff-file-card[data-file-index="${idx}"]`);
+        if (card) {
+          if (card._setCollapsed) card._setCollapsed(false);
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        jumpSelect.value = '';
+      };
+    }
+
+    renderBody();
+    container.append(toolbar, body);
+    return container;
+  }
+
+  function renderDiffView(text, ext, options = {}) {
+    const label = ext.toUpperCase();
+    const draw = () => {
+      resetSubbarAll();
+      state.csvPrintApi = null;
+      addCompareAndRawMenuItems({
+        isRaw: state.diffRaw,
+        onRedraw: options.onRedraw || (() => renderDiffView(text, ext, options))
+      });
+
+      if (state.diffRaw) {
+        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        renderCodeView(text, ext, false);
+        restoreOrMountCompareRightPane();
+        return;
+      }
+
+      el.currentTypeBadge.textContent = label;
+      const parsed = parsePatchDiff(text);
+      const wrap = buildDiffContainer(parsed, { filePath: options.filePath || state.activePath });
+      el.contentArea.innerHTML = '';
+      el.contentArea.appendChild(wrap);
+      if (state.splitCompare) wrapCompareWithRaw(text, ext);
+      restoreOrMountCompareRightPane();
+    };
+    draw();
+  }
+
+  // --- Log Viewer ---
+  const LOG_TS_REGEX = /^(?:\[?\d{4}[-/]\d{2}[-/]\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?\]?|\[?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}(?:\.\d+)?\]?|\[\d{2}:\d{2}:\d{2}(?:[.,]\d+)?\])/;
+
+  function normalizeLogLevelToken(tok) {
+    const u = String(tok || '').toUpperCase();
+    if (/^(FATAL|CRITICAL|CRIT|ERROR|ERR|SEVERE|ALERT|EMERG|EXCEPTION)$/.test(u)) return 'error';
+    if (/^(WARN|WARNING)$/.test(u)) return 'warn';
+    if (/^(INFO|NOTICE)$/.test(u)) return 'info';
+    if (/^(DEBUG|TRACE|VERBOSE|FINE|FINER|FINEST)$/.test(u)) return 'debug';
+    return 'other';
+  }
+
+  function parseLogLines(text) {
+    const rawLines = String(text || '').split(/\r?\n/);
+    const entries = [];
+    const counts = { all: 0, error: 0, warn: 0, info: 0, debug: 0, other: 0 };
+    let currentGroupId = 0;
+    let lastParentEntry = null;
+    let stackGroupCount = 0;
+
+    for (let i = 0; i < rawLines.length; i++) {
+      const raw = rawLines[i];
+      let level = 'other';
+      let tsLen = 0;
+      let isContinuation = false;
+      const trimmed = raw.trim();
+
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+        try {
+          const obj = JSON.parse(trimmed);
+          if (obj && typeof obj === 'object') {
+            const lvlVal = obj.level ?? obj.severity ?? obj.lvl ?? obj.log_level ?? obj.status;
+            if (typeof lvlVal === 'string') level = normalizeLogLevelToken(lvlVal);
+            else if (typeof lvlVal === 'number') {
+              if (lvlVal >= 50) level = 'error';
+              else if (lvlVal >= 40) level = 'warn';
+              else if (lvlVal >= 30) level = 'info';
+              else if (lvlVal >= 10) level = 'debug';
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (level === 'other') {
+        const tsMatch = raw.match(LOG_TS_REGEX);
+        if (tsMatch) tsLen = tsMatch[0].length;
+        const afterTs = raw.slice(tsLen, tsLen + 60);
+        const lvlMatch = afterTs.match(/(?:^|[\s\[\(|])(FATAL|CRITICAL|CRIT|ERROR|ERR|SEVERE|ALERT|EMERG|WARNING|WARN|NOTICE|INFO|DEBUG|TRACE|VERBOSE)(?=[\s\]\)|:\-]|$)/i);
+        if (lvlMatch) {
+          level = normalizeLogLevelToken(lvlMatch[1]);
+        }
+      }
+
+      if (tsLen === 0 && level === 'other' && lastParentEntry) {
+        if (/^(?:\s+(?:at\s|File\s+"|in\s|\.\.\.|\^+|---)|Caused by:|Traceback \(most recent call last\):|\t+)/.test(raw) || (lastParentEntry.level === 'error' && /^\s{2,}\S/.test(raw))) {
+          isContinuation = true;
+        }
+      }
+
+      if (isContinuation && lastParentEntry) {
+        level = lastParentEntry.level;
+        lastParentEntry.childCount++;
+        if (lastParentEntry.childCount === 1) stackGroupCount++;
+        entries.push({
+          lineNo: i + 1,
+          raw,
+          level,
+          tsLen: 0,
+          isContinuation: true,
+          groupId: lastParentEntry.groupId
+        });
+      } else {
+        currentGroupId++;
+        const entry = {
+          lineNo: i + 1,
+          raw,
+          level,
+          tsLen,
+          isContinuation: false,
+          groupId: currentGroupId,
+          childCount: 0
+        };
+        entries.push(entry);
+        lastParentEntry = trimmed ? entry : null;
+      }
+
+      counts.all++;
+      counts[level]++;
+    }
+
+    return { entries, counts, stackGroupCount };
+  }
+
+  function buildLogContainer(parsed, options = {}) {
+    const container = document.createElement('div');
+    container.className = 'log-container' + (options.isRightPane ? ' is-right-pane' : '');
+    let activeLevel = 'all';
+    let filterText = '';
+    let wrapLines = !!state.codeWrapLines;
+    let foldStacks = parsed.stackGroupCount > 0;
+    let displayLimit = 1000;
+    const expandedGroups = new Set();
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'log-toolbar';
+
+    const pillsWrap = document.createElement('div');
+    pillsWrap.className = 'log-level-pills';
+    const pillDefs = [
+      { key: 'all', label: 'ALL' },
+      { key: 'error', label: 'ERROR' },
+      { key: 'warn', label: 'WARN' },
+      { key: 'info', label: 'INFO' },
+      { key: 'debug', label: 'DEBUG' },
+      { key: 'other', label: 'OTHER' }
+    ];
+    const pillBtns = new Map();
+    for (const def of pillDefs) {
+      const cnt = parsed.counts[def.key] || 0;
+      if (def.key === 'other' && cnt === 0) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `log-level-pill is-${def.key}`;
+      btn.innerHTML = `<span>${def.label}</span><span class="log-pill-count">${cnt.toLocaleString()}</span>`;
+      btn.onclick = () => {
+        activeLevel = (activeLevel === def.key && def.key !== 'all') ? 'all' : def.key;
+        displayLimit = 1000;
+        renderRows();
+      };
+      pillBtns.set(def.key, btn);
+      pillsWrap.appendChild(btn);
+    }
+
+    const rightControls = document.createElement('div');
+    rightControls.className = 'log-toolbar-controls';
+
+    const filterWrap = document.createElement('div');
+    filterWrap.className = 'log-filter-wrap';
+    const filterInput = document.createElement('input');
+    filterInput.type = 'text';
+    filterInput.className = 'log-filter-input';
+    filterInput.placeholder = 'ログを絞り込み...';
+    const filterClear = document.createElement('button');
+    filterClear.type = 'button';
+    filterClear.className = 'log-filter-clear hidden';
+    filterClear.textContent = '✕';
+    filterClear.title = 'クリア';
+    filterWrap.append(filterInput, filterClear);
+
+    let stackToggleBtn = null;
+    if (parsed.stackGroupCount > 0) {
+      stackToggleBtn = document.createElement('button');
+      stackToggleBtn.type = 'button';
+      stackToggleBtn.className = 'diff-tool-btn';
+      stackToggleBtn.onclick = () => {
+        foldStacks = !foldStacks;
+        expandedGroups.clear();
+        renderRows();
+      };
+      rightControls.appendChild(stackToggleBtn);
+    }
+
+    const wrapBtn = document.createElement('button');
+    wrapBtn.type = 'button';
+    wrapBtn.className = 'diff-tool-btn';
+    wrapBtn.textContent = '↩️ 折り返し';
+    wrapBtn.onclick = () => { wrapLines = !wrapLines; renderRows(); };
+
+    const countLabel = document.createElement('span');
+    countLabel.className = 'log-visible-count';
+
+    rightControls.prepend(filterWrap);
+    rightControls.append(wrapBtn, countLabel);
+    toolbar.append(pillsWrap, rightControls);
+
+    const body = document.createElement('div');
+    body.className = 'log-body';
+
+    const groupTextMap = new Map();
+    for (const ent of parsed.entries) {
+      const prev = groupTextMap.get(ent.groupId);
+      groupTextMap.set(ent.groupId, prev !== undefined ? `${prev}\n${ent.raw}` : ent.raw);
+    }
+
+    const levelBadgeLabel = { error: 'ERR', warn: 'WRN', info: 'INF', debug: 'DBG', other: '---' };
+
+    const renderRows = () => {
+      for (const [key, btn] of pillBtns.entries()) {
+        btn.classList.toggle('active', activeLevel === key);
+      }
+      if (stackToggleBtn) {
+        stackToggleBtn.textContent = foldStacks ? '📚 トレース展開' : '📚 トレース折畳';
+        stackToggleBtn.classList.toggle('active', foldStacks);
+      }
+      wrapBtn.classList.toggle('active', wrapLines);
+      container.classList.toggle('wrap-lines', wrapLines);
+      filterClear.classList.toggle('hidden', !filterText);
+
+      const q = filterText.trim().toLowerCase();
+      const filtered = parsed.entries.filter(ent => {
+        if (activeLevel !== 'all' && ent.level !== activeLevel) return false;
+        if (q && !ent.raw.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      countLabel.textContent = `${filtered.length.toLocaleString()} / ${parsed.entries.length.toLocaleString()} 行`;
+
+      if (!filtered.length) {
+        body.innerHTML = '<div class="diff-empty-notice">条件に一致するログ行はありません。</div>';
+        return;
+      }
+
+      const shown = filtered.slice(0, displayLimit);
+      const rowsHtml = shown.map(ent => {
+        const lvlCls = `is-${ent.level}`;
+        const isCollapsedChild = !q && ent.isContinuation && foldStacks && !expandedGroups.has(String(ent.groupId));
+        const contCls = ent.isContinuation ? ' log-row-cont' : '';
+        const hidCls = isCollapsedChild ? ' log-row-hidden' : '';
+        const badge = ent.isContinuation
+          ? '<span class="log-cont-mark">↳</span>'
+          : `<span class="log-lvl-badge ${lvlCls}">${levelBadgeLabel[ent.level] || '---'}</span>`;
+        let msgHtml = '';
+        if (ent.tsLen > 0) {
+          const tsPart = ent.raw.slice(0, ent.tsLen);
+          const restPart = ent.raw.slice(ent.tsLen);
+          msgHtml = `<span class="log-ts">${highlightMatchHtml(tsPart, q)}</span>${highlightMatchHtml(restPart, q)}`;
+        } else {
+          msgHtml = highlightMatchHtml(ent.raw, q) || ' ';
+        }
+        let toggleHtml = '';
+        if (!q && !ent.isContinuation && ent.childCount > 0 && foldStacks) {
+          const isExp = expandedGroups.has(String(ent.groupId));
+          toggleHtml = ` <button type="button" class="log-stack-btn" data-group-id="${ent.groupId}">${isExp ? '▲ トレースを閉じる' : `▸ +${ent.childCount} 行のトレース`}</button>`;
+        }
+        return `<tr class="log-row ${lvlCls}${contCls}${hidCls}" data-line="${ent.lineNo}" data-group-id="${ent.groupId}"><td class="log-ln">${ent.lineNo}</td><td class="log-lvl-cell">${badge}</td><td class="log-msg">${msgHtml}${toggleHtml}</td></tr>`;
+      }).join('');
+
+      let moreHtml = '';
+      if (filtered.length > shown.length) {
+        const rem = filtered.length - shown.length;
+        moreHtml = `<div class="log-more-bar"><span>残り ${rem.toLocaleString()} 行</span><button type="button" class="diff-tool-btn" id="logMoreNextBtn">さらに 1,000 行表示</button><button type="button" class="diff-tool-btn" id="logMoreAllBtn">すべて表示</button></div>`;
+      }
+
+      body.innerHTML = `<table class="log-table"><tbody>${rowsHtml}</tbody></table>${moreHtml}`;
+
+      body.querySelectorAll('.log-stack-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const gid = btn.dataset.groupId;
+          if (expandedGroups.has(gid)) expandedGroups.delete(gid);
+          else expandedGroups.add(gid);
+          renderRows();
+        });
+      });
+
+      body.querySelectorAll('tr.log-row').forEach(tr => {
+        tr.addEventListener('dblclick', () => {
+          const gid = Number(tr.dataset.groupId);
+          const ln = tr.dataset.line;
+          const fullText = groupTextMap.get(gid) || '';
+          openCellModal(`ログ詳細 (行 ${ln})`, fullText);
+        });
+      });
+
+      const moreNext = body.querySelector('#logMoreNextBtn');
+      if (moreNext) moreNext.onclick = () => { displayLimit += 1000; renderRows(); };
+      const moreAll = body.querySelector('#logMoreAllBtn');
+      if (moreAll) moreAll.onclick = () => { displayLimit = filtered.length; renderRows(); };
+    };
+
+    container._expandStackGroup = (gid) => {
+      if (!gid) return;
+      expandedGroups.add(String(gid));
+      body.querySelectorAll(`tr.log-row-cont[data-group-id="${gid}"]`).forEach(r => r.classList.remove('log-row-hidden'));
+    };
+
+    let filterTimer = null;
+    filterInput.addEventListener('input', () => {
+      filterText = filterInput.value;
+      if (filterTimer) clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => { displayLimit = 1000; renderRows(); }, 100);
+    });
+    filterClear.addEventListener('click', () => {
+      filterText = '';
+      filterInput.value = '';
+      displayLimit = 1000;
+      renderRows();
+      filterInput.focus();
+    });
+
+    renderRows();
+    container.append(toolbar, body);
+    return container;
+  }
+
+  function renderLogView(text, ext, options = {}) {
+    const label = ext.toUpperCase();
+    const draw = () => {
+      resetSubbarAll();
+      state.csvPrintApi = null;
+      addCompareAndRawMenuItems({
+        isRaw: state.logRaw,
+        onRedraw: options.onRedraw || (() => renderLogView(text, ext, options))
+      });
+
+      if (state.logRaw) {
+        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        renderCodeView(text, ext, false);
+        restoreOrMountCompareRightPane();
+        return;
+      }
+
+      el.currentTypeBadge.textContent = label;
+      const parsed = parseLogLines(text);
+      const wrap = buildLogContainer(parsed, { filePath: options.filePath || state.activePath });
+      el.contentArea.innerHTML = '';
+      el.contentArea.appendChild(wrap);
+      if (state.splitCompare) wrapCompareWithRaw(text, ext);
+      restoreOrMountCompareRightPane();
+    };
+    draw();
+  }
+
   // --- Code & Raw Text Viewer ---
   const HLJS_AUTO_LANGUAGES = [
     'bash', 'c', 'cpp', 'csharp', 'css', 'diff', 'go', 'ini',
@@ -8761,7 +9529,7 @@
       return;
     }
     const icon = getFileIcon(info.ext, info.isMarp, fname.toLowerCase() === 'datapackage.json', info.supported);
-    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt', 'svg', 'css', 'scss', 'less'].includes(info.ext);
+    const canToggleRaw = ['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'ini', 'toml', 'yaml', 'yml', 'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt', 'svg', 'css', 'scss', 'less', 'diff', 'patch', 'log'].includes(info.ext);
 
     headerEl.innerHTML = '';
     const titleDiv = document.createElement('div');
@@ -8874,6 +9642,16 @@
     if (info.ext === 'css' || info.ext === 'scss' || info.ext === 'less') {
       const parsed = parseStylesheet(text, info.ext);
       bodyEl.replaceChildren(buildStyleContainer(parsed, { isRightPane: true, filePath: rightPath }));
+      return;
+    }
+    if (info.ext === 'diff' || info.ext === 'patch') {
+      const parsed = parsePatchDiff(text);
+      bodyEl.replaceChildren(buildDiffContainer(parsed, { isRightPane: true, filePath: rightPath }));
+      return;
+    }
+    if (info.ext === 'log') {
+      const parsed = parseLogLines(text);
+      bodyEl.replaceChildren(buildLogContainer(parsed, { isRightPane: true, filePath: rightPath }));
       return;
     }
 
