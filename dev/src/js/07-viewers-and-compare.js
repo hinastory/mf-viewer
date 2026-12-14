@@ -10815,7 +10815,7 @@
     } catch (err) {
       console.warn('Restore check failed:', err);
     } finally {
-      document.documentElement.classList.remove('mv-restoring', 'mv-restoring-file-view');
+      document.documentElement.classList.remove('mv-restoring', 'mv-restoring-file-view', 'mv-restoring-sidebar-collapsed');
     }
   })();
 

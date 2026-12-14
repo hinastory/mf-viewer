@@ -471,6 +471,7 @@
       });
       localStorage.setItem('mv_last_dir_name', handle.name || '');
       localStorage.setItem('mv_last_session_mode', 'dir');
+      localStorage.setItem('mv_last_sidebar_collapsed', 'false');
     } catch (err) {
       console.warn('Failed to save dirHandle:', err);
     }
@@ -525,6 +526,7 @@
         tx.onerror = () => reject(tx.error);
       });
       localStorage.setItem('mv_last_session_mode', 'files');
+      localStorage.setItem('mv_last_sidebar_collapsed', meta.rootFolderName ? 'false' : 'true');
       localStorage.removeItem('mv_last_dir_name');
     } catch (err) {
       console.warn('Failed to save lastFiles session:', err);

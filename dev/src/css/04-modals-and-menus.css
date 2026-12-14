@@ -1100,6 +1100,9 @@
     font-size: 12.5px;
   }
   html.mv-restoring .empty-state { visibility: hidden; }
+  html.mv-restoring aside.sidebar { transition: none; }
+  html.mv-restoring-sidebar-collapsed aside.sidebar { width: 0; border-right-color: transparent; }
+  html.mv-restoring-sidebar-collapsed .sidebar-resizer { display: none; }
   html.mv-restoring-file-view header.topbar { display: none; }
   html.mv-restoring-file-view aside.sidebar,
   html.mv-restoring-file-view .sidebar-resizer { display: none; }
