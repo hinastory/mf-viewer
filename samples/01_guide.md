@@ -63,6 +63,11 @@
 * [付録C. サンプルファイル体験リンク集](#付録c-サンプルファイル体験リンク集)
   * [C.1 関連サンプルファイル](#c1-関連サンプルファイル)
   * [C.2 外部参考リンク](#c2-外部参考リンク)
+* [付録D. 対応ファイル形式一覧](#付録d-対応ファイル形式一覧)
+  * [D.1 プレビューも含めた完全対応](#d1-プレビューも含めた完全対応)
+  * [D.2 Raw対応（シンタックスハイライトあり）](#d2-raw対応シンタックスハイライトあり)
+  * [D.3 Raw対応（ハイライトなし・プレーンテキスト）](#d3-raw対応ハイライトなしプレーンテキスト)
+  * [D.4 未対応（バイナリ・専用形式）](#d4-未対応バイナリ専用形式)
 
 ## 1. コンセプト — AI時代に必要なビューアを目指して
 
@@ -581,3 +586,61 @@ CommonMark では誤爆を防ぐため、強調区切り（Delimiter Run）に�
 * [Marp 公式サイト](https://marp.app/)
 * [Mermaid 公式サイト](https://mermaid.js.org/)
 * [MathJax 公式サイト](https://www.mathjax.org/)
+
+## 付録D. 対応ファイル形式一覧
+
+MF Viewer が対応しているファイル形式を、**「プレビューも含めた完全対応」「Raw対応（シンタックスハイライトあり）」「Raw対応（ハイライトなし）」「未対応」** の 4 つに区分して一覧化しています。
+
+### D.1 プレビューも含めた完全対応
+
+専用の整形プレビュー・検索・拡大縮小・表操作などに対応しており、必要に応じて Raw 表示や比較表示へ切り替えられる形式です（29 拡張子＋特殊ファイル）。
+
+| カテゴリ | 対象拡張子・ファイル名 | 主な表示・機能 |
+| :--- | :--- | :--- |
+| **文書・スライド** | `.md`, `.markdown` | GFM 整形表示・数式（MathJax）・Mermaid 図・目次（`marp: true` で 16:9 スライド） |
+| **図表（Mermaid）** | `.mmd`, `.mermaid` | フローチャート・シーケンス図等の描画・クリック拡大・Raw 切替 |
+| **表データ** | `.csv`, `.tsv`, `datapackage.json` | 仮想スクロール・列絞り込み・並び替え・文字コード切替・複数シートタブ |
+| **構造化データ** | `.json`, `.jsonl` | 折りたたみツリー（JSONPath コピー）・テーブル表示・Raw 切替 |
+| **設定ファイル** | `.ini`, `.toml`, `.yaml`, `.yml` | セクション／配列テーブルの構造化プレビュー・絞り込み・Raw 切替 |
+| **Web・スタイル** | `.html`, `.htm`, `.xhtml`, `.xml` | 非実行 DOM ツリー・CSS セレクタ／XPath 検索・詳細パネル・Raw 切替 |
+| **CSS** | `.css`, `.scss`, `.less` | 構造化スタイルビューア・色見本表示・Raw 切替 |
+| **画像** | `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.bmp`, `.ico`, `.svg` | 拡大縮小・ドラッグ移動・解像度表示（`.svg` は XML Raw 切替可） |
+| **PDF** | `.pdf` | ブラウザ内蔵ビューアによる表示・検索・印刷 |
+
+### D.2 Raw対応（シンタックスハイライトあり）
+
+ソースコードや設定ファイルを、行番号・言語別のシンタックスハイライト付きで表示する形式です（111 拡張子＋特殊ファイル名・shebang 自動判定）。
+
+| カテゴリ | 対象拡張子・ファイル名 | 備考 |
+| :--- | :--- | :--- |
+| **Web / フロント / API** | `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.tsx`, `.vue`, `.svelte`, `.astro`, `.graphql`, `.gql`, `.proto`, `.thrift`, `.prisma` | `.vue` / `.svelte` / `.astro` は XML 系ハイライトとして表示 |
+| **汎用・システム・JVM** | `.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.cs`, `.java`, `.kt`, `.kts`, `.scala`, `.sc`, `.sbt`, `.groovy`, `.gradle`, `.go`, `.rs`, `.zig`, `.swift`, `.dart`, `.m`, `.mm`, `.pas`, `.dpr`, `.adb`, `.ads`, `.wat`, `.wast` | `Jenkinsfile`（Groovy）もファイル名で自動判定 |
+| **スクリプト・関数型・数値** | `.py`, `.pyi`, `.rb`, `.php`, `.pl`, `.pm`, `.lua`, `.r`, `.jl`, `.ex`, `.exs`, `.erl`, `.hrl`, `.hs`, `.lhs`, `.clj`, `.cljs`, `.cljc`, `.edn`, `.ml`, `.mli`, `.fs`, `.fsx`, `.fsi`, `.vb`, `.vbs`, `.vba`, `.bas`, `.sol` | Python / Ruby / PHP / Perl / Lua 等は shebang（`#!`）付き拡張子なしファイルも自動判定 |
+| **シェル・運用・DB** | `.sh`, `.bash`, `.zsh`, `.ps1`, `.psm1`, `.psd1`, `.bat`, `.cmd`, `.tcl`, `.exp`, `.awk`, `.sql`, `.pls`, `.pkb`, `.pks` | `.bashrc` / `.zshrc` / `.profile` / `.bash_profile` / `.zprofile` や `sh` / `awk` / `tcl` の shebang も自動判定 |
+| **設定・インフラ・ビルド** | `.conf`, `.cfg`, `.env`, `.properties`, `.tf`, `.tfvars`, `.hcl`, `.nginx`, `.apache`, `.nix`, `.cmake`, `.dockerfile`, `.makefile`, `.mk`, `.diff`, `.patch` | `.env.*` / `.editorconfig` / `.gitconfig` / `.gitmodules` / `nginx.conf` / `.htaccess` / `httpd.conf` / `apache2.conf` / `CMakeLists.txt` / `Dockerfile*` / `Makefile*` / `GNUmakefile` も自動判定 |
+| **組版・ドキュメント** | `.tex`, `.sty`, `.cls`, `.ltx`, `.adoc`, `.asciidoc`, `.rst` | LaTeX / AsciiDoc / reStructuredText をハイライト表示 |
+
+※ 拡張子のないテキストファイルでも、先頭の内容から XML / HTML / JSON / INI / Markdown と判定された場合は対応プレビューまたはハイライトへ自動振り分けされます。
+
+### D.3 Raw対応（ハイライトなし・プレーンテキスト）
+
+シンタックスハイライトを適用せず、行番号付きの等幅テキストとしてそのまま表示する形式です。
+
+| 区分 | 対象拡張子・ファイル名 | 動作 |
+| :--- | :--- | :--- |
+| **明示登録テキスト** | `.txt`, `.log`, `.gitignore`, `.dockerignore`, `.npmignore`, `.eslintignore` | ハイライトなしのプレーンテキストとして表示（検索・コピー・折り返し切替可） |
+| **フォールバック判定** | 未登録拡張子・拡張子なしファイル（先頭 8 KB のテキスト判定を通過したもの） | 専用ハイライト未実装の言語（例: `.cbl`, `.f90` 等）も含め、テキストと判定できればそのまま表示 |
+
+### D.4 未対応（バイナリ・専用形式）
+
+ブラウザ単体での安全な直接表示に対応していないバイナリ・専用フォーマットです（59 種の既知バイナリ拡張子＋バイナリ判定ファイル）。通常はファイルツリーに表示されず、「📁 ファイル ▾」→「👁️ 全ファイル表示」を ON にしたときのみ薄グレーで表示され、開くと未対応メッセージが表示されます。
+
+| カテゴリ | 対象拡張子・判定条件 |
+| :--- | :--- |
+| **Office / 文書バイナリ** | `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp` |
+| **アーカイブ / パッケージ** | `.zip`, `.tar`, `.gz`, `.tgz`, `.bz2`, `.xz`, `.7z`, `.rar`, `.dmg`, `.iso`, `.pkg`, `.deb`, `.rpm` |
+| **実行・中間・データベース** | `.exe`, `.dll`, `.so`, `.dylib`, `.bin`, `.dat`, `.wasm`, `.pyc`, `.pyo`, `.class`, `.o`, `.a`, `.obj`, `.lib`, `.sqlite`, `.sqlite3`, `.db` |
+| **フォント** | `.woff`, `.woff2`, `.ttf`, `.otf`, `.eot` |
+| **音声 / 動画** | `.mp3`, `.wav`, `.flac`, `.ogg`, `.aac`, `.m4a`, `.mp4`, `.mov`, `.avi`, `.mkv`, `.webm`, `.wmv`, `.flv` |
+| **デザイン専用形式** | `.psd`, `.ai`, `.sketch`, `.fig`, `.icns` |
+| **その他バイナリ** | 先頭 8 KB の検査で NUL バイト・制御文字超過・バイナリマジックバイトにより非テキストと判定されたファイル |
