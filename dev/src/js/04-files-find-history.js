@@ -26,6 +26,7 @@
   const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','rb','go','rs','java','kt','c','cpp','h','hpp','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','env','diff','patch','dockerfile','makefile']);
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
+  const KNOWN_BINARY_EXTS = new Set(['zip','tar','gz','tgz','bz2','xz','7z','rar','exe','dll','so','dylib','bin','dat','dmg','iso','pkg','deb','rpm','wasm','woff','woff2','ttf','otf','eot','mp3','wav','flac','ogg','aac','m4a','mp4','mov','avi','mkv','webm','wmv','flv','pyc','pyo','class','o','a','obj','lib','sqlite','sqlite3','db','docx','xlsx','pptx','odt','ods','odp','psd','ai','sketch','fig','icns']);
 
   function isLikelyTextBytes(bytes) {
     if (!bytes || bytes.length === 0) return true;
@@ -55,7 +56,7 @@
     return (ctrlCount / bytes.length) <= 0.05;
   }
 
-  async function detectTextFormatFromContent(baseName, sampleText, file) {
+  async function detectTextFormatFromContent(baseName, sampleText, file, rawExt = '') {
     const lower = String(baseName || '').toLowerCase();
     const text = String(sampleText || '').replace(/^\uFEFF/, '');
     const firstLine = (text.split(/\r?\n/, 1)[0] || '').trim();
@@ -109,17 +110,19 @@
       return 'ini';
     }
 
-    if (/^---\r?\n[\s\S]*?\r?\n---\r?\n\s*\S/.test(text)) {
-      return 'md';
+    if (!rawExt) {
+      if (/^---\r?\n[\s\S]*?\r?\n---\r?\n\s*\S/.test(text)) {
+        return 'md';
+      }
+      let mdScore = 0;
+      if (/^#{1,6}\s+\S/m.test(text)) mdScore += 2;
+      if (/^\s*```/m.test(text)) mdScore += 2;
+      if (/\[[^\]\n]{1,120}\]\([^)\n]+\)/.test(text)) mdScore += 2;
+      if (/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/m.test(text)) mdScore += 2;
+      if (/\*\*[^*\n]{2,80}\*\*/.test(text) || /`[^`\n]{1,60}`/.test(text)) mdScore += 1;
+      if (/^[-*+]\s+\S/m.test(text) || /^>\s+\S/m.test(text)) mdScore += 1;
+      if (mdScore >= 3) return 'md';
     }
-    let mdScore = 0;
-    if (/^#{1,6}\s+\S/m.test(text)) mdScore += 2;
-    if (/^\s*```/m.test(text)) mdScore += 2;
-    if (/\[[^\]\n]{1,120}\]\([^)\n]+\)/.test(text)) mdScore += 2;
-    if (/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/m.test(text)) mdScore += 2;
-    if (/\*\*[^*\n]{2,80}\*\*/.test(text) || /`[^`\n]{1,60}`/.test(text)) mdScore += 1;
-    if (/^[-*+]\s+\S/m.test(text) || /^>\s+\S/m.test(text)) mdScore += 1;
-    if (mdScore >= 3) return 'md';
 
     return 'txt';
   }
@@ -133,13 +136,7 @@
       return { file, ext: rawExt, rawExt, supported: true, isMarp, detectedFromContent: false };
     }
 
-    const isExtensionlessOrDotfile =
-      !baseName.includes('.') ||
-      /^\.[^.]+$/.test(baseName) ||
-      /^\.env\./i.test(baseName) ||
-      /^(?:dockerfile|makefile)\./i.test(baseName);
-
-    if (!isExtensionlessOrDotfile) {
+    if (rawExt && KNOWN_BINARY_EXTS.has(rawExt)) {
       return { file, ext: rawExt, rawExt, supported: false, isMarp: false, detectedFromContent: false };
     }
 
@@ -150,7 +147,7 @@
         return { file, ext: rawExt, rawExt, supported: false, isMarp: false, detectedFromContent: false };
       }
       const sampleText = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-      const detectedExt = await detectTextFormatFromContent(baseName, sampleText, file);
+      const detectedExt = await detectTextFormatFromContent(baseName, sampleText, file, rawExt);
       const isMarp = (detectedExt === 'md' || detectedExt === 'markdown') ? await detectMarpFile(file) : false;
       return { file, ext: detectedExt, rawExt, supported: true, isMarp, detectedFromContent: true };
     } catch (_) {
@@ -342,7 +339,7 @@
         row.className = 'tree-row' + (f.path === state.activePath ? ' active' : '') + (isRightCmp ? ' compare-right' : '') + (f.path === state.selectedTreePath ? ' focused' : '') + (!f.supported ? ' unsupported' : '') + (isIgnored ? ' gitignored' : '');
         row.dataset.path = f.path;
         row.style.paddingLeft = `${depth * 14 + 22}px`;
-        const displayExt = f.ext === 'dockerfile' ? 'DOCKER' : (f.ext === 'makefile' ? 'MAKE' : f.ext);
+        const displayExt = f.ext === 'dockerfile' ? 'DOCKER' : (f.ext === 'makefile' ? 'MAKE' : (f.ext === 'txt' && f.rawExt ? f.rawExt : f.ext));
         const labelExt = !f.supported ? (f.rawExt || 'BIN') : (f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : displayExt));
         const cmpBtnHtml = f.supported
           ? `<button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>`
@@ -1345,7 +1342,7 @@
     renderPinnedBar();
     applyPresentationMode();
     applyFileViewMode();
-    const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext ? info.ext.toUpperCase() : 'TXT'));
+    const badgeExtLabel = info.ext === 'dockerfile' ? 'DOCKER' : (info.ext === 'makefile' ? 'MAKE' : (info.ext === 'txt' && info.rawExt ? info.rawExt.toUpperCase() : (info.ext ? info.ext.toUpperCase() : 'TXT')));
     el.currentTypeBadge.textContent = info.supported
       ? badgeExtLabel
       : (info.rawExt ? `${info.rawExt.toUpperCase()} (未対応)` : '未対応');
