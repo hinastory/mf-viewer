@@ -10189,7 +10189,7 @@
         `<tr><td class="ln">${idx + 1}</td><td class="lc">${lineHtml || ' '}</td></tr>`
       ).join('');
 
-      const isRawMode = !resetControls && targetEl === el.contentArea;
+      const isRawMode = (!resetControls || ext === 'txt') && targetEl === el.contentArea;
       targetEl.innerHTML = `
         <div class="code-viewer${isRawMode ? ' is-raw' : ''}${wrapLines ? ' wrap' : ''}">
           <div class="code-viewer-wrap">
