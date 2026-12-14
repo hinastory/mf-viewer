@@ -830,8 +830,9 @@
       let codeHtml = escapeHtml(displayText);
       if (typeof hljs !== 'undefined') {
         try {
-          if (info.ext && hljs.getLanguage(info.ext)) {
-            codeHtml = hljs.highlight(displayText, { language: info.ext }).value;
+          const lang = (typeof extToLang !== 'undefined' && extToLang[info.ext]) || info.ext;
+          if (lang && hljs.getLanguage(lang)) {
+            codeHtml = hljs.highlight(displayText, { language: lang }).value;
           } else {
             codeHtml = hljs.highlightAuto(displayText).value;
           }

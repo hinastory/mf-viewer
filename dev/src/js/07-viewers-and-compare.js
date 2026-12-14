@@ -7834,17 +7834,155 @@
   }
 
   // --- Code & Raw Text Viewer ---
+  const HLJS_AUTO_LANGUAGES = [
+    'bash', 'c', 'cpp', 'csharp', 'css', 'diff', 'go', 'ini',
+    'java', 'javascript', 'json', 'kotlin', 'markdown', 'php',
+    'python', 'ruby', 'rust', 'sql', 'typescript', 'xml', 'yaml'
+  ];
+
+  function registerExtraHljsLanguages() {
+    if (!window.hljs) return;
+    if (!hljs.getLanguage('powershell')) {
+      hljs.registerLanguage('powershell', (h) => ({
+        name: 'PowerShell',
+        aliases: ['ps', 'ps1'],
+        case_insensitive: true,
+        keywords: {
+          keyword: 'begin break catch class continue data do dynamicparam else elseif end enum exit filter finally for foreach from function if in param process return switch throw trap try until using var while workflow',
+          literal: '$true $false $null',
+          built_in: 'Write-Host Write-Output Write-Error Write-Warning Write-Verbose Get-Item Set-Item New-Item Remove-Item Get-ChildItem Get-Content Set-Content Add-Content Test-Path Join-Path Split-Path Select-Object Where-Object ForEach-Object Sort-Object Group-Object Measure-Object Format-Table Format-List Out-File Out-Null Invoke-Expression Invoke-WebRequest Invoke-RestMethod Import-Module Export-ModuleMember ConvertTo-Json ConvertFrom-Json Start-Process Stop-Process Get-Process Get-Service Start-Service Stop-Service'
+        },
+        contains: [
+          h.COMMENT('<#', '#>'),
+          h.HASH_COMMENT_MODE,
+          { className: 'variable', begin: /\$(?:\{[^}]+\}|[a-zA-Z_][a-zA-Z0-9_:]*)/ },
+          { className: 'string', begin: /@"[\r\n]/, end: /^"@/ },
+          { className: 'string', begin: /@'[\r\n]/, end: /^'@/ },
+          h.QUOTE_STRING_MODE,
+          h.APOS_STRING_MODE,
+          { className: 'operator', begin: /-(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|replace|split|join|and|or|xor|not|is|isnot|as|f)\b/ },
+          { className: 'type', begin: /\[[a-zA-Z_][a-zA-Z0-9_.\[\]]*\]/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('dos')) {
+      hljs.registerLanguage('dos', (h) => ({
+        name: 'Batch file (DOS)',
+        aliases: ['bat', 'cmd'],
+        case_insensitive: true,
+        keywords: {
+          keyword: 'if else not exist defined equ neq lss leq gtr geq for in do goto call exit setlocal endlocal enabledelayedexpansion disabledelayedexpansion',
+          built_in: 'echo off on set cls cd chdir dir copy xcopy robocopy move del erase rd rmdir md mkdir ren rename type more find findstr sort start pause choice shift pushd popd assoc ftype path prompt title color ver vol date time'
+        },
+        contains: [
+          { className: 'comment', begin: /(?:^|\s)(?:rem\b|::).*$/ },
+          { className: 'variable', begin: /%%?[a-zA-Z0-9_~]+%?|\![a-zA-Z0-9_]+\!/ },
+          { className: 'symbol', begin: /^\s*:[a-zA-Z0-9_-]+/ },
+          h.QUOTE_STRING_MODE,
+          h.NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('scala')) {
+      hljs.registerLanguage('scala', (h) => ({
+        name: 'Scala',
+        keywords: {
+          keyword: 'abstract case catch class def do else extends final finally for forSome given if implicit import lazy match new object override package private protected return sealed super this throw trait try type using val var while with yield',
+          literal: 'true false null',
+          type: 'Any AnyRef AnyVal Boolean Byte Char Double Float Int Long Nothing Null Short String Unit Option Some None Either Left Right Try Success Failure Future Seq List Vector Set Map'
+        },
+        contains: [
+          h.C_LINE_COMMENT_MODE,
+          h.C_BLOCK_COMMENT_MODE,
+          { className: 'string', begin: '"""', end: '"""' },
+          { className: 'string', begin: /[sfraw]?"/, end: /"/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /\$\{/, end: /\}/ }, { className: 'variable', begin: /\$[a-zA-Z_]\w*/ }] },
+          h.APOS_STRING_MODE,
+          { className: 'meta', begin: /@[A-Za-z_]\w*/ },
+          { className: 'symbol', begin: /'[a-zA-Z_]\w*/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('hcl')) {
+      hljs.registerLanguage('hcl', (h) => ({
+        name: 'HCL / Terraform',
+        aliases: ['terraform', 'tf'],
+        keywords: {
+          keyword: 'resource data variable output locals module provider terraform backend required_providers required_version for_each count depends_on lifecycle dynamic content for in if',
+          literal: 'true false null',
+          built_in: 'abspath basename coalesce concat contains distinct element file flatten format join keys length lookup lower map merge min max replace reverse setintersection setunion slice sort split substr sum tolist tomap toset tostring trim upper zipmap'
+        },
+        contains: [
+          h.HASH_COMMENT_MODE,
+          h.C_LINE_COMMENT_MODE,
+          h.C_BLOCK_COMMENT_MODE,
+          { className: 'string', begin: /<<-?[A-Za-z_]\w*/, end: /^\s*[A-Za-z_]\w*\s*$/ },
+          { className: 'string', begin: /"/, end: /"/, contains: [h.BACKSLASH_ESCAPE, { className: 'subst', begin: /\$\{/, end: /\}/ }] },
+          { className: 'attr', begin: /[a-zA-Z_][a-zA-Z0-9_-]*(?=\s*=)/ },
+          { className: 'type', begin: /\b(?:string|number|bool|list|set|map|object|tuple|any)\b/ },
+          h.C_NUMBER_MODE
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('latex')) {
+      hljs.registerLanguage('latex', (h) => ({
+        name: 'LaTeX',
+        aliases: ['tex'],
+        contains: [
+          { className: 'comment', begin: /%/, end: /$/ },
+          { className: 'tag', begin: /\\(?:begin|end)\{[^}]+\}/ },
+          { className: 'keyword', begin: /\\(?:documentclass|usepackage|title|author|date|maketitle|section|subsection|subsubsection|paragraph|chapter|part|label|ref|cite|bibliography|bibliographystyle|newcommand|renewcommand|input|include)\b/ },
+          { className: 'built_in', begin: /\\(?:[a-zA-Z@]+|[^a-zA-Z\s])/ },
+          { className: 'formula', begin: /\$\$/, end: /\$\$/ },
+          { className: 'formula', begin: /\$/, end: /\$/ },
+          { className: 'params', begin: /\[/, end: /\]/ }
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('properties')) {
+      hljs.registerLanguage('properties', (h) => ({
+        name: '.properties',
+        contains: [
+          { className: 'comment', begin: /^\s*[#!]/, end: /$/ },
+          { className: 'attr', begin: /^\s*[^:=#\s][^:=]*/ },
+          { className: 'string', begin: /[:=]/, end: /$/, contains: [{ className: 'subst', begin: /\$\{[^}]+\}/ }] }
+        ]
+      }));
+    }
+    if (!hljs.getLanguage('nginx')) {
+      hljs.registerLanguage('nginx', (h) => ({
+        name: 'Nginx config',
+        aliases: ['nginxconf'],
+        contains: [
+          h.HASH_COMMENT_MODE,
+          { className: 'section', begin: /\b(?:http|server|location|events|upstream|stream|mail|if|map|geo|types|limit_except)\b/ },
+          { className: 'attribute', begin: /^\s*[a-z_][a-z0-9_]*(?=\s)/ },
+          { className: 'variable', begin: /\$(?:\{[^}]+\}|[a-zA-Z_][a-zA-Z0-9_]*)/ },
+          { className: 'literal', begin: /\b(?:on|off|true|false)\b/ },
+          h.QUOTE_STRING_MODE,
+          h.APOS_STRING_MODE,
+          { className: 'number', begin: /\b\d+(?:[kKmMgGsSmMhHdD]|ms)?\b/ }
+        ]
+      }));
+    }
+    hljs.configure({ languages: HLJS_AUTO_LANGUAGES });
+  }
+  registerExtraHljsLanguages();
+
   const extToLang = {
-    md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', cfg: 'ini', ini: 'ini',
+    md: 'markdown', markdown: 'markdown', mmd: 'mermaid', mermaid: 'mermaid', csv: 'csv', tsv: 'tsv', json: 'json', jsonl: 'json', txt: 'plaintext', log: 'plaintext', env: 'ini', conf: 'ini', cfg: 'ini', ini: 'ini', properties: 'properties',
     html: 'xml', htm: 'xml', xhtml: 'xml', xml: 'xml', svg: 'xml',
     css: 'css', scss: 'scss', less: 'less',
     js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
     ts: 'typescript', tsx: 'typescript',
     py: 'python', pyi: 'python', rb: 'ruby', go: 'go', rs: 'rust',
-    java: 'java', kt: 'kotlin', kts: 'kotlin', c: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', h: 'c', hpp: 'cpp', hh: 'cpp', hxx: 'cpp', cs: 'csharp', php: 'php',
+    java: 'java', kt: 'kotlin', kts: 'kotlin', scala: 'scala', sc: 'scala', sbt: 'scala',
+    c: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', h: 'c', hpp: 'cpp', hh: 'cpp', hxx: 'cpp', cs: 'csharp', php: 'php',
     swift: 'swift', r: 'r', lua: 'lua', pl: 'perl', pm: 'perl', graphql: 'graphql', gql: 'graphql', m: 'objectivec', mm: 'objectivec', vb: 'vbnet', wat: 'wasm', wast: 'wasm',
-    sh: 'bash', bash: 'bash', zsh: 'bash', ps1: 'powershell', bat: 'dos', cmd: 'dos',
+    sh: 'bash', bash: 'bash', zsh: 'bash', ps1: 'powershell', psm1: 'powershell', psd1: 'powershell', bat: 'dos', cmd: 'dos',
     sql: 'sql', yaml: 'yaml', yml: 'yaml', toml: 'ini', diff: 'diff', patch: 'diff',
+    tf: 'hcl', tfvars: 'hcl', hcl: 'hcl', tex: 'latex', sty: 'latex', cls: 'latex', ltx: 'latex', nginx: 'nginx',
     dockerfile: 'dockerfile', makefile: 'makefile', mk: 'makefile'
   };
 

@@ -23,7 +23,7 @@
     }
   }
 
-  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','pyi','rb','go','rs','java','kt','kts','c','cpp','cc','cxx','h','hpp','hh','hxx','cs','php','sh','bash','zsh','ps1','bat','cmd','sql','yaml','yml','toml','ini','conf','cfg','env','diff','patch','dockerfile','makefile','mk','swift','r','lua','pl','pm','graphql','gql','m','mm','vb','wat','wast']);
+  const CODE_EXTS = new Set(['txt','log','html','htm','xhtml','xml','css','scss','less','js','mjs','cjs','ts','tsx','jsx','py','pyi','rb','go','rs','java','kt','kts','c','cpp','cc','cxx','h','hpp','hh','hxx','cs','php','sh','bash','zsh','ps1','psm1','psd1','bat','cmd','sql','yaml','yml','toml','ini','conf','cfg','env','diff','patch','dockerfile','makefile','mk','swift','r','lua','pl','pm','graphql','gql','m','mm','vb','wat','wast','scala','sc','sbt','tf','tfvars','hcl','tex','sty','cls','ltx','properties','nginx']);
   const SUPPORTED_EXTS = new Set(['md', 'markdown', 'mmd', 'mermaid', 'csv', 'tsv', 'json', 'jsonl', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico', ...CODE_EXTS]);
   const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico']);
   const KNOWN_BINARY_EXTS = new Set(['zip','tar','gz','tgz','bz2','xz','7z','rar','exe','dll','so','dylib','bin','dat','dmg','iso','pkg','deb','rpm','wasm','woff','woff2','ttf','otf','eot','mp3','wav','flac','ogg','aac','m4a','mp4','mov','avi','mkv','webm','wmv','flv','pyc','pyo','class','o','a','obj','lib','sqlite','sqlite3','db','docx','xlsx','pptx','odt','ods','odp','psd','ai','sketch','fig','icns']);
@@ -131,8 +131,12 @@
 
   async function classifyFileEntry(norm, file) {
     const baseName = String(norm || '').split('/').pop() || '';
+    const lowerBase = baseName.toLowerCase();
     const rawExt = getExt(norm);
 
+    if (lowerBase === 'nginx.conf' || lowerBase.endsWith('.nginx.conf')) {
+      return { file, ext: 'nginx', rawExt: rawExt || 'conf', supported: true, isMarp: false, detectedFromContent: false };
+    }
     if (SUPPORTED_EXTS.has(rawExt)) {
       const isMarp = (rawExt === 'md' || rawExt === 'markdown') ? await detectMarpFile(file) : false;
       return { file, ext: rawExt, rawExt, supported: true, isMarp, detectedFromContent: false };
@@ -300,7 +304,7 @@
     if (ext === 'html' || ext === 'htm' || ext === 'xhtml') return '🌐';
     if (['css','scss','less'].includes(ext)) return '🎨';
     if (ext === 'pdf') return '📕';
-    if (['ini','toml','yaml','yml'].includes(ext)) return '⚙️';
+    if (['ini','toml','yaml','yml','properties','tf','tfvars','hcl','nginx'].includes(ext)) return '⚙️';
     if (['txt','log','conf','env'].includes(ext)) return '📄';
     return '💻';
   }
