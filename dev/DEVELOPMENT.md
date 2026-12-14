@@ -1,6 +1,6 @@
-# MF Viewer 開発・引き継ぎガイド (`DEVELOPMENT.md`)
+# MF Viewer 開発ガイド (`DEVELOPMENT.md`)
 
-本書は、次期開発セッションや他の開発者が迷わず改修・ビルド・リリースを進められるよう、リポジトリ構成、開発ルール、検証手順、および実装上の注意点をまとめたドキュメントです。
+本書は、リポジトリ構成、開発ルール、ビルド・検証手順、および実装上の注意点をまとめた開発者向けドキュメントです。
 
 ---
 
@@ -20,7 +20,8 @@
 | `dev/libs/` | `viewer.html` にインライン埋め込みするオフライン用サードパーティ OSS ライブラリ群（`marked.min.js`, `papaparse.min.js`, `mermaid.min.js`, `tex-svg.js`, `highlight.min.js`, `hljs-dark.min.css`）および、MF Viewer 本体の独自コード（サードパーティ OSS ではない）である `git-reader.js`・サーバー配信時注入用の `server-bridge.js` |
 | `server/mf-server.py` | リモートコンテナ等向けの読み取り専用 HTTP ブリッジサーバー（Python 3 標準ライブラリのみ、配信時のみ `server-bridge.js` を注入） |
 | `dev/spec.md` | 技術仕様書（アーキテクチャ、ストレージ設計、フォーマット別レンダリング仕様） |
-| `dev/DEVELOPMENT.md` | 本ドキュメント（開発ルール・ビルド手順・引き継ぎ事項） |
+| `dev/DEVELOPMENT.md` | 本ドキュメント（開発ルール・ビルド手順・実装上の注意点） |
+| `dev/HANDOFF.md` | メンテナ用のセッション引き継ぎログ（更新頻度の高い作業メモ・次セッション確認事項） |
 
 ※ 配布時は `dev/` フォルダを削除するだけで配布可能な構成になります。
 
@@ -179,32 +180,4 @@ location.replace(location.href.split('#')[0]);
 * **印刷ヘッダー・フッター制御 (`state.activeDocPrintHeader`)**: フロントマターの `print_header: false`（`print-header: false`）を保持し、`preparePrintHeader()` が `@page { margin: 12mm; }` 等の一時 `<style>` を挿入してブラウザ標準のヘッダー・フッター・ページ番号を消去する。
 * **スタイルシートプレビューの独立性と色解析 (`buildStyleContainer`, `CSS_NAMED_COLOR_RGBA`)**: `outlineList`（`06-outline-and-marp.js`）は Markdown/Marp 専用のため、スタイルシートUI（タブ・検索・クイックフィルタ・パレット変換）は `buildStyleContainer` 内に完結させており、2画面比較の右ペインでも同一動作する。色パーサ `parseCssColorToRgba()` は主要色辞書 `CSS_NAMED_COLOR_RGBA`（既存の抽出用 Set `CSS_NAMED_COLORS` と別名）＋ `canvas` 2D フォールバック構成としており、Node.js 単体テストでも `document === undefined` のまま動作する。
 
----
 
-## 5. セッション引き継ぎログ（メンテナ向け・2026-12-15 `v0.9.28` 時点）
-
-> ※ 本セクションはリポジトリメンテナの継続開発用引き継ぎメモです。フォークしてご自身の用途に合わせてカスタマイズ・改造する場合は参照不要です。
-
-### 5.1 本セッションで完了した作業
-1. **単体ファイル・D&D セッションのリロード復元とサイドバーアニメーション抑制（`01-core-state.js`, `03-modals-and-dnd.js`, `07-viewers-and-compare.js`, `template.html`, `01-base-layout.css`）**:
-   * 単体ファイルや D&D で開いたセッションも IndexedDB（`lastFiles`）と `localStorage`（`mv_last_session_mode` / `mv_last_sidebar_collapsed`）に保存し、ブラウザリロード時にウェルカム画面へ戻らずそのまま復元するよう改善。
-   * リロード復元時に左ファイルパネルが一瞬開いて閉じるチラつきを `mv-restoring-sidebar-collapsed` による同期制御で解消。
-   * さらに CSV 等の単体ファイルをウェルカム画面や他状態からドロップ／選択して開く際にも一瞬閉じるアニメーションが入らないよう、`transition` を一時無効化して即座に `collapsed` を適用する `collapseSidebarImmediate()` を導入（`☰` トグルボタン操作時の 0.22 秒アニメーションは維持）。
-2. **「ファイルを開く」モーダルの拡大と非対応ファイル時のインラインエラー表示（`template.html`, `03-modals-and-dnd.js`, `04-modals-and-menus.css`）**:
-   * `#openFileModal` と `#modalDropzone` を拡大し、ドラッグ＆ドロップしやすいレイアウトに調整。
-   * モーダル内（`#modalFileError`）およびウェルカム画面（`#welcomeFileError`）へ非対応ファイルをドロップ／選択した場合に、モーダルを閉じたり画面遷移したりせず、その場にエラー内容と対応ファイル形式の案内をインライン表示するよう統一（共通ヘルパー `buildUnsupportedFileErrorHtml()`）。
-3. **サブバーのパンくず表示改善（`01-core-state.js`）**:
-   * フォルダを開いているときはパンくず先頭にルートを示す `/` を付与（例: `/ > LICENSE`）し、トップ階層配下のファイルであることが一目で分かるように改善。
-   * 「📄 ファイル表示」モードおよび単体ファイル表示時はパンくず自体を非表示にするよう調整。
-4. **パッチバージョンアップ・ドキュメント反映（`v0.9.27` → `v0.9.28`）**:
-   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.28"` に更新し、`dev/DEVELOPMENT.md` に本セッションの成果・引き継ぎ事項を反映のうえ `viewer.html` を再ビルド（`node --check` 通過）。
-
-### 5.2 次セッションへの引き継ぎ・確認事項
-* **`v0.9.28` 修正分の実ブラウザ目視確認**:
-  1. 単体ファイル（CSV 等）をウェルカム画面・モーダル・フォルダ開き状態からドロップ／選択して開いた際、左ファイルパネルが一瞬閉じるアニメーションが入らず即座に折りたたまれること。
-  2. 単体ファイル表示状態でブラウザリロードした際、ウェルカム画面に戻らず、左パネルの開閉チラつきも起きずに復元されること。
-  3. モーダル（`#openFileModal`）およびウェルカム画面へ非対応ファイルをドロップした際、画面遷移・モーダル閉じが起きずインラインエラーと対応形式一覧が表示されること。
-  4. フォルダ表示時はパンくず先頭が `/` になり、単体ファイル表示・ファイル表示モードではパンくずが非表示になること。
-* **前セッションからの継続確認項目**:
-  * `samples/skills/marp-slide/` スキルの実運用テスト（`slides` フォルダ選択式確認・構成案承認・グラウンディング結果報告・`bg right:38%` SVG・`my-*` 派生テーマ作成）。
-  * 配布用 ZIP が必要な場合は `python3 dev/build_dist.py` を実行して `dist/mf-viewer-v0.9.28.zip` を作成する（今回は未生成）。
