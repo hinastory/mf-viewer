@@ -10475,7 +10475,7 @@
     target: el.outlineDock,
     cssVar: '--outline-w',
     storageKey: 'mv_outline_width',
-    defaultW: 240,
+    defaultW: 280,
     minW: 150,
     maxSavedW: 560,
     resizingClassTarget: el.outlineDock,

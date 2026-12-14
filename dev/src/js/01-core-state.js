@@ -392,10 +392,9 @@
     if (availW <= 0) return;
 
     const w = state.paneWeights;
-    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0);
-    if (totalWeight <= 0) return;
-
-    let outlinePx = outlineOpen ? Math.max(140, Math.round(availW * (w.outline / totalWeight))) : 0;
+    const savedOutlineW = storage.getNum('mv_outline_width');
+    const baseOutlineW = (Number.isFinite(savedOutlineW) && savedOutlineW >= 150 && savedOutlineW <= 560) ? savedOutlineW : 280;
+    let outlinePx = outlineOpen ? baseOutlineW : 0;
     const minMainTotal = compareOpen ? 400 : 220;
     const maxSideTotal = Math.max(0, availW - minMainTotal);
     if (outlinePx > maxSideTotal) {

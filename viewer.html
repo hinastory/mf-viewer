@@ -793,7 +793,7 @@
     transform: translateY(-2px);
   }
   .outline-dock {
-    --outline-w: 240px;
+    --outline-w: 280px;
     position: relative;
     display: flex;
     flex-shrink: 0;
@@ -7601,7 +7601,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.24.20261214121805</div>
+    <div class="about-meta">Version 0.9.24.20261214122454</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14306,10 +14306,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (availW <= 0) return;
 
     const w = state.paneWeights;
-    const totalWeight = (outlineOpen ? w.outline : 0) + w.mainLeft + (compareOpen ? w.compareRight : 0);
-    if (totalWeight <= 0) return;
-
-    let outlinePx = outlineOpen ? Math.max(140, Math.round(availW * (w.outline / totalWeight))) : 0;
+    const savedOutlineW = storage.getNum('mv_outline_width');
+    const baseOutlineW = (Number.isFinite(savedOutlineW) && savedOutlineW >= 150 && savedOutlineW <= 560) ? savedOutlineW : 280;
+    let outlinePx = outlineOpen ? baseOutlineW : 0;
     const minMainTotal = compareOpen ? 400 : 220;
     const maxSideTotal = Math.max(0, availW - minMainTotal);
     if (outlinePx > maxSideTotal) {
@@ -16086,7 +16085,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.24.20261214121805\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.24.20261214122454\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -30936,7 +30935,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     target: el.outlineDock,
     cssVar: '--outline-w',
     storageKey: 'mv_outline_width',
-    defaultW: 240,
+    defaultW: 280,
     minW: 150,
     maxSavedW: 560,
     resizingClassTarget: el.outlineDock,
