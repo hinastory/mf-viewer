@@ -235,6 +235,7 @@
     dropOverlay: document.getElementById('dropOverlay'),
     openFileModal: document.getElementById('openFileModal'),
     modalDropzone: document.getElementById('modalDropzone'),
+    modalFileError: document.getElementById('modalFileError'),
     modalCancelBtn: document.getElementById('modalCancelBtn'),
     modalSelectBtn: document.getElementById('modalSelectBtn'),
     cellDetailModal: document.getElementById('cellDetailModal'),

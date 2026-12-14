@@ -755,20 +755,68 @@
     } catch (_) {}
   });
 
+  function clearModalFileError() {
+    if (!el.modalFileError) return;
+    el.modalFileError.style.display = 'none';
+    el.modalFileError.innerHTML = '';
+  }
+
+  function showModalFileError(rejectedNames) {
+    if (!el.modalFileError) return;
+    const names = Array.isArray(rejectedNames) ? rejectedNames.filter(Boolean) : [String(rejectedNames || '')];
+    el.modalFileError.innerHTML = `
+      <div class="modal-file-error-title">⚠️ 非対応のファイル形式のため開けませんでした</div>
+      <div class="modal-file-error-names">${escapeHtml(names.join(', '))}</div>
+      <div class="modal-file-error-formats">
+        <div><strong>対応している主なファイル形式:</strong></div>
+        <ul>
+          <li><strong>ドキュメント・図:</strong> Markdown (.md), Marpスライド, Mermaid (.mmd), PDF</li>
+          <li><strong>データ・設定:</strong> CSV / TSV, JSON / JSONL, YAML, TOML, INI, XML, .env, LOG</li>
+          <li><strong>画像:</strong> PNG, JPG, GIF, WebP, SVG, AVIF, BMP, ICO</li>
+          <li><strong>コード・テキスト:</strong> HTML, CSS, JS / TS, Python, Go, Rust, SQL, diff 等の各種テキスト</li>
+        </ul>
+      </div>
+    `;
+    el.modalFileError.style.display = '';
+  }
+
+  async function handleModalChosenEntries(entries) {
+    if (!entries || !entries.length) return false;
+    const checked = await Promise.all(entries.map(async (ent) => {
+      const info = await classifyFileEntry(ent.rel, ent.file);
+      return { ent, info };
+    }));
+    const supported = checked.filter(x => x.info.supported);
+    if (!supported.length) {
+      showModalFileError(entries.map(ent => ent.file.name));
+      return false;
+    }
+    clearModalFileError();
+    closeFileModal();
+    state.rootFolderName = '';
+    el.sidebar.classList.add('collapsed');
+    for (const { ent } of supported) {
+      recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.handle || ent.file);
+    }
+    loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
+    return true;
+  }
+
   function closeFileModal() {
     el.openFileModal.classList.remove('visible');
     el.modalDropzone.classList.remove('dragover');
+    clearModalFileError();
   }
 
   el.openFilesBtn.addEventListener('click', () => {
     closeFileDropdown();
+    clearModalFileError();
     el.openFileModal.classList.add('visible');
   });
 
   el.modalCancelBtn.addEventListener('click', closeFileModal);
 
   el.modalSelectBtn.addEventListener('click', async () => {
-    closeFileModal();
     if (window.showOpenFilePicker) {
       try {
         const handles = await window.showOpenFilePicker({ multiple: true });
@@ -777,11 +825,8 @@
           for (const h of handles) {
             const f = await h.getFile();
             entries.push({ rel: f.name, file: f, handle: h });
-            await recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, h);
           }
-          state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
-          loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
+          await handleModalChosenEntries(entries);
           return;
         }
       } catch (err) {
@@ -909,17 +954,12 @@
   el.modalDropzone.addEventListener('drop', async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    closeFileModal();
+    el.modalDropzone.classList.remove('dragover');
     dragCounter = 0;
     el.dropOverlay.classList.remove('visible');
     const files = Array.from(e.dataTransfer.files || []);
     if (files.length) {
-      state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
-      for (const f of files) {
-        recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, f);
-      }
-      loadFileEntries(files.map(f => ({ rel: f.name, file: f })), false, null, { allowUnsupportedFallback: true });
+      await handleModalChosenEntries(files.map(f => ({ rel: f.name, file: f })));
     }
   });
 
@@ -935,17 +975,12 @@
     e.target.value = '';
   });
 
-  el.filesInput.addEventListener('change', (e) => {
+  el.filesInput.addEventListener('change', async (e) => {
     const entries = Array.from(e.target.files).map(f => ({ rel: f.name, file: f }));
-    if (entries.length) {
-      state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
-      for (const ent of entries) {
-        recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.file);
-      }
-      loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
-    }
     e.target.value = '';
+    if (entries.length) {
+      await handleModalChosenEntries(entries);
+    }
   });
 
   // Drag & Drop

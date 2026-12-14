@@ -4842,6 +4842,44 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     background: var(--accent-soft);
     color: var(--accent);
   }
+  .modal-file-error {
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  [data-theme="dark"] .modal-file-error {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: rgba(248, 113, 113, 0.35);
+  }
+  .modal-file-error-title {
+    font-weight: 700;
+    color: #dc2626;
+    margin-bottom: 4px;
+  }
+  [data-theme="dark"] .modal-file-error-title {
+    color: #f87171;
+  }
+  .modal-file-error-names {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    margin-bottom: 8px;
+    word-break: break-all;
+  }
+  .modal-file-error-formats {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .modal-file-error-formats ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+  .modal-file-error-formats li {
+    margin: 1px 0;
+  }
   .cell-modal-card {
     max-width: 640px;
   }
@@ -7715,6 +7753,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       <div>ここにファイルをドラッグ＆ドロップしてください</div>
       <div style="font-size:12.5px;">（Markdown・Marp・Mermaid・CSV・JSON・画像・コード等）</div>
     </div>
+    <div class="modal-file-error" id="modalFileError" role="alert" style="display:none;"></div>
     <div class="modal-actions">
       <button id="modalCancelBtn">キャンセル</button>
       <button class="primary" id="modalSelectBtn">ファイルを選択</button>
@@ -7760,7 +7799,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.27.20261215022526</div>
+    <div class="about-meta">Version 0.9.27.20261215022916</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14346,6 +14385,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     dropOverlay: document.getElementById('dropOverlay'),
     openFileModal: document.getElementById('openFileModal'),
     modalDropzone: document.getElementById('modalDropzone'),
+    modalFileError: document.getElementById('modalFileError'),
     modalCancelBtn: document.getElementById('modalCancelBtn'),
     modalSelectBtn: document.getElementById('modalSelectBtn'),
     cellDetailModal: document.getElementById('cellDetailModal'),
@@ -16357,7 +16397,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.27.20261215022526\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.27.20261215022916\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16762,20 +16802,68 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     } catch (_) {}
   });
 
+  function clearModalFileError() {
+    if (!el.modalFileError) return;
+    el.modalFileError.style.display = 'none';
+    el.modalFileError.innerHTML = '';
+  }
+
+  function showModalFileError(rejectedNames) {
+    if (!el.modalFileError) return;
+    const names = Array.isArray(rejectedNames) ? rejectedNames.filter(Boolean) : [String(rejectedNames || '')];
+    el.modalFileError.innerHTML = `
+      <div class="modal-file-error-title">⚠️ 非対応のファイル形式のため開けませんでした</div>
+      <div class="modal-file-error-names">${escapeHtml(names.join(', '))}</div>
+      <div class="modal-file-error-formats">
+        <div><strong>対応している主なファイル形式:</strong></div>
+        <ul>
+          <li><strong>ドキュメント・図:</strong> Markdown (.md), Marpスライド, Mermaid (.mmd), PDF</li>
+          <li><strong>データ・設定:</strong> CSV / TSV, JSON / JSONL, YAML, TOML, INI, XML, .env, LOG</li>
+          <li><strong>画像:</strong> PNG, JPG, GIF, WebP, SVG, AVIF, BMP, ICO</li>
+          <li><strong>コード・テキスト:</strong> HTML, CSS, JS / TS, Python, Go, Rust, SQL, diff 等の各種テキスト</li>
+        </ul>
+      </div>
+    `;
+    el.modalFileError.style.display = '';
+  }
+
+  async function handleModalChosenEntries(entries) {
+    if (!entries || !entries.length) return false;
+    const checked = await Promise.all(entries.map(async (ent) => {
+      const info = await classifyFileEntry(ent.rel, ent.file);
+      return { ent, info };
+    }));
+    const supported = checked.filter(x => x.info.supported);
+    if (!supported.length) {
+      showModalFileError(entries.map(ent => ent.file.name));
+      return false;
+    }
+    clearModalFileError();
+    closeFileModal();
+    state.rootFolderName = '';
+    el.sidebar.classList.add('collapsed');
+    for (const { ent } of supported) {
+      recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.handle || ent.file);
+    }
+    loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
+    return true;
+  }
+
   function closeFileModal() {
     el.openFileModal.classList.remove('visible');
     el.modalDropzone.classList.remove('dragover');
+    clearModalFileError();
   }
 
   el.openFilesBtn.addEventListener('click', () => {
     closeFileDropdown();
+    clearModalFileError();
     el.openFileModal.classList.add('visible');
   });
 
   el.modalCancelBtn.addEventListener('click', closeFileModal);
 
   el.modalSelectBtn.addEventListener('click', async () => {
-    closeFileModal();
     if (window.showOpenFilePicker) {
       try {
         const handles = await window.showOpenFilePicker({ multiple: true });
@@ -16784,11 +16872,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           for (const h of handles) {
             const f = await h.getFile();
             entries.push({ rel: f.name, file: f, handle: h });
-            await recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, h);
           }
-          state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
-          loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
+          await handleModalChosenEntries(entries);
           return;
         }
       } catch (err) {
@@ -16916,17 +17001,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   el.modalDropzone.addEventListener('drop', async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    closeFileModal();
+    el.modalDropzone.classList.remove('dragover');
     dragCounter = 0;
     el.dropOverlay.classList.remove('visible');
     const files = Array.from(e.dataTransfer.files || []);
     if (files.length) {
-      state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
-      for (const f of files) {
-        recordRecentItem({ key: `file:${f.name}`, type: 'file', name: f.name, path: f.name, ext: getExt(f.name) }, f);
-      }
-      loadFileEntries(files.map(f => ({ rel: f.name, file: f })), false, null, { allowUnsupportedFallback: true });
+      await handleModalChosenEntries(files.map(f => ({ rel: f.name, file: f })));
     }
   });
 
@@ -16942,17 +17022,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     e.target.value = '';
   });
 
-  el.filesInput.addEventListener('change', (e) => {
+  el.filesInput.addEventListener('change', async (e) => {
     const entries = Array.from(e.target.files).map(f => ({ rel: f.name, file: f }));
-    if (entries.length) {
-      state.rootFolderName = '';
-      el.sidebar.classList.add('collapsed');
-      for (const ent of entries) {
-        recordRecentItem({ key: `file:${ent.file.name}`, type: 'file', name: ent.file.name, path: ent.file.name, ext: getExt(ent.file.name) }, ent.file);
-      }
-      loadFileEntries(entries, false, null, { allowUnsupportedFallback: true });
-    }
     e.target.value = '';
+    if (entries.length) {
+      await handleModalChosenEntries(entries);
+    }
   });
 
   // Drag & Drop

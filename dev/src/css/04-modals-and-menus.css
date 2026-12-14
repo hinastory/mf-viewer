@@ -76,6 +76,44 @@
     background: var(--accent-soft);
     color: var(--accent);
   }
+  .modal-file-error {
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  [data-theme="dark"] .modal-file-error {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: rgba(248, 113, 113, 0.35);
+  }
+  .modal-file-error-title {
+    font-weight: 700;
+    color: #dc2626;
+    margin-bottom: 4px;
+  }
+  [data-theme="dark"] .modal-file-error-title {
+    color: #f87171;
+  }
+  .modal-file-error-names {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12px;
+    margin-bottom: 8px;
+    word-break: break-all;
+  }
+  .modal-file-error-formats {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .modal-file-error-formats ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+  .modal-file-error-formats li {
+    margin: 1px 0;
+  }
   .cell-modal-card {
     max-width: 640px;
   }
