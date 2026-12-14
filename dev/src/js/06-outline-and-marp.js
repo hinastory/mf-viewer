@@ -672,17 +672,19 @@
     }
     updateScrollTopBtn();
 
-    if (combinedCss) {
-      if (!state.customStyleEl || state.customStyleEl.textContent !== combinedCss) {
-        if (state.customStyleEl) state.customStyleEl.remove();
-        state.customStyleEl = document.createElement('style');
-        state.customStyleEl.textContent = combinedCss;
-        document.head.appendChild(state.customStyleEl);
+    const applyCustomStyle = () => {
+      if (combinedCss) {
+        if (!state.customStyleEl || state.customStyleEl.textContent !== combinedCss) {
+          if (state.customStyleEl) state.customStyleEl.remove();
+          state.customStyleEl = document.createElement('style');
+          state.customStyleEl.textContent = combinedCss;
+          document.head.appendChild(state.customStyleEl);
+        }
+      } else if (state.customStyleEl) {
+        state.customStyleEl.remove();
+        state.customStyleEl = null;
       }
-    } else if (state.customStyleEl) {
-      state.customStyleEl.remove();
-      state.customStyleEl = null;
-    }
+    };
 
     if (!canReuseSingleSlideUi) {
       if (useSlide) {
@@ -820,6 +822,7 @@
     if (state.mdShowRaw) {
       clearPrintMarpDeck();
       hideMarpNotesUI();
+      applyCustomStyle();
       el.currentTypeBadge.textContent = useSlide ? 'MARP (RAW)' : 'MD (RAW)';
       renderCodeView(rawText, 'md', false);
       restoreOrMountCompareRightPane();
@@ -831,6 +834,7 @@
       clearPrintMarpDeck();
       hideMarpNotesUI();
       const html = renderMdToHtml(body, filePath);
+      applyCustomStyle();
       el.contentArea.innerHTML = `<div class="md-body">${html}</div>`;
       buildMarkdownOutline();
       syncPresCanvas();
@@ -887,6 +891,7 @@
         }
         grid.appendChild(card);
       });
+      applyCustomStyle();
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(grid);
       const updateGridScales = () => updateSlideGridCardScales(grid);
@@ -955,6 +960,7 @@
       const notes = extractPresenterNotes(slidesRaw[state.slideIndex]);
       updateMarpNotesUI(notes, state.slideIndex, slidesRaw.length);
 
+      applyCustomStyle();
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(stage);
       syncMarpSlideHistory(filePath, state.slideIndex);

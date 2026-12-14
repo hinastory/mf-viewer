@@ -1395,7 +1395,10 @@
       clearOutline();
     }
     state.activeDocPrintHeader = true;
-    if (state.customStyleEl) { state.customStyleEl.remove(); state.customStyleEl = null; }
+    if (state.customStyleEl && !(info.ext === 'md' || info.ext === 'markdown')) {
+      state.customStyleEl.remove();
+      state.customStyleEl = null;
+    }
 
     if (!info.supported) {
       setFindEnabled(false);
