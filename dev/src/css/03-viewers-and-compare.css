@@ -608,6 +608,52 @@
   .code-viewer .hljs-operator { color: #79c0ff; font-weight: 700; }
   .code-viewer .csv-delim { color: #ffa657; font-weight: 700; }
   .code-viewer .csv-header { color: #ffd866; font-weight: 700; }
+
+  /* Light Mode Syntax Highlighting (GitHub Light) for Code / Raw / TXT Viewer */
+  :root:not([data-theme="dark"]) .code-viewer .hljs { color: #24292f; background: transparent; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-doctag,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-keyword,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-meta .hljs-keyword,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-template-tag,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-template-variable,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-type,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-variable.language_ { color: #cf222e; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-title,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-title.class_,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-title.class_.inherited__,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-title.function_ { color: #8250df; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-attr,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-attribute,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-literal,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-meta,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-number,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-selector-attr,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-selector-class,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-selector-id,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-variable { color: #0550ae; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-operator { color: #0550ae; font-weight: 700; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-meta .hljs-string,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-regexp,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-string { color: #0a3069; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-built_in,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-symbol { color: #953800; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-comment,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-formula { color: #6e7781; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-code,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-name,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-quote,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-selector-pseudo,
+  :root:not([data-theme="dark"]) .code-viewer .hljs-selector-tag { color: #116329; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-subst { color: #24292f; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-section { color: #0550ae; font-weight: 700; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-bullet { color: #953800; font-weight: 700; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-emphasis { color: #8250df; font-style: italic; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-strong { color: #953800; font-weight: 700; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-link { color: #0969da; text-decoration: underline; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-addition { color: #116329; background-color: #dafbe1; }
+  :root:not([data-theme="dark"]) .code-viewer .hljs-deletion { color: #82071e; background-color: #ffebe9; }
+  :root:not([data-theme="dark"]) .code-viewer .csv-delim { color: #953800; font-weight: 700; }
+  :root:not([data-theme="dark"]) .code-viewer .csv-header { color: #0550ae; font-weight: 700; }
   /* Compare Split View (Preview | Raw) */
   .content-scroll:has(.compare-split) {
     padding: 0;
@@ -798,12 +844,16 @@
   }
 
   .code-viewer {
-    background: #0d1117;
-    color: #c9d1d9;
+    background: var(--surface);
+    color: #24292f;
     border-radius: 10px;
     box-shadow: var(--shadow);
     border: 1px solid var(--border);
     overflow: hidden;
+  }
+  [data-theme="dark"] .code-viewer {
+    background: #0d1117;
+    color: #c9d1d9;
   }
   .code-viewer.is-raw {
     max-width: 1280px;
@@ -828,11 +878,15 @@
     user-select: none;
     text-align: right;
     padding: 0 14px 0 16px;
-    color: #6e7681;
+    color: var(--text-muted);
     width: 1%;
     white-space: nowrap;
     vertical-align: top;
-    border-right: 1px solid #21262d;
+    border-right: 1px solid var(--border);
+  }
+  [data-theme="dark"] .code-table td.ln {
+    color: #6e7681;
+    border-right-color: #21262d;
   }
   .code-table td.lc {
     padding: 0 16px;
