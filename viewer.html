@@ -1142,6 +1142,18 @@
   }
   .empty-state h2 { margin-top: 0; font-size: 20px; }
   .empty-state p { color: var(--text-muted); line-height: 1.6; font-size: 14px; }
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .empty-browser-note {
+    margin-top: 16px;
+    margin-bottom: 0;
+    font-size: 12.5px !important;
+  }
   .unsupported-wrap {
     min-height: 100%;
     display: flex;
@@ -5182,6 +5194,54 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     text-decoration: underline;
     word-break: break-all;
   }
+  .shortcuts-modal-card {
+    max-width: 720px;
+    max-height: 85vh;
+  }
+  .shortcuts-modal-body {
+    overflow: auto;
+    max-height: calc(85vh - 130px);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    user-select: text;
+  }
+  .shortcuts-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .shortcuts-table th,
+  .shortcuts-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .shortcuts-table th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-2);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .shortcuts-table tr:last-child td {
+    border-bottom: none;
+  }
+  .shortcuts-table kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
 
   /* File Dropdown Menu */
   .dropdown {
@@ -7660,7 +7720,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.27.20261215004334</div>
+    <div class="about-meta">Version 0.9.27.20261215014349</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -7691,6 +7751,35 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     <div class="modal-actions">
       <button type="button" id="licensesCopyBtn">📋 コピー</button>
       <button type="button" class="primary" id="licensesCloseBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+  <div class="modal-card shortcuts-modal-card">
+    <h3 class="modal-title" id="shortcutsModalTitle">⌨️ キーボードショートカット一覧</h3>
+    <div class="shortcuts-modal-body">
+      <table class="shortcuts-table">
+        <thead>
+          <tr><th>場面</th><th>キー</th><th>動作</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>全体（対応ファイル）</td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Cmd</kbd>+<kbd>F</kbd></td><td>ドキュメント内検索</td></tr>
+          <tr><td>全体（フォルダ開き時）</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> / <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>フォルダ内全文検索</td></tr>
+          <tr><td>全体</td><td><kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>Cmd</kbd>+<kbd>P</kbd></td><td>印刷レイアウトで出力</td></tr>
+          <tr><td>全体（入力欄以外）</td><td><kbd>?</kbd></td><td>このショートカット一覧を開く</td></tr>
+          <tr><td>検索欄の中</td><td><kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>次の一致 / 前の一致へ移動</td></tr>
+          <tr><td>プレゼン表示中</td><td><kbd>Esc</kbd></td><td>プレゼンを終了（左下アイコンでペン・レーザー切替）</td></tr>
+          <tr><td>文書（Markdown）</td><td><kbd>Space</kbd> / <kbd>↓</kbd> / <kbd>↑</kbd> / <kbd>Backspace</kbd></td><td>1画面分スクロール（下 / 上）</td></tr>
+          <tr><td>スライド（Marp）1枚表示</td><td><kbd>Space</kbd> / <kbd>→</kbd> / <kbd>↓</kbd> / <kbd>←</kbd> / <kbd>↑</kbd></td><td>次のスライド / 前のスライド</td></tr>
+          <tr><td>スライド（Marp）1枚表示</td><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>最初のスライド / 最後のスライド</td></tr>
+          <tr><td>左のファイル一覧</td><td><kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>→</kbd> / <kbd>←</kbd></td><td>移動・フォルダ開閉（<kbd>→</kbd>で右画面へ）</td></tr>
+          <tr><td>右の閲覧画面</td><td><kbd>Esc</kbd></td><td>左のファイル一覧へフォーカスを戻す</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="primary" id="shortcutsCloseBtn">閉じる</button>
     </div>
   </div>
 </div>
@@ -7865,6 +7954,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <button class="dropdown-item" id="themeToggleBtn">🌙 ダークモード</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
+        <button class="dropdown-item" id="openShortcutsBtn">⌨️ ショートカット一覧</button>
         <button class="dropdown-item" id="openAboutBtn">ℹ️ MF Viewerについて</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item dropdown-item-danger" id="resetSettingsBtn">🗑️ 設定を初期化</button>
@@ -7966,6 +8056,14 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
           <p>
             左上の「ファイル」メニューから「📁 フォルダを開く」を選ぶか、<br>
             見たいファイルをこの画面にドラッグ＆ドロップしてください。
+          </p>
+          <div class="empty-actions">
+            <button type="button" class="primary" id="emptyOpenFolderBtn">📁 フォルダを開く</button>
+            <button type="button" id="emptyOpenFilesBtn">📄 ファイルを開く</button>
+            <button type="button" id="emptyOpenGuideBtn">📖 ご利用ガイド</button>
+          </div>
+          <p class="empty-browser-note" id="emptyBrowserNote" style="display:none;">
+            ※ お使いのブラウザはフォルダの自動更新・復元に対応していません（<strong>Microsoft Edge / Google Chrome</strong> 推奨）。
           </p>
         </div>
       </div>
@@ -14177,6 +14275,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     fileViewModeBtn: document.getElementById('fileViewModeBtn'),
     fileViewModeCheck: document.getElementById('fileViewModeCheck'),
     contentArea: document.getElementById('contentArea'),
+    emptyOpenFolderBtn: document.getElementById('emptyOpenFolderBtn'),
+    emptyOpenFilesBtn: document.getElementById('emptyOpenFilesBtn'),
+    emptyOpenGuideBtn: document.getElementById('emptyOpenGuideBtn'),
+    emptyBrowserNote: document.getElementById('emptyBrowserNote'),
     scrollTopBtn: document.getElementById('scrollTopBtn'),
     presExitBtn: document.getElementById('presExitBtn'),
     presExitMenu: document.getElementById('presExitMenu'),
@@ -14216,6 +14318,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     printDocHeader: document.getElementById('printDocHeader'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
     openGuideBtn: document.getElementById('openGuideBtn'),
+    openShortcutsBtn: document.getElementById('openShortcutsBtn'),
+    shortcutsModal: document.getElementById('shortcutsModal'),
+    shortcutsCloseBtn: document.getElementById('shortcutsCloseBtn'),
     guidePromptModal: document.getElementById('guidePromptModal'),
     guidePromptCancelBtn: document.getElementById('guidePromptCancelBtn'),
     guidePromptOpenBtn: document.getElementById('guidePromptOpenBtn'),
@@ -15834,6 +15939,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   function closeLicensesModal() {
     if (el.licensesModal) el.licensesModal.classList.remove('visible');
   }
+  function openShortcutsModal() {
+    if (el.shortcutsModal) el.shortcutsModal.classList.add('visible');
+  }
+  function closeShortcutsModal() {
+    if (el.shortcutsModal) el.shortcutsModal.classList.remove('visible');
+  }
   function renderComparePickList() {
     if (!el.comparePickList) return;
     const q = (el.comparePickFilter ? el.comparePickFilter.value : '').trim().toLowerCase();
@@ -16144,7 +16255,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.27.20261215004334\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.27.20261215014349\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -16168,6 +16279,31 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         }, 1500);
       } catch (_) {}
     });
+  }
+  if (el.openShortcutsBtn) {
+    el.openShortcutsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTopbarMoreMenu();
+      openShortcutsModal();
+    });
+  }
+  if (el.shortcutsCloseBtn) el.shortcutsCloseBtn.addEventListener('click', closeShortcutsModal);
+  if (el.shortcutsModal) {
+    el.shortcutsModal.addEventListener('click', (e) => {
+      if (e.target === el.shortcutsModal) closeShortcutsModal();
+    });
+  }
+  if (el.emptyOpenFolderBtn && el.openFolderBtn) {
+    el.emptyOpenFolderBtn.addEventListener('click', () => el.openFolderBtn.click());
+  }
+  if (el.emptyOpenFilesBtn && el.openFilesBtn) {
+    el.emptyOpenFilesBtn.addEventListener('click', () => el.openFilesBtn.click());
+  }
+  if (el.emptyOpenGuideBtn && el.openGuideBtn) {
+    el.emptyOpenGuideBtn.addEventListener('click', () => el.openGuideBtn.click());
+  }
+  if (!window.showDirectoryPicker && el.emptyBrowserNote) {
+    el.emptyBrowserNote.style.display = '';
   }
 
   function openResetSettingsModal() {
@@ -16565,6 +16701,33 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   });
 
   window.addEventListener('keydown', (e) => {
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const active = document.activeElement;
+      if (active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)) return;
+      if (el.shortcutsModal && el.shortcutsModal.classList.contains('visible')) {
+        e.preventDefault();
+        closeShortcutsModal();
+        return;
+      }
+      const anyModalOpen =
+        el.openFileModal.classList.contains('visible') ||
+        el.cellDetailModal.classList.contains('visible') ||
+        (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) ||
+        (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
+        (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
+        (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
+        (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) ||
+        (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
+        (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
+        (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
+        (el.presPreviewModal && el.presPreviewModal.classList.contains('visible')) ||
+        (el.folderSearchModal && el.folderSearchModal.classList.contains('visible'));
+      if (!anyModalOpen) {
+        e.preventDefault();
+        openShortcutsModal();
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       const csvColMenuEl = document.getElementById('csvColMenu');
       const hadOpenUi =
@@ -16574,6 +16737,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
+        (el.shortcutsModal && el.shortcutsModal.classList.contains('visible')) ||
         (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
@@ -16592,6 +16756,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
+      if (el.shortcutsModal && el.shortcutsModal.classList.contains('visible')) closeShortcutsModal();
       if (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) closeResetSettingsModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
       if (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) closePinMissingModal();

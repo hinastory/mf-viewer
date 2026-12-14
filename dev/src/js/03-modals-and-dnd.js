@@ -34,6 +34,12 @@
   function closeLicensesModal() {
     if (el.licensesModal) el.licensesModal.classList.remove('visible');
   }
+  function openShortcutsModal() {
+    if (el.shortcutsModal) el.shortcutsModal.classList.add('visible');
+  }
+  function closeShortcutsModal() {
+    if (el.shortcutsModal) el.shortcutsModal.classList.remove('visible');
+  }
   function renderComparePickList() {
     if (!el.comparePickList) return;
     const q = (el.comparePickFilter ? el.comparePickFilter.value : '').trim().toLowerCase();
@@ -368,6 +374,31 @@
         }, 1500);
       } catch (_) {}
     });
+  }
+  if (el.openShortcutsBtn) {
+    el.openShortcutsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTopbarMoreMenu();
+      openShortcutsModal();
+    });
+  }
+  if (el.shortcutsCloseBtn) el.shortcutsCloseBtn.addEventListener('click', closeShortcutsModal);
+  if (el.shortcutsModal) {
+    el.shortcutsModal.addEventListener('click', (e) => {
+      if (e.target === el.shortcutsModal) closeShortcutsModal();
+    });
+  }
+  if (el.emptyOpenFolderBtn && el.openFolderBtn) {
+    el.emptyOpenFolderBtn.addEventListener('click', () => el.openFolderBtn.click());
+  }
+  if (el.emptyOpenFilesBtn && el.openFilesBtn) {
+    el.emptyOpenFilesBtn.addEventListener('click', () => el.openFilesBtn.click());
+  }
+  if (el.emptyOpenGuideBtn && el.openGuideBtn) {
+    el.emptyOpenGuideBtn.addEventListener('click', () => el.openGuideBtn.click());
+  }
+  if (!window.showDirectoryPicker && el.emptyBrowserNote) {
+    el.emptyBrowserNote.style.display = '';
   }
 
   function openResetSettingsModal() {
@@ -765,6 +796,33 @@
   });
 
   window.addEventListener('keydown', (e) => {
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const active = document.activeElement;
+      if (active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)) return;
+      if (el.shortcutsModal && el.shortcutsModal.classList.contains('visible')) {
+        e.preventDefault();
+        closeShortcutsModal();
+        return;
+      }
+      const anyModalOpen =
+        el.openFileModal.classList.contains('visible') ||
+        el.cellDetailModal.classList.contains('visible') ||
+        (el.guidePromptModal && el.guidePromptModal.classList.contains('visible')) ||
+        (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
+        (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
+        (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
+        (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) ||
+        (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
+        (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
+        (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
+        (el.presPreviewModal && el.presPreviewModal.classList.contains('visible')) ||
+        (el.folderSearchModal && el.folderSearchModal.classList.contains('visible'));
+      if (!anyModalOpen) {
+        e.preventDefault();
+        openShortcutsModal();
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       const csvColMenuEl = document.getElementById('csvColMenu');
       const hadOpenUi =
@@ -774,6 +832,7 @@
         (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) ||
         (el.aboutModal && el.aboutModal.classList.contains('visible')) ||
         (el.licensesModal && el.licensesModal.classList.contains('visible')) ||
+        (el.shortcutsModal && el.shortcutsModal.classList.contains('visible')) ||
         (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
@@ -792,6 +851,7 @@
       if (el.guideErrorModal && el.guideErrorModal.classList.contains('visible')) closeGuideErrorModal();
       if (el.aboutModal && el.aboutModal.classList.contains('visible')) closeAboutModal();
       if (el.licensesModal && el.licensesModal.classList.contains('visible')) closeLicensesModal();
+      if (el.shortcutsModal && el.shortcutsModal.classList.contains('visible')) closeShortcutsModal();
       if (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) closeResetSettingsModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
       if (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) closePinMissingModal();

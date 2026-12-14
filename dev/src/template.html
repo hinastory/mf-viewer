@@ -102,6 +102,35 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+  <div class="modal-card shortcuts-modal-card">
+    <h3 class="modal-title" id="shortcutsModalTitle">⌨️ キーボードショートカット一覧</h3>
+    <div class="shortcuts-modal-body">
+      <table class="shortcuts-table">
+        <thead>
+          <tr><th>場面</th><th>キー</th><th>動作</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>全体（対応ファイル）</td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Cmd</kbd>+<kbd>F</kbd></td><td>ドキュメント内検索</td></tr>
+          <tr><td>全体（フォルダ開き時）</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> / <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>フォルダ内全文検索</td></tr>
+          <tr><td>全体</td><td><kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>Cmd</kbd>+<kbd>P</kbd></td><td>印刷レイアウトで出力</td></tr>
+          <tr><td>全体（入力欄以外）</td><td><kbd>?</kbd></td><td>このショートカット一覧を開く</td></tr>
+          <tr><td>検索欄の中</td><td><kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>次の一致 / 前の一致へ移動</td></tr>
+          <tr><td>プレゼン表示中</td><td><kbd>Esc</kbd></td><td>プレゼンを終了（左下アイコンでペン・レーザー切替）</td></tr>
+          <tr><td>文書（Markdown）</td><td><kbd>Space</kbd> / <kbd>↓</kbd> / <kbd>↑</kbd> / <kbd>Backspace</kbd></td><td>1画面分スクロール（下 / 上）</td></tr>
+          <tr><td>スライド（Marp）1枚表示</td><td><kbd>Space</kbd> / <kbd>→</kbd> / <kbd>↓</kbd> / <kbd>←</kbd> / <kbd>↑</kbd></td><td>次のスライド / 前のスライド</td></tr>
+          <tr><td>スライド（Marp）1枚表示</td><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>最初のスライド / 最後のスライド</td></tr>
+          <tr><td>左のファイル一覧</td><td><kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>→</kbd> / <kbd>←</kbd></td><td>移動・フォルダ開閉（<kbd>→</kbd>で右画面へ）</td></tr>
+          <tr><td>右の閲覧画面</td><td><kbd>Esc</kbd></td><td>左のファイル一覧へフォーカスを戻す</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="primary" id="shortcutsCloseBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="comparePickModal" role="dialog" aria-modal="true" aria-labelledby="comparePickTitle">
   <div class="modal-card compare-pick-card">
     <h3 class="modal-title" id="comparePickTitle">◫ 右側に並べて表示するファイルを選択</h3>
@@ -272,6 +301,7 @@
         <button class="dropdown-item" id="themeToggleBtn">🌙 ダークモード</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="openGuideBtn">📖 ご利用ガイド</button>
+        <button class="dropdown-item" id="openShortcutsBtn">⌨️ ショートカット一覧</button>
         <button class="dropdown-item" id="openAboutBtn">ℹ️ MF Viewerについて</button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item dropdown-item-danger" id="resetSettingsBtn">🗑️ 設定を初期化</button>
@@ -373,6 +403,14 @@
           <p>
             左上の「ファイル」メニューから「📁 フォルダを開く」を選ぶか、<br>
             見たいファイルをこの画面にドラッグ＆ドロップしてください。
+          </p>
+          <div class="empty-actions">
+            <button type="button" class="primary" id="emptyOpenFolderBtn">📁 フォルダを開く</button>
+            <button type="button" id="emptyOpenFilesBtn">📄 ファイルを開く</button>
+            <button type="button" id="emptyOpenGuideBtn">📖 ご利用ガイド</button>
+          </div>
+          <p class="empty-browser-note" id="emptyBrowserNote" style="display:none;">
+            ※ お使いのブラウザはフォルダの自動更新・復元に対応していません（<strong>Microsoft Edge / Google Chrome</strong> 推奨）。
           </p>
         </div>
       </div>
