@@ -8315,7 +8315,7 @@
       });
 
       if (state.diffRaw) {
-        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
         restoreOrMountCompareRightPane();
         return;
@@ -8638,7 +8638,7 @@
       });
 
       if (state.logRaw) {
-        el.currentTypeBadge.textContent = `${label} (RAW)`;
+        el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
         restoreOrMountCompareRightPane();
         return;
@@ -10189,8 +10189,9 @@
         `<tr><td class="ln">${idx + 1}</td><td class="lc">${lineHtml || ' '}</td></tr>`
       ).join('');
 
+      const isRawMode = !resetControls && targetEl === el.contentArea;
       targetEl.innerHTML = `
-        <div class="code-viewer ${wrapLines ? 'wrap' : ''}">
+        <div class="code-viewer${isRawMode ? ' is-raw' : ''}${wrapLines ? ' wrap' : ''}">
           <div class="code-viewer-wrap">
             <table class="code-table"><tbody>${rowsHtml}</tbody></table>
           </div>

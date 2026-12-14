@@ -805,6 +805,13 @@
     border: 1px solid var(--border);
     overflow: hidden;
   }
+  .code-viewer.is-raw {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .compare-right-body > .code-viewer.is-raw {
+    max-width: none;
+  }
   .code-viewer-wrap {
     overflow: auto;
     max-height: calc(100vh - 170px);
