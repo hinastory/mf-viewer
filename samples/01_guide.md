@@ -68,6 +68,7 @@
   * [D.2 Raw対応（シンタックスハイライトあり）](#d2-raw対応シンタックスハイライトあり)
   * [D.3 Raw対応（ハイライトなし・プレーンテキスト）](#d3-raw対応ハイライトなしプレーンテキスト)
   * [D.4 未対応（バイナリ・専用形式）](#d4-未対応バイナリ専用形式)
+  * [D.5 プレビュー対象外とするドキュメント形式の方針](#d5-プレビュー対象外とするドキュメント形式の方針)
 
 ## 1. コンセプト — AI時代に必要なビューアを目指して
 
@@ -596,7 +597,7 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 
 ### D.1 プレビューも含めた完全対応
 
-専用の整形プレビュー・検索・拡大縮小・表操作などに対応しており、必要に応じて Raw 表示や比較表示へ切り替えられる形式です（34 拡張子＋特殊ファイル）。
+専用の整形プレビュー・検索・拡大縮小・表操作などに対応しており、必要に応じて Raw 表示や比較表示へ切り替えられる形式です（36 拡張子＋特殊ファイル）。
 
 | カテゴリ | 対象拡張子・ファイル名 | 主な表示・機能 |
 | :--- | :--- | :--- |
@@ -604,7 +605,7 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 | **図表（Mermaid）** | `.mmd`, `.mermaid` | フローチャート・シーケンス図等の描画・クリック拡大・Raw 切替 |
 | **表データ** | `.csv`, `.tsv`, `datapackage.json` | 仮想スクロール・列絞り込み・並び替え・文字コード切替・複数シートタブ |
 | **構造化データ** | `.json`, `.jsonl` | 折りたたみツリー（JSONPath コピー）・テーブル表示・Raw 切替 |
-| **設定ファイル** | `.ini`, `.toml`, `.yaml`, `.yml` | セクション／配列テーブルの構造化プレビュー・絞り込み・Raw 切替 |
+| **設定ファイル** | `.ini`, `.toml`, `.yaml`, `.yml`, `.env`, `.env.*`, `.properties` | セクション／配列テーブルの構造化プレビュー・絞り込み・機密値マスク・Raw 切替 |
 | **Web・スタイル** | `.html`, `.htm`, `.xhtml`, `.xml`, `.xsl`, `.xslt` | 非実行 DOM ツリー・CSS セレクタ／XPath 検索・詳細パネル・Raw 切替 |
 | **CSS** | `.css`, `.scss`, `.less` | 構造化スタイルビューア・色見本表示・Raw 切替 |
 | **Diff / Patch** | `.diff`, `.patch` | ファイル別カード・Split（50%/50%・独立スクロール）／Unified 切替・ジャンプ・Raw 切替 |
@@ -614,7 +615,7 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 
 ### D.2 Raw対応（シンタックスハイライトあり）
 
-ソースコードや設定ファイルを、行番号・言語別のシンタックスハイライト付きで表示する形式です（109 拡張子＋特殊ファイル名・shebang 自動判定）。
+ソースコードや設定ファイルを、行番号・言語別のシンタックスハイライト付きで表示する形式です（107 拡張子＋特殊ファイル名・shebang 自動判定）。
 
 | カテゴリ | 対象拡張子・ファイル名 | 備考 |
 | :--- | :--- | :--- |
@@ -622,7 +623,7 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 | **汎用・システム・JVM** | `.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.cs`, `.java`, `.kt`, `.kts`, `.scala`, `.sc`, `.sbt`, `.groovy`, `.gradle`, `.go`, `.rs`, `.zig`, `.swift`, `.dart`, `.m`, `.mm`, `.pas`, `.dpr`, `.adb`, `.ads`, `.wat`, `.wast` | `Jenkinsfile`（Groovy）もファイル名で自動判定 |
 | **スクリプト・関数型・数値** | `.py`, `.pyi`, `.rb`, `.php`, `.pl`, `.pm`, `.lua`, `.r`, `.jl`, `.ex`, `.exs`, `.erl`, `.hrl`, `.hs`, `.lhs`, `.clj`, `.cljs`, `.cljc`, `.edn`, `.ml`, `.mli`, `.fs`, `.fsx`, `.fsi`, `.vb`, `.vbs`, `.vba`, `.bas`, `.sol` | Python / Ruby / PHP / Perl / Lua 等は shebang（`#!`）付き拡張子なしファイルも自動判定 |
 | **シェル・運用・DB** | `.sh`, `.bash`, `.zsh`, `.ps1`, `.psm1`, `.psd1`, `.bat`, `.cmd`, `.tcl`, `.exp`, `.awk`, `.sql`, `.pls`, `.pkb`, `.pks` | `.bashrc` / `.zshrc` / `.profile` / `.bash_profile` / `.zprofile` や `sh` / `awk` / `tcl` の shebang も自動判定 |
-| **設定・インフラ・ビルド** | `.conf`, `.cfg`, `.env`, `.properties`, `.tf`, `.tfvars`, `.hcl`, `.nginx`, `.apache`, `.nix`, `.cmake`, `.dockerfile`, `.makefile`, `.mk` | `.env.*` / `.editorconfig` / `.gitconfig` / `.gitmodules` / `nginx.conf` / `.htaccess` / `httpd.conf` / `apache2.conf` / `CMakeLists.txt` / `Dockerfile*` / `Makefile*` / `GNUmakefile` も自動判定 |
+| **設定・インフラ・ビルド** | `.conf`, `.cfg`, `.tf`, `.tfvars`, `.hcl`, `.nginx`, `.apache`, `.nix`, `.cmake`, `.dockerfile`, `.makefile`, `.mk` | `.editorconfig` / `.gitconfig` / `.gitmodules` / `nginx.conf` / `.htaccess` / `httpd.conf` / `apache2.conf` / `CMakeLists.txt` / `Dockerfile*` / `Makefile*` / `GNUmakefile` も自動判定 |
 | **組版・ドキュメント** | `.tex`, `.sty`, `.cls`, `.ltx`, `.adoc`, `.asciidoc`, `.rst` | LaTeX / AsciiDoc / reStructuredText をハイライト表示 |
 
 ※ 拡張子のないテキストファイルでも、先頭の内容から XML / HTML / JSON / INI / Markdown と判定された場合は対応プレビューまたはハイライトへ自動振り分けされます。
@@ -649,3 +650,11 @@ MF Viewer が対応しているファイル形式を、**「プレビューも�
 | **音声 / 動画** | `.mp3`, `.wav`, `.flac`, `.ogg`, `.aac`, `.m4a`, `.mp4`, `.mov`, `.avi`, `.mkv`, `.webm`, `.wmv`, `.flv` |
 | **デザイン専用形式** | `.psd`, `.ai`, `.sketch`, `.fig`, `.icns` |
 | **その他バイナリ** | 先頭 8 KB の検査で NUL バイト・制御文字超過・バイナリマジックバイトにより非テキストと判定されたファイル |
+
+### D.5 プレビュー対象外とするドキュメント形式の方針
+
+**AsciiDoc（`.adoc` / `.asciidoc`）、reStructuredText（`.rst`）、LaTeX（`.tex` / `.sty` / `.cls` / `.ltx`）** などのドキュメント・組版形式については、今後も **専用の整形プレビュー（HTML レンダリング）は実装せず、D.2 のシンタックスハイライト付き Raw 表示のみ** で対応する方針とします。
+
+* **Markdown 中心の設計思想**: MF Viewer は AI との情報蓄積・資料作成の標準フォーマットとして Markdown（GFM / Marp）を主軸に据えており、用途が競合する別ドキュメント形式の独自レンダラは持ちません。
+* **仕様規模と描画品質のトレードオフ**: これらの形式は独自ディレクティブやマクロ展開の仕様が巨大であり、軽量パーサでは不完全な再現にとどまる一方、本格的なレンダラを同梱すると単一 HTML の軽量性が損なわれます。
+* **安全性と非実行原則の維持**: 生 HTML パススルーやマクロ展開に伴うインジェクション・過剰な描画負荷のリスクを持ち込まず、安全な等幅ソース表示（行番号・検索・比較対応）に徹します。
