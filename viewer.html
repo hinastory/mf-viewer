@@ -7637,7 +7637,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card">
     <h3 class="modal-title">📖 ご利用ガイドを開く</h3>
     <p style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);">
-      ガイドを開くために <code>viewer.html</code> が含まれているフォルダ（<code>multi-viewer</code> 等）を指定してください。
+      ガイドを開くために <code>viewer.html</code> が含まれているフォルダ（<code>mf-viewer</code> 等）を指定してください。
     </p>
     <div class="modal-actions">
       <button id="guidePromptCancelBtn">キャンセル</button>
@@ -7660,7 +7660,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.27.20261215002218</div>
+    <div class="about-meta">Version 0.9.27.20261215004334</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -7753,7 +7753,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <input type="checkbox" id="folderSearchCatRenderChk" checked><span>レンダリング用</span>
         <span class="fs-opt-tip" role="tooltip">
           <span class="fs-tip-title">レンダリング用（主な拡張子）</span>
-          <span class="fs-tip-exts"><code>.html</code><code>.htm</code><code>.xhtml</code><code>.svg</code><code>.mmd</code><code>.mermaid</code><code>.css</code><code>.scss</code><code>.less</code><code>.tex</code><code>.srt</code><span class="fs-tip-more">など</span></span>
+          <span class="fs-tip-exts"><code>.html</code><code>.htm</code><code>.xhtml</code><code>.svg</code><code>.mmd</code><code>.mermaid</code><code>.css</code><code>.scss</code><code>.less</code><code>.tex</code><span class="fs-tip-more">など</span></span>
         </span>
       </label>
       <label class="fs-opt">
@@ -7964,7 +7964,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
             外部サーバーへ一切送信せずブラウザ内だけでレンダリングします。
           </p>
           <p>
-            上の「📁 フォルダを開く」から作業フォルダを選ぶか、<br>
+            左上の「ファイル」メニューから「📁 フォルダを開く」を選ぶか、<br>
             見たいファイルをこの画面にドラッグ＆ドロップしてください。
           </p>
         </div>
@@ -16144,7 +16144,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.27.20261215002218\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.27.20261215004334\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';

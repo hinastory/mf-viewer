@@ -299,12 +299,15 @@ def make_handler(root_real: Path, viewer_path: Path, bridge_path: Path, token: s
 
 def main():
     script_dir = Path(__file__).resolve().parent
+    default_bridge = script_dir / "server-bridge.js"
+    if not default_bridge.is_file():
+        default_bridge = script_dir.parent / "dev" / "libs" / "server-bridge.js"
     parser = argparse.ArgumentParser(description="MF Viewer 読み取り専用リモートブリッジサーバー")
     parser.add_argument("root", nargs="?", default=".", help="公開するフォルダ（デフォルト: .）")
     parser.add_argument("--name", required=True, help="メニューバーに表示するサーバー名（必須）")
     parser.add_argument("--port", type=int, default=8765, help="待受ポート（0で自動、デフォルト: 8765）")
     parser.add_argument("--viewer", type=Path, default=script_dir.parent / "viewer.html")
-    parser.add_argument("--bridge", type=Path, default=script_dir.parent / "dev" / "libs" / "server-bridge.js")
+    parser.add_argument("--bridge", type=Path, default=default_bridge)
     args = parser.parse_args()
 
     root_real = Path(os.path.realpath(args.root))

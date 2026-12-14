@@ -1,6 +1,6 @@
 # MF Viewer
 
-**MF Viewer（Multi-Format Viewer）** は、ブラウザ（Microsoft Edge / Chrome 等）で `viewer.html` を開くだけで、ローカルのドキュメント・スライド・図表・表データ・ソースコード・画像・PDFを閲覧できる、完全オフライン対応の単一HTMLビューアです。
+**MF Viewer（Multi-Format Viewer）** は、ブラウザ（Microsoft Edge / Google Chrome 推奨）で `viewer.html` を開くだけで、ローカルのドキュメント・スライド・図表・表データ・ソースコード・画像・PDFを閲覧できる、完全オフライン対応の単一HTMLビューアです。
 
 必要なライブラリはすべて `viewer.html` 内に埋め込まれているため、インストール作業や外部サーバーへのファイル送信は一切不要です。
 
@@ -8,8 +8,10 @@
 
 ## クイックスタート
 
-1. `viewer.html` をブラウザで開きます。
+1. `viewer.html` をブラウザ（**Microsoft Edge / Google Chrome** 推奨）で開きます。
 2. 上部メニューの **「ファイル」** からフォルダやファイルを開くか、画面へ直接ドラッグ＆ドロップします。
+
+> ※ Safari / Firefox 等でもファイルの閲覧は可能ですが、File System Access API 非対応のため、自動更新・最近使った/お気に入りフォルダの復元・単体起動時のガイド参照など一部機能が制限されます。
 
 ## 主な対応フォーマット
 
@@ -85,3 +87,8 @@ python3 server/mf-server.py /path/to/root --name dev-container --port 8765
 * **識別名（`--name` 必須）**: ヘッダーやブラウザのタブタイトルに表示するサーバー名です。どのコンテナ／環境を開いているか一目で判別できます。
 * **安全性の仕組み**: 読み取り専用（変更・削除操作なし）で `127.0.0.1` に限定して待ち受け、起動ごとに生成するトークン認証と `Host` / `Origin` 検証を行います。また、`root` 外へのアクセスや範囲外のシンボリックリンクは遮断されます。
 * **ローカル版との共存**: `viewer.html` 単体版はサーバー用コードを一切含まず従来通り完全オフラインで動作するため、ローカル版とポートフォワード経由のリモート版を別タブで同時に開いて使い分けられます。
+
+## 開発・ライセンス
+
+* **開発・ビルド手順**: [dev/DEVELOPMENT.md](./dev/DEVELOPMENT.md)
+* **ライセンス**: [LICENSE](./LICENSE)（MIT License） / [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)

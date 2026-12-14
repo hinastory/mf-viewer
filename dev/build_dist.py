@@ -23,6 +23,7 @@ import zipfile
 
 
 EXCLUDED_ROOT_FILES = {".gitignore"}
+EXTRA_MAPPED_FILES = {"dev/libs/server-bridge.js": "server/server-bridge.js"}
 
 
 def read_app_version(build_viewer_path: Path) -> str:
@@ -72,19 +73,24 @@ def should_include(rel_path: str) -> bool:
 def build_zip(repo_dir: Path, out_zip: Path, root_folder_name: str, files: list[str]) -> int:
     out_zip.parent.mkdir(parents=True, exist_ok=True)
     count = 0
+    entries: list[tuple[str, str]] = [(rel, rel) for rel in files]
+    for src_rel, dst_rel in EXTRA_MAPPED_FILES.items():
+        if (repo_dir / src_rel).is_file():
+            entries.append((src_rel, dst_rel))
+
     with zipfile.ZipFile(
         out_zip,
         mode="w",
         compression=zipfile.ZIP_DEFLATED,
         compresslevel=6,
     ) as zf:
-        for rel in files:
-            src_path = repo_dir / rel
+        for src_rel, dst_rel in entries:
+            src_path = repo_dir / src_rel
             if not src_path.is_file():
                 continue
 
             # macOS (NFD) -> NFC 正規化し、Windows/macOS 共通で文字化けしない UTF-8 パスにする
-            nfc_rel = unicodedata.normalize("NFC", rel)
+            nfc_rel = unicodedata.normalize("NFC", dst_rel)
             arcname = f"{root_folder_name}/{nfc_rel}" if root_folder_name else nfc_rel
 
             st = src_path.stat()
