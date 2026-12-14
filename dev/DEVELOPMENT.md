@@ -12,7 +12,7 @@
 | `README.md` | ユーザー向けの機能一覧・操作マニュアル（配布対象） |
 | `LICENSE` | MIT ライセンス（配布対象） |
 | `THIRD_PARTY_LICENSES.md` | 使用サードパーティ OSS のライセンス一覧・著作権表示（配布対象・ビルド時に `viewer.html` へ埋め込み） |
-| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `data/`（`metrics.csv`, `large_sample.csv`, `sample.tsv`, `schema.json`, `telemetry.jsonl`, `workbook/datapackage.json`）, `dom/`（`sample.html`, `sample-fragment.html`, `sample.xml`）, `others/`（`bin_test/`, `no_ext_txt/`, `sample.*`, `sample.patch`, `sample.log`）, `settings/`（`sample.ini`, `sample.toml`, `sample.yaml`）, `style/`（`sample_design_system.css`, `sample_dashboard.scss`, `sample_theme.less`）, `slides/`） |
+| `samples/` | 動作確認・体験用サンプル（配布対象：`01_guide.md`, `02_slide.md`, `03_architecture.mmd`, `04_version_control.md`, `assets/`, `catalog/`（高品質カタログ見本）, `data/`（`metrics.csv`, `large_sample.csv`, `sample.tsv`, `schema.json`, `telemetry.jsonl`, `workbook/datapackage.json`）, `dom/`（`sample.html`, `sample-fragment.html`, `sample.xml`）, `others/`（`bin_test/`, `no_ext_txt/`, `sample.*`, `sample.patch`, `sample.log`）, `settings/`（`sample.ini`, `sample.toml`, `sample.yaml`, `sample.env`, `sample.properties`）, `skills/marp-slide/`（`SKILL.md`, `references/`：MF Viewer向けMarp作成スキル）, `slides/`, `style/`（`sample_design_system.css`, `sample_dashboard.scss`, `sample_theme.less`）） |
 | `dev/eval/` | 機能検証用の評価サンプル（`overflow_test.md`, `md_style_test.md`, `md_style_test.css`） |
 | `dev/src/` | **ソース本体（正本）**。`template.html`（HTML骨格）、`css/`（`01-*.css`〜`06-*.css` の機能別スタイルシート）、`js/`（`01-*.js`〜`09-*.js` の機能別アプリケーションロジック） |
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合してルートの `viewer.html` を生成するビルドスクリプト（バージョン定義 `APP_VERSION` を含む） |
@@ -34,7 +34,7 @@
 3. **既存ショートカット・操作系の互換性を維持する**
    * 新しいキーバインドやボタンを追加する際は、既存のフォーカス管理（`#fileList` / `#contentArea` / 入力欄 / モーダル）および既存のショートカットと競合しないことを確認する。
 4. **ドキュメント・バージョニング**
-   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.25"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.25` → `0.9.26`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
+   * `dev/build_viewer.py` 先頭の `APP_VERSION`（現在 `"0.9.27"`）は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.27` → `0.9.28`）更新する（通常の改修や UI 変更ごとに自動で上げない）。仕様や操作方法が変わった場合は `README.md` と `dev/spec.md` を実態に合わせて更新する。
    * ビルド時に生成される `version_str = f"{APP_VERSION}.{datetime.now().strftime('%Y%m%d%H%M%S')}"` は、右上 `⋯` メニューの「ℹ️ MF Viewerについて」モーダル（`#aboutModal`）に表示される（メニューバーには表示しない）。
 5. **バージョン管理（`jj` 推奨・なければ `git`）**
    * このリポジトリは Git と `jj`（Jujutsu）を colocate 運用しているため、コミット・履歴操作は **`jj` の利用を推奨** する（環境によっては `/opt/homebrew/bin/jj` を参照）。コミット時は `jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークも合わせて更新する。
@@ -175,30 +175,26 @@ location.replace(location.href.split('#')[0]);
 
 ---
 
-## 5. セッション引き継ぎログ（2026-12-14・`v0.9.26` 時点）
+## 5. セッション引き継ぎログ（2026-12-15・`v0.9.27` 時点）
 
 ### 5.1 本セッションで完了した作業
-1. **設定ファイルビューアの `.env` / `.env.*` / `.properties` 対応と機密値マスク機能を追加（`04-files-find-history.js`, `07-viewers-and-compare.js`, `09-folder-search.js`, `03-viewers-and-compare.css`, `samples/settings/sample.{env,properties}`）**:
-   * `getExt()` で `.env` および `.env.*`（`.json`/`.yaml`/`.yml`/`.toml`/`.ini`/`.js`/`.ts`/`.md`/`.txt`/`.sh` を除く）を認識し、アイコンを `⚙️` に統一して `renderConfigView` および2画面比較右ペインへルーティング（`FS_EXT_CATEGORIES.doc` へ `properties` を追加）。
-   * `parseEnvWithComments()`（`export ` 接頭辞・クォート内 `#`・複数行クォート・インラインコメント対応）と `parsePropertiesWithComments()`（`#`/`!` コメント・`=`/`:`/空白区切り・`\` 行継続・`\uXXXX` 対応）を実装。
-   * `isSensitiveConfigEntry()` による機密値マスクを実装（デフォルトマスク表示、ツールバー全体トグル `🔒 機密マスク` / `🔓 マスク解除`、行ごとの `👁️`/`🙈` 切替、マスク中の絞り込み除外、`📋 JSONコピー` の `"[MASKED]"` 化、`openCellModal`/`openRowModal` のマスク保護）。検証用ダミーサンプル `samples/settings/sample.env`・`sample.properties` を追加。
-2. **ご利用ガイド 付録D の形式分類と方針整備（`samples/01_guide.md`）**:
-   * `D.5 プレビュー対象外とするドキュメント形式の方針` を新設し、`.adoc`/`.asciidoc`/`.rst`/`.tex` 等を今後もシンタックスハイライト付き Raw 専用とする設計方針を明記（目次リンクも追加）。`.env`/`.env.*`/`.properties` を `D.2` から `D.1` へ移動（`D.1`: 36拡張子＋特殊ファイル、`D.2`: 107拡張子）。
-3. **ナビゲーション・Marp ミニプレビュー・切り替えチラつき・バッジ表記の修正（`06-outline-and-marp.js`, `05-markdown-and-preview.js`, `04-files-find-history.js`, `07-viewers-and-compare.js`）**:
-   * `appendLinkSections()` で内部ジャンプ（`#anchor`）の重複判定を `${href}\0${label}` から `href` 単位へ統一し、`D.5` 末尾等に重複していた `付録A` の再出現を解消。
-   * ミニプレビューモーダル（`#presPreviewBadge`）の Marp バッジ表記を `MARP (${slidesRaw.length}枚)` から `'MARP'` へ簡素化。
-   * Marp ファイル切り替え時に `openFile()` 側で `state.customStyleEl` を先行削除しないよう改め、`renderMarkdownFile()` 内の `el.contentArea` 差し替え直前に `applyCustomStyle()` で同期置換することで、前スライドの文字が一瞬崩れてチラつく不具合を修正。
-   * `openFile()` で `badgeExtLabel` 算出時に `info.isMarp` を先に参照して初期表示から `'MARP'` が出るようにし（`MD` → `MARP` の瞬間変化を解消）、全ビューア（MD/MARP・MMD・CSV/TSV・JSON/JSONL・Config・DOM・Style）の `currentTypeBadge` から `(RAW)` 接尾辞を除去。
-4. **Raw・コードビューアの上下余白均等化と縦表示領域の拡大（`03-viewers-and-compare.css`）**:
-   * `.content-scroll:has(> .code-viewer)` を縦方向フレックスコンテナ（`padding: 14px 24px; overflow: hidden;`）、`.content-scroll > .code-viewer` を `flex: 0 1 auto; max-height: 100%;`、`.content-scroll > .code-viewer > .code-viewer-wrap` を `flex: 1 1 auto; max-height: none;` とし、通常表示・`file-view-mode` いずれでも上下の隙間を `14px` 均等にしつつ縦方向の表示領域を最大化。
-5. **ドキュメント更新・パッチバージョンアップ（`v0.9.25` → `v0.9.26`）**:
-   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.26"` に更新し、`README.md`・`samples/01_guide.md`・`dev/spec.md`・`dev/DEVELOPMENT.md` を最新化して `viewer.html` を再ビルド（`node --check` 通過）。
+1. **MF Viewer 向け Marp スライド作成スキルを新規作成・調整（`samples/skills/marp-slide/SKILL.md`, `references/{theme-discovery,diagrams-and-svg,page-editing}.md`）**:
+   * クロスプラットフォーム（Mac/Windows）およびマルチ AI（Gemini・Claude 等）で利用可能な Agent Skill として構築し、環境側のインストール済みスキルとも同期。
+   * **保存先確認・要件ヒアリング**: 自由記述から要件を抽出し、接続フォルダ配下（深い階層含む）の `slides` フォルダを自動探索して利用可否を選択式で確認（未存在・却下時は希望パスを文章で確認）。枚数・図解密度・Confidential 有無・作成場所を選択式優先の 8 項目で確認し、未回答時のフォールバック（所属・氏名・日時・Confidential は空欄、その他は自動推論）を定義。
+   * **構成ルールと構成案承認**: 表紙（常時必須）、目次（5枚以上で必須）、まとめ（7枚以上で必須）、セクション区切り（10枚以上で推奨）、エグゼクティブサマリー（決裁承認目的なら必須／情報共有・定例報告・勉強会なら不要、明示指示を最優先）を規定し、4列構成表（`ページ番号` | `タイトル` | `概要` | `図の有無`）の承認後に本作成へ進むフローを確立。
+   * **テーマ検出と非破壊カスタムテーマ（`my-*`）**: `theme/*.css` / `themes/*.css` の `/* @theme ... */` を動的検出し、既定を `organization-green`（無ければ組み込み `gaia`）に設定。既存テーマへの変更要望時は元ファイルを改変せず `<slide-dir>/theme/my-<base>.css` に複製・編集するルールを追加。
+   * **図解・レイアウト・ファクトチェック・局所編集**: `bg right:38%` 用 SVG の `viewBox="0 0 365 540"`（下部 `36px` 余白でページ番号被り回避）、1ページ目のみ `Confidential` バッジ表示（`.marp-slide.class-cover::after`）、作成前のグラウンディング／ファクトチェック実施とチャットでの検証結果報告（架空創作等はスキップ可）、およびページ番号指定の局所編集手順を整備。
+2. **テスト用スライドの削除・ドキュメント反映・パッチバージョンアップ（`v0.9.26` → `v0.9.27`）**:
+   * 動作確認用に作成した `欧州都市の治安悪化と対策/` を削除し、作業ツリーをクリーン化。
+   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.27"` に更新し、`README.md`・`dev/DEVELOPMENT.md` を更新のうえ `viewer.html` を再ビルド（`node --check` 通過）。
 
 ### 5.2 次セッションへの引き継ぎ・確認事項
-* **今回修正分（`v0.9.26`）の実ブラウザ目視確認**:
+* **`marp-slide` スキルの実運用テスト**:
+  1. 新規セッションで `marp-slide` を使い、`slides` フォルダ選択式確認・構成案承認・グラウンディング結果報告・`bg right:38%` SVG（下部切れなし）・`my-*` 派生テーマ作成が一通り意図通り動作することを確認する。
+* **`v0.9.26` 修正分の実ブラウザ目視確認（前セッションからの継続）**:
   1. **設定ファイル（`samples/settings/sample.env`, `samples/settings/sample.properties`）**: テーブル表示・コメント表示・機密値マスク（行別 `👁️`/`🙈`、一括解除、検索除外、`JSONコピー` 時の `[MASKED]` 出力、詳細モーダルでのマスク維持）および2画面比較・全文検索が正常に動作すること。
-  2. **ナビゲーション・Marp 切り替え・バッジ表示**: `01_guide.md` の `📌 内部ジャンプ` 末尾に `付録A` が重複しないこと、ミニプレビューの Marp バッジが `MARP`（枚数なし）になっていること、Marp ファイル同士を切り替えた際に前スライド文字チラつきとバッジ `MD` → `MARP` 変化が起きないこと、および全ビューアの Raw 表示で `(RAW)` 接尾辞が出ないこと。
+  2. **ナビゲーション・Marp 切り替え・バッジ表示**: `01_guide.md` の `📌 内部ジャンプ` 末尾に `付録A` が重複しないこと、ミニプレビューの Marp バッジが `MARP` になっていること、Marp ファイル同士を切り替えた際に前スライド文字チラつきとバッジ `MD` → `MARP` 変化が起きないこと、および全ビューアの Raw 表示で `(RAW)` 接尾辞が出ないこと。
   3. **Raw・コードビューアの余白と高さ**: `README.md` の Raw 表示や各種ソースコード表示で上下の隙間が `14px` 均等かつ縦方向に広く表示されること（`📄 ファイル表示` 切り替え時も同様）。
-* **継続の目視確認・任意作業**:
-  * 配布用 ZIP が必要な場合は `python3 dev/build_dist.py` を実行して `dist/mf-viewer-v0.9.26.zip` を作成する（今回は未生成）。
+* **継続の任意作業**:
+  * 配布用 ZIP が必要な場合は `python3 dev/build_dist.py` を実行して `dist/mf-viewer-v0.9.27.zip` を作成する（今回は未生成）。
   * `v0.9.24`〜`v0.9.25` で追加された `.diff`/`.patch`・`.log`・`.xsl`/`.xslt`・`.gitignore` 対応の「👁️ 全ファイル表示」・CSP/サニタイズのブラウザ動作確認も必要に応じて合わせて実施する。
