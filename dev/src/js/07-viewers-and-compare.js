@@ -1606,7 +1606,7 @@
       container.appendChild(tableWrap);
     }
 
-    function renderJsonTableBody() {
+    function renderJsonTableBody(targetOrigIdx = null) {
       if (!tableInit) initJsonTable();
       if (!tableTbody || !tableTheadRow) return;
 
@@ -1654,11 +1654,28 @@
         filterCountEl.textContent = '';
       }
 
-      tableWrap.scrollTop = 0;
+      let nextScrollTop = 0;
+      if (targetOrigIdx !== null && targetOrigIdx >= 0) {
+        if (vs && !rawQ && tableSortCol === null) {
+          const curInfo = vs.getLineCountInfo();
+          const total = Math.max(1, curInfo.count);
+          const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
+          nextScrollTop = calcVirtualJumpScrollTop(targetOrigIdx, vh, total, TABLE_ROW_H, MAX_VIRTUAL_H);
+        } else if (tableFilteredRows.length > 0) {
+          let pos = tableFilteredRows.findIndex(r => r.origIdx === targetOrigIdx);
+          if (pos < 0) pos = tableFilteredRows.findIndex(r => r.origIdx >= targetOrigIdx);
+          if (pos < 0) pos = 0;
+          nextScrollTop = pos * TABLE_ROW_H;
+        }
+      }
+      tableWrap.scrollTop = nextScrollTop;
       lastTableStart = -1;
       lastTableEnd = -1;
       renderVisibleTableRows();
       requestAnimationFrame(() => {
+        if (nextScrollTop > 0 && Math.abs(tableWrap.scrollTop - nextScrollTop) > 2) {
+          tableWrap.scrollTop = nextScrollTop;
+        }
         lastTableStart = -1;
         renderVisibleTableRows();
       });
@@ -1827,12 +1844,63 @@
       }
     }
 
-    function applyJsonFilter(rawQuery) {
+    function getCurrentTableTopOrigIdx() {
+      if (!tableWrap) return 0;
+      const rawQ = (filterInput.value || '').trim();
+      if (vs && !rawQ && tableSortCol === null) {
+        const viewH = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
+        const total = Math.max(1, vs.getLineCountInfo().count);
+        const layout = computeVirtualWindowLayout(tableWrap.scrollTop, viewH, total, TABLE_ROW_H, TABLE_OVERSCAN, MAX_VIRTUAL_H);
+        return layout.firstVis;
+      }
+      if (!tableFilteredRows.length) return 0;
+      const firstVis = Math.max(0, Math.min(tableFilteredRows.length - 1, Math.floor(tableWrap.scrollTop / TABLE_ROW_H)));
+      return tableFilteredRows[firstVis]?.origIdx ?? 0;
+    }
+
+    function getCurrentTreeTopOrigIdx() {
+      const fallback = vs ? Math.max(0, vs.state.startLine - 1) : 0;
+      const childrenWrap = rootNode ? rootNode.querySelector(':scope > .json-children') : null;
+      if (!childrenWrap) return fallback;
+      const treeTop = treeBody.getBoundingClientRect().top + 2;
+      const nodes = Array.from(childrenWrap.children).filter(el => el.classList.contains('json-node') && el.style.display !== 'none');
+      if (!nodes.length) return fallback;
+      let lo = 0;
+      let hi = nodes.length - 1;
+      let ans = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (nodes[mid].getBoundingClientRect().bottom > treeTop) {
+          ans = mid;
+          hi = mid - 1;
+        } else {
+          lo = mid + 1;
+        }
+      }
+      return nodes[ans]._origIdx != null ? nodes[ans]._origIdx : fallback;
+    }
+
+    function scrollTreeToOrigIdx(targetOrigIdx) {
+      if (targetOrigIdx === null || targetOrigIdx < 0) return;
+      const baseIdx = vs ? (vs.state.startLine - 1) : 0;
+      const winLen = vs ? winData.length : (Array.isArray(data) ? data.length : 1);
+      const localIdx = Math.max(0, Math.min(Math.max(0, winLen - 1), targetOrigIdx - baseIdx));
+      if (rootNode && typeof rootNode._ensureCount === 'function') rootNode._ensureCount(localIdx + 1);
+      requestAnimationFrame(() => {
+        const childrenWrap = rootNode ? rootNode.querySelector(':scope > .json-children') : null;
+        const targetNode = childrenWrap ? childrenWrap.children[localIdx] : null;
+        if (targetNode && targetNode.classList.contains('json-node')) {
+          targetNode.scrollIntoView({ block: 'start' });
+        }
+      });
+    }
+
+    function applyJsonFilter(rawQuery, syncOrigIdx = null) {
       const q = (rawQuery || '').trim();
       filterClearBtn.style.display = q ? 'inline-flex' : 'none';
       if (viewMode === 'table') {
         if (!q && savedCollapseMap) applyTreeFilter('');
-        renderJsonTableBody();
+        renderJsonTableBody(syncOrigIdx);
       } else {
         applyTreeFilter(rawQuery);
       }
@@ -1840,6 +1908,10 @@
 
     function setJsonViewMode(nextMode) {
       if (!canTable || nextMode === viewMode) return;
+      const prevMode = viewMode;
+      const syncOrigIdx = container.isConnected
+        ? (prevMode === 'table' ? getCurrentTableTopOrigIdx() : getCurrentTreeTopOrigIdx())
+        : null;
       viewMode = nextMode;
       const isTable = viewMode === 'table';
       treeViewBtn.classList.toggle('active', !isTable);
@@ -1854,13 +1926,14 @@
         initJsonTable();
         tableWrap.style.display = 'block';
         if (!options.isRightPane) state.csvPrintApi = jsonTablePrintApi;
-        applyJsonFilter(filterInput.value);
+        applyJsonFilter(filterInput.value, syncOrigIdx);
       } else {
         if (tableWrap) tableWrap.style.display = 'none';
         clearSortBtn.style.display = 'none';
         if (!options.isRightPane) state.csvPrintApi = null;
         if (vs) rebuildTreeFromWindow();
         applyJsonFilter(filterInput.value);
+        if (!filterInput.value.trim() && syncOrigIdx !== null) scrollTreeToOrigIdx(syncOrigIdx);
       }
     }
 
@@ -2041,6 +2114,7 @@
     const dispArrayKey = (ctx.isArrayItem && ctx.jsonlLineNum != null) ? ctx.jsonlLineNum : key;
     node.className = 'json-node';
     node._depth = depth;
+    node._origIdx = ctx.isArrayItem ? (ctx.jsonlLineNum != null ? (ctx.jsonlLineNum - 1) : (typeof key === 'number' ? key : null)) : null;
     node._searchKey = key !== null ? (ctx.isArrayItem ? `[${dispArrayKey}]` : String(key)) : '';
     node._searchPath = nodePath;
 
