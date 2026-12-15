@@ -166,6 +166,11 @@
       background: #f1f5f9 !important;
       color: #0f172a !important;
     }
+    .md-body pre code,
+    .md-body pre code.hljs {
+      background: transparent !important;
+      color: inherit !important;
+    }
     .md-body table {
       break-inside: auto;
     }
