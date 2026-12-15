@@ -7839,8 +7839,8 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     }
     .print-marp-slide-item {
       box-sizing: border-box !important;
-      width: 960px;
-      height: 540px;
+      width: 100vw;
+      height: 100vh;
       padding: 0;
       margin: 0;
       overflow: hidden;
@@ -7859,8 +7859,9 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       max-width: none !important;
       aspect-ratio: auto !important;
       box-sizing: border-box !important;
+      margin: 0 !important;
       transform-origin: top left !important;
-      transform: none !important;
+      transform: scale(calc(100vw / 960px)) !important;
       overflow: hidden !important;
       border-radius: 0 !important;
       box-shadow: none !important;
@@ -8247,7 +8248,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.28.20261215130422</div>
+    <div class="about-meta">Version 0.9.28.20261215130602</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16872,7 +16873,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.28.20261215130422\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.28.20261215130602\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';

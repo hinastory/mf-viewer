@@ -199,8 +199,8 @@
     }
     .print-marp-slide-item {
       box-sizing: border-box !important;
-      width: 960px;
-      height: 540px;
+      width: 100vw;
+      height: 100vh;
       padding: 0;
       margin: 0;
       overflow: hidden;
@@ -219,8 +219,9 @@
       max-width: none !important;
       aspect-ratio: auto !important;
       box-sizing: border-box !important;
+      margin: 0 !important;
       transform-origin: top left !important;
-      transform: none !important;
+      transform: scale(calc(100vw / 960px)) !important;
       overflow: hidden !important;
       border-radius: 0 !important;
       box-shadow: none !important;
