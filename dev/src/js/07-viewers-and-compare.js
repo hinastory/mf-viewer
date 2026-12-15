@@ -1003,7 +1003,7 @@
     copyPrettyBtn.textContent = '📋 整形コピー';
     copyPrettyBtn.title = '整形済みJSONをクリップボードにコピー';
     copyPrettyBtn.onclick = () => {
-      const pretty = JSON.stringify(data, null, 2);
+      const pretty = JSON.stringify(vs ? winData : data, null, 2);
       copyTextWithBtnFeedback(pretty, copyPrettyBtn, '✅ コピー済み');
     };
 
@@ -1103,15 +1103,35 @@
     expandAllBtn.onclick = () => setTreeDepth(Infinity);
     collapseAllBtn.onclick = () => setTreeDepth(1);
 
-    const rootNode = buildJsonNode(null, data, 0, {
-      parentPath: '$',
-      isArrayItem: false,
-      onHoverPath: (p) => {
-        pathVal.dataset.path = p;
-        pathVal.textContent = p;
-      }
-    });
-    treeBody.appendChild(rootNode);
+    const vs = options.virtualSession || null;
+    let winData = data;
+    let vsFetchSeq = 0;
+    let vsIsFetching = false;
+    let vsSeekTimer = null;
+    const MAX_VIRTUAL_H = 400000;
+
+    let rootNode = null;
+    let lastTreeWindowKey = '';
+    const getTreeWindowKey = () => (vs ? `${vs.state.startByte}:${vs.state.endByte}` : 'static');
+    function rebuildTreeFromWindow(force = false) {
+      const winKey = getTreeWindowKey();
+      if (!force && lastTreeWindowKey === winKey && rootNode) return;
+      lastTreeWindowKey = winKey;
+      savedCollapseMap = null;
+      const treeData = vs ? winData : data;
+      const jsonlBase = isJsonl ? (vs ? vs.state.startLine : 1) : null;
+      rootNode = buildJsonNode(null, treeData, 0, {
+        parentPath: '$',
+        isArrayItem: false,
+        jsonlLineBase: jsonlBase,
+        onHoverPath: (p) => {
+          pathVal.dataset.path = p;
+          pathVal.textContent = p;
+        }
+      });
+      treeBody.replaceChildren(rootNode);
+    }
+    rebuildTreeFromWindow(true);
 
     let tableWrap = null;
     let tableEl = null;
@@ -1127,12 +1147,6 @@
     let lastTableEnd = -1;
     const TABLE_ROW_H = 31;
     const TABLE_OVERSCAN = 15;
-    const vs = options.virtualSession || null;
-    let winData = data;
-    let vsFetchSeq = 0;
-    let vsIsFetching = false;
-    let vsSeekTimer = null;
-    const MAX_VIRTUAL_H = 400000;
 
     function syncVirtualBanner() {
       if (!vs) return;
@@ -1845,6 +1859,7 @@
         if (tableWrap) tableWrap.style.display = 'none';
         clearSortBtn.style.display = 'none';
         if (!options.isRightPane) state.csvPrintApi = null;
+        if (vs) rebuildTreeFromWindow();
         applyJsonFilter(filterInput.value);
       }
     }
@@ -1896,8 +1911,11 @@
             refreshVirtualWindow();
             tableWrap.scrollTop = 0;
             renderVisibleTableRows();
-          } else if (options.onRedraw) {
-            options.onRedraw();
+          } else {
+            refreshVirtualWindow();
+            rebuildTreeFromWindow(true);
+            if (filterInput.value) applyTreeFilter(filterInput.value);
+            treeBody.scrollTop = 0;
           }
         },
         async jumpLine(lineNum, onProgress) {
@@ -1914,8 +1932,19 @@
             const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
             tableWrap.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, total, TABLE_ROW_H, MAX_VIRTUAL_H);
             renderVisibleTableRows();
-          } else if (options.onRedraw) {
-            options.onRedraw();
+          } else {
+            filterInput.value = '';
+            refreshVirtualWindow();
+            rebuildTreeFromWindow(true);
+            const localIdx = Math.max(0, res.actualLine - vs.state.startLine);
+            if (rootNode && typeof rootNode._ensureCount === 'function') rootNode._ensureCount(localIdx + 1);
+            const childrenWrap = rootNode ? rootNode.querySelector(':scope > .json-children') : null;
+            const targetNode = childrenWrap ? childrenWrap.children[localIdx] : null;
+            if (targetNode && targetNode.classList.contains('json-node')) {
+              targetNode.scrollIntoView({ block: 'center' });
+            } else {
+              treeBody.scrollTop = 0;
+            }
           }
         },
         async jumpTail(onProgress) {
@@ -1929,8 +1958,12 @@
             const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
             tableWrap.scrollTop = calcVirtualJumpScrollTop(total, vh, total, TABLE_ROW_H, MAX_VIRTUAL_H);
             renderVisibleTableRows();
-          } else if (options.onRedraw) {
-            options.onRedraw();
+          } else {
+            refreshVirtualWindow();
+            rebuildTreeFromWindow(true);
+            if (filterInput.value) applyTreeFilter(filterInput.value);
+            if (rootNode && typeof rootNode._ensureChildren === 'function') rootNode._ensureChildren(true);
+            treeBody.scrollTop = treeBody.scrollHeight;
           }
         }
       };
@@ -2005,9 +2038,10 @@
       : formatJsonChildPath(ctx.parentPath || '$', key, !!ctx.isArrayItem);
 
     const node = document.createElement('div');
+    const dispArrayKey = (ctx.isArrayItem && ctx.jsonlLineNum != null) ? ctx.jsonlLineNum : key;
     node.className = 'json-node';
     node._depth = depth;
-    node._searchKey = key !== null ? (ctx.isArrayItem ? `[${key}]` : String(key)) : '';
+    node._searchKey = key !== null ? (ctx.isArrayItem ? `[${dispArrayKey}]` : String(key)) : '';
     node._searchPath = nodePath;
 
     const row = document.createElement('div');
@@ -2020,7 +2054,7 @@
     }
 
     const keyHtml = ctx.isArrayItem
-      ? `<span class="json-index">[${escapeHtml(String(key))}]</span>: `
+      ? `<span class="json-index">[${escapeHtml(String(dispArrayKey))}]</span>: `
       : (key !== null ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '');
 
     const actions = document.createElement('span');
@@ -2127,6 +2161,7 @@
         frag.appendChild(buildJsonNode(k, v, depth + 1, {
           parentPath: nodePath,
           isArrayItem: isArrItem,
+          jsonlLineNum: (depth === 0 && isArrItem && ctx.jsonlLineBase != null) ? (ctx.jsonlLineBase + k) : null,
           onHoverPath: ctx.onHoverPath
         }));
       }
@@ -2188,6 +2223,14 @@
     node._setCollapsed = setCollapsed;
     node._isCollapsed = () => collapsed;
     node._ensureChildren = ensureChildren;
+    node._ensureCount = (targetCount) => {
+      if (!childrenBuilt) {
+        childrenBuilt = true;
+        appendChunk(Math.max(CHUNK_SIZE, targetCount));
+      } else if (renderedCount < targetCount) {
+        appendChunk(targetCount - renderedCount);
+      }
+    };
     row.classList.add('json-row-expandable');
     let downX = 0;
     let downY = 0;
