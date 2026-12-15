@@ -8108,7 +8108,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261216051800</div>
+    <div class="about-meta">Version 0.9.29.20261216053013</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16736,7 +16736,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261216051800\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261216053013\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -25889,59 +25889,83 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return isXml ? node.nodeName : node.nodeName.toLowerCase();
     }
 
-    function buildElementCssSegment(elNode) {
-      const tag = escapeCssIdent(getNodeTagName(elNode));
-      const idVal = elNode.getAttribute && elNode.getAttribute('id');
-      if (idVal && !/\s/.test(idVal)) {
-        return `${tag}#${escapeCssIdent(idVal)}`;
-      }
-      const parent = elNode.parentNode;
-      if (parent && parent.children) {
-        const sameTagSiblings = Array.from(parent.children).filter(c => getNodeTagName(c) === getNodeTagName(elNode));
-        if (sameTagSiblings.length > 1) {
-          const idx = sameTagSiblings.indexOf(elNode) + 1;
-          return `${tag}:nth-of-type(${idx})`;
+    function buildChildPathSegments(rawChildren) {
+      const elTotals = new Map();
+      let commentTotal = 0;
+      let textTotal = 0;
+      const piTotals = new Map();
+
+      for (let i = 0; i < rawChildren.length; i++) {
+        const c = rawChildren[i];
+        const nt = c.nodeType;
+        if (nt === Node.ELEMENT_NODE) {
+          const name = getNodeTagName(c);
+          elTotals.set(name, (elTotals.get(name) || 0) + 1);
+        } else if (nt === Node.COMMENT_NODE) {
+          commentTotal++;
+        } else if (nt === Node.TEXT_NODE || nt === Node.CDATA_SECTION_NODE) {
+          textTotal++;
+        } else if (nt === Node.PROCESSING_INSTRUCTION_NODE) {
+          const target = c.target || '';
+          piTotals.set(target, (piTotals.get(target) || 0) + 1);
         }
       }
-      return tag;
-    }
 
-    function buildXPathSegment(node, parentEl) {
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        const name = getNodeTagName(node);
-        const siblings = parentEl
-          ? Array.from(parentEl.childNodes).filter(c => c.nodeType === Node.ELEMENT_NODE && getNodeTagName(c) === name)
-          : [node];
-        if (siblings.length > 1) {
-          return `${name}[${siblings.indexOf(node) + 1}]`;
+      const elSeen = new Map();
+      let commentSeen = 0;
+      let textSeen = 0;
+      const piSeen = new Map();
+      const segMap = new Map();
+
+      for (let i = 0; i < rawChildren.length; i++) {
+        const c = rawChildren[i];
+        const nt = c.nodeType;
+        if (nt === Node.ELEMENT_NODE) {
+          const name = getNodeTagName(c);
+          const idx = (elSeen.get(name) || 0) + 1;
+          elSeen.set(name, idx);
+          const total = elTotals.get(name) || 1;
+          const xpathSeg = total > 1 ? `${name}[${idx}]` : name;
+          const escTag = escapeCssIdent(name);
+          const idVal = c.getAttribute && c.getAttribute('id');
+          let cssSeg;
+          if (idVal && !/\s/.test(idVal)) {
+            cssSeg = `${escTag}#${escapeCssIdent(idVal)}`;
+          } else if (total > 1) {
+            cssSeg = `${escTag}:nth-of-type(${idx})`;
+          } else {
+            cssSeg = escTag;
+          }
+          segMap.set(c, { cssSeg, xpathSeg });
+        } else if (nt === Node.COMMENT_NODE) {
+          commentSeen++;
+          segMap.set(c, {
+            cssSeg: '',
+            xpathSeg: commentTotal > 1 ? `comment()[${commentSeen}]` : 'comment()'
+          });
+        } else if (nt === Node.TEXT_NODE || nt === Node.CDATA_SECTION_NODE) {
+          textSeen++;
+          segMap.set(c, {
+            cssSeg: '',
+            xpathSeg: textTotal > 1 ? `text()[${textSeen}]` : 'text()'
+          });
+        } else if (nt === Node.PROCESSING_INSTRUCTION_NODE) {
+          const target = c.target || '';
+          const idx = (piSeen.get(target) || 0) + 1;
+          piSeen.set(target, idx);
+          const total = piTotals.get(target) || 1;
+          segMap.set(c, {
+            cssSeg: '',
+            xpathSeg: total > 1
+              ? `processing-instruction('${target}')[${idx}]`
+              : `processing-instruction('${target}')`
+          });
         }
-        return name;
       }
-      if (node.nodeType === Node.COMMENT_NODE) {
-        const siblings = parentEl
-          ? Array.from(parentEl.childNodes).filter(c => c.nodeType === Node.COMMENT_NODE)
-          : [node];
-        return siblings.length > 1 ? `comment()[${siblings.indexOf(node) + 1}]` : 'comment()';
-      }
-      if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) {
-        const siblings = parentEl
-          ? Array.from(parentEl.childNodes).filter(c => c.nodeType === Node.TEXT_NODE || c.nodeType === Node.CDATA_SECTION_NODE)
-          : [node];
-        return siblings.length > 1 ? `text()[${siblings.indexOf(node) + 1}]` : 'text()';
-      }
-      if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
-        const target = node.target || '';
-        const siblings = parentEl
-          ? Array.from(parentEl.childNodes).filter(c => c.nodeType === Node.PROCESSING_INSTRUCTION_NODE && c.target === target)
-          : [node];
-        return siblings.length > 1
-          ? `processing-instruction('${target}')[${siblings.indexOf(node) + 1}]`
-          : `processing-instruction('${target}')`;
-      }
-      return '';
+      return segMap;
     }
 
-    function convertNode(node, depth, parentCss, parentXPath, parentEl) {
+    function convertNode(node, depth, parentCss, parentXPath, parentEl, segInfo) {
       if (node.nodeType === Node.ELEMENT_NODE) {
         if (isXml && node.localName === 'parsererror' && error) return null;
         stats.elements++;
@@ -25968,12 +25992,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           namespaces.set(node.prefix, node.namespaceURI);
         }
 
-        const segCss = buildElementCssSegment(node);
+        const segCss = segInfo ? segInfo.cssSeg : escapeCssIdent(tagName);
         const cssPath = parentCss ? `${parentCss} > ${segCss}` : segCss;
-        const segXPath = buildXPathSegment(node, parentEl);
+        const segXPath = segInfo ? segInfo.xpathSeg : tagName;
         const xpath = `${parentXPath}/${segXPath}`;
 
         const rawChildren = Array.from(node.childNodes || []);
+        const childSegMap = rawChildren.length > 0 ? buildChildPathSegments(rawChildren) : null;
         const keepWs = shouldKeepWhitespaceText(node);
         const meaningfulRaw = rawChildren.filter(ch => {
           if (ch.nodeType === Node.TEXT_NODE) {
@@ -25993,17 +26018,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             inlineText = tVal;
             stats.textNodes++;
           } else {
-            const childItem = convertNode(meaningfulRaw[0], depth + 1, cssPath, xpath, node);
+            const childItem = convertNode(meaningfulRaw[0], depth + 1, cssPath, xpath, node, childSegMap ? childSegMap.get(meaningfulRaw[0]) : null);
             if (childItem) children.push(childItem);
           }
         } else {
           for (const ch of meaningfulRaw) {
-            const childItem = convertNode(ch, depth + 1, cssPath, xpath, node);
+            const childItem = convertNode(ch, depth + 1, cssPath, xpath, node, childSegMap ? childSegMap.get(ch) : null);
             if (childItem) children.push(childItem);
           }
         }
 
-        const attrSearch = attrs.map(a => `${a.name}="${a.value}"`).join(' ');
+        const attrSearch = attrs.map(a => `${a.name}="${a.value.length > 200 ? a.value.slice(0, 200) : a.value}"`).join(' ');
         const item = {
           id: nextId++,
           kind: 'element',
@@ -26014,7 +26039,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           namespaceURI: node.namespaceURI || '',
           attrs,
           inlineText,
-          text: inlineText !== null ? inlineText : (node.textContent || ''),
+          text: inlineText !== null ? inlineText : null,
           children,
           depth,
           cssPath,
@@ -26036,7 +26061,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         stats.textNodes++;
         stats.totalNodes++;
         if (depth > stats.maxDepth) stats.maxDepth = depth;
-        const xpath = `${parentXPath}/${buildXPathSegment(node, parentEl)}`;
+        const xpath = `${parentXPath}/${segInfo ? segInfo.xpathSeg : 'text()'}`;
         const item = {
           id: nextId++,
           kind: 'text',
@@ -26057,7 +26082,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         stats.totalNodes++;
         if (depth > stats.maxDepth) stats.maxDepth = depth;
         const val = node.nodeValue || '';
-        const xpath = `${parentXPath}/${buildXPathSegment(node, parentEl)}`;
+        const xpath = `${parentXPath}/${segInfo ? segInfo.xpathSeg : 'comment()'}`;
         const item = {
           id: nextId++,
           kind: 'comment',
@@ -26078,7 +26103,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         stats.totalNodes++;
         if (depth > stats.maxDepth) stats.maxDepth = depth;
         const val = node.nodeValue || '';
-        const xpath = `${parentXPath}/${buildXPathSegment(node, parentEl)}`;
+        const xpath = `${parentXPath}/${segInfo ? segInfo.xpathSeg : 'text()'}`;
         const item = {
           id: nextId++,
           kind: 'cdata',
@@ -26099,7 +26124,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         if (depth > stats.maxDepth) stats.maxDepth = depth;
         const target = node.target || '';
         const data = node.data || '';
-        const xpath = `${parentXPath}/${buildXPathSegment(node, parentEl)}`;
+        const xpath = `${parentXPath}/${segInfo ? segInfo.xpathSeg : `processing-instruction('${target}')`}`;
         const item = {
           id: nextId++,
           kind: 'pi',
@@ -26157,8 +26182,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     const rootParentEl = isFragment ? queryRoot : doc;
+    const rootSegMap = rootChildNodes.length > 0 ? buildChildPathSegments(rootChildNodes) : null;
     for (const ch of rootChildNodes) {
-      const converted = convertNode(ch, 0, '', '', rootParentEl);
+      const converted = convertNode(ch, 0, '', '', rootParentEl, rootSegMap ? rootSegMap.get(ch) : null);
       if (converted) roots.push(converted);
     }
 
@@ -26184,32 +26210,76 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     };
   }
 
-  function formatDomItemPretty(item, isXml, indent = 0) {
+  function getDomItemText(item) {
+    if (!item) return '';
+    if (item.kind !== 'element') return item.text || '';
+    if (item.inlineText !== null) return item.inlineText;
+    if (item.text !== null && item.text !== undefined) return item.text;
+    return (item.domNode && item.domNode.textContent) || '';
+  }
+
+  function formatDomItemPretty(item, isXml, indent = 0, limits = null) {
     const pad = '  '.repeat(indent);
     if (!item) return '';
-    if (item.kind === 'xmldecl' || item.kind === 'doctype') return `${pad}${item.text}`;
-    if (item.kind === 'pi') return `${pad}<?${item.target}${item.text ? ' ' + item.text : ''}?>`;
-    if (item.kind === 'comment') return `${pad}<!--${item.text}-->`;
-    if (item.kind === 'cdata') return `${pad}<![CDATA[${item.text}]]>`;
-    if (item.kind === 'text') return `${pad}${isXml ? escapeXmlTextVal(item.text) : item.text}`;
+    if (limits) {
+      if (limits.truncated || limits.nodes >= limits.maxNodes || limits.chars >= limits.maxChars) {
+        limits.truncated = true;
+        return '';
+      }
+      limits.nodes++;
+    }
+    const emit = (s) => {
+      if (limits) {
+        if (limits.chars + s.length > limits.maxChars) {
+          const remain = Math.max(0, limits.maxChars - limits.chars);
+          limits.chars = limits.maxChars;
+          limits.truncated = true;
+          return s.slice(0, remain);
+        }
+        limits.chars += s.length;
+      }
+      return s;
+    };
+    if (item.kind === 'xmldecl' || item.kind === 'doctype') return emit(`${pad}${item.text}`);
+    if (item.kind === 'pi') return emit(`${pad}<?${item.target}${item.text ? ' ' + item.text : ''}?>`);
+    if (item.kind === 'comment') return emit(`${pad}<!--${item.text}-->`);
+    if (item.kind === 'cdata') return emit(`${pad}<![CDATA[${item.text}]]>`);
+    if (item.kind === 'text') return emit(`${pad}${isXml ? escapeXmlTextVal(item.text) : item.text}`);
     if (item.kind === 'element') {
       const attrStr = item.attrs.length
         ? ' ' + item.attrs.map(a => `${a.name}="${escapeXmlAttrVal(a.value)}"`).join(' ')
         : '';
-      if (item.isVoid) return `${pad}<${item.tagName}${attrStr}>`;
+      if (item.isVoid) return emit(`${pad}<${item.tagName}${attrStr}>`);
       if (item.inlineText !== null) {
         const bodyTxt = isXml ? escapeXmlTextVal(item.inlineText) : item.inlineText;
-        return `${pad}<${item.tagName}${attrStr}>${bodyTxt}</${item.tagName}>`;
+        return emit(`${pad}<${item.tagName}${attrStr}>${bodyTxt}</${item.tagName}>`);
       }
       if (!item.children.length) {
-        return isXml
+        return emit(isXml
           ? `${pad}<${item.tagName}${attrStr} />`
-          : `${pad}<${item.tagName}${attrStr}></${item.tagName}>`;
+          : `${pad}<${item.tagName}${attrStr}></${item.tagName}>`);
       }
-      const inner = item.children.map(ch => formatDomItemPretty(ch, isXml, indent + 1)).join('\n');
-      return `${pad}<${item.tagName}${attrStr}>\n${inner}\n${pad}</${item.tagName}>`;
+      const openLine = emit(`${pad}<${item.tagName}${attrStr}>`);
+      if (limits && limits.truncated) return openLine;
+      const childLines = [];
+      for (let i = 0; i < item.children.length; i++) {
+        const part = formatDomItemPretty(item.children[i], isXml, indent + 1, limits);
+        if (part) childLines.push(part);
+        if (limits && limits.truncated) break;
+      }
+      if (limits && limits.truncated) {
+        return childLines.length ? `${openLine}\n${childLines.join('\n')}` : openLine;
+      }
+      const inner = childLines.join('\n');
+      return `${openLine}\n${inner}\n${emit(`${pad}</${item.tagName}>`)}`;
     }
     return '';
+  }
+
+  function formatDomItemPrettyPreview(item, isXml, maxChars = 40000, maxNodes = 600) {
+    const limits = { maxChars, maxNodes, chars: 0, nodes: 0, truncated: false };
+    const text = formatDomItemPretty(item, isXml, 0, limits);
+    return { text, truncated: limits.truncated };
   }
 
   function buildDomContainer(parsed, options = {}) {
@@ -26644,8 +26714,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
 
       // 4. Text / Value content
-      const textVal = (item.text || '').trim();
+      const rawItemText = getDomItemText(item);
+      const textVal = rawItemText.trim();
       if (textVal && item.kind !== 'doctype' && item.kind !== 'xmldecl') {
+        const TEXT_PREVIEW_LIMIT = 30000;
+        const isTextLong = rawItemText.length > TEXT_PREVIEW_LIMIT;
         const txtSec = document.createElement('div');
         txtSec.className = 'dom-insp-sec';
         const txtHead = document.createElement('div');
@@ -26657,18 +26730,31 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         txtCopy.type = 'button';
         txtCopy.className = 'json-act-btn';
         txtCopy.textContent = 'コピー';
-        txtCopy.onclick = () => copyTextWithBtnFeedback(item.text, txtCopy);
+        txtCopy.onclick = () => copyTextWithBtnFeedback(rawItemText, txtCopy);
         txtHead.append(txtTitle, txtCopy);
         const pre = document.createElement('pre');
         pre.className = 'dom-insp-pre';
-        pre.textContent = item.text;
+        if (isTextLong) {
+          pre.textContent = `${rawItemText.slice(0, TEXT_PREVIEW_LIMIT)}\n\n… (省略: 全 ${rawItemText.length.toLocaleString()} 文字中 先頭 ${TEXT_PREVIEW_LIMIT.toLocaleString()} 文字を表示)`;
+          const showAllBtn = document.createElement('button');
+          showAllBtn.type = 'button';
+          showAllBtn.className = 'json-act-btn';
+          showAllBtn.textContent = '全文表示';
+          showAllBtn.onclick = () => {
+            pre.textContent = rawItemText;
+            showAllBtn.remove();
+          };
+          txtHead.insertBefore(showAllBtn, txtCopy);
+        } else {
+          pre.textContent = rawItemText;
+        }
         txtSec.append(txtHead, pre);
         inspBody.appendChild(txtSec);
       }
 
       // 5. Formatted Source (outerHTML / outerXML)
-      const srcText = formatDomItemPretty(item, parsed.isXml, 0);
-      if (srcText) {
+      const srcPreview = formatDomItemPrettyPreview(item, parsed.isXml, 40000, 600);
+      if (srcPreview.text) {
         const srcSec = document.createElement('div');
         srcSec.className = 'dom-insp-sec';
         const srcHead = document.createElement('div');
@@ -26680,11 +26766,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         srcCopy.type = 'button';
         srcCopy.className = 'json-act-btn';
         srcCopy.textContent = 'コピー';
-        srcCopy.onclick = () => copyTextWithBtnFeedback(srcText, srcCopy);
+        srcCopy.onclick = () => copyTextWithBtnFeedback(formatDomItemPretty(item, parsed.isXml, 0), srcCopy);
         srcHead.append(srcTitle, srcCopy);
         const pre = document.createElement('pre');
         pre.className = 'dom-insp-pre dom-insp-src';
-        pre.textContent = srcText;
+        if (srcPreview.truncated) {
+          pre.textContent = `${srcPreview.text}\n<!-- … (サイズが大きいため先頭部分のみ表示しています。全文は右上の「コピー」から取得できます) -->`;
+        } else {
+          pre.textContent = srcPreview.text;
+        }
         srcSec.append(srcHead, pre);
         inspBody.appendChild(srcSec);
       }
@@ -26712,7 +26802,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const displayVal = a.value.length > 80 ? `${a.value.slice(0, 80)}…` : a.value;
         return ` <span class="dom-attr-name">${escapeHtml(a.name)}</span><span class="dom-punct">=</span><span class="${valCls}">"${escapeHtml(displayVal)}"</span>`;
       }).join('');
-      const compactHtml = `<span class="dom-attrs-compact" title="${escapeHtml(attrs.map(a => `${a.name}="${a.value}"`).join(' '))}">${attrs.length}属性</span>`;
+      const titleSummary = attrs.slice(0, 20).map(a => `${a.name}="${a.value.length > 120 ? a.value.slice(0, 120) + '…' : a.value}"`).join(' ');
+      const compactHtml = `<span class="dom-attrs-compact" title="${escapeHtml(titleSummary)}">${attrs.length}属性</span>`;
       return `<span class="dom-attrs-full">${fullHtml}</span>${compactHtml}`;
     }
 
@@ -26758,16 +26849,24 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     function attachClampedText(mainEl, text, clsName, prefixHtml = '', suffixHtml = '') {
+      const PREVIEW_LIMIT = 1500;
       const isLong = text.length > 160 || text.includes('\n');
-      mainEl.innerHTML = `${prefixHtml}<span class="${clsName}${isLong ? ' dom-str-clamped' : ''}">${escapeHtml(text)}</span>${suffixHtml}`;
+      const isHuge = text.length > PREVIEW_LIMIT;
+      const initialText = isHuge ? `${text.slice(0, PREVIEW_LIMIT)}… (全 ${text.length.toLocaleString()} 文字)` : text;
+      mainEl.innerHTML = `${prefixHtml}<span class="${clsName}${isLong ? ' dom-str-clamped' : ''}">${escapeHtml(initialText)}</span>${suffixHtml}`;
       if (isLong) {
         const target = mainEl.querySelector(`.${clsName}`);
         const moreBtn = document.createElement('button');
         moreBtn.type = 'button';
         moreBtn.className = 'json-str-toggle';
         moreBtn.textContent = '全文';
+        let fullLoaded = !isHuge;
         moreBtn.onclick = (e) => {
           e.stopPropagation();
+          if (!fullLoaded) {
+            target.textContent = text;
+            fullLoaded = true;
+          }
           const clamped = target.classList.toggle('dom-str-clamped');
           moreBtn.textContent = clamped ? '全文' : '折りたたむ';
         };
@@ -31938,6 +32037,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function highlightCodeLines(text, lang) {
+    if (text.length > 512 * 1024) {
+      return escapeHtml(text).split(/\r?\n/);
+    }
     if (lang === 'markdown') return highlightMarkdownText(text);
     if (lang === 'mermaid') return highlightMermaidText(text);
     if (lang === 'csv' || lang === 'tsv') return highlightCsvText(text, lang === 'tsv');
@@ -31979,17 +32081,55 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       addSubbarMenuBtn(wrapBtn);
 
       const lines = highlightCodeLines(text, lang);
-      const rowsHtml = lines.map((lineHtml, idx) =>
-        `<tr><td class="ln">${idx + 1}</td><td class="lc">${lineHtml || ' '}</td></tr>`
-      ).join('');
+      const CHUNK_SIZE = 2000;
+      let renderedCount = 0;
 
       targetEl.innerHTML = `
         <div class="code-viewer${wrapLines ? ' wrap' : ''}">
           <div class="code-viewer-wrap">
-            <table class="code-table"><tbody>${rowsHtml}</tbody></table>
+            <table class="code-table"><tbody></tbody></table>
           </div>
         </div>
       `;
+      const wrapEl = targetEl.querySelector('.code-viewer-wrap');
+      const tbodyEl = targetEl.querySelector('.code-table tbody');
+      let moreRowEl = null;
+
+      const appendLinesChunk = (limit = CHUNK_SIZE) => {
+        if (moreRowEl) {
+          moreRowEl.remove();
+          moreRowEl = null;
+        }
+        const nextEnd = Math.min(lines.length, renderedCount + limit);
+        const parts = [];
+        for (let i = renderedCount; i < nextEnd; i++) {
+          parts.push(`<tr><td class="ln">${i + 1}</td><td class="lc">${lines[i] || ' '}</td></tr>`);
+        }
+        renderedCount = nextEnd;
+        tbodyEl.insertAdjacentHTML('beforeend', parts.join(''));
+
+        if (renderedCount < lines.length) {
+          const remain = lines.length - renderedCount;
+          moreRowEl = document.createElement('div');
+          moreRowEl.className = 'json-more-row';
+          const infoSpan = document.createElement('span');
+          infoSpan.textContent = `残り ${remain.toLocaleString()} 行（全 ${lines.length.toLocaleString()} 行）`;
+          const nextBtn = document.createElement('button');
+          nextBtn.type = 'button';
+          nextBtn.className = 'json-more-btn';
+          nextBtn.textContent = `+${Math.min(CHUNK_SIZE, remain).toLocaleString()} 行を表示`;
+          nextBtn.onclick = () => appendLinesChunk(CHUNK_SIZE);
+          const allBtn = document.createElement('button');
+          allBtn.type = 'button';
+          allBtn.className = 'json-more-btn';
+          allBtn.textContent = 'すべて表示';
+          allBtn.onclick = () => appendLinesChunk(lines.length - renderedCount);
+          moreRowEl.append(infoSpan, nextBtn, allBtn);
+          wrapEl.appendChild(moreRowEl);
+        }
+      };
+
+      appendLinesChunk(CHUNK_SIZE);
       if (targetEl === el.contentArea) restoreOrMountCompareRightPane();
     };
     draw();
