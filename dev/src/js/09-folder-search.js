@@ -156,10 +156,91 @@
     if (FS_EXT_CATEGORIES.data.has(ext)) return 'data';
     return 'lang';
   }
-  const FS_MAX_FILE_BYTES = 5 * 1024 * 1024;
+  const FS_CHUNK_SCAN_BYTES = 4 * 1024 * 1024;
+  const FS_MD_MAX_SCAN_BYTES = 16 * 1024 * 1024;
+  const FS_PREVIEW_EXCERPT_THRESHOLD = 2 * 1024 * 1024;
+  const FS_PREVIEW_EXCERPT_RADIUS = 100;
   const FS_MAX_MATCHES_PER_FILE = 200;
   const FS_MAX_TOTAL_MATCHES = 5000;
   const FS_CONCURRENCY = 6;
+
+  function getFolderSearchScanLimit(info) {
+    const isMd = info && (info.ext === 'md' || info.ext === 'markdown');
+    return isMd ? FS_MD_MAX_SCAN_BYTES : FS_CHUNK_SCAN_BYTES;
+  }
+
+  function formatScanMb(bytes) {
+    if (bytes >= 1024 * 1024) {
+      const mb = bytes / (1024 * 1024);
+      return `${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10}MB`;
+    }
+    return `${Math.max(1, Math.round(bytes / 1024))}KB`;
+  }
+
+  async function readFolderSearchScanText(file, limitBytes) {
+    if (file.size <= limitBytes) {
+      return { text: await file.text(), partial: false, scannedBytes: file.size };
+    }
+    const buf = await file.slice(0, limitBytes).arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    let cut = u8.length;
+    for (let i = u8.length - 1; i >= 0; i--) {
+      if (u8[i] === 0x0A) { cut = i + 1; break; }
+    }
+    const sliceU8 = cut > 0 ? u8.subarray(0, cut) : u8;
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(sliceU8);
+    return { text, partial: true, scannedBytes: sliceU8.length };
+  }
+
+  async function readPreviewExcerpt(file, targetLine, radius = FS_PREVIEW_EXCERPT_RADIUS) {
+    const target = Math.max(1, Number(targetLine) || 1);
+    const startLine = Math.max(1, target - radius);
+    const endLine = target + radius;
+    const decoder = new TextDecoder('utf-8', { fatal: false });
+    const chunkBytes = FS_CHUNK_SCAN_BYTES;
+    let offset = 0;
+    let lineNo = 1;
+    let carry = new Uint8Array(0);
+    const collected = [];
+    while (offset < file.size) {
+      const nextEnd = Math.min(file.size, offset + chunkBytes);
+      const u8 = new Uint8Array(await file.slice(offset, nextEnd).arrayBuffer());
+      const isEof = nextEnd >= file.size;
+      const combined = carry.length ? (() => { const c = new Uint8Array(carry.length + u8.length); c.set(carry, 0); c.set(u8, carry.length); return c; })() : u8;
+      let proc = combined;
+      if (!isEof) {
+        let lastNl = -1;
+        for (let i = combined.length - 1; i >= 0; i--) {
+          if (combined[i] === 0x0A) { lastNl = i; break; }
+        }
+        if (lastNl === -1) {
+          carry = combined;
+          offset = nextEnd;
+          continue;
+        }
+        proc = combined.subarray(0, lastNl + 1);
+        carry = combined.slice(lastNl + 1);
+      } else {
+        carry = new Uint8Array(0);
+      }
+      const text = decoder.decode(proc);
+      const lines = text.split('\n');
+      if (!isEof && lines.length && lines[lines.length - 1] === '') lines.pop();
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lineNo++;
+        const s = lines[i].endsWith('\r') ? lines[i].slice(0, -1) : lines[i];
+        if (ln >= startLine && ln <= endLine) collected.push(s);
+        if (ln > endLine) break;
+      }
+      if (lineNo > endLine) break;
+      offset = nextEnd;
+    }
+    return {
+      text: collected.join('\n'),
+      startLine,
+      endLine: startLine + Math.max(0, collected.length - 1)
+    };
+  }
   const FS_STORAGE_KEYS = {
     gitignore: 'mv_fs_gitignore',
     caseSensitive: 'mv_fs_case',
@@ -446,12 +527,46 @@
       el.folderSearchPreviewBadge.style.display = '';
       el.folderSearchPreviewBadge.textContent = info.isMarp ? 'MARP' : (isMd ? 'MD' : ext.toUpperCase());
     }
+    const isLargePreview = !!(info.file && info.file.size > FS_PREVIEW_EXCERPT_THRESHOLD);
     if (el.folderSearchPreviewModeBtn) {
-      el.folderSearchPreviewModeBtn.style.display = isMd ? '' : 'none';
+      el.folderSearchPreviewModeBtn.style.display = (isMd && !isLargePreview) ? '' : 'none';
       const rendered = !!state.folderSearch.previewRendered;
       el.folderSearchPreviewModeBtn.textContent = rendered ? '📝 Raw表示' : '✨ プレビュー';
       el.folderSearchPreviewModeBtn.classList.toggle('active', rendered);
       el.folderSearchPreviewModeBtn.title = rendered ? 'Raw表示に切り替え' : 'レンダリング済みプレビューに切り替え';
+    }
+
+    const query = el.folderSearchInput ? el.folderSearchInput.value : '';
+    const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+
+    if (isLargePreview) {
+      clearFolderSearchPreviewStyle();
+      const excerpt = await readPreviewExcerpt(info.file, targetLine);
+      if (previewSeq !== state.folderSearch.previewSeq) return;
+      const lang = extToLang[ext] || 'plaintext';
+      const lines = highlightCodeLines(excerpt.text, lang);
+      const rowsHtml = lines.map((lineHtml, idx) => {
+        const ln = excerpt.startLine + idx;
+        const activeCls = (targetLine && ln === targetLine) ? ' class="fs-line-active"' : '';
+        return `<tr data-line="${ln}"${activeCls}><td class="ln">${ln}</td><td class="lc">${lineHtml || ' '}</td></tr>`;
+      }).join('');
+      el.folderSearchPreviewBody.innerHTML = `
+        <div class="fs-excerpt-banner">⚡ 大容量ファイル（${formatScanMb(info.file.size)}）のため ${excerpt.startLine.toLocaleString()}〜${excerpt.endLine.toLocaleString()} 行目のみ抜粋表示しています（全体閲覧は「メイン画面で開く」を使用）</div>
+        <div class="code-viewer wrap">
+          <div class="code-viewer-wrap">
+            <table class="code-table"><tbody>${rowsHtml}</tbody></table>
+          </div>
+        </div>
+      `;
+      const tbody = el.folderSearchPreviewBody.querySelector('.code-table tbody');
+      if (tbody && query) {
+        highlightDomMatches(tbody, parseFolderSearchQuery(query).allPositiveTerms, caseSensitive);
+      }
+      if (targetLine) {
+        const row = el.folderSearchPreviewBody.querySelector(`tr[data-line="${targetLine}"]`);
+        if (row) row.scrollIntoView({ block: 'center', behavior: 'auto' });
+      }
+      return;
     }
 
     let rawText = state.folderSearch.textCache.get(path);
@@ -460,9 +575,6 @@
       if (previewSeq !== state.folderSearch.previewSeq) return;
       state.folderSearch.textCache.set(path, rawText);
     }
-
-    const query = el.folderSearchInput ? el.folderSearchInput.value : '';
-    const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
 
     if (isMd && state.folderSearch.previewRendered) {
       const { meta, body } = parseFrontmatter(rawText);
@@ -705,14 +817,22 @@
     });
   }
 
-  function renderFolderSearchResults(results) {
+  function renderFolderSearchResults(results, partialFiles = []) {
     if (!el.folderSearchResults) return;
-    if (!results.length) {
+    if (!results.length && !partialFiles.length) {
       el.folderSearchResults.innerHTML = '<div class="fs-empty-hint">一致する結果が見つかりませんでした。</div>';
       resetFolderSearchPreview();
       return;
     }
     const frag = document.createDocumentFragment();
+    if (!results.length) {
+      const empty = document.createElement('div');
+      empty.className = 'fs-empty-hint';
+      empty.style.padding = '18px 14px';
+      empty.textContent = 'スキャン範囲内で一致する結果は見つかりませんでした。';
+      frag.appendChild(empty);
+      resetFolderSearchPreview();
+    }
     for (const fileRes of results) {
       const group = document.createElement('div');
       group.className = 'fs-file-group';
@@ -762,6 +882,46 @@
       group.appendChild(matchesEl);
       frag.appendChild(group);
     }
+    if (partialFiles.length) {
+      const box = document.createElement('details');
+      box.className = 'fs-partial-box';
+      box.open = true;
+      const hdr = document.createElement('summary');
+      hdr.className = 'fs-partial-hdr';
+      hdr.textContent = `⚠️ 一部のみ検索したファイル（スキャン上限超過: ${partialFiles.length} 件）`;
+      const note = document.createElement('div');
+      note.className = 'fs-partial-note';
+      note.textContent = '通常ファイルは先頭 4MB、Markdown/Marp は先頭 16MB まで検索しました。後半を含めて検索するにはファイルをクリックして開き、Ctrl/Cmd + F を使用してください。';
+      const list = document.createElement('div');
+      list.className = 'fs-partial-list';
+      for (const pf of partialFiles) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fs-partial-item';
+        btn.title = `${pf.path} をメイン画面で開く`;
+        const hitBadge = pf.matchCount > 0 ? ` · ${pf.matchCount}${pf.truncated ? '+' : ''}件一致` : '';
+        btn.innerHTML = `<span class="fs-partial-path">📄 ${escapeHtml(pf.path)}</span><span class="fs-partial-meta">${formatScanMb(pf.scannedBytes)} / ${formatScanMb(pf.totalBytes)}${hitBadge}</span>`;
+        btn.addEventListener('click', async () => {
+          const rawQuery = el.folderSearchInput ? el.folderSearchInput.value : '';
+          const parsed = parseFolderSearchQuery(rawQuery);
+          const findTerm = parsed.allPositiveTerms[0] || rawQuery;
+          const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+          closeFolderSearchModal();
+          await openFile(pf.path);
+          if (findTerm) {
+            state.findQuery = findTerm;
+            state.findCase = caseSensitive;
+            if (el.findInput) el.findInput.value = findTerm;
+            if (el.findCaseBtn) el.findCaseBtn.classList.toggle('active', caseSensitive);
+            if (!state.virtualFindApi) runDocumentFind(false);
+            else state.virtualFindApi.redraw();
+          }
+        });
+        list.appendChild(btn);
+      }
+      box.append(hdr, note, list);
+      frag.appendChild(box);
+    }
     el.folderSearchResults.innerHTML = '';
     el.folderSearchResults.appendChild(frag);
   }
@@ -800,16 +960,12 @@
     };
 
     const candidates = [];
-    let skippedBigOrIgnored = 0;
+    let ignoredCount = 0;
     for (const [path, info] of state.files.entries()) {
       if (!info.supported || FS_BINARY_EXTS.has(info.ext)) continue;
       if (!enabledCats[getFolderSearchCategory(info.ext)]) continue;
       if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
-        skippedBigOrIgnored++;
-        continue;
-      }
-      if (info.file && info.file.size > FS_MAX_FILE_BYTES) {
-        skippedBigOrIgnored++;
+        ignoredCount++;
         continue;
       }
       candidates.push({ path, info });
@@ -827,6 +983,7 @@
     }
 
     const foundFiles = [];
+    const partialFiles = [];
     let processed = 0;
     let totalMatches = 0;
     let cursorIdx = 0;
@@ -841,7 +998,9 @@
         const myIdx = cursorIdx++;
         const { path, info } = candidates[myIdx];
         try {
-          const text = await info.file.text();
+          const limitBytes = getFolderSearchScanLimit(info);
+          const scanRes = await readFolderSearchScanText(info.file, limitBytes);
+          const text = scanRes.text;
           if (seq !== state.folderSearch.seq) return;
           if (text.slice(0, 4096).includes('\u0000')) {
             processed++;
@@ -901,8 +1060,13 @@
               break;
             }
           }
+          if (scanRes.partial) {
+            partialFiles.push({ path, scannedBytes: scanRes.scannedBytes, totalBytes: info.file.size, matchCount: fileMatches.length, truncated });
+          }
           if (fileMatches.length) {
-            state.folderSearch.textCache.set(path, text);
+            if (!scanRes.partial && info.file.size <= FS_PREVIEW_EXCERPT_THRESHOLD) {
+              state.folderSearch.textCache.set(path, text);
+            }
             foundFiles.push({ path, matches: fileMatches, truncated });
           }
         } catch (_) {}
@@ -928,15 +1092,17 @@
     if (el.folderSearchProgressWrap) el.folderSearchProgressWrap.style.display = 'none';
 
     foundFiles.sort((a, b) => a.path.localeCompare(b.path, 'ja'));
+    partialFiles.sort((a, b) => a.path.localeCompare(b.path, 'ja'));
     state.folderSearch.results = foundFiles;
 
     if (el.folderSearchStatus) {
       const capSuffix = capped ? ' (上限到達)' : '';
-      const skipSuffix = skippedBigOrIgnored > 0 ? ` / 除外 ${skippedBigOrIgnored}` : '';
-      el.folderSearchStatus.textContent = `${foundFiles.length} ファイル・${totalMatches} 件一致 (対象 ${candidates.length} ファイル${skipSuffix})${capSuffix}`;
+      const ignoreSuffix = ignoredCount > 0 ? ` / .gitignore除外 ${ignoredCount}` : '';
+      const partialSuffix = partialFiles.length > 0 ? ` / 一部のみ ${partialFiles.length}` : '';
+      el.folderSearchStatus.textContent = `${foundFiles.length} ファイル・${totalMatches} 件一致 (対象 ${candidates.length} ファイル${ignoreSuffix}${partialSuffix})${capSuffix}`;
     }
 
-    renderFolderSearchResults(foundFiles);
+    renderFolderSearchResults(foundFiles, partialFiles);
     if (foundFiles.length && foundFiles[0].matches.length) {
       const firstPath = foundFiles[0].path;
       const firstLine = foundFiles[0].matches[0].line;
@@ -1054,6 +1220,7 @@
   if (el.folderSearchOpenMainBtn) {
     el.folderSearchOpenMainBtn.addEventListener('click', async () => {
       const targetPath = state.folderSearch.selectedPath;
+      const targetLine = state.folderSearch.selectedLine;
       if (!targetPath) return;
       const rawQuery = el.folderSearchInput ? el.folderSearchInput.value : '';
       const parsed = parseFolderSearchQuery(rawQuery);
@@ -1061,12 +1228,30 @@
       const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
       closeFolderSearchModal();
       await openFile(targetPath);
+      if (targetLine && state.virtualFindApi && el.contentArea) {
+        let navRef = null;
+        const all = el.contentArea.children;
+        for (let i = 0; i < all.length; i++) {
+          if (all[i]._virtualNav) { navRef = all[i]._virtualNav; break; }
+        }
+        if (!navRef) {
+          const found = el.contentArea.querySelector('.csv-container, .json-container, .log-container, .code-viewer');
+          if (found && found._virtualNav) navRef = found._virtualNav;
+        }
+        if (navRef && typeof navRef.jumpLine === 'function') {
+          await navRef.jumpLine(targetLine);
+        }
+      }
       if (findTerm) {
         state.findQuery = findTerm;
         state.findCase = caseSensitive;
         if (el.findInput) el.findInput.value = findTerm;
         if (el.findCaseBtn) el.findCaseBtn.classList.toggle('active', caseSensitive);
-        runDocumentFind(false);
+        if (!state.virtualFindApi) {
+          runDocumentFind(false);
+        } else {
+          state.virtualFindApi.redraw();
+        }
       }
     });
   }
