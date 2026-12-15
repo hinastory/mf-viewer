@@ -162,6 +162,35 @@
     return true;
   }
 
+  function normalizeCrLfBytes(bytes) {
+    if (!bytes || bytes.byteLength === 0) return bytes;
+    let hasCrLf = false;
+    for (let i = 0; i < bytes.byteLength - 1; i++) {
+      if (bytes[i] === 0x0d && bytes[i + 1] === 0x0a) {
+        hasCrLf = true;
+        break;
+      }
+    }
+    if (!hasCrLf) return bytes;
+    const out = new Uint8Array(bytes.byteLength);
+    let j = 0;
+    for (let i = 0; i < bytes.byteLength; i++) {
+      if (bytes[i] === 0x0d && i + 1 < bytes.byteLength && bytes[i + 1] === 0x0a) continue;
+      out[j++] = bytes[i];
+    }
+    return out.subarray(0, j);
+  }
+
+  function vcsContentEqual(a, b) {
+    if (bytesEqual(a, b)) return true;
+    if (!a || !b) return false;
+    const isText = typeof isLikelyTextBytes === 'function'
+      ? (isLikelyTextBytes(a.subarray(0, 8192)) && isLikelyTextBytes(b.subarray(0, 8192)))
+      : false;
+    if (!isText) return false;
+    return bytesEqual(normalizeCrLfBytes(a), normalizeCrLfBytes(b));
+  }
+
   async function openPastVersion(commit, path) {
     if (!state.vcs || !state.vcs.reader) return;
     const fileObj = await state.vcs.reader.readFileAtCommit(commit.oid, path);
@@ -702,7 +731,7 @@
       ]);
       headBytes = headObj ? headObj.bytes : null;
       const workBytes = new Uint8Array(workBuf);
-      isHeadDirty = headBytes ? !bytesEqual(headBytes, workBytes) : true;
+      isHeadDirty = headBytes ? !vcsContentEqual(headBytes, workBytes) : true;
       const diffOldOid = state.vcsMode?.type === 'diff' ? state.vcsMode.oldOid : null;
       const diffNewOid = state.vcsMode?.type === 'diff' ? state.vcsMode.newOid : null;
       const isDiffNewWorktree = state.vcsMode?.type === 'diff' && !!state.vcsMode.newIsWorktree;
