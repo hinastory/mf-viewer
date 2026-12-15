@@ -6,3 +6,11 @@ Desktop.ini
 *~
 __pycache__/
 dist/
+
+# Large evaluation / test data
+dev/eval/large_*
+dev/eval/*.csv
+dev/eval/*.tsv
+dev/eval/*.log
+dev/eval/*.jsonl
+
