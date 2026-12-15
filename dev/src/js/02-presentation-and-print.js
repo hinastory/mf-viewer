@@ -549,15 +549,17 @@
     });
   }
 
-  function syncPrintPageStyle(isMarpSingle) {
+  function syncPrintPageStyle(mode) {
     let st = document.getElementById('mfPrintPageStyle');
-    if (isMarpSingle) {
+    if (mode === 'marp-single' || mode === 'md-doc') {
       if (!st) {
         st = document.createElement('style');
         st.id = 'mfPrintPageStyle';
         document.head.appendChild(st);
       }
-      st.textContent = '@page { size: 254mm 142.875mm; margin: 0; }';
+      st.textContent = mode === 'marp-single'
+        ? '@page { size: 254mm 142.875mm; margin: 0; }'
+        : '@page { size: A4 portrait; margin: 14mm 15mm; }';
     } else if (st) {
       st.textContent = '';
     }
@@ -565,7 +567,8 @@
 
   function preparePrintHeader() {
     const isMarpSingle = !!(state.activeMarpSlides && !state.slideGrid && !state.mdShowRaw);
-    syncPrintPageStyle(isMarpSingle);
+    const isMdDoc = !!(!isMarpSingle && !state.mdShowRaw && el.contentArea && el.contentArea.querySelector('.md-body'));
+    syncPrintPageStyle(isMarpSingle ? 'marp-single' : (isMdDoc ? 'md-doc' : 'default'));
     if (!el.printDocHeader) return;
     const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
     const hideHeader = isMarpView || (state.activeDocPrintHeader === false && !state.mdShowRaw);
@@ -692,7 +695,7 @@
   }
 
   function cleanupAfterPrint() {
-    syncPrintPageStyle(false);
+    syncPrintPageStyle('default');
     document.body.classList.remove('print-no-header');
     if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
       state.csvPrintApi.restoreAfterPrint();

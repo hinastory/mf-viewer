@@ -7760,8 +7760,8 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       border-radius: 0 !important;
       background: #ffffff !important;
       color: #0f172a !important;
-      font-size: 13px !important;
-      line-height: 1.65 !important;
+      font-size: 14px !important;
+      line-height: 1.75 !important;
     }
     .md-body h1,
     .md-body h2,
@@ -7792,9 +7792,9 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       display: none !important;
     }
     .md-body pre {
-      background: #f8fafc !important;
-      color: #0f172a !important;
-      border: 1px solid #cbd5e1 !important;
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155 !important;
       white-space: pre-wrap !important;
       word-break: break-word !important;
       overflow: visible !important;
@@ -8222,7 +8222,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.28.20261215132432</div>
+    <div class="about-meta">Version 0.9.28.20261215133209</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16318,15 +16318,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
-  function syncPrintPageStyle(isMarpSingle) {
+  function syncPrintPageStyle(mode) {
     let st = document.getElementById('mfPrintPageStyle');
-    if (isMarpSingle) {
+    if (mode === 'marp-single' || mode === 'md-doc') {
       if (!st) {
         st = document.createElement('style');
         st.id = 'mfPrintPageStyle';
         document.head.appendChild(st);
       }
-      st.textContent = '@page { size: 254mm 142.875mm; margin: 0; }';
+      st.textContent = mode === 'marp-single'
+        ? '@page { size: 254mm 142.875mm; margin: 0; }'
+        : '@page { size: A4 portrait; margin: 14mm 15mm; }';
     } else if (st) {
       st.textContent = '';
     }
@@ -16334,7 +16336,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   function preparePrintHeader() {
     const isMarpSingle = !!(state.activeMarpSlides && !state.slideGrid && !state.mdShowRaw);
-    syncPrintPageStyle(isMarpSingle);
+    const isMdDoc = !!(!isMarpSingle && !state.mdShowRaw && el.contentArea && el.contentArea.querySelector('.md-body'));
+    syncPrintPageStyle(isMarpSingle ? 'marp-single' : (isMdDoc ? 'md-doc' : 'default'));
     if (!el.printDocHeader) return;
     const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
     const hideHeader = isMarpView || (state.activeDocPrintHeader === false && !state.mdShowRaw);
@@ -16461,7 +16464,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function cleanupAfterPrint() {
-    syncPrintPageStyle(false);
+    syncPrintPageStyle('default');
     document.body.classList.remove('print-no-header');
     if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
       state.csvPrintApi.restoreAfterPrint();
@@ -16847,7 +16850,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.28.20261215132432\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.28.20261215133209\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
