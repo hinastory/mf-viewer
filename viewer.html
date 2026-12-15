@@ -7822,7 +7822,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       overflow: visible !important;
     }
 
-    /* Marp Single Slide Mode -> Landscape: 1 slide/page, Portrait: 2 slides/page */
+    /* Marp Single Slide Mode -> 16:9 full-bleed (960x540, zero margin) */
     body.print-has-marp-deck .viewer-body {
       display: none !important;
     }
@@ -7831,16 +7831,18 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       position: static !important;
       left: auto !important;
       top: auto !important;
-      width: 100% !important;
+      width: 960px !important;
+      margin: 0 !important;
+      padding: 0 !important;
       opacity: 1 !important;
       z-index: auto !important;
     }
     .print-marp-slide-item {
-      box-sizing: content-box !important;
-      width: 912px;
-      height: 513px;
-      padding-top: max(0px, calc((100vh - 513px) / 2));
-      margin: 0 auto;
+      box-sizing: border-box !important;
+      width: 960px;
+      height: 540px;
+      padding: 0;
+      margin: 0;
       overflow: hidden;
       break-inside: avoid;
       page-break-inside: avoid;
@@ -7858,11 +7860,11 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       aspect-ratio: auto !important;
       box-sizing: border-box !important;
       transform-origin: top left !important;
-      transform: scale(0.95) !important;
+      transform: none !important;
       overflow: hidden !important;
       border-radius: 0 !important;
       box-shadow: none !important;
-      border: 1px solid #cbd5e1 !important;
+      border: none !important;
     }
     .print-marp-slide-item .marp-inner {
       overflow: hidden !important;
@@ -8245,7 +8247,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.28.20261215091803</div>
+    <div class="about-meta">Version 0.9.28.20261215130203</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16341,7 +16343,23 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
+  function syncPrintPageStyle(isMarpSingle) {
+    let st = document.getElementById('mfPrintPageStyle');
+    if (isMarpSingle) {
+      if (!st) {
+        st = document.createElement('style');
+        st.id = 'mfPrintPageStyle';
+        document.head.appendChild(st);
+      }
+      st.textContent = '@page { size: 960px 540px; margin: 0; }';
+    } else if (st) {
+      st.textContent = '';
+    }
+  }
+
   function preparePrintHeader() {
+    const isMarpSingle = !!(state.activeMarpSlides && !state.slideGrid && !state.mdShowRaw);
+    syncPrintPageStyle(isMarpSingle);
     if (!el.printDocHeader) return;
     const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
     const hideHeader = isMarpView || (state.activeDocPrintHeader === false && !state.mdShowRaw);
@@ -16468,6 +16486,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function cleanupAfterPrint() {
+    syncPrintPageStyle(false);
     document.body.classList.remove('print-no-header');
     if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
       state.csvPrintApi.restoreAfterPrint();
@@ -16853,7 +16872,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.28.20261215091803\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.28.20261215130203\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';

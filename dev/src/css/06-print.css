@@ -182,7 +182,7 @@
       overflow: visible !important;
     }
 
-    /* Marp Single Slide Mode -> Landscape: 1 slide/page, Portrait: 2 slides/page */
+    /* Marp Single Slide Mode -> 16:9 full-bleed (960x540, zero margin) */
     body.print-has-marp-deck .viewer-body {
       display: none !important;
     }
@@ -191,16 +191,18 @@
       position: static !important;
       left: auto !important;
       top: auto !important;
-      width: 100% !important;
+      width: 960px !important;
+      margin: 0 !important;
+      padding: 0 !important;
       opacity: 1 !important;
       z-index: auto !important;
     }
     .print-marp-slide-item {
-      box-sizing: content-box !important;
-      width: 912px;
-      height: 513px;
-      padding-top: max(0px, calc((100vh - 513px) / 2));
-      margin: 0 auto;
+      box-sizing: border-box !important;
+      width: 960px;
+      height: 540px;
+      padding: 0;
+      margin: 0;
       overflow: hidden;
       break-inside: avoid;
       page-break-inside: avoid;
@@ -218,11 +220,11 @@
       aspect-ratio: auto !important;
       box-sizing: border-box !important;
       transform-origin: top left !important;
-      transform: scale(0.95) !important;
+      transform: none !important;
       overflow: hidden !important;
       border-radius: 0 !important;
       box-shadow: none !important;
-      border: 1px solid #cbd5e1 !important;
+      border: none !important;
     }
     .print-marp-slide-item .marp-inner {
       overflow: hidden !important;

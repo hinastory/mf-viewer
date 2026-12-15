@@ -549,7 +549,23 @@
     });
   }
 
+  function syncPrintPageStyle(isMarpSingle) {
+    let st = document.getElementById('mfPrintPageStyle');
+    if (isMarpSingle) {
+      if (!st) {
+        st = document.createElement('style');
+        st.id = 'mfPrintPageStyle';
+        document.head.appendChild(st);
+      }
+      st.textContent = '@page { size: 960px 540px; margin: 0; }';
+    } else if (st) {
+      st.textContent = '';
+    }
+  }
+
   function preparePrintHeader() {
+    const isMarpSingle = !!(state.activeMarpSlides && !state.slideGrid && !state.mdShowRaw);
+    syncPrintPageStyle(isMarpSingle);
     if (!el.printDocHeader) return;
     const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
     const hideHeader = isMarpView || (state.activeDocPrintHeader === false && !state.mdShowRaw);
@@ -676,6 +692,7 @@
   }
 
   function cleanupAfterPrint() {
+    syncPrintPageStyle(false);
     document.body.classList.remove('print-no-header');
     if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
       state.csvPrintApi.restoreAfterPrint();
