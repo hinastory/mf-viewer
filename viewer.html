@@ -8165,7 +8165,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261216063421</div>
+    <div class="about-meta">Version 0.9.29.20261216063918</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16793,7 +16793,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261216063421\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261216063918\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -21823,28 +21823,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (vs && !isFilteredOrSorted) {
         const rawInfo = vs.getLineCountInfo();
         const totalRows = Math.max(1, state.csvHasHeader ? rawInfo.count - 1 : rawInfo.count);
-        const scale = totalRows * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalRows * ROW_H) : 1;
-        const effRowH = ROW_H * scale;
-        const firstVis = Math.max(0, Math.floor(scrollTop / effRowH));
-        const visCount = Math.ceil(viewH / effRowH) + 1;
-        const targetStart = Math.max(0, firstVis - OVERSCAN);
-        const targetEnd = Math.min(totalRows - 1, firstVis + visCount + OVERSCAN);
+        const layout = computeVirtualWindowLayout(scrollTop, viewH, totalRows, ROW_H, OVERSCAN, MAX_VIRTUAL_H);
 
         const winStartIdx = getWinStartIdx();
         const winLen = rows.length;
         const winEndIdx = winStartIdx + Math.max(0, winLen - 1);
 
-        if (targetEnd > winEndIdx && targetEnd <= winEndIdx + 400 && vs.state.endByte < vs.file.size) {
+        if (layout.targetEnd > winEndIdx && layout.targetEnd <= winEndIdx + 400 && vs.state.endByte < vs.file.size) {
           triggerCsvVsFetch(() => vs.shiftDown());
-        } else if (targetStart < winStartIdx && targetStart >= winStartIdx - 400 && vs.state.startByte > 0) {
+        } else if (layout.targetStart < winStartIdx && layout.targetStart >= winStartIdx - 400 && vs.state.startByte > 0) {
           triggerCsvVsFetch(() => vs.shiftUp());
-        } else if (targetStart > winEndIdx || targetEnd < winStartIdx) {
+        } else if (layout.targetStart > winEndIdx || layout.targetEnd < winStartIdx) {
           if (vsSeekTimer) clearTimeout(vsSeekTimer);
-          const maxScroll = Math.max(1, totalRows * effRowH - viewH);
-          const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
           vsSeekTimer = setTimeout(() => {
             const mySeq = ++vsFetchSeq;
-            vs.seekByRatio(ratio).then((changed) => {
+            vs.seekByRatio(layout.ratio).then((changed) => {
               if (changed && mySeq === vsFetchSeq) {
                 if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
                 computeFilteredAndSortedRows();
@@ -21856,37 +21849,43 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             });
           }, 70);
         } else {
-          if (winEndIdx - targetEnd < 200 && vs.state.endByte < vs.file.size) {
+          if (winEndIdx - layout.targetEnd < 200 && vs.state.endByte < vs.file.size) {
             triggerCsvVsFetch(() => vs.shiftDown());
-          } else if (targetStart - winStartIdx < 200 && vs.state.startByte > 0) {
+          } else if (layout.targetStart - winStartIdx < 200 && vs.state.startByte > 0) {
             triggerCsvVsFetch(() => vs.shiftUp());
           }
         }
 
-        const shownStart = Math.min(totalRows, firstVis + 1);
-        const shownEnd = Math.min(totalRows, firstVis + visCount);
+        const shownStart = Math.min(totalRows, layout.firstVis + 1);
+        const shownEnd = Math.min(totalRows, layout.firstVis + layout.visCount);
         const prefix = rawInfo.isExact ? '' : '約 ';
         rangeEl.textContent = `${shownStart.toLocaleString()}–${shownEnd.toLocaleString()} / ${prefix}${totalRows.toLocaleString()} 行`;
         countBadge.textContent = `${prefix}${totalRows.toLocaleString()} 行 × ${currentCsvData.headers.length} 列`;
 
-        const drawStart = Math.max(targetStart, winStartIdx);
-        const drawEnd = Math.min(targetEnd, winEndIdx);
-        if (drawStart === lastStart && drawEnd === lastEnd) return;
+        const drawStart = Math.max(layout.targetStart, winStartIdx);
+        const drawEnd = Math.min(layout.targetEnd, winEndIdx);
+        const { topPad, bottomPad } = computeVirtualPads(scrollTop, layout, drawStart, drawEnd, ROW_H);
+
+        if (drawStart === lastStart && drawEnd === lastEnd) {
+          const topDiv = tbody.querySelector('tr.csv-vspacer.is-top div');
+          const botDiv = tbody.querySelector('tr.csv-vspacer.is-bot div');
+          if (topDiv) topDiv.style.height = `${topPad}px`;
+          if (botDiv) botDiv.style.height = `${bottomPad}px`;
+          return;
+        }
         lastStart = drawStart;
         lastEnd = drawEnd;
 
-        const topPad = Math.max(0, Math.round(drawStart * effRowH));
-        const bottomPad = Math.max(0, Math.round((totalRows - 1 - drawEnd) * effRowH));
         const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
         const parts = [];
-        if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
+        parts.push(`<tr class="csv-vspacer is-top"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
         if (drawStart <= drawEnd && winLen > 0) {
           for (let g = drawStart; g <= drawEnd; g++) {
             const localIdx = g - winStartIdx;
             parts.push(buildCsvRowHtml(rows[localIdx], g, activeFind));
           }
         }
-        if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
+        parts.push(`<tr class="csv-vspacer is-bot"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
         tbody.innerHTML = parts.join('');
         return;
       }
@@ -22028,7 +22027,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       renderVisibleRows();
     });
     if (window.ResizeObserver) {
+      let prevW = wrap.clientWidth;
+      let prevH = wrap.clientHeight;
       new ResizeObserver(() => {
+        if (wrap.clientWidth === prevW && wrap.clientHeight === prevH) return;
+        prevW = wrap.clientWidth;
+        prevH = wrap.clientHeight;
         lastStart = -1;
         renderVisibleRows();
       }).observe(wrap);
@@ -22252,10 +22256,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             lastEnd = -1;
             const rawInfo = vs.getLineCountInfo();
             const totalRows = Math.max(1, state.csvHasHeader ? rawInfo.count - 1 : rawInfo.count);
-            const scale = totalRows * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalRows * ROW_H) : 1;
-            const effRowH = ROW_H * scale;
+            const vh = wrap.clientHeight > 80 ? wrap.clientHeight : Math.max(500, window.innerHeight - 230);
             const targetDataIdx = state.csvHasHeader ? Math.max(0, res.actualLine - 2) : Math.max(0, res.actualLine - 1);
-            wrap.scrollTop = Math.max(0, targetDataIdx * effRowH);
+            wrap.scrollTop = calcVirtualJumpScrollTop(targetDataIdx, vh, totalRows, ROW_H, MAX_VIRTUAL_H);
             syncCsvVirtualBanner();
             renderVisibleRows();
           },
@@ -22269,15 +22272,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             lastEnd = -1;
             const rawInfo = vs.getLineCountInfo();
             const totalRows = Math.max(1, state.csvHasHeader ? rawInfo.count - 1 : rawInfo.count);
-            const scale = totalRows * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalRows * ROW_H) : 1;
-            const effRowH = ROW_H * scale;
             const vh = wrap.clientHeight > 80 ? wrap.clientHeight : Math.max(500, window.innerHeight - 230);
-            wrap.scrollTop = Math.max(0, totalRows * effRowH - vh);
+            wrap.scrollTop = calcVirtualJumpScrollTop(totalRows, vh, totalRows, ROW_H, MAX_VIRTUAL_H);
             syncCsvVirtualBanner();
             renderVisibleRows();
-            requestAnimationFrame(() => {
-              wrap.scrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
-            });
           }
         }
       };
@@ -22723,28 +22721,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (vs && !rawQ && tableSortCol === null) {
         const curInfo = vs.getLineCountInfo();
         const total = Math.max(1, curInfo.count);
-        const scale = total * TABLE_ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (total * TABLE_ROW_H) : 1;
-        const effRowH = TABLE_ROW_H * scale;
-        const firstVis = Math.max(0, Math.floor(scrollTop / effRowH));
-        const visCount = Math.ceil(viewH / effRowH) + 1;
-        const targetStart = Math.max(0, firstVis - TABLE_OVERSCAN);
-        const targetEnd = Math.min(total - 1, firstVis + visCount + TABLE_OVERSCAN);
+        const layout = computeVirtualWindowLayout(scrollTop, viewH, total, TABLE_ROW_H, TABLE_OVERSCAN, MAX_VIRTUAL_H);
 
         const winStartIdx = vs.state.startLine - 1;
         const winLen = tableFilteredRows.length;
         const winEndIdx = winStartIdx + Math.max(0, winLen - 1);
 
-        if (targetEnd > winEndIdx && targetEnd <= winEndIdx + 400 && vs.state.endByte < vs.file.size) {
+        if (layout.targetEnd > winEndIdx && layout.targetEnd <= winEndIdx + 400 && vs.state.endByte < vs.file.size) {
           triggerVsFetch(() => vs.shiftDown());
-        } else if (targetStart < winStartIdx && targetStart >= winStartIdx - 400 && vs.state.startByte > 0) {
+        } else if (layout.targetStart < winStartIdx && layout.targetStart >= winStartIdx - 400 && vs.state.startByte > 0) {
           triggerVsFetch(() => vs.shiftUp());
-        } else if (targetStart > winEndIdx || targetEnd < winStartIdx) {
+        } else if (layout.targetStart > winEndIdx || layout.targetEnd < winStartIdx) {
           if (vsSeekTimer) clearTimeout(vsSeekTimer);
-          const maxScroll = Math.max(1, total * effRowH - viewH);
-          const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
           vsSeekTimer = setTimeout(() => {
             const mySeq = ++vsFetchSeq;
-            vs.seekByRatio(ratio).then((changed) => {
+            vs.seekByRatio(layout.ratio).then((changed) => {
               if (changed && mySeq === vsFetchSeq) {
                 refreshVirtualWindow();
                 renderVisibleTableRows();
@@ -22752,35 +22743,41 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             });
           }, 70);
         } else {
-          if (winEndIdx - targetEnd < 200 && vs.state.endByte < vs.file.size) {
+          if (winEndIdx - layout.targetEnd < 200 && vs.state.endByte < vs.file.size) {
             triggerVsFetch(() => vs.shiftDown());
-          } else if (targetStart - winStartIdx < 200 && vs.state.startByte > 0) {
+          } else if (layout.targetStart - winStartIdx < 200 && vs.state.startByte > 0) {
             triggerVsFetch(() => vs.shiftUp());
           }
         }
 
-        const shownStart = Math.min(total, firstVis + 1);
-        const shownEnd = Math.min(total, firstVis + visCount);
+        const shownStart = Math.min(total, layout.firstVis + 1);
+        const shownEnd = Math.min(total, layout.firstVis + layout.visCount);
         const prefix = curInfo.isExact ? '' : '約 ';
         visibleRangeEl.textContent = `${shownStart.toLocaleString()}–${shownEnd.toLocaleString()} / ${prefix}${total.toLocaleString()} 行`;
 
-        const drawStart = Math.max(targetStart, winStartIdx);
-        const drawEnd = Math.min(targetEnd, winEndIdx);
-        if (drawStart === lastTableStart && drawEnd === lastTableEnd) return;
+        const drawStart = Math.max(layout.targetStart, winStartIdx);
+        const drawEnd = Math.min(layout.targetEnd, winEndIdx);
+        const { topPad, bottomPad } = computeVirtualPads(scrollTop, layout, drawStart, drawEnd, TABLE_ROW_H);
+
+        if (drawStart === lastTableStart && drawEnd === lastTableEnd) {
+          const topDiv = tableTbody.querySelector('tr.csv-vspacer.is-top div');
+          const botDiv = tableTbody.querySelector('tr.csv-vspacer.is-bot div');
+          if (topDiv) topDiv.style.height = `${topPad}px`;
+          if (botDiv) botDiv.style.height = `${bottomPad}px`;
+          return;
+        }
         lastTableStart = drawStart;
         lastTableEnd = drawEnd;
 
-        const topPad = Math.max(0, Math.round(drawStart * effRowH));
-        const bottomPad = Math.max(0, Math.round((total - 1 - drawEnd) * effRowH));
         const parts = [];
-        if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
+        parts.push(`<tr class="csv-vspacer is-top"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
         if (drawStart <= drawEnd && winLen > 0) {
           for (let g = drawStart; g <= drawEnd; g++) {
             const localIdx = g - winStartIdx;
             parts.push(buildJsonTableRowHtml(tableFilteredRows[localIdx], localIdx, rawQ));
           }
         }
-        if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
+        parts.push(`<tr class="csv-vspacer is-bot"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
         tableTbody.innerHTML = parts.join('');
         return;
       }
@@ -23024,8 +23021,13 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         });
       });
       if (window.ResizeObserver) {
+        let prevW = tableWrap.clientWidth;
+        let prevH = tableWrap.clientHeight;
         new ResizeObserver(() => {
           if (viewMode !== 'table') return;
+          if (tableWrap.clientWidth === prevW && tableWrap.clientHeight === prevH) return;
+          prevW = tableWrap.clientWidth;
+          prevH = tableWrap.clientHeight;
           lastTableStart = -1;
           renderVisibleTableRows();
         }).observe(tableWrap);
@@ -23339,6 +23341,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (vs) {
       container._virtualNav = {
         async jumpHead() {
+          if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
           vsFetchSeq++;
           await vs.init();
           if (viewMode === 'table') {
@@ -23350,6 +23353,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           }
         },
         async jumpLine(lineNum, onProgress) {
+          if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
           const mySeq = ++vsFetchSeq;
           const res = await vs.jumpToLine(lineNum, onProgress);
           if (mySeq !== vsFetchSeq) return;
@@ -23359,9 +23363,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             refreshVirtualWindow();
             const curInfo = vs.getLineCountInfo();
             const total = Math.max(1, curInfo.count);
-            const scale = total * TABLE_ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (total * TABLE_ROW_H) : 1;
-            const effRowH = TABLE_ROW_H * scale;
-            tableWrap.scrollTop = Math.max(0, (res.actualLine - 1) * effRowH);
+            const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
+            tableWrap.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, total, TABLE_ROW_H, MAX_VIRTUAL_H);
             renderVisibleTableRows();
           } else if (options.onRedraw) {
             options.onRedraw();
@@ -23375,14 +23378,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             refreshVirtualWindow();
             const curInfo = vs.getLineCountInfo();
             const total = Math.max(1, curInfo.count);
-            const scale = total * TABLE_ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (total * TABLE_ROW_H) : 1;
-            const effRowH = TABLE_ROW_H * scale;
             const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
-            tableWrap.scrollTop = Math.max(0, total * effRowH - vh);
+            tableWrap.scrollTop = calcVirtualJumpScrollTop(total, vh, total, TABLE_ROW_H, MAX_VIRTUAL_H);
             renderVisibleTableRows();
-            requestAnimationFrame(() => {
-              tableWrap.scrollTop = Math.max(0, tableWrap.scrollHeight - tableWrap.clientHeight);
-            });
           } else if (options.onRedraw) {
             options.onRedraw();
           }
@@ -31077,6 +31075,46 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   const VIRTUAL_MAX_WINDOW_BYTES = 1536 * 1024;
   const VIRTUAL_SCAN_BYTES = 4 * 1024 * 1024;
 
+  function computeVirtualWindowLayout(scrollTop, viewH, totalRows, rowH, overscan, maxVirtualH = 400000) {
+    const safeTotal = Math.max(1, totalRows);
+    const safeViewH = Math.max(80, viewH);
+    const totalVirtualH = Math.min(safeTotal * rowH, maxVirtualH);
+    const visCount = Math.max(1, Math.ceil(safeViewH / rowH));
+    const maxScroll = Math.max(1, totalVirtualH - safeViewH);
+    const ratio = totalVirtualH <= safeViewH ? 0 : Math.max(0, Math.min(1, scrollTop / maxScroll));
+    const maxFirstVis = Math.max(0, safeTotal - visCount);
+    const firstVis = Math.min(maxFirstVis, Math.round(ratio * maxFirstVis));
+    const targetStart = Math.max(0, firstVis - overscan);
+    const targetEnd = Math.min(safeTotal - 1, firstVis + visCount + overscan);
+    return { totalVirtualH, visCount, maxFirstVis, firstVis, targetStart, targetEnd, ratio };
+  }
+
+  function computeVirtualPads(scrollTop, layout, drawStart, drawEnd, rowH) {
+    const renderedCount = drawStart <= drawEnd ? (drawEnd - drawStart + 1) : 0;
+    const renderedH = renderedCount * rowH;
+    const remPad = Math.max(0, layout.totalVirtualH - renderedH);
+    let topPad = 0;
+    if (renderedCount > 0) {
+      const offsetBefore = (layout.firstVis - drawStart) * rowH;
+      topPad = Math.max(0, Math.min(remPad, Math.round(scrollTop - offsetBefore)));
+    } else {
+      topPad = Math.max(0, Math.min(remPad, Math.round(scrollTop)));
+    }
+    const bottomPad = Math.max(0, remPad - topPad);
+    return { topPad, bottomPad };
+  }
+
+  function calcVirtualJumpScrollTop(targetIdx, viewH, totalRows, rowH, maxVirtualH = 400000) {
+    const safeTotal = Math.max(1, totalRows);
+    const safeViewH = Math.max(80, viewH);
+    const totalVirtualH = Math.min(safeTotal * rowH, maxVirtualH);
+    const visCount = Math.max(1, Math.ceil(safeViewH / rowH));
+    const maxFirstVis = Math.max(0, safeTotal - visCount);
+    const clampedIdx = Math.max(0, Math.min(maxFirstVis, targetIdx));
+    if (maxFirstVis <= 0 || totalVirtualH <= safeViewH) return 0;
+    return Math.round((clampedIdx / maxFirstVis) * (totalVirtualH - safeViewH));
+  }
+
   function createVirtualFileSession(file, options = {}) {
     const utf8Decoder = new TextDecoder('utf-8');
     const decodeBytes = typeof options.decodeBytes === 'function'
@@ -31686,6 +31724,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       lineCountInfo: session.getLineCountInfo(),
       isExactPos: session.state.startLineExact,
       onJumpHead: async () => {
+        if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
         fetchSeq++;
         await session.init();
         rebuildParsed();
@@ -31693,6 +31732,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         renderVisible();
       },
       onJumpLine: async (lineNum, onProgress) => {
+        if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
         const mySeq = ++fetchSeq;
         const res = await session.jumpToLine(lineNum, onProgress);
         if (mySeq !== fetchSeq) return;
@@ -31701,19 +31741,18 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         filterInput.value = '';
         rebuildParsed();
         const curInfo = session.getLineCountInfo();
-        const scale = curInfo.count * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (curInfo.count * ROW_H) : 1;
-        const effRowH = ROW_H * scale;
-        body.scrollTop = Math.max(0, (res.actualLine - 1) * effRowH);
+        const vh = body.clientHeight > 80 ? body.clientHeight : 500;
+        body.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
         renderVisible();
       },
       onJumpTail: async () => {
+        if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
         fetchSeq++;
         await session.jumpToTail();
         rebuildParsed();
         const curInfo = session.getLineCountInfo();
-        const scale = curInfo.count * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (curInfo.count * ROW_H) : 1;
-        const effRowH = ROW_H * scale;
-        body.scrollTop = Math.max(0, curInfo.count * effRowH - (body.clientHeight || 500));
+        const vh = body.clientHeight > 80 ? body.clientHeight : 500;
+        body.scrollTop = calcVirtualJumpScrollTop(curInfo.count, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
         renderVisible();
       }
     });
@@ -31764,32 +31803,23 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
 
       const totalLines = Math.max(1, curInfo.count);
-      const scale = totalLines * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalLines * ROW_H) : 1;
-      const effRowH = ROW_H * scale;
       const viewH = body.clientHeight > 80 ? body.clientHeight : 500;
       const scrollTop = body.scrollTop;
-
-      const globalFirst = Math.max(0, Math.floor(scrollTop / effRowH));
-      const visibleCount = Math.ceil(viewH / effRowH) + 1;
-      const overscan = 25;
-      const targetStart = Math.max(0, globalFirst - overscan);
-      const targetEnd = Math.min(totalLines - 1, globalFirst + visibleCount + overscan);
+      const layout = computeVirtualWindowLayout(scrollTop, viewH, totalLines, ROW_H, 25, MAX_VIRTUAL_H);
 
       const winStartIdx = session.state.startLine - 1;
       const winLen = parsed.entries.length;
       const winEndIdx = winStartIdx + Math.max(0, winLen - 1);
 
-      if (targetEnd > winEndIdx && targetEnd <= winEndIdx + 400 && session.state.endByte < session.file.size) {
+      if (layout.targetEnd > winEndIdx && layout.targetEnd <= winEndIdx + 400 && session.state.endByte < session.file.size) {
         triggerAsyncFetch(() => session.shiftDown());
-      } else if (targetStart < winStartIdx && targetStart >= winStartIdx - 400 && session.state.startByte > 0) {
+      } else if (layout.targetStart < winStartIdx && layout.targetStart >= winStartIdx - 400 && session.state.startByte > 0) {
         triggerAsyncFetch(() => session.shiftUp());
-      } else if (targetStart > winEndIdx || targetEnd < winStartIdx) {
+      } else if (layout.targetStart > winEndIdx || layout.targetEnd < winStartIdx) {
         if (seekTimer) clearTimeout(seekTimer);
-        const maxScroll = Math.max(1, totalLines * effRowH - viewH);
-        const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
         seekTimer = setTimeout(() => {
           const mySeq = ++fetchSeq;
-          session.seekByRatio(ratio).then((changed) => {
+          session.seekByRatio(layout.ratio).then((changed) => {
             if (changed && mySeq === fetchSeq) {
               rebuildParsed();
               renderVisible();
@@ -31797,20 +31827,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           });
         }, 70);
       } else {
-        if (winEndIdx - targetEnd < 200 && session.state.endByte < session.file.size) {
+        if (winEndIdx - layout.targetEnd < 200 && session.state.endByte < session.file.size) {
           triggerAsyncFetch(() => session.shiftDown());
-        } else if (targetStart - winStartIdx < 200 && session.state.startByte > 0) {
+        } else if (layout.targetStart - winStartIdx < 200 && session.state.startByte > 0) {
           triggerAsyncFetch(() => session.shiftUp());
         }
       }
 
-      const drawStart = Math.max(targetStart, winStartIdx);
-      const drawEnd = Math.min(targetEnd, winEndIdx);
-      const topH = Math.max(0, Math.round(drawStart * effRowH));
-      const bottomH = Math.max(0, Math.round((totalLines - 1 - drawEnd) * effRowH));
+      const drawStart = Math.max(layout.targetStart, winStartIdx);
+      const drawEnd = Math.min(layout.targetEnd, winEndIdx);
+      const { topPad: topH, bottomPad: bottomH } = computeVirtualPads(scrollTop, layout, drawStart, drawEnd, ROW_H);
 
       const parts = [];
-      if (topH > 0) parts.push(`<tr class="log-vspacer"><td colspan="3" style="height:${topH}px"></td></tr>`);
+      parts.push(`<tr class="log-vspacer is-top"><td colspan="3" style="height:${topH}px"></td></tr>`);
       if (drawStart <= drawEnd && winLen > 0) {
         for (let g = drawStart; g <= drawEnd; g++) {
           const ent = parsed.entries[g - winStartIdx];
@@ -31823,7 +31852,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           parts.push(`<tr class="log-row ${lvlCls}" data-line="${ent.lineNo}" data-local-idx="${g - winStartIdx}"><td class="log-ln">${ent.lineNo}</td><td class="log-lvl-cell">${badge}</td><td class="log-msg">${msgHtml}</td></tr>`);
         }
       }
-      if (bottomH > 0) parts.push(`<tr class="log-vspacer"><td colspan="3" style="height:${bottomH}px"></td></tr>`);
+      parts.push(`<tr class="log-vspacer is-bot"><td colspan="3" style="height:${bottomH}px"></td></tr>`);
       tbody.innerHTML = parts.join('');
     };
 
@@ -32008,28 +32037,29 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         lineCountInfo: lineInfo,
         isExactPos: session.state.startLineExact,
         onJumpHead: async () => {
+          if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
           fetchSeq++;
           await session.init();
           wrapEl.scrollTop = 0;
           renderVisible();
         },
         onJumpLine: async (lineNum, onProgress) => {
+          if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
           const mySeq = ++fetchSeq;
           const res = await session.jumpToLine(lineNum, onProgress);
           if (mySeq !== fetchSeq) return;
           const curInfo = session.getLineCountInfo();
-          const scale = curInfo.count * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (curInfo.count * ROW_H) : 1;
-          const effRowH = ROW_H * scale;
-          wrapEl.scrollTop = Math.max(0, (res.actualLine - 1) * effRowH);
+          const vh = wrapEl.clientHeight > 80 ? wrapEl.clientHeight : 500;
+          wrapEl.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
           renderVisible();
         },
         onJumpTail: async () => {
+          if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
           fetchSeq++;
           await session.jumpToTail();
           const curInfo = session.getLineCountInfo();
-          const scale = curInfo.count * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (curInfo.count * ROW_H) : 1;
-          const effRowH = ROW_H * scale;
-          wrapEl.scrollTop = Math.max(0, curInfo.count * effRowH - (wrapEl.clientHeight || 500));
+          const vh = wrapEl.clientHeight > 80 ? wrapEl.clientHeight : 500;
+          wrapEl.scrollTop = calcVirtualJumpScrollTop(curInfo.count, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
           renderVisible();
         }
       });
@@ -32051,52 +32081,40 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         banner._updateStatus(session.state.startLine, session.state.endLine, curInfo, session.state.startLineExact);
 
         const totalLines = Math.max(1, curInfo.count);
-        const scale = totalLines * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalLines * ROW_H) : 1;
-        const effRowH = ROW_H * scale;
         const viewH = wrapEl.clientHeight > 80 ? wrapEl.clientHeight : 500;
         const scrollTop = wrapEl.scrollTop;
-
-        const globalFirst = Math.max(0, Math.floor(scrollTop / effRowH));
-        const visibleCount = Math.ceil(viewH / effRowH) + 1;
-        const overscan = 25;
-        const targetStart = Math.max(0, globalFirst - overscan);
-        const targetEnd = Math.min(totalLines - 1, globalFirst + visibleCount + overscan);
+        const layout = computeVirtualWindowLayout(scrollTop, viewH, totalLines, ROW_H, 25, MAX_VIRTUAL_H);
 
         const winStartIdx = session.state.startLine - 1;
         const winLen = session.state.flatLines.length;
         const winEndIdx = winStartIdx + Math.max(0, winLen - 1);
 
-        if (targetEnd > winEndIdx && targetEnd <= winEndIdx + 400 && session.state.endByte < session.file.size) {
+        if (layout.targetEnd > winEndIdx && layout.targetEnd <= winEndIdx + 400 && session.state.endByte < session.file.size) {
           triggerAsyncFetch(() => session.shiftDown());
-        } else if (targetStart < winStartIdx && targetStart >= winStartIdx - 400 && session.state.startByte > 0) {
+        } else if (layout.targetStart < winStartIdx && layout.targetStart >= winStartIdx - 400 && session.state.startByte > 0) {
           triggerAsyncFetch(() => session.shiftUp());
-        } else if (targetStart > winEndIdx || targetEnd < winStartIdx) {
+        } else if (layout.targetStart > winEndIdx || layout.targetEnd < winStartIdx) {
           if (seekTimer) clearTimeout(seekTimer);
-          const maxScroll = Math.max(1, totalLines * effRowH - viewH);
-          const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
           seekTimer = setTimeout(() => {
             const mySeq = ++fetchSeq;
-            session.seekByRatio(ratio).then((changed) => {
+            session.seekByRatio(layout.ratio).then((changed) => {
               if (changed && mySeq === fetchSeq) renderVisible();
             });
           }, 70);
         } else {
-          if (winEndIdx - targetEnd < 200 && session.state.endByte < session.file.size) {
+          if (winEndIdx - layout.targetEnd < 200 && session.state.endByte < session.file.size) {
             triggerAsyncFetch(() => session.shiftDown());
-          } else if (targetStart - winStartIdx < 200 && session.state.startByte > 0) {
+          } else if (layout.targetStart - winStartIdx < 200 && session.state.startByte > 0) {
             triggerAsyncFetch(() => session.shiftUp());
           }
         }
 
-        const drawStart = Math.max(targetStart, winStartIdx);
-        const drawEnd = Math.min(targetEnd, winEndIdx);
-        const topH = Math.max(0, Math.round(drawStart * effRowH));
-        const bottomH = Math.max(0, Math.round((totalLines - 1 - drawEnd) * effRowH));
+        const drawStart = Math.max(layout.targetStart, winStartIdx);
+        const drawEnd = Math.min(layout.targetEnd, winEndIdx);
+        const { topPad: topH, bottomPad: bottomH } = computeVirtualPads(scrollTop, layout, drawStart, drawEnd, ROW_H);
 
         const parts = [];
-        if (topH > 0) {
-          parts.push(`<tr class="code-vspacer"><td colspan="2" style="height:${topH}px"></td></tr>`);
-        }
+        parts.push(`<tr class="code-vspacer is-top"><td colspan="2" style="height:${topH}px"></td></tr>`);
         if (drawStart <= drawEnd && winLen > 0) {
           for (let g = drawStart; g <= drawEnd; g++) {
             const localIdx = g - winStartIdx;
@@ -32110,9 +32128,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             }
           }
         }
-        if (bottomH > 0) {
-          parts.push(`<tr class="code-vspacer"><td colspan="2" style="height:${bottomH}px"></td></tr>`);
-        }
+        parts.push(`<tr class="code-vspacer is-bot"><td colspan="2" style="height:${bottomH}px"></td></tr>`);
         tbodyEl.innerHTML = parts.join('');
         tbodyEl.querySelectorAll('.code-long-line-btn').forEach(btn => {
           btn.onclick = () => {
