@@ -1111,6 +1111,7 @@
     const MAX_VIRTUAL_H = 400000;
 
     let rootNode = null;
+    let savedCollapseMap = null;
     let lastTreeWindowKey = '';
     const getTreeWindowKey = () => (vs ? `${vs.state.startByte}:${vs.state.endByte}` : 'static');
     function rebuildTreeFromWindow(force = false) {
@@ -1663,7 +1664,6 @@
       });
     }
 
-    let savedCollapseMap = null;
     function clearFilterMarks() {
       treeBody.querySelectorAll('mark.json-filter-hl').forEach(m => {
         const p = m.parentNode;
