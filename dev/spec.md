@@ -4,7 +4,7 @@
 
 ## 1. アーキテクチャ概要
 
-`viewer.html` は外部CDNやバックエンドサーバーに依存しない **単一HTMLファイル（Self-Contained Single File）** として構成されています。
+`viewer.html` は外部 CDN やバックエンドサーバーに依存しない **単一 HTML ファイル（Self-Contained Single File）** として構成されています。
 
 ```mermaid
 flowchart TB
@@ -14,7 +14,7 @@ flowchart TB
     Router --> MD[Markdown / Marp<br/>Marked + Mermaid + MathJax + hljs]
     Router --> CSV[CSV / TSV / Data Package<br/>PapaParse + Virtual Scroll]
     Router --> JSON[JSON / JSONL<br/>Lazy Tree & Virtual Table]
-    Router --> CONFIG[Config<br/>INI / TOML / YAML]
+    Router --> CONFIG[Config<br/>INI / TOML / YAML / .env / .properties]
     Router --> DOM[HTML / XML<br/>DOMParser + Tree & Inspector]
     Router --> STYLE[Stylesheet<br/>CSS / SCSS / LESS]
     Router --> DIFF[Diff / Patch / Log<br/>Split & Unified / Level Filter]
@@ -26,10 +26,13 @@ flowchart TB
 
 ### 設計原則
 
-* **完全オフライン動作**: すべてのJavaScriptライブラリおよびCSSは `<script>` / `<style>` としてHTML内にインライン埋め込みされています。
-* **CSPによる外部通信の強制遮断**: `dev/src/template.html` に `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https: http:; font-src data:; frame-src blob: data:; object-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none';">` を設定し、スクリプトからの外部通信（`fetch` / `XHR` / `WebSocket` 等）および外部スクリプト・外部CSS・外部フォントの読み込みをブラウザレベルで強制禁止しています（利便性のため `img-src` のみ `https: http:` を許可）。`server/mf-server.py` 経由の配信時のみ、サーバー側で `script-src 'self' 'unsafe-inline'`・`connect-src 'self'` へ書き換えてローカルブリッジ通信を許可します。
+* **完全オフライン動作**: すべての JavaScript ライブラリおよび CSS は `<script>` / `<style>` として HTML 内にインライン埋め込みされています。
+* **CSP による外部通信の強制遮断**: `dev/src/template.html` の `<meta http-equiv="Content-Security-Policy">` により、`connect-src 'none'` および外部スクリプト・CSS・フォントの読み込みを禁止しています（`img-src` のみ表示互換のため `https: http:` を許可）。`server/mf-server.py` 配信時のみサーバー側で `script-src 'self' 'unsafe-inline'`・`connect-src 'self'` へ書き換えてローカルブリッジ通信を許可します。
 * **外部通信ゼロ（ファイル処理）**: ローカルファイルは `File` API / `ArrayBuffer` / `URL.createObjectURL()` を用いてブラウザメモリ上のみで処理されます。
-* **セキュリティ分離**: HTML / XML ファイルは `DOMParser` および `<template>` を用いてスクリプトを実行せずに静的DOMツリーとして解析・表示し、Markdown / Marp の出力も `sanitizeRenderedHtml()`（`DOMParser` 解析・`<script>`/`<iframe>`/`<foreignObject>`/`animate`/`on*`/`ping` 属性/`javascript:` URL・`position: fixed` 除去）を通して XSS や UI 偽装を遮断しています。さらに、`meta.css` / `meta.style` / Marp テーマ CSS もすべて `sanitizeCssText()` + `scopeDocumentCss()` により `@import` 除去と `@scope (.md-body)` / `@scope (.marp-slide)` への閉じ込めを行い、ビューア UI へのスタイル干渉を防止しています。
+* **セキュリティ分離**:
+  * HTML / XML は `DOMParser` および `<template>` を用いてスクリプトを実行せずに静的 DOM ツリーとして解析・表示します。
+  * Markdown / Marp の出力は `sanitizeRenderedHtml()`（`DOMParser` 解析・`<script>` / `<iframe>` / `<foreignObject>` / `animate` / `on*` / `ping` 属性 / `javascript:` URL / `position: fixed` 除去）を通して XSS や UI 偽装を遮断します。
+  * `meta.css` / `meta.style` / Marp テーマ CSS は `sanitizeCssText()` + `scopeDocumentCss()` により `@import` 除去と `@scope (.md-body)` / `@scope (.marp-slide)` への閉じ込めを行い、ビューア UI へのスタイル干渉を防止します。
 
 ## 2. 組み込みライブラリ一覧
 
@@ -37,11 +40,11 @@ flowchart TB
 
 | ライブラリ | 用途 | 備考 |
 | :--- | :--- | :--- |
-| **Marked** | Markdown → HTML 変換 | GFM有効。カスタムレンダラでMermaidと相対パス画像を処理 |
-| **Mermaid (v11)** | ダイアグラムSVG描画 | `startOnLoad: false`、`securityLevel: 'strict'` で動的実行 |
-| **MathJax (v3 `tex-svg.js`)** | LaTeX数式レンダリング | 外部フォントファイル不要のSVG出力（`fontCache: 'none'`） |
-| **PapaParse (v5)** | CSV / TSV パース・CSV出力 | 自動区切り判定、RFC 4180準拠の `Papa.unparse` を行コピーに使用 |
-| **highlight.js (v11)** | コードハイライト | `github-dark` スタイル同梱。ライトモード時の `.code-viewer` は `var(--surface)` 背景＋GitHub Light 相当の配色（`:root:not([data-theme="dark"]) .code-viewer`）へ自動切替し、ダークモードおよび MD 内コードブロックは `#0d1117` を維持（Markdown/Mermaid/CSV Rawおよびバンドル非収録の `Dockerfile` は専用軽量ハイライターで補完） |
+| **Marked** | Markdown → HTML 変換 | GFM 有効。カスタムレンダラで Mermaid と相対パス画像を処理 |
+| **Mermaid (v11)** | ダイアグラム SVG 描画 | `startOnLoad: false`、`securityLevel: 'strict'` で動的実行 |
+| **MathJax (v3 `tex-svg.js`)** | LaTeX 数式レンダリング | 外部フォントファイル不要の SVG 出力（`fontCache: 'none'`） |
+| **PapaParse (v5)** | CSV / TSV パース・CSV 出力 | 自動区切り判定、RFC 4180 準拠の `Papa.unparse` を行コピーに使用 |
+| **highlight.js (v11)** | コードハイライト | `github-dark` スタイル同梱。ライト時は `.code-viewer` を明るい配色へ切替、ダーク時・MD 内コードは `#0d1117` を維持（Markdown / Mermaid / CSV Raw / `Dockerfile` は専用軽量ハイライターで補完） |
 
 ## 3. ファイル読み込みと永続化仕様
 
@@ -58,180 +61,217 @@ flowchart TB
 | ストレージ | キー / ストア名 | 保存内容 |
 | :--- | :--- | :--- |
 | **`localStorage`** | `mv_theme` | `'light'` または `'dark'` |
-| **`localStorage`** | `mv_sidebar_width` | 左ペインの幅（px文字列） |
+| **`localStorage`** | `mv_sidebar_width` | 左ペインの幅（px 文字列） |
 | **`localStorage`** | `mv_last_file` | 最後に開いたファイルの相対パス |
 | **`localStorage`** | `mv_last_dir_name` | 最後に開いたフォルダ名 |
-| **`localStorage`** | `mv_recent_items` | 最近開いた項目（最大10件）のメタデータ配列（JSON） |
+| **`localStorage`** | `mv_last_session_mode` | 直前のセッション種別（単体・D&D 復元用） |
+| **`localStorage`** | `mv_last_sidebar_collapsed` | 直前の左ペイン折りたたみ状態 |
+| **`localStorage`** | `mv_recent_items` | 最近開いた項目（最大 10 件）のメタデータ配列（JSON） |
 | **`localStorage`** | `mv_favorite_items` | お気に入りフォルダのメタデータ配列（JSON） |
 | **`localStorage`** | `mv_auto_reload` | 自動更新機能の ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_show_outline` | アウトラインパネルの開閉状態（`'true'` / `'false'`） |
-| **`localStorage`** | `mv_outline_width` | アウトラインパネルの幅（px文字列） |
+| **`localStorage`** | `mv_outline_width` | アウトラインパネルの幅（px 文字列） |
 | **`localStorage`** | `mv_sec_<key>` | ナビゲーション各セクション（`outline`, `anchor`, `rel`, `ext`）の開閉状態 |
 | **`localStorage`** | `mv_file_view_mode` | 「📄 ファイル表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_presentation_mode` | 「📽️ プレゼン表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_split_compare` | 「⚖️ 比較表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_show_raw` | 「📝 Raw表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_slide_grid` | Marp「🗂️ 一覧表示」モードの ON/OFF（`'true'` / `'false'`） |
-| **`localStorage`** | `mv_mini_preview` | Marpアウトライン「🖼️ ミニプレビュー」表示の ON/OFF（`'true'` / `'false'`、初期値 ON） |
+| **`localStorage`** | `mv_mini_preview` | Marp アウトライン「🖼️ ミニプレビュー」表示の ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_code_wrap` | 「↩️ 折り返し」の ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_compare_ratio` | 「⚖️ 比較表示」時の左ペイン幅比率（`20`〜`80`%） |
 | **`localStorage`** | `mv_pane_weights` | アウトライン・左メインペイン・比較右ペインの横幅比率 `{ outline, mainLeft, compareRight }`（JSON） |
-| **`localStorage`** | `mv_last_compare` | 2画面ファイル比較の右ペイン表示対象ファイルパス |
+| **`localStorage`** | `mv_last_compare` | 2 画面ファイル比較の右ペイン表示対象ファイルパス |
 | **`localStorage`** | `mv_fs_gitignore` | 全文検索の「.gitignore に従う」ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_case` | 全文検索の「Aa 大文字/小文字を区別」ON/OFF |
-| **`localStorage`** | `mv_fs_cat_doc` | 全文検索「ドキュメント / 設定」カテゴリ ON/OFF（初期値 ON） |
-| **`localStorage`** | `mv_fs_cat_render` | 全文検索「レンダリング用」カテゴリ ON/OFF（初期値 ON） |
+| **`localStorage`** | `mv_fs_cat_doc` | 全文検索「ドキュメント」カテゴリ ON/OFF（初期値 ON） |
+| **`localStorage`** | `mv_fs_cat_render` | 全文検索「設定・レンダリング用」カテゴリ ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_cat_data` | 全文検索「データ」カテゴリ ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_cat_lang` | 全文検索「言語」カテゴリ ON/OFF（初期値 ON） |
-| **`localStorage`** | `mv_fs_left_w` | 全文検索モーダル左ペイン幅比率（`%`文字列） |
+| **`localStorage`** | `mv_fs_left_w` | 全文検索モーダル左ペイン幅比率（`%` 文字列） |
 | **`localStorage`** | `mv_show_all_files` | 「👁️ 全ファイル表示」の ON/OFF（`'true'` / `'false'`） |
-| **`localStorage`** | `mv_dom_inspector_width` | HTML / XML DOMビューア右インスペクタパネルの幅（px文字列） |
-| **`localStorage`** | `mv_vcs_width` | 履歴パネル（`#vcsDock`）の幅（px文字列） |
+| **`localStorage`** | `mv_dom_inspector_width` | HTML / XML DOM ビューア右インスペクタパネルの幅（px 文字列） |
+| **`localStorage`** | `mv_vcs_width` | 履歴パネル（`#vcsDock`）の幅（px 文字列） |
 | **`localStorage`** | `mv_vcs_open` | 履歴パネル（`#vcsDock`）の開閉状態（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_pinned_files_by_folder` | 開いたフォルダ（`dir:<folderName>`）ごとのピン留めファイル相対パス配列（JSON） |
-| **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`（ガイドフォルダキャッシュ）、および `dir:<name>` / `file:<name>` をキーとした `FileSystemHandle` / `File` オブジェクト |
+| **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`、`lastFiles`（単体・D&D 復元用）、および `dir:<name>` / `file:<name>` のハンドル・`File` オブジェクト |
 
 ## 4. フォーマット別レンダリング仕様
 
 ### 4.1 Markdown / Marp (`renderMarkdownFile`)
 
-* **Marp自動判定**: `parseFrontmatter` で先頭YAMLを解析し、`marp: true` が設定されている場合のみスライドモードで描画します。
-* **プレビュー / Raw表示切替**: `state.mdShowRaw` により `✨ プレビュー` と `📝 Raw表示` を切り替えられます。Raw表示時は `highlightMarkdownText` によりYAMLフロントマター・コメント・見出し・リスト・数式・リンク・コードフェンス（`mermaid` ブロックを含む）を行単位のHTMLスパン整合を保って（`splitHighlightedLines`）色分けします。
-* **ナビゲーション／アウトラインパネル (`outlineDock`)**: メイン領域左側に配置し、初期幅はファイルパネルと同じ `280px`（`mv_outline_width` 保存値優先、狭幅画面でのみ比例縮小）で、CSS変数 `--outline-w` と幅トランジションにより右側上部の `‹` / `›` ボタンでアニメーション開閉します（`outlineResizer` で幅変更可能）。Markdown では `h1`〜`h4` を折りたたみ可能な階層ツリーとして抽出しスクロール連動ハイライト（最下部から 4px 以内に達した際は末尾見出しをアクティブ化）を行い、Marp では各スライドのページ番号（`.outline-slide-num.is-page`）を付したタイトル一覧（`mv_mini_preview` 有効時は `960×540` の縮小サムネイル付き）からスライド遷移・グリッドスクロールを実行します。さらに `appendLinkSections` により内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別（開閉状態を `mv_sec_*` に保存）に一覧表示します。
-* **外部リンク表示と配色**: `finalizeDiagramsAndMath` で `http://` / `https://` のテキストリンクに `ext-link` クラスを付与し、CSS `::after`（`currentColor` に追従する SVG マスク）で外部リンクアイコンを表示します。また `.md-body a` およびダーク系 Marp スライド内のリンク色をテーマ変数（`var(--accent)` / `#60a5fa`）に統一し、ダークモードでの視認性を確保しています。
-* **リンク遷移・簡易プレビューモーダル・履歴復元 (`navigateToHref`, `openPresPreviewModal`, `openExternalHref`, `saveScrollStateToHistory`, `popstate`)**:
-  * **相対リンク（通常表示・プレゼン表示共通）**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget(rawHref, basePath)` で解決し、`openPresPreviewModal()` により `#presPreviewModal` で簡易プレビューを表示します。見出しアンカー（`#anchor`）付きの場合はプレビュー描画後にモーダル内の該当見出しへ自動スクロールし、パス表示は `decodeURIComponent` で日本語アンカーも読みやすくデコード表示します。Marp 資料（`meta.marp === 'true'`）では `loadMarpThemeCss()`・`meta.style` を専用 `<style>`（`presPreviewStyleEl`）へ読み込み（表示中は背景側の `state.customStyleEl` を一時無効化し、閉じる際に復元）、`splitMarpSlides()` と `buildSlideElement()` による 16:9 スライドカード（`.pres-preview-slide-grid`）で描画します。通常 Markdown・Mermaid・画像/SVG・PDF・CSV/TSV（先頭 50 行）・JSON/コード（先頭 300 行 / 60 KB）にも対応し、モーダル内の相対リンククリックでもモーダル内で続けてプレビューを切り替えます。
-  * **「📄 ファイルを表示」遷移と履歴復元**: モーダル内の `#presPreviewOpenBtn` 押下時は、プレゼン表示中であれば `saveScrollStateToHistory()` で現在状態を保存してから `exitPresentationMode()` を実行し、`openFile(path, { anchor, skipPreSaveScroll: wasPres })` でファイルモード（`fileViewMode`）へ遷移します。`history.state`（`saveScrollStateToHistory` / `updateViewerHistory` / `syncMarpSlideHistory`）には `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` に加えて `presentationMode` と `fileViewMode` を保持し、`popstate` 時に元のプレゼン表示（比較表示の解除・スライド番号・UI・スケーリング）またはファイル表示へ復元します（ブラウザ仕様により `popstate` 時は OS フルスクリーン `requestFullscreen` が自動復帰しない場合があるため、ウィンドウ内プレゼン表示で復元します）。
-  * **外部リンク (`openExternalHref`)**: `state.presentationMode` が有効かつ `http:` / `https:` の場合は画面サイズに応じた中央配置の独立ウィンドウ（`popup=yes`）で開き、通常表示時および `mailto:` / `tel:` は従来どおり `window.open(..., '_blank', 'noopener,noreferrer')` で開きます。
-* **Markdown スクロール・先頭復帰UI**: 通常 Markdown プレビュー時は `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位で滑らかにスクロールし、`scrollTop > 240` で右下にフローティングボタン `#scrollTopBtn`（`scrollTo({ top: 0, behavior: 'smooth' })`）を表示します。
-* **通常 Markdown スタイル拡張 (`preprocessFencedDivs`, `enhanceRenderedMarkdownHtml`, `loadDocumentCssFiles`, `scopeDocumentCss`)**:
-  * **カスタム CSS 読み込み**: フロントマターの `css:`（単一文字列または YAML 配列、相対／絶対パス対応）から CSS を読み込み、`scopeDocumentCss()` で `@scope (.md-body)` にラップして `state.docStyleEl` へ適用します。
-  * **GitHub Alerts / Fenced Divs**: `> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]` を `.md-alert`（アイコン・タイトル付きコールアウト）へ変換し、`:::` ブロック（`::: note [タイトル]` や `::: {.class #id}`、ネスト対応）を `<div class="...">` へ前処理変換します。
-  * **Pandoc 風属性・ユーティリティクラス**: 画像 `![alt](url){width=... height=... .class #id}`、見出し・段落末尾 `{.class #id}`、インライン `[text]{.class #id}` を解析して属性付与します。組み込みユーティリティとして `.center`, `.highlight`, `.lead`, `.card`, `.page-break` を提供します。
-* **UI モーション・起点展開アニメーション**: `#presPreviewModal` と `#mediaLightboxModal` は `getLinkOriginPoint()` で取得したクリック要素の座標を起点として `transform` で展開・収納し、`.pres-exit-menu`・`.pres-tool-menu`・`.dropdown-menu`・`.vcs-ref-popover`・`.modal-card`・`.drop-overlay` にもフェード／スライドを適用しています（`prefers-reduced-motion: reduce` 時は抑止）。
-* **プレゼン表示モード (`body.presentation-mode`)**: Markdown / Marp の「表示モード ▾」メニューの「📽️ プレゼン表示」から移行します（Raw表示・一覧表示・比較表示中だった場合は自動で解除）。ブラウザの Fullscreen API（`requestFullscreen` / `webkitRequestFullscreen`）で全画面化し、`fullscreenchange` で `Esc` 解除と連動します。`header.topbar`・`aside.sidebar`・`.subbar`・`.scroll-top-btn`・`.slide-deck-title`・`.slide-controls` を非表示にし、スライドは `960×540` 基準のまま `updatePresentationSlideScale()` による `transform: scale(...)` で画面サイズに合わせて比例スケーリングします。左下のツールボタン `#presToolBtn`（`#presToolMenu`）から `laser` / `pen`（7色パレット対応）/ `highlighter`（`#ffff00` 固定・`globalAlpha = 0.88`・`mix-blend-mode: multiply` による専用下層キャンバス `.pres-hl-canvas` / `#presFixedHlCanvas` 描画）/ `eraser` / スライド・画面単位の描画消去（`state.presAnnotations`）を切り替えられ、`#presLaserDot` もツールに応じたポインタ形状（赤レーザー／選択色丸／細長黄色長方形）へ変化します。左下の戻るボタン `#presExitBtn` 押下時は誤操作防止の確認メニュー `#presExitMenu`（「🚪 プレゼンを終了」`#presExitConfirmBtn`）を表示し、選択または `Esc` キーで解除して `file-view-mode` へ移行します。
-* **比較表示モード (`wrapCompareWithRaw`, `restoreOrMountCompareRightPane`, `state.splitCompare`, `state.compareTargetPath`)**: Raw表示を持つ形式（Markdown / Marp / Mermaid / CSV・TSV / JSON・JSONL / INI・TOML・YAML / SVG）で「表示モード ▾」メニューの「⚖️ 比較表示」から左にプレビュー・右に Raw ソース（`renderCodeView(..., false, rightPane)`）を並べて表示できるほか、左ペインファイル行のホバーボタン `.tree-compare-btn`（`◫`）または比較パネル内の「📄 別のファイルを選ぶ...」（`#comparePickModal`）から別ファイルを右ペインへ並べて比較（2画面ファイル比較）できます。右ペインは「左＝主役・右＝並べて見る場所」の方針で動作し、左ペインのクリック・アウトライン・ドキュメント内検索（`#findBar`）・VCS履歴は常に左ペインに紐づきます。右ペインヘッダー（`.compare-right-header`）ではファイル名・種別アイコン、`📝 Raw` / `✨ プレビュー` 切替、`📄 別のファイルを選ぶ...`、`⇄ 入替`（左右ファイル入替）、`✕`（閉じる）を提供し、Markdown / Marp（独立スライド送り・カスタムテーマ対応）/ Mermaid / CSV・TSV（最大500行の軽量テーブルプレビュー）/ JSON・JSONL / INI・TOML・YAML / 画像 / PDF / コード・テキストに対応しています。`.compare-pane-right` と `.compare-resizer` は CSS 変数 `--cmp-right-w` により右端から `0.22s` でスライド開閉し、`.compare-right-body:has(> .code-viewer)` で `.code-viewer-wrap` の高さをペイン内に制約（`overflow: auto`）することで横スクロールバーを常にビューポート下端に表示します。本体の比較表示・Raw表示切り替え時は `captureContentScrollState()` / `restoreContentScrollState()` により閲覧中のスクロール位置・比率を維持し、右ペインも `restoreOrMountCompareRightPane()` により DOM とスクロール位置を維持します（`📽️ プレゼン表示` 突入時は比較解除）。URLハッシュ `#file=...&compare=...` と `localStorage`（`mv_last_compare`, `mv_compare_ratio`, `mv_pane_weights`）によりリロード・ブックマーク・戻る／進むでも状態を維持します（自動更新で右ペインファイルが更新・削除された場合は追従更新・解除）。また、`.sidebar`（左ペイン）と `.vcs-dock`（履歴パネル）は固定幅とし、アウトライン・左メインペイン・比較右ペインの 3 領域は `applyProportionalPaneWidths()` によりペイン開閉時やリサイズ時も横幅比率を保ちます（`.compare-resizer` / `.outline-resizer` ドラッグで `mv_pane_weights` と `mv_compare_ratio` を更新）。Raw比較時はMarp 1枚表示なら `getMarpSlideStartLines()` で該当スライド開始行へスクロール、その他形式では左右スクロール比率を連動させます。左ペイン狭幅時は `.marp-slide-frame` と `updatePresentationSlideScale()` により `480px` を下限として比例縮小し、それ以下では横スクロールでレイアウト崩れを防止します。
-* **数式保護・日本語強調救済 (`protectMathAndMermaid`, `rescueCjkBold`)**: Markedによる `_` や `*` の誤解釈を防ぐため、コードブロック・インラインコードを退避した上で、`rescueCjkBold()` により CommonMark の flanking delimiter 制約で解釈されない日本語句読点・括弧（`「...」`、`（...）` 等）隣接の `**...**` を `<strong>` へ事前変換（救済）し、さらに `$...$` / `$$...$$` を `@@MATH_n@@` プレースホルダーに置換した上で HTML 変換後に復元して `MathJax.typesetPromise()` を実行します。
-* **Marp機能サポート**:
-  * `\n---\n`（コードブロック外）によるスライド分割（`splitMarpSlides`）。
-  * カスタムテーマ自動読み込み（`loadMarpThemeCss`）：`theme` 指定時、ロード済みフォルダ内の `/* @theme <name> */` または `<name>.css` を自動検出・変換適用（単一スライド遷移時は `<style>`・サブバー・アウトラインを再利用しチラつきを防止）。
-  * 1枚表示レイアウト：上部にプレゼンタイトル（`.slide-deck-title`）、下部にページネーション（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）を配置し、`updatePresentationSlideScale()` により `.marp-slide-frame` の `maxWidth = 'none'` を指定した上で、表示領域の90%幅（`paneW * 0.9`）と利用可能な高さ（`availH`）の両方に収まるよう `960×540` 比率でスケーリング（スクロールバー抑止）します。キーボード・マウスホイール上下によるページ送りに対応。
-  * **はみ出し検知と警告表示 (`measureMarpSlideOverflow`, `updateMarpOverflowIndicators`)**: `marpOverflowTimer` により描画・フォント適用後に `.marp-inner` 自身の `scrollHeight - clientHeight > 2` および `scrollWidth - clientWidth > 2` を計測します（`<pre>` / `.hljs` 等の内部スクロールは対象外）。超過時はスライド右上に `⚠ はみ出し` バッジ・アンバー枠・下部グラデーションを表示し（プレゼン表示・印刷・サムネイルでは非表示）、左アウトラインの該当スライド（ミニプレビュー・テキスト両対応）およびサブバー `#marpOverflowBadge`（クリックで次のはみ出しスライドへジャンプ）を同期更新します。
-  * 埋め込みMermaid図・画像のクリック拡大表示：`openMediaLightboxForMermaid()` / `openMediaLightboxForImg()` により横長モーダル（`#mediaLightboxModal`）を開き、`initPanZoomStage(..., { allowUpscaleFit: true })` で小さい図・画像も画面に合わせて拡大表示・パンズームできます（プレゼンモードの描画ツール使用時は無効化）。また Mermaid の SVG 描画は `runMermaidSerialized()`（`mermaidRenderQueue`）で直列実行して競合を防止しています。
-  * 一覧グリッド表示（`.slide-deck-grid`）は中央寄せ（`margin: 0 auto`）のグリッド内で `.slide-grid-card` / `.slide-grid-stage` により `960×540` スライドをカード幅に合わせて比例縮小（`ResizeObserver` 連動）し、縦スクロールバーや配置崩れを防止（カードクリックによる一覧解除は行わず、アウトラインクリックで該当カードへスクロール）。発表者ノートがあるスライドにはカード右下に `.slide-grid-notes-btn` を表示し、クリックで `#marpNotesPopup` をトグル開閉（再クリックで非表示、一覧表示時は右下フローティングボタン `#marpNotesBtn` を非表示）。
-  * `theme` / `paginate` / `header` / `footer` / `style` フロントマターディレクティブ。
-  * スポットディレクティブ（`<!-- _class: lead / invert -->`, `_class`, `_backgroundColor`, `_color`, `_header`, `_footer`, `_paginate`）および発表者ノート抽出。1枚表示時は右下の吹き出しボタン `#marpNotesBtn`（複数ノート時は件数バッジ `#marpNotesBadge` 表示）からモードレスウィンドウ `#marpNotesPopup` で表示し、スライド遷移に追従して内容を更新、`#marpNotesCloseBtn`（`✕`）で閉じられます。
-  * 画像拡張構文（`![w:...]`, `![h:...]`, `![bg]`, `![bg left:N%]`, `![bg right:N%]`）と `state.blobUrls` による相対パス解決。
+#### 基本描画・数式保護・日本語強調救済
+* **Marp 自動判定**: `parseFrontmatter` で先頭 YAML を解析し、`marp: true` の場合のみスライドモードで描画します。
+* **プレビュー / Raw 切替**: `state.mdShowRaw` で切り替え、Raw 時は `highlightMarkdownText()` と `splitHighlightedLines()` によりフロントマター・見出し・数式・`mermaid` コードフェンス等を行単位で色分けします。
+* **数式保護・日本語強調救済 (`protectMathAndMermaid`, `rescueCjkBold`)**: コードブロック／インラインコードを退避した直後に `rescueCjkBold()` を実行し、日本語句読点・括弧隣接の `**...**` を `<strong>` へ事前変換します。その後 `$...$` / `$$...$$` を `@@MATH_n@@` へ退避し、HTML 変換後に復元して `MathJax.typesetPromise()` を実行します。
+* **スクロール・先頭復帰 UI**: 通常 Markdown では `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位でスクロールし、`scrollTop > 240` で右下に `#scrollTopBtn` を表示します。
+
+#### ナビゲーション・アウトライン・リンク表示
+* **アウトラインパネル (`outlineDock`)**: メイン領域左側に配置（初期幅 `280px`、`mv_outline_width` 保存値優先、`outlineResizer` でリサイズ可）。Markdown では `h1`〜`h4` を折りたたみ階層ツリーとして表示し、スクロール連動ハイライト（最下部 4px 以内で末尾見出しをアクティブ化）を行います。
+* **リンク一覧 (`appendLinkSections`)**: 内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別に表示し、開閉状態を `mv_sec_*` に保存します。
+* **外部リンク表示と配色**: `finalizeDiagramsAndMath()` で `http://` / `https://` に `ext-link` クラスを付与して外部リンクアイコンを表示し、`.md-body a` およびダーク系 Marp スライド内のリンク色をテーマ変数に統一しています。
+
+#### スタイル拡張 (`preprocessFencedDivs`, `enhanceRenderedMarkdownHtml`)
+* **カスタム CSS 読み込み (`loadDocumentCssFiles`, `scopeDocumentCss`)**: フロントマターの `css:`（単一文字列または配列）から CSS を読み込み、`@scope (.md-body)` に包んで `state.docStyleEl` へ適用します。
+* **GitHub Alerts / Fenced Divs**: `> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]` を `.md-alert` へ変換し、`:::` ブロック（`::: note [タイトル]` や `::: {.class #id}`、ネスト対応）を `<div class="...">` へ変換します。
+* **Pandoc 風属性・ユーティリティ**: 画像・見出し・段落末尾・インラインの `{.class #id width=...}` を解析して属性付与します。組み込みクラスとして `.center`, `.highlight`, `.lead`, `.card`, `.page-break` を提供します。
+
+#### 相対リンク簡易プレビュー・履歴復元・外部リンク
+* **簡易プレビューモーダル (`#presPreviewModal`, `openPresPreviewModal`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget()` で解決してモーダル表示します（クリック元座標から起点展開）。見出しアンカーへの自動スクロールと日本語アンカーのデコード表示に対応します。
+  * Marp 資料はテーマ CSS・`meta.style` を専用 `<style>`（`presPreviewStyleEl`）へ読み込み（表示中は背景の `state.customStyleEl` を一時無効化）、16:9 スライドカードで描画します。
+  * 通常 Markdown・Mermaid・画像/SVG・PDF・CSV/TSV（先頭 50 行）・JSON/コード（先頭 300 行 / 60 KB）に対応し、モーダル内の相対リンク連続遷移も可能です。
+* **「📄 ファイルを表示」遷移と履歴復元 (`popstate`)**: `#presPreviewOpenBtn` 押下時はプレゼン状態を `saveScrollStateToHistory()` で保存してから `exitPresentationMode()` を呼び、`openFile(path, { anchor, skipPreSaveScroll: wasPres })` で遷移します。`history.state` に `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` / `presentationMode` / `fileViewMode` を保持し、`popstate` で元の表示状態へ復元します（ブラウザ仕様により OS フルスクリーンはウィンドウ内プレゼンで復元）。
+* **外部リンク (`openExternalHref`)**: `state.presentationMode` 中の `http:` / `https:` は中央配置の独立ウィンドウ（`popup=yes`）で開き（macOS OS フルスクリーン時は別 Space へ切り替わる OS 仕様）、通常時は新タブで開きます。
+
+#### Marp スライド・テーマ・はみ出し検知・ノート・ライトボックス
+* **スライド分割・テーマ**: `\n---\n`（コードブロック外）で分割（`splitMarpSlides`）。`loadMarpThemeCss()` がフォルダ内の `/* @theme <name> */` または `<name>.css` を自動検出・適用します。
+* **1 枚表示・一覧グリッド表示**:
+  * 1 枚表示は上部 `.slide-deck-title`・下部 `.slide-controls`（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）を配置し、`updatePresentationSlideScale()` で `960×540` 比率のまま表示領域の 90% 幅・利用可能高さに収めます。キーボード・マウスホイール上下送りに対応。
+  * 一覧グリッド表示（`.slide-deck-grid`）は中央寄せで各カードを `ResizeObserver` 連動で比例縮小します。発表者ノートがあるカードには右下に `.slide-grid-notes-btn` を表示し、クリックで `#marpNotesPopup` をトグルします。
+* **はみ出し検知 (`measureMarpSlideOverflow`, `updateMarpOverflowIndicators`)**: `marpOverflowTimer` で描画・フォント適用後に `.marp-inner` の `scrollHeight - clientHeight > 2` と `scrollWidth - clientWidth > 2` を計測します（内部 `<pre>`/`.hljs` 横スクロールは除外）。超過時はスライド右上 `⚠ はみ出し`・アウトラインバッジ・サブバー `#marpOverflowBadge`（クリックで順次ジャンプ）を同期更新します。
+* **ディレクティブ・画像構文・ノート**: `theme` / `paginate` / `header` / `footer` / `style`、スポットディレクティブ（`_class`, `_backgroundColor`, `_color`, `_header`, `_footer`, `_paginate`）、発表者ノート（1 枚表示時は `#marpNotesBtn` からモードレス `#marpNotesPopup` 開閉）、および画像拡張構文（`w:`, `h:`, `bg`, `bg left:N%`, `bg right:N%`）に対応します。
+* **埋め込み図・画像ライトボックス (`#mediaLightboxModal`)**: Markdown / Marp 内の Mermaid 図・画像クリックでクリック位置を起点に横長モーダルを展開し、`initPanZoomStage(..., { allowUpscaleFit: true })` で拡大・パンズームできます（プレゼン中の描画ツール選択時は無効）。Mermaid の SVG 描画は `runMermaidSerialized()` で直列化します。
+
+#### プレゼン表示モード (`body.presentation-mode`)
+* 「表示モード ▾」→「📽️ プレゼン表示」で開始（Raw・一覧・比較は自動解除）。Fullscreen API で全画面化し、`updatePresentationSlideScale()` で `960×540` 基準のまま画面サイズへ比例拡大します。
+* 左下 `#presToolBtn`（`#presToolMenu`）から `laser` / `pen`（7 色）/ `highlighter`（`#ffff00`・下層 `.pres-hl-canvas` 乗算合成）/ `eraser` / 描画消去（`state.presAnnotations`）を切り替え、ポインタ形状 `#presLaserDot` も連動します。
+* 左下 `#presExitBtn` から確認メニュー `#presExitMenu`（「🚪 プレゼンを終了」）または `Esc` キーで解除し、`file-view-mode` へ移行します。
+
+#### 比較表示モード (`wrapCompareWithRaw`, `restoreOrMountCompareRightPane`, `state.splitCompare`)
+* **2 通りの比較**: Raw 表示を持つ形式で「⚖️ 比較表示」から左プレビュー＋右 Raw を並べられるほか、左ペインの `◫` ボタンや右ペインヘッダーの「📄 別のファイルを選ぶ...」（`#comparePickModal`）から別ファイルを右ペインへ並べて比較できます（左＝主役・右＝並べて見る場所の方針）。
+* **右ペイン操作**: `📝 Raw` / `✨ プレビュー` 切替、`📄 別のファイルを選ぶ...`、`⇄ 入替`、`✕` を提供し、Markdown / Marp / Mermaid / CSV・TSV（最大 500 行プレビュー）/ JSON・JSONL / INI・TOML・YAML / 画像 / PDF / コード・テキストに対応します。
+* **ペイン幅比率・スクロール維持・URL 復元**: `.sidebar` と `.vcs-dock` を固定幅とし、アウトライン・左メイン・比較右の 3 領域を `applyProportionalPaneWidths()` で比例配分します。切替時は `captureContentScrollState()` / `restoreContentScrollState()` でスクロール位置を保持し、URL ハッシュ `#file=...&compare=...` と `mv_last_compare` / `mv_compare_ratio` / `mv_pane_weights` でリロード復元します。Raw 比較時は Marp 該当スライド行へのジャンプや左右スクロール比率連動、左ペイン狭幅時は最小幅 `480px` での比例縮小＋横スクロールを行います。
 
 ### 4.2 CSV / TSV 仮想スクロール (`drawCsvTable`)
 
-* **DOM仮想化**: 行高を `ROW_H = 31px` に固定し、表示領域＋上下 `OVERSCAN = 15` 行のみを `#csvTbody` に描画します。上下の余白は `<tr class="csv-vspacer"><td colspan="..."><div style="height:...px"></div></td></tr>` で確保します。
-* **初期高さ計測**: 初回描画直後に `requestAnimationFrame` と `ResizeObserver` で `wrap.clientHeight` を再計測し、表示可能行数を正確に反映します。
-* **列指定フィルタとIME対応検索**: `state.csvSearchCols`（`null`=全列、または `Set` による複数列指定）に基づき行を絞り込み、対象列のセルのみを `<mark class="csv-hl">` でハイライトします。入力時は `refreshBodyOnly()` で `#csvTbody` と件数バッジのみを更新し、`compositionstart` / `compositionend` / `e.isComposing` で変換確定前の中断を防止しています。
-* **列幅ドラッグ調整**: `state.csvColWidths` に各列の幅を保持し、`pointerdown` 時に `Math.ceil(rect.width) + 1` でサブピクセル誤差を防いで `<colgroup>` へ固定します。テーブル全体の幅は全列の合計ピクセル幅で管理し、`table-layout: fixed` による他列の引き伸ばしを防止しています（リサイズ後の誤ソートは `justResizedCol` で抑止）。
-* **ドキュメント内検索連携 (`state.csvFindApi`)**: 仮想スクロール外の行も含めてメモリ上の `rows` 全セルを検索し、該当行・列へスクロールジャンプして `<mark class="find-hl">` および `.csv-find-current` で強調します。
-* **詳細モーダル・印刷展開**: データセルのダブルクリックで `openCellModal`、行番号セル（`td.csv-rn`）のダブルクリックで `openRowModal`（テーブル表示＋`Papa.unparse` によるCSVコピー）を起動します。印刷時は `state.csvPrintApi`（`expandForPrint()` / `restoreAfterPrint()`）により先頭最大2,000行を一時展開します。
-* **Raw表示 (`highlightCsvText`)**: `state.csvShowRaw` で `📝 Raw表示` へ切り替え可能。1行目ヘッダー（「1行目がヘッダー」チェック項目 `state.csvHasHeader` 連動で `.csv-header` ゴールド太字）、区切り文字（`.csv-delim` オレンジ太字）、複数行対応のクォート文字列、数値を色分け表示します。
+* **DOM 仮想化**: 行高 `ROW_H = 31px` 固定で表示領域＋上下 `OVERSCAN = 15` 行のみを `#csvTbody` に描画し、上下余白は `.csv-vspacer` で確保します。`requestAnimationFrame` と `ResizeObserver` で初期高さを再計測します。
+* **列フィルタ・IME 対応**: `state.csvSearchCols`（`null`=全列、または `Set` で複数列指定）に基づき絞り込み、`refreshBodyOnly()` で高速更新します（`compositionstart` / `compositionend` / `e.isComposing` 対応）。
+* **列幅リサイズ**: `state.csvColWidths` に幅を保持し、`Math.ceil(rect.width) + 1` で `<colgroup>` へ固定します（リサイズ直後の誤ソートは `justResizedCol` で抑止）。
+* **検索連携・モーダル・印刷・Raw**: `state.csvFindApi` で仮想領域外を含む全セルを検索・ジャンプします。セルダブルクリックで `openCellModal`、行番号セルダブルクリックで `openRowModal`（`Papa.unparse` コピー付き）を開き、印刷時は `state.csvPrintApi` で先頭最大 2,000 行を一時展開します。`highlightCsvText()` による Raw 表示（1 行目ヘッダー・区切り文字・複数行クォート色分け）に対応。
 
-### 4.3 Mermaid / JSON・JSONL / 画像ビューアと汎用コードビュー (`renderCodeView`, `initPanZoomStage`, `buildJsonContainer`)
+### 4.3 Mermaid / JSON・JSONL / 画像ビューアと汎用コードビュー
 
-* **Mermaid (`.mmd` / `.mermaid`)**: プレビュー時は `<svg>` の `viewBox` / 実寸法を取得して `initPanZoomStage` によるズーム・パン表示を行い、`state.mmdShowRaw` による Raw表示切替時は `highlightMermaidText` がキーワード・矢印演算子・文字列・数値・`%%` コメントをワンパストークナイズで色分けします。
-* **画像ビューア (`renderImagePanZoom`)**: `<img>` の `naturalWidth` / `naturalHeight` を取得してサイズ表示し、`initPanZoomStage` により 10%〜800% のカーソル中心ホイールズーム・`PointerEvent` によるドラッグ移動・ダブルクリック切替を提供します。ズームバーの `-` / `+` ボタンはライト／ダーク両テーマで視認性を保つため `currentColor` 追従の SVG アイコンを使用しています。
+* **Mermaid (`.mmd` / `.mermaid`)**: `<svg>` の `viewBox` / 実寸法を取得し `initPanZoomStage` でズーム・パン表示。Raw 時は `highlightMermaidText()` でワンパストークナイズ色分けします。
+* **画像ビューア (`renderImagePanZoom`)**: `naturalWidth` / `naturalHeight` を取得し、`initPanZoomStage` で 10%〜800% のカーソル中心ズーム・`PointerEvent` パン・ダブルクリック切替を提供します（`-` / `+` アイコンは `currentColor` SVG）。
 * **JSON / JSONL (`renderJsonView`, `buildJsonContainer`, `buildJsonNode`)**:
-  * **ツリー表示と大容量向け遅延 DOM 生成**: `depth >= 2` の折りたたみノードは展開時まで子要素の DOM 生成を遅延し（`_ensureChildren()`）、各階層は `CHUNK_SIZE = 200` 件単位のチャンク描画（`.json-more-row` の `+200 件を表示` / `すべて表示`）を行います。行全体のクリック（`e.detail > 1` 抑止＋ドラッグ判定）で開閉でき、値横のホバーボタンで JSONPath・値をコピーできるほか、ツールバーの「すべて展開」「すべて折りたたむ」「階層 1・2・3」「📋 整形コピー」および上部のクリックコピー対応 `JSONPath:` バーを備えています。
-  * **ツリー絞り込み (`applyTreeFilter`, `jsonValMatchesNeedle`)**: キー・値・JSONPath（`$.〜`）のリアルタイム絞り込みに対応し、IME 変換確定前の中断を防止します。未生成のサブツリーは生データ走査（`jsonValMatchesNeedle`）で非該当枝をスキップし、一致枝のみを展開・ハイライトして、クリア時は絞り込み前の開閉状態（`savedCollapseMap`）へ復元します。
-  * **テーブル表示 (`initJsonTable`, `renderVisibleTableRows`)**: 要素にオブジェクトを含む配列（`canTable`）では `🌳 ツリー` / `📊 テーブル` を切り替え可能で、JSONL（`isJsonl`）はデフォルトで `📊 テーブル` で開きます。CSV ビューアに準拠した仮想スクロール（`TABLE_ROW_H = 31`、`TABLE_OVERSCAN = 15`、`.csv-vspacer`、`ResizeObserver`、`rAF` スクロール間引き）、列クリックソート＋`✕ ソート解除`、列幅ドラッグリサイズ（ダブルクリックでリセット）、表示行範囲表示（`.json-visible-range`）、`#` 列ダブルクリックによる `openRowModal`、セルダブルクリックによる `openCellModal`、および印刷時展開（`state.csvPrintApi`、最大 2,000 行、`isRightPane: true` 時は非登録）を提供します。
-  * **Raw表示**: `state.jsonRaw` による `📝 Raw表示` 切替時は `renderCodeView(text, 'json', false)` を呼び出し、`highlight.js` による色分けと行番号・コピー・折り返し・`✨ 整形表示` トグルを提供します。`onRedraw` / `afterMenu` オプションにより `datapackage.json` の `🧩 JSONソース` → `📝 Raw表示` からも `📊 シート表示` へ復帰できます。
-* **汎用コードビュー (`renderCodeView`, `registerExtraHljsLanguages`, `highlightDockerfileText`)**: `highlight.js`（`extToLang` による明示マッピング＋`registerExtraHljsLanguages()` による 7 言語追加＋`HLJS_AUTO_LANGUAGES` 制限）によるシンタックスハイライト、行番号表示、コピー、折り返しトグルを提供します。`highlight.min.js` の標準バンドルに含まれない `Dockerfile` は専用の `highlightDockerfileText()` により命令・コメント・変数・文字列を色分けします。メイン画面の `.code-viewer`（ソースコード・TXT・各種 Raw 表示共通）は `max-width: 1280px; margin: 0 auto;` で中央寄せし、比較表示ペイン（`.compare-pane`）およびフォルダ全文検索プレビュー（`#folderSearchModal`）内では `max-width: none; margin: 0;` でペイン幅いっぱいに展開します。また、ライトモード時は `var(--surface)` 背景と GitHub Light 相当のトークン色へ自動的に切り替わります。
+  * **ツリー表示**: `depth >= 2` は展開時まで子要素の DOM 生成を遅延し、各階層を `CHUNK_SIZE = 200` 件単位でチャンク描画します。行クリック開閉、ホバー時パス/値コピー、階層展開（1〜3）、`JSONPath:` コピーバー、および未生成サブツリーも生データ走査（`jsonValMatchesNeedle`）する絞り込み（`savedCollapseMap` で展開状態復元）を備えます。
+  * **テーブル表示 (`initJsonTable`)**: オブジェクト配列（`canTable`）で切り替え可能（JSONL はデフォルトでテーブル）。CSV 準拠の仮想スクロール、ソート＋`✕ ソート解除`、列幅リサイズ、行／セル詳細モーダル、印刷時最大 2,000 行展開（比較右ペイン時は非登録）に対応します。
+  * **Raw 表示**: `state.jsonRaw` で `renderCodeView(text, 'json', false)` を呼び出し、`onRedraw` / `afterMenu` オプションで `datapackage.json` の `📊 シート表示` 復帰ボタンを維持します。
+* **汎用コードビュー (`renderCodeView`, `registerExtraHljsLanguages`, `highlightDockerfileText`)**: `extToLang` と `registerExtraHljsLanguages()`（7 言語追加）でハイライトし、標準バンドル外の `Dockerfile` は `highlightDockerfileText()` で色分けします。メイン表示の `.code-viewer`（ソース・TXT・各種 Raw 共通）は最大幅 `1280px` 中央寄せ（比較ペイン・全文検索プレビュー内では全幅）、ライトモード時は明るい配色へ切り替わります。
 
 ### 4.4 Frictionless Data Package (`renderDataPackageView`)
 
-* ファイル名が `datapackage.json` で終わる場合、`resources` 配列から `.csv` / `.tsv` エントリを抽出し、下部にシートタブ（`.sheet-tabs-bar`）を備えたCSVビューとして表示します。`🧩 JSONソース` 切り替え時は `renderJsonView` へ `onRedraw` / `afterMenu` を渡して `📊 シート表示` 復帰ボタンを維持します。
+* ファイル名が `datapackage.json` で終わる場合、`resources` 配列から `.csv` / `.tsv` エントリを抽出し、下部にシートタブ（`.sheet-tabs-bar`）を備えた CSV ビューとして表示します。`🧩 JSONソース` 切り替え時は `renderJsonView` へ `onRedraw` / `afterMenu` を渡して `📊 シート表示` 復帰ボタンを維持します。
 
-### 4.5 左ペインツリー・サブバー・検索UI (`renderFileList`)
+### 4.5 左ペインツリー・サブバー・検索 UI (`renderFileList`)
 
-* **ヘッダー・タブタイトル・`⋯` 設定メニュー・ご利用ガイド・設定初期化・バージョン情報**: 画面左上にタブファビコンと同一の虫眼鏡SVGアイコンと `MF Viewer` タイトルを表示し（メニューバーにはバージョンを表示しません）、`updateDocumentTitle()` によりブラウザのタブタイトルへ開いているファイル名のみ（`ファイル名 - MF Viewer`、サーバーモード時は `dataset.mfBaseTitle` を反映）を表示します（過去時点・差分表示時も更新）。`header.topbar` には上からの光沢グラデーションと内側ハイライト（ライト／ダーク両テーマ対応）を適用し、`.brand` のすぐ右（`.topbar-center` 左寄せ）に「ファイル」ボタン（`#fileMenuBtn`、アイコン・`▾` なし、ドロップダウン `#fileDropdownMenu` も左端揃え）とピン留めショートカット領域（`#topbarPinsContainer`）を配置しています。トップバーの各ボタン（`#toggleSidebarBtn`・`#fileMenuBtn`・`#topbarMoreBtn`）およびサブバーの `#subbarMoreBtn` は通常時透明で、ホバー時とプルダウン開状態（`.open`）に控えめなハイライトを維持します。また `.dropdown-menu` と `.modal-card` 外枠には macOS 風のすりガラス効果（`backdrop-filter: blur(12px) saturate(185%)`）を適用し、モーダル内ペインは不透明を維持しています。左ペインは CSS変数 `--sidebar-w` と `.sidebar-inner` により `☰` トグル時に滑らかにスライド開閉し、各フォルダ内はファイル上位・サブフォルダ下位の順で整列します。右上の `⋯` 設定メニュー（`#topbarMoreMenu`）にはライト／ダークモード切替、「📖 ご利用ガイド」（`openGuide`: 開いているフォルダ内の `01_guide.md` を開くか、未開時は `#guidePromptModal` からフォルダ検証のうえ `guideDir` にキャッシュし、誤フォルダ時は `#guideErrorModal` を表示。サーバーモード時は `mf:open-virtual-file` 経由の `samples/01_guide.md` フォールバックに対応）、「🗑️ 設定の初期化」（`#resetSettingsModal` 確認後に `mv_*` の `localStorage` キーと `multi_viewer_db` IndexedDB を削除してリロード）、および「ℹ️ MF Viewerについて」（`#aboutModal`: 58×58 アイコン、`MF Viewer`、`Version <APP_VERSION>.YYYYMMDDhhmmss`、`Copyright © hinastory`、`OK` / `Copy` ボタンを表示）を配置しています。また、最近開いた項目で IndexedDB にハンドルが存在しない場合は `removeRecentItem` で履歴から自動削除します。
-* **フォルダ別ファイルピン留め (`#pinFileBtn`, `#topbarPinsContainer`, `#pinMissingModal`)**: フォルダを開いている通常ファイル表示時（単体ファイル表示・仮想 VCS 時点表示時は非表示）に、サブバーのファイル名（`#currentPath`）横にピンボタン（`#pinFileBtn`）を表示します。未ピン時は横向き（`90deg`）、クリックで縦向き（`0deg`＋アクセント塗り）に切り替わり、トップバー「ファイル」の右横（`#topbarPinsContainer`）にファイル種別アイコン＋ファイル名のショートカットを追加します（横スクロール対応、最大幅 `180px`）。ショートカットの再クリックまたは `#pinFileBtn` 再クリックで解除でき、状態は `mv_pinned_files_by_folder`（`dir:<folderName>` キー）にフォルダ単位で保存されます。ショートカットのクリック時に該当ファイルが `state.files` に存在しない場合はピン留めから自動削除し、`#pinMissingModal`（「📌 ファイルが見つかりません」）を表示します。
-* **全ファイル表示と未登録テキスト・拡張子なしファイルの2段階判定 (`isLikelyTextBytes`, `detectTextFormatFromContent`, `classifyFileEntry`)**: 「ファイル」→「👁️ 全ファイル表示」（`mv_show_all_files`）により、未対応・バイナリファイルおよび `.gitignore` 対象ファイル・フォルダを左ペインツリーへ薄グレー表示できます（OFF 時は非表示）。未登録拡張子や拡張子がないファイル・ドットファイル（`Dockerfile`, `Makefile`, `README`, `.editorconfig` 等）は、まず先頭バイト列からテキスト性（NUL文字や制御文字率）を判定し、続いて内容（シェバン、JSON、XML、HTML、INI 等）から形式を自動推定（該当しない場合は `txt` としてプレーンテキスト Raw 表示へフォールバック）し、`DOCKER` / `MAKE` 等の短縮バッジで表示します。未対応またはバイナリファイルを選択した場合は中央ペイン（および2画面比較の右ペイン）に案内カード（`.unsupported-state`、`max-width: 560px`、見出し「このファイル形式には対応していません」）を表示し、ドキュメント内検索・アウトライン・表示モードメニューを無効化または非表示にします。
-* **サブバー3カラム構成と「表示モード ▾」メニュー・ドキュメント内検索・集中表示モード**: サブバー左側にはファイルパス（`fileViewMode` 時はファイル名のみ表示し `title` にフルパス保持）・種別バッジ・ピンボタン・`updateFileMeta()`（`formatModifiedTime` による変更日時・行数・`px` 解像度・`formatBytesHuman` による自動単位サイズを `.file-meta-badge` として個別表示、`.file-meta-info` と `#findBar` が重ならないレイアウト調整済み）を配置し、中央にはインライン検索バー（`#findBar`、`Ctrl+F` / `Cmd+F` フォーカス対応）、右側にはズーム操作と表示切替を集約した「表示モード ▾」メニュー（`#subbarMoreBtn` / `#subbarMoreMenu`、`.subbar-mode-btn`）を配置しています。`runDocumentFind` はテキストノード（`mark.find-hl`、SVG 内 `<foreignObject>` を含む）に加え、純粋な SVG `<text>` 要素を `highlightSvgTextElements()` で強調（`getBBox()` 座標による背面 `.svg-find-bg` 矩形＋文字色 `.svg-find-hit`、選択中は `.current` でオレンジ強調）し、さらに `mjx-container` や生ソースのみ一致した `.mermaid-wrap` / `<svg>` には `.find-diagram-hit` をフォールバック付与して DOM 出現順に順送りジャンプします。メニュー内の並び順は `📄 ファイル表示` → `🗂️ 一覧表示`（Marp） → `🖼️ ミニプレビュー`（Marp、初期値 ON） → `🕒 履歴表示`（VCS検出時） → `⚖️ 比較表示` → `📝 Raw表示` → `📽️ プレゼン表示` → 形式固有項目（`📋 コピー` / `↩️ 折り返し` / `1行目がヘッダー` / `文字コード` 等）で統一され、各グループ（`#subbarMoreTopItems`・`#subbarMoreFormatItems`）の項目間隔も `2px` の分離表示に統一されています。同一ファイル内で Raw 表示に切り替えた際も `🗂️ 一覧表示`・`🖼️ ミニプレビュー`・`1行目がヘッダー` を削除せず `disabled` 状態にしてメニュー項目の位置を固定しています。全トグル項目は `setMenuCheckBtnState()` により `✓` チェックマーク＋`.active` ハイライト（非チェック項目は左パディング `34px` で整列）を表示し、クリック時は `e.stopPropagation()` によりメニューを閉じず即時反映します（📽️ プレゼン表示を除く）。また `mv_split_compare`・`mv_show_raw`・`mv_slide_grid`・`mv_mini_preview`・`mv_code_wrap` はリロードおよび左ペインのファイル切替時も維持されます。50 KB 以上の非PDFファイル切り替え時は `.viewer-loading` スピナーを表示し、リロード時は `<head>` 内の同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view`（`mv_file_view_mode` または `mv_presentation_mode` が `'true'` の場合）を付与して復元完了まで初期案内画面のチラつきを抑止します。
-* **フォルダ内全文検索 (`#folderSearchModal`, `runFolderSearch`)**: 「ファイル」→「🔍 全文検索」（または `Ctrl+Shift+F` / `Cmd+Shift+F`）で起動する2ペインモーダルです。テキストファイルのみを対象とし（`FS_BINARY_EXTS`、先頭 4 KB の NUL バイト、`5 MB` 超を除外）、検索窓右端の入力クリアボタン（`#folderSearchClearBtn`）および `parseFolderSearchQuery` / `evaluateFolderSearchFileQuery` によるファイル単位の **AND（スペース）・OR（`OR` / `|`）・フレーズ（`"..."`）・除外（`-語句`）** 検索に対応しています。`FS_EXT_CATEGORIES` に基づく4分類（ドキュメント / 設定・レンダリング用・データ・言語、ホバーで主要拡張子ポップアップ表示）、ディレクトリ階層別の `.gitignore` 評価（`compileGitignoreRules` / `isIgnoredByGitignore`、否定 `!`・末尾 `/`・`**` 対応、デフォルトON）、および大文字/小文字区別を `localStorage` に永続化します。`6` 並列ワーカープール（1ファイル上限 200 件・合計上限 5,000 件、キャンセル番号 `seq` 対応）で走査し、右ペインではコード行番号・一致強調に加え `.md` / `.markdown` の `✨ プレビュー` / `📝 Raw表示` 切替に対応します。簡易プレビューでは `highlightDomMatches`（`<foreignObject>` 内を含む）・`highlightSvgTextElements`・`.fs-diagram-hit` による図表強調、Marp スライド下の折りたたみ式発表者ノート（`.fs-marp-notes`、ヒット時は自動展開＋黄色枠強調）を表示し、Marp 時は `getMarpSlideStartLines` による該当スライド（ノート側のみヒット時はノート内ハイライト）への直接スクロール、通常 Markdown 時は見出し／リスト種別ボーナス・相対位置スコア・`.mermaid-wrap` の `dataset.fsRaw` 照合による高精度ジャンプ、`#folderSearchPreviewBody.scrollTop` 直接計算による見切れ防止、および `↗ 本体で開く` による `openFile` + `runDocumentFind` 引き継ぎを実行します。
-* **動的省略＋横スクロール同期**:
-  1. `.measuring` クラスを一時付与して自然幅 `maxW = el.fileList.scrollWidth` を計測し、`.tree-scroll-spacer` を配置。
-  2. `syncFileListMetrics()`（`scroll` および `ResizeObserver` で発火）により左右パディングを差し引いた内側幅 `--fl-cw` と `--fl-sl` を更新。
-  3. `.tree-row` の幅を `calc(var(--fl-cw, 100%) + var(--fl-sl, 0px))`（上限 `max(var(--fl-cw, 100%), var(--fl-max, 100%))`）とし、ペインを広げた際も種別バッジが常に右端へ揃うようにしています。
-* **ドラッグ判定の分離**: `hasDragFiles(e)` で `dataTransfer.types` に `'Files'` が含まれる外部ドロップのみ受け付け、ページ内画像等の誤ドラッグによるオーバーレイ表示を防いでいます。
-* **キーボード操作隔離とペイン間フォーカス移動**: `#fileList`（`tabindex="0"`）がフォーカスされている間は `←` / `→` キーでフォルダ開閉・階層移動を行い、Marpスライドのページ送りハンドラをスキップします。また、左ペインでファイル選択中に `→` または `Space` を押すと `focusRightPaneForFile()` により右ペイン（`#contentArea`）へフォーカスを移し、右ペイン操作中に `Esc` を押すと左ペインへ戻ります（入力欄フォーカス中・モーダル表示中・`body.file-view-mode` 中は無効）。
+#### ヘッダー・タブタイトル・`⋯` メニュー・ご利用ガイド
+* 左上にアイコンと `MF Viewer` タイトル、続けて左寄せの「ファイル」ボタン（`#fileMenuBtn`）とピン留め領域（`#topbarPinsContainer`）を配置しています。
+* `updateDocumentTitle()` でタブタイトルを `ファイル名 - MF Viewer`（サーバー時は `dataset.mfBaseTitle` 反映）に更新します。
+* 右上 `⋯` メニュー（`#topbarMoreMenu`）には以下を配置しています。
+  * テーマ切替（ライト／ダーク）
+  * **📖 ご利用ガイド (`openGuide`)**: 開いているフォルダ内の `01_guide.md` を開くか、`#guidePromptModal` でフォルダ検証のうえ `guideDir` にキャッシュ（誤フォルダ時は `#guideErrorModal`、サーバーモード時は `mf:open-virtual-file` 経由で `samples/01_guide.md` へフォールバック）。
+  * **🗑️ 設定の初期化 (`#resetSettingsModal`)**: 確認後に `mv_*` の `localStorage` キーと `multi_viewer_db` IndexedDB を削除してリロード。
+  * **ℹ️ MF Viewerについて (`#aboutModal`)**: `Version <APP_VERSION>.YYYYMMDDhhmmss`、`Copyright © hinastory`、`OK` / `Copy`、および `#licensesModal` への導線を表示。
+* 参照切れの「最近開いた項目」はクリック時に `removeRecentItem()` で履歴から自動削除します。
+
+#### フォルダ別ファイルピン留め (`#pinFileBtn`, `#topbarPinsContainer`, `#pinMissingModal`)
+* フォルダを開いている通常ファイル表示時のみ、サブバーのファイル名横に `#pinFileBtn` を表示します。
+* クリックでトップバー「ファイル」横にショートカットを追加／解除でき、状態は `mv_pinned_files_by_folder`（`dir:<folderName>` キー）にフォルダ単位で保存します。
+* ショートカットクリック時にファイルが存在しない場合は自動削除し、`#pinMissingModal` を表示します。
+
+#### 左ペインツリー・全ファイル表示・未登録テキスト判定
+* 各フォルダ内はファイル上位・サブフォルダ下位で整列します。
+* **動的省略＋横スクロール同期**: `.measuring` クラスで自然幅を計測して `.tree-scroll-spacer` を配置し、`syncFileListMetrics()` で `--fl-cw` と `--fl-sl` を更新して種別バッジが右端へ揃うようにしています。
+* **全ファイル表示 (`mv_show_all_files`)**: ON 時は未対応・バイナリ・`.gitignore` 対象も薄グレー表示します。
+* **2 段階テキスト判定 (`isLikelyTextBytes`, `detectTextFormatFromContent`, `classifyFileEntry`)**: 未登録拡張子や拡張子なしファイル（`Dockerfile`, `Makefile`, `README`, `.editorconfig` 等）は先頭バイト列からテキスト性を判定し、内容（シェバン・JSON・XML・HTML・INI 等）から形式を自動推定（該当なしは `txt` フォールバック）します。未対応・バイナリ選択時は `.unsupported-state` カードを表示し、検索・アウトライン・表示モードを無効化します。
+
+#### サブバー・「表示モード ▾」メニュー・ドキュメント内検索
+* サブバーは左（パス／パンくず・バッジ・ピン・`updateFileMeta()` のファイル情報）・中央（`#findBar`）・右（「表示モード ▾」`#subbarMoreBtn`）の 3 カラム構成です。
+* **「表示モード ▾」メニュー順序**: `📄 ファイル表示` → `🗂️ 一覧表示`（Marp）→ `🖼️ ミニプレビュー`（Marp）→ `🕒 履歴表示`（VCS 時）→ `⚖️ 比較表示` → `📝 Raw表示` → `📽️ プレゼン表示` → 形式固有項目。Raw 切替時も非該当項目を削除せず `disabled` 化して位置を固定し、トグル操作時は `e.stopPropagation()` でメニューを閉じずに即時反映します。
+* **ドキュメント内検索 (`runDocumentFind`)**: テキストノード（`<foreignObject>` 含む）に加え、純粋な SVG `<text>` を `highlightSvgTextElements()` で強調し、`mjx-container` や生ソース一致の `.mermaid-wrap` / `<svg>` には `.find-diagram-hit` を付与して DOM 出現順にジャンプします。
+* **読み込みスピナー・チラつき防止**: 50 KB 以上の非 PDF ファイル切替時は `.viewer-loading` を表示し、リロード時は `<head>` 同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view` を付与して復元完了まで初期画面のチラつきを抑止します。
+
+#### フォルダ内全文検索 (`#folderSearchModal`, `runFolderSearch`)
+* 「ファイル」→「🔍 全文検索」（`Ctrl+Shift+F` / `Cmd+Shift+F`）で起動する 2 ペインモーダルです。
+* **対象・クエリ**: テキストファイルのみ対象（`FS_BINARY_EXTS`、先頭 4 KB の NUL バイト、`5 MB` 超を除外）。`parseFolderSearchQuery` / `evaluateFolderSearchFileQuery` によりファイル単位の **AND / OR（`OR` / `|`）/ フレーズ（`"..."`）/ 除外（`-語句`）** に対応します。
+* **フィルタ・走査**: `FS_EXT_CATEGORIES` の 4 分類（ホバーで拡張子一覧表示）、階層別 `.gitignore` 評価（`compileGitignoreRules` / `isIgnoredByGitignore`、デフォルト ON）、大文字/小文字区別を `localStorage` に永続化し、6 並列ワーカープール（1 ファイル上限 200 件・合計 5,000 件・キャンセル対応）で走査します。
+* **右ペイン簡易プレビュー**: コード行番号・一致強調に加え、`.md` / `.markdown` の `✨ プレビュー` / `📝 Raw表示` 切替に対応。図表ハイライト（`highlightDomMatches` / `highlightSvgTextElements` / `.fs-diagram-hit`）、Marp 発表者ノート（`.fs-marp-notes`、ヒット時自動展開）、見出し・Mermaid `dataset.fsRaw` 照合による高精度ジャンプ、および `↗ 本体で開く` による `runDocumentFind` 引き継ぎを実行します。
+
+#### ドラッグ判定・キーボード操作・フォーカス移動
+* `hasDragFiles(e)` で `dataTransfer.types` に `'Files'` が含まれる外部ドロップのみを受け付けます。
+* `#fileList` フォーカス中は `←` / `→` でフォルダ開閉・階層移動を行い、Marp スライド送りをスキップします。
+* 左ペインでファイル選択中に `→` / `Space` で右ペイン（`#contentArea`）へ移動し、右ペイン操作中に `Esc` で左ペインへ戻ります（入力欄フォーカス中・モーダル表示中・`body.file-view-mode` 中は無効）。
 
 ### 4.6 非同期競合制御
 
-* `openFile(path)` 呼び出しごとに `state.openSeq` をインクリメントし、`await` 完了時にシーケンス番号を照合することで、素早い連続切り替え時に古いファイルの描画結果が上書きされる競合を防いでいます。
+* `openFile(path)` 呼び出しごとに `state.openSeq` をインクリメントし、`await` 完了時にシーケンス番号を照合することで、連続切り替え時の古い描画結果による上書きを防いでいます。
 
 ### 4.7 自動更新ポーリング (`checkAutoReload`)
 
-* **対象と周期**: `File System Access API` 経由のディレクトリハンドル（`state.dirHandle`）および単体ファイルハンドル（`state.fileHandles`）に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時に `lastModified` / `size` の差分を検査します。
-* **状態維持再描画**: 追加・削除時は左ペインの折りたたみ状態・スクロール位置を保ってツリーを再構築し、開いているファイル（または Markdown 参照画像）が更新された場合は `openFile(path, { preserveViewState: true })` で表示モード・スクロール位置を維持したまま再描画します。
+* `File System Access API` 経由の `state.dirHandle` および単体 `state.fileHandles` に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時に `lastModified` / `size` 差分を検査します。
+* 追加・削除時は折りたたみ・スクロール位置を保ってツリーを再構築し、開いているファイルや参照画像の更新時は `openFile(path, { preserveViewState: true })` で状態を維持したまま再描画します。
 
 ### 4.8 Git / jj 履歴・差分ビューア (`dev/libs/git-reader.js`, `renderVcsDock`, `renderVcsDiffContent`)
 
-* **分離ライブラリ (`dev/libs/git-reader.js`)**: `window.MfGitReader`（`openRepo`, `computeLineDiff`, `parseCommitMessage`）として本体から独立させ、外部ライブラリへの差し替えが容易な構成としています。`DecompressionStream('deflate')` を用いて `.git/objects`（loose / packfile v2・`OFS_DELTA` / `REF_DELTA`）と `.git/HEAD` / `refs` / `packed-refs`（ブランチ・タグ一覧と注釈付きタグの peel を含む）を完全オフラインで読み取ります。
-* **UI・jj colocate・ブランチ／タグ切り替え・差分ハイライト／URL保持**: フォルダ選択時に `.git` / `.jj` を検出すると「表示モード ▾」メニュー内に `🕒 履歴表示`（チェックマーク式トグル）を表示し、右ドック `#vcsDock`（手動開閉時はスライドアニメーション、リロード復元時は `html.mv-restoring` / `.resizing` 強制リフローで即座に表示。`--vcs-right-offset` による `#marpNotesBtn`・`#marpNotesPopup`・`#scrollTopBtn` の位置オフセット調整付き。ヘッダーに `jj+git · main` 等のブランチバッジ、左境界 `.vcs-resizer` で幅調整可、`mv_vcs_width`・`mv_vcs_open` を `localStorage` 永続化）で「📄 このファイル」「📁 全体」の切り替え、未コミット変更（`HEAD` との差分）、コミット一覧（`## 会話ログ要約` の構造化バッジや対象ブランチ／タグのピル表示）、`👁️ この時点を表示`（仮想 `File` オブジェクト経由で既存レンダラへ渡す）、および `⚖️ 差分表示 ▾`（最新との差分・1〜3つ前・任意の前後相対コミット指定、存在する履歴範囲への数値クランプ、最新と同一時は「最新との差分」無効化、Split / Unified 切替・コンテキスト折りたたみ・画像並置比較）を提供します。差分表示中は履歴パネル上で比較元（`.active-diff-old` / `比較元 (旧)`：オレンジ）と比較先（`.active-diff-new` / `比較先 (新)`：緑、未コミット変更がない場合の「最新との差分」では `commits[0]` を比較先としてハイライト）を色分け表示し、`buildViewerDiffHash` / `updateVcsDiffHistory` / `restoreVcsDiffFromHash` により差分状態（`#file=...&vcs=diff&old=...&new=...&diffMode=...`）を URL ハッシュへ保存してリロード・ブックマーク・`popstate` で復元します。パネルヘッダーのバッジ（`▾`）から `HEAD` を維持したまま他ブランチ・タグをポップオーバーで参照切り替えできます。
-* **自動更新連携**: `checkAutoReload()` で `.git/HEAD` および参照先 ref の更新を検知すると `invalidateCache()` のうえ履歴パネルを自動再描画します。
+#### バックエンド (`dev/libs/git-reader.js`)
+* `window.MfGitReader`（`openRepo`, `computeLineDiff`, `parseCommitMessage`）として本体から分離しています。
+* `DecompressionStream('deflate')` を用いて `.git/objects`（loose / packfile v2・`OFS_DELTA` / `REF_DELTA`）と `.git/HEAD` / `refs` / `packed-refs`（ブランチ・タグ・注釈付きタグ peel 含む）を完全オフラインで読み取ります。
+
+#### UI・履歴・差分表示・ブランチ切替
+* フォルダ選択時に `.git` / `.jj` を検出すると「表示モード ▾」に `🕒 履歴表示` を表示し、右ドック `#vcsDock`（リサイズ可、`--vcs-right-offset` で右下フローティングボタンを避ける制御付き）を開閉します。
+* **機能一覧**: 「📄 このファイル」「📁 全体」切替、未コミット変更（`HEAD` との差分）、コミット一覧（`## 会話ログ要約` 構造化バッジ・ブランチ/タグピル表示）、`👁️ この時点を表示`（仮想 `File` 経由）、`⚖️ 差分表示 ▾`（最新との差分・相対コミット指定・Split / Unified・画像並置比較）、およびヘッダーバッジからの他ブランチ／タグ参照切替（`HEAD` 維持）を提供します。
+* **差分ハイライト・URL 復元・自動更新**: 比較元（`.active-diff-old`）と比較先（`.active-diff-new`）を色分け表示し、URL ハッシュ `#file=...&vcs=diff&old=...&new=...&diffMode=...` でリロード・`popstate` 復元に対応します。`checkAutoReload()` で `.git/HEAD` や参照先 ref の更新を検知すると `invalidateCache()` のうえ自動再描画します。
 
 ### 4.9 印刷レイアウト (`@media print`, `prepareForPrintSync`, `preparePrintHeader`, `syncPrintPageStyle`, `mountPrintMarpDeck`)
 
-* **印刷トリガーとUI整理**: ブラウザの `Ctrl+P` / `Cmd+P`（`beforeprint` / `afterprint` イベント）に連動するほか、MD / Marp 表示時のみ「表示モード ▾」メニュー内に `🖨️ PDF / 印刷` を配置し（Raw表示時は `disabled`、右上 `⋯` メニューには配置しない）、`@media print` でヘッダー・サイドバー・サブバー・アウトライン・VCSパネル・モーダル・ページネーション等を非表示化します。
-* **通常 Markdown の印刷・改ページ・ヘッダー制御**: `syncPrintPageStyle('md-doc')` により `@page { size: A4 portrait; margin: 6mm; }` を適用し、通常 Markdown 印刷時はデフォルトで `.print-doc-header` を非表示化します。`.md-body` には `padding: 10mm 12mm` と `box-decoration-break: clone` を適用してページ跨ぎや「余白: なし」設定時の余白を確保し、`.md-body pre code` の背景色を `transparent` に保ってコードブロックの色分けを Web 表示と同等に維持します。`.md-alert`・`.card`・表行 `tr` には `break-inside: avoid` を適用し、`.page-break`（`::: {.page-break}` 〜 `:::`）は印刷時に `break-before: page` として機能します。
-* **Marp 全スライド印刷と Mermaid 事前描画**: Marp 1枚表示時は `preloadPrintMarpDeck()` / `mountPrintMarpDeck()` で全スライドを含む `.print-marp-deck` を裏で生成し、`runMermaidSerialized()` で Mermaid 図を直列SVG描画（サムネイル側のSVGがある場合は `syncRenderedMermaidFromThumbnails()` で即時引き継ぎ）して生テキスト化を防ぎます。
-* **Marp 16:9 全面フィットと白紙ページ抑止**: Marp 1枚表示の印刷時は `syncPrintPageStyle('marp-single')` で `@page { size: 254mm 142.875mm; margin: 0; }` を指定し、`960×540` のスライドを `100vw` × `calc(100vh - 0.5px)` の `.print-marp-slide-item` に収めて 1ページ 1枚で全面フィットさせます（`:not(:last-child)` のみ `break-after: page` を指定し、最終スライド後の白紙ページを防止）。一覧表示（`.slide-deck-grid`）の印刷時は 2列のハンドアウトレイアウトになります。
+* **トリガーと UI 整理**: `Ctrl+P` / `Cmd+P`（`beforeprint` / `afterprint`）に加え、MD / Marp 表示時のみ「表示モード ▾」内に `🖨️ PDF / 印刷` を配置します（Raw 時は `disabled`、右上 `⋯` には非配置）。印刷時は UI クロームを非表示化します。
+* **通常 Markdown 印刷**: `syncPrintPageStyle('md-doc')` で `@page { size: A4 portrait; margin: 6mm; }` を適用し、デフォルトで `.print-doc-header` を非表示化（フロントマター `print_header: false` 時は `preparePrintHeader()` でブラウザ標準ヘッダー・フッターも消去）。`.md-body` に `box-decoration-break: clone` と余白を適用し、`.md-body pre code` の背景を `transparent` に保ってコードブロック色分けを維持します。`.md-alert`・`.card`・`tr` は `break-inside: avoid`、`.page-break` は `break-before: page` として機能します。
+* **Marp スライド印刷**:
+  * 1 枚表示時は `mountPrintMarpDeck()` で全スライドを含む `.print-marp-deck` を生成し、`runMermaidSerialized()`（またはサムネイルからの `syncRenderedMermaidFromThumbnails()`）で Mermaid を SVG 描画します。
+  * `syncPrintPageStyle('marp-single')` により `@page { size: 254mm 142.875mm; margin: 0; }` を適用し、`100vw × calc(100vh - 0.5px)` で 1 ページ 1 枚全面フィットさせます（`:not(:last-child)` のみ `break-after: page` を指定し末尾白紙ページを防止）。
+  * 一覧表示（`.slide-deck-grid`）の印刷時は 2 列のハンドアウトレイアウトになります。
 
-### 4.10 設定ファイルビューア (`parseIniWithComments`, `parseTomlWithComments`, `parseYamlWithComments`, `parseEnvWithComments`, `parsePropertiesWithComments`, `buildConfigContainer`, `renderConfigView`)
+### 4.10 設定ファイルビューア (`parse*WithComments`, `buildConfigContainer`, `renderConfigView`)
 
-* **対応形式と独自コメント保持パーサ**: `.ini` / `.toml` / `.yaml` / `.yml` / `.env` / `.env.*` / `.properties` を専用テーブルビューとして描画し（`FS_EXT_CATEGORIES.doc` に `properties` を含む）、各行の直前コメント・インラインコメントを抽出してセクションや項目へ紐づけます（構文エラー行は `.config-error-banner` に最大 10 件表示しつつ残りをスキップ描画）。
-  * **INI**: `[section]`、`=` / `:` 区切り、`;` / `#` コメント、クォート文字列、数値・真偽値型推論に対応。
-  * **TOML**: `[table]` / `[[array.of.tables]]`、ドット区切り・クォートキー、`"""` / `'''` 複数行文字列・Unicode エスケープ、配列・インラインテーブル、基数（`0x`/`0o`/`0b`）・アンダースコア数値、`inf`/`nan`、日付・時刻（`date` 型）に対応。
-  * **YAML**: 複数ドキュメント（`---` / `...`、`Doc#N` プレフィックス）、ブロックスカラー（`|` / `>`・チョンプ・明示インデント）、複数行のダブルクォート／シングルクォート／プレーンスカラー（行折り返しと末尾 `\` 継続）、フロー配列・フローマップ（フロープロパティ `&anchor` / `!tag` 含む）、アンカー・エイリアス（`&` / `*`）、マージキー（`<<:`、後続キー上書き時の重複排除）、YAML 1.2 標準タグ（`!!str`/`!!int`/`!!float`/`!!bool`/`!!null`/`!`/`!<...>`）による型強制およびカスタムタグ（`!Ref`, `!Sub`, `!secret` 等）の保持に対応。
-  * **.env / .properties**: `.env` / `.env.*` は `export ` 接頭辞・クォート内の `#` や複数行クォート値・エスケープ・インラインコメント展開に対応し、`.properties` は `#` / `!` コメント・`=` / `:` / 空白区切り・末尾 `\` 行継続・`\uXXXX` エスケープに対応します。
-* **UI・操作・機密値マスク仕様**:
-  * **セクション折りたたみと配列テーブル**: 各セクションは開閉可能で、`[[...]]` 配列テーブル（および YAML の同一構造オブジェクト配列）は `#` 行番号付きの表形式として集約表示します。
-  * **バッジ・ツールバー**: 型バッジ（`.config-type-badge`）と YAML タグバッジ（`.config-tag-badge`）を表示し、ツールバーの「すべて展開」「すべて折りたたむ」「💬 コメント」「🏷️ 型」「🔒 機密マスク / 🔓 マスク解除」「📋 JSONコピー」およびキー・値・タグ・コメント横断のリアルタイム絞り込み入力欄（`.config-toolbar .json-filter-input` 幅 `240px`、IME 対応）を備えます。
-  * **機密値マスク (`isSensitiveConfigEntry`)**: `PASSWORD` / `SECRET` / `TOKEN` / `API_KEY` / `PRIVATE_KEY` / `CREDENTIAL` 等に該当する機密項目（空文字・`<placeholder>` 等を除く）を自動検出し、デフォルトで値をマスク表示（`••••••••`）します。行ごとの `👁️`/`🙈` トグルおよびツールバー全体トグルで表示を切り替えられ、マスク中は絞り込み検索の値一致対象から除外し、`📋 JSONコピー` では `"[MASKED]"` として出力、セル／行ダブルクリック時の詳細モーダル（`openCellModal` / `openRowModal`）でもマスク状態を維持します。
-  * **詳細モーダル・Raw表示・比較**: 値セルのダブルクリックで `openCellModal`、行のダブルクリックで `openRowModal` を開きます。「表示モード ▾」から `state.configRaw` による `📝 Raw表示` 切替および `⚖️ 比較表示`（左プレビュー＋右Raw、または2画面比較の右ペイン表示）に対応しています。
+* **対応形式とコメント保持パーサ**: `.ini` / `.toml` / `.yaml` / `.yml` / `.env` / `.env.*` / `.properties` をテーブルビューとして描画し、直前・インラインコメントを紐づけます（構文エラーは `.config-error-banner` に最大 10 件表示してスキップ描画）。
+  * **INI**: `[section]`、`=` / `:`、`;` / `#` コメント、型推論。
+  * **TOML**: `[table]` / `[[array.of.tables]]`、ドット／クォートキー、複数行文字列、基数・`inf`/`nan`・日付時刻。
+  * **YAML**: 複数ドキュメント（`---` / `...`、`Doc#N`）、ブロックスカラー（`|` / `>`）、複数行スカラー、フロー構文、アンカー／エイリアス（`&` / `*`）、マージキー（`<<:`）、YAML 1.2 標準タグおよびカスタムタグ。
+  * **.env / .properties**: `export `・複数行クォート（`.env`）、`!` コメント・空白区切り・末尾 `\` 行継続・`\uXXXX`（`.properties`）。
+* **UI・機密値マスク (`isSensitiveConfigEntry`)**: セクション折りたたみ、配列テーブルの表形式集約、型／タグバッジ、ツールバー（展開・折りたたみ・コメント・型・機密マスク・JSON コピー・幅 `240px` 絞り込み）、およびセル／行ダブルクリック詳細モーダルを提供します。`PASSWORD` / `SECRET` / `TOKEN` / `API_KEY` 等の機密項目はデフォルトでマスク（`••••••••`）し、マスク中は検索値一致から除外、`📋 JSONコピー` では `"[MASKED]"` を出力します。Raw 表示・2 画面比較対応。
 
 ### 4.11 HTML / XML DOM ビューア (`parseDomDocument`, `buildDomContainer`, `renderDomView`)
 
-* **安全な静的パース**: `.html` / `.htm` / `.xhtml` / `.xml` / `.xsl` / `.xslt` を対象に、`<script>` を一切実行しない静的なDOMツリーとして描画します（従来の `<iframe sandbox>` プレビューから移行）。`.xml` / `.xhtml` / `.xsl` / `.xslt` は `DOMParser(..., 'application/xml')` で厳密パースし、HTML は `<html>` / `<!DOCTYPE>` の有無に応じて完全文書（`DOMParser('text/html')`）または断片HTML（`createHTMLDocument` + `<template>.innerHTML`）として処理します。パースエラー時はバナー表示の上でソース確認へ誘導します。
-* **ツリー描画とスクロール位置安定**: JSONビューアに準拠した `CHUNK_SIZE = 200` 件単位の遅延・チャンク描画を行い、行全体のクリック（`>4px` ドラッグおよびボタン・リンククリックを除外）で開閉できます。`.dom-tree-pane` へ `overflow-anchor: none` を指定するとともに、開閉前後で対象行の画面上Y座標差分を `treePane.scrollTop += afterTop - beforeTop` で補正し、開閉時のスクロール位置ずれを防止しています。
-* **検索・パスバー・インスペクタ**: ツールバーから **テキスト / CSSセレクタ / XPath** の3モード検索と、「すべて展開」「すべて折りたたむ」「階層 1・2・3」「属性省略」「コメント表示」「📋 整形コピー」を提供し、選択中ノードの `CSS:` / `XPath:` をワンクリックコピーできるパスバーを備えています。右側の詳細インスペクタ（`.dom-inspector`、トグル開閉および `mv_dom_inspector_width` によるリサイズ対応）ではタグ情報・属性一覧・テキスト内容を確認できます（比較表示時は左ペインのインスペクタを自動折りたたみ、右ペインでは非表示＋ダブルクリックモーダルで閲覧）。
-* **Raw表示・比較連携**: 「表示モード ▾」から `📝 Raw表示`（HTML / XHTML / XML コードハイライト）および `⚖️ 比較表示`（`.dom-tree-pane` スクロール連動および2画面ファイル比較）に対応しています。
+* **安全な静的パース**: `.html` / `.htm` / `.xhtml` / `.xml` / `.xsl` / `.xslt` を対象に、`<script>` を実行しない静的 DOM ツリーとして描画します。`.xml` / `.xhtml` / `.xsl` / `.xslt` は `DOMParser('application/xml')`、HTML は `<html>` / `<!DOCTYPE>` の有無に応じて `DOMParser('text/html')` または `createHTMLDocument` + `<template>.innerHTML` で処理します。
+* **ツリー・検索・インスペクタ**: `CHUNK_SIZE = 200` 件単位で遅延・チャンク描画し、行クリック開閉時は `overflow-anchor: none` と Y 座標差分補正でスクロールずれを防止します。**テキスト / CSS セレクタ / XPath** の 3 モード検索、展開・折りたたみ・属性省略・コメント表示・整形コピー、`CSS:` / `XPath:` パスバー、および右側の詳細インスペクタ（`.dom-inspector`、比較表示時は自動折りたたみ／右ペイン非表示）を備え、Raw 表示・2 画面比較（スクロール同期）に対応します。
 
 ### 4.12 スタイルシートプレビュー (`parseStylesheet`, `buildStyleContainer`, `renderStyleView`)
 
-* **対応形式と独自パーサ**: `.css` / `.scss` / `.less` を対象に、`parseStylesheet()` でコメント・文字列・アットルール・セレクタブロック・変数定義（`:root` の `--*`、SCSS の `$*`、LESS の `@*`）を解析します。`resolveStyleValue()` により循環参照を防ぎつつ最大 12 段階の連鎖変数を解決し、コメントは `formatStyleCommentLines()` で整形のうえ 7 行以上のブロックコメントを折りたたみ可能なカード（`.style-comment-note.is-multiline`）として表示します。
-* **カラーパレット・変換・WCAG対比 (`parseCssColorToRgba`, `formatCssColor`, `calcWcagContrast`)**: 抽出した色リテラル（Hex / `rgb()` / `rgba()` / `hsl()` / `hsla()` / CSS名前付きカラー）をパレットへ集約し、ヘッダーのセレクトで「元の表記 / HEX / RGB / HSL」の変換表示・コピーおよび「使用回数順 / 出現行順 / 色相順」のソートに対応します。各カードに白背景（`#ffffff`）と暗背景（`#0f172a`）に対する WCAG 2.1 コントラスト比と判定（`AAA` / `AA` / `AA+` / `Low`）を表示するほか、ヘッダーの「背景試算:」カラーピッカー／テキスト入力（Hex / `rgb()` / `hsl()` / 色名）から任意の背景色を指定して全カードのコントラスト比をリアルタイム試算でき、`🔍` ボタンで `🌳 ルール一覧` の該当色絞り込みへジャンプできます。
-* **未使用変数・重複プロパティ宣言の検出 (`collectStyleVarRefs`, `markDuplicateDeclarations`)**: ファイル内の宣言・他変数・アットルール引数・セレクタ補間（`#{$x}` / `@{x}`）での変数参照を解析し、参照のない変数定義を `.is-unused-var` + `未使用` バッジで強調表示（ヘッダの `⚠ 未使用のみ` トグルで絞り込み可）します。また同一ルール／アットルール内で同じプロパティが複数回宣言されている場合は `⚠ Lxxで上書き` / `重複` バッジでハイライトします。
-* **ルールツリー・詳細度・参照連携 (`enrichNodes`, `calcSelectorSpecificity`, `resolveNestedSelectorList`, `resolveStyleImportTarget`)**: ネストしたルール（`&` 置換・子孫結合）を親から展開したうえで `(a,b,c)` 詳細度バッジ（`:where()`=0、`:is()`/`:not()`/`:has()` は最大引数）を表示します（`a>=1` は赤、`b>=3` は橙強調）。宣言行では変数解決後の値を用いた `gradient(` スウォッチ・`box-shadow`・`border-radius` のライブプレビューを表示し、`@import` / `@use` / `@forward` の相対パス（SCSS パーシャル `_*.scss`・拡張子省略含む）を `state.files` と照合して `👁️ プレビュー`（`openPresPreviewModal`）・`↗ 開く`（`openFile`）・外部URLリンクとして参照バーおよび該当アットルールヘッダに表示します。
-* **クイックフィルタ・比較対応**: `🌳 ルール一覧` 上部に「すべて / 🎨 色あり / 🧩 変数あり / ⚡ !important / ⚠ 重複宣言 / @ ルール」のクイックフィルタを備え、テキスト検索と組み合わせて絞り込めます。UIは `outlineList` に依存せず `buildStyleContainer` 内に完結しているため、2画面比較の右ペイン（`filePath` 連携含む）および `state.styleRaw`（`mv_show_raw`）による Raw 比較でもそのまま動作します。
+* **解析・変数解決・コメント**: `.css` / `.scss` / `.less` を対象に、コメント・アットルール・セレクタ・変数定義（`--*` / `$*` / `@*`）を解析します。`resolveStyleValue()` で最大 12 段階の連鎖変数を解決し、7 行以上のコメントは折りたたみカード化します。
+* **カラーパレット・WCAG 対比 (`parseCssColorToRgba`, `calcWcagContrast`)**: 色リテラルを集約し、「元の表記 / HEX / RGB / HSL」変換コピー、使用回数／出現行／色相順ソート、白・暗背景および任意背景色指定による WCAG 2.1 対比試算、ルール一覧ジャンプ（`🔍`）を提供します。
+* **未使用変数・重複宣言・詳細度・参照連携**: `collectStyleVarRefs()` で未使用変数を `.is-unused-var` 強調し、`markDuplicateDeclarations()` で同一ルール内重複をハイライトします。ネスト展開に基づく `(a,b,c)` 詳細度バッジ、`gradient`/`box-shadow`/`border-radius` プレビュー、`@import` / `@use` / `@forward` の `state.files` 照合連携（`👁️ プレビュー` / `↗ 開く`）、およびクイックフィルタを備え、2 画面比較・Raw 表示でもそのまま動作します。
 
 ### 4.13 Diff / Patch ビューア (`parseUnifiedDiff`, `buildDiffContainer`, `renderDiffView`)
 
-* **対応形式と解析**: `.diff` / `.patch` を対象に、Unified Diff テキストをファイル単位・ハンク単位でパースし、追加行（`+`）・削除行（`-`）・ハンクヘッダ（`@@ ... @@`）・変更前後の行番号ペアを構造化します（ヘッダ行やメタ情報を含む）。
-* **表示モードと操作**: `Split`（左右並列）と `Unified`（単一列）の切り替え、ファイル別カードの折りたたみ／一括開閉、ファイルジャンプセレクト、および「📝 Raw表示」「⚖️ 比較表示」に対応しています。`Split` 表示時は `max-width: none` で画面幅いっぱいに展開し、4列（`旧行番号 / 旧内容 / 新行番号 / 新内容`）を `50% / 50%` 均等幅に固定したうえで、折り返し OFF 時は左右各セルに独立した横スクロールバー（`overflow-x: auto`）を持たせます。
+* `.diff` / `.patch` の Unified Diff をファイル単位・ハンク単位で解析し、`Split`（左右 50% / 50% 均等幅固定・折り返し OFF 時は各セル独立横スクロール）と `Unified` を切り替えられます。ファイル別折りたたみ・ジャンプ・Raw 表示・比較表示に対応します。
 
 ### 4.14 ログビューア (`parseLogLines`, `buildLogContainer`, `renderLogView`)
 
-* **レベル解析とチャンク描画**: `.log` を対象に、行ごとのタイムスタンプ（ISO 8601 / syslog / Apache 形式等）とログレベル（`ERROR` / `WARN` / `INFO` / `DEBUG`）、およびインデントや `at ...` / `Traceback` 等の連続スタックトレース行を解析します。大容量ログでも軽快に表示するため、500 行単位のチャンク描画（「さらに 500 行表示」/「すべて表示」）を行います。
-* **絞り込みと操作**: ヘッダーのレベル別件数ピルによるワンクリック絞り込み、キーワードフィルタ（IME 入力対応）、スタックトレースの個別／一括折りたたみ、行の折り返し切替、および「📝 Raw表示」「⚖️ 比較表示」に対応しています。
+* `.log` のタイムスタンプ（ISO 8601 / syslog / Apache 等）、レベル（`ERROR` / `WARN` / `INFO` / `DEBUG`）、連続スタックトレースを解析し、500 行単位のチャンク描画を行います。レベル別件数ピル絞り込み、キーワードフィルタ（IME 対応）、スタックトレース折りたたみ、折り返し、Raw 表示・比較表示に対応します。
 
-## 5. リモートコンテナ／ローカルHTTPブリッジ連携 (`server/mf-server.py`, `dev/libs/server-bridge.js`)
+## 5. リモートコンテナ／ローカル HTTP ブリッジ連携 (`server/mf-server.py`, `dev/libs/server-bridge.js`)
 
-多段 SSH＋リモートコンテナ環境など `File System Access API` で直接開けない環境向けに、`viewer.html` 本体にサーバー通信コードを一切含めない配信時注入アーキテクチャを採用しています。
+多段 SSH＋リモートコンテナ環境など `File System Access API` が使えない環境向けに、`viewer.html` 本体にサーバー通信コードを含めない配信時注入アーキテクチャを採用しています。
 
-* **疎結合な配信時注入構成**:
-  * `viewer.html`（`dev/src/`）側には汎用的な `mf:mount-dir-handle` / `mf:mount-files` / `mf:set-base-title` / `mf:open-virtual-file` カスタムイベント受け口のみを配置し、単体利用（`file://`）時は従来通り完全オフラインで動作します。
-  * `server/mf-server.py`（Python 3.7+ 標準ライブラリ `ThreadingHTTPServer` のみ、`--name` 必須）が `viewer.html` を配信する際だけ末尾の `</body>` 直前に `<script src="/mf-server-bridge.js?token=..."></script>` を注入します。また `/api/health` で `hasGuide` を返し、ワークスペース内に `01_guide.md` がない場合でも `mf-server.py` 親ディレクトリ配下の `samples/01_guide.md` が辿れる場合は `/api/guide` から配信します。
-  * `dev/libs/server-bridge.js` は `--name` をメニューバーの `MF Viewer` 横および `mf:set-base-title`（`MF Viewer (${serverName})`）経由でタブタイトルに表示し、「📁 フォルダを開く」「📄 ファイルを開く」をインターセプトして `/api/browse` によるルートディレクトリ配下限定ピッカーを表示します。また「📖 ご利用ガイド」でワークスペース内にガイドがない場合は `/api/guide` を取得して `mf:open-virtual-file` で開きます。さらに `/api/tree`・`/api/file`（`?head=` による先頭 4 KB 遅延読み込み対応）・`/api/vcs/*` をラップした仮想 `DirHandle` を生成するため、既存のレンダラ・自動更新・`git-reader.js` がそのまま動作します。
-* **セキュリティ設計**:
-  * `127.0.0.1` 限定バインド、起動ごとのランダムトークン検証（`X-MF-Token` / `?token=`）、`Host` / `Origin` ヘッダ検証、`os.path.realpath` によるパストラバーサル防止、完全読み取り専用（`GET` のみ）、および `.git/` 公開対象のホワイトリスト制限（`HEAD`, `refs/`, `packed-refs`, `objects/` のみ）を実施しています。
-* **今後の拡張候補**:
-  * Windows 標準の PowerShell（`System.Net.HttpListener`）を用いた同等サーバー（`mf-serve.ps1`）の追加。
-  * サーバー側で `jj` / `git` CLI を直接実行することによる非 colocate `.jj` リポジトリの履歴表示対応。
+### 5.1 配信時注入アーキテクチャ
+* **`viewer.html` 側**: `mf:mount-dir-handle` / `mf:mount-files` / `mf:set-base-title` / `mf:open-virtual-file` の汎用カスタムイベント受け口のみを配置し、単体利用（`file://`）時は完全オフラインで動作します。
+* **`server/mf-server.py`**（Python 3.7+ 標準ライブラリ `ThreadingHTTPServer` のみ、`--name` 必須）: `viewer.html` 配信時のみ `</body>` 直前に `<script src="/mf-server-bridge.js?token=..."></script>` を注入します。`/api/health` で `hasGuide` を返し、ワークスペース内にない場合も親ディレクトリ配下の `samples/01_guide.md` が辿れる場合は `/api/guide` から配信します。
+* **`dev/libs/server-bridge.js`**: `--name` をヘッダーおよびタブタイトルへ反映し、「📁 フォルダを開く」「📄 ファイルを開く」を `/api/browse` ピッカーへ差し替え、`/api/tree`・`/api/file`（`?head=` 遅延読み込み対応）・`/api/vcs/*` をラップした仮想 `DirHandle` を生成します。
+
+### 5.2 セキュリティ設計
+* `127.0.0.1` 限定バインド、起動ごとのランダムトークン検証（`X-MF-Token` / `?token=`）、`Host` / `Origin` ヘッダ検証、`os.path.realpath` によるパストラバーサル防止、完全読み取り専用（`GET` のみ）、および `.git/` 公開対象のホワイトリスト制限（`HEAD`, `refs/`, `packed-refs`, `objects/` のみ）を実施しています。
+
+### 5.3 今後の拡張候補
+* Windows 標準の PowerShell（`System.Net.HttpListener`）を用いた同等サーバー（`mf-serve.ps1`）の追加。
+* サーバー側で `jj` / `git` CLI を直接実行することによる非 colocate `.jj` リポジトリの履歴表示対応。
