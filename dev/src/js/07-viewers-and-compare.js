@@ -122,6 +122,7 @@
     const session = createVirtualFileSession(file, { decodeBytes: decodeCsvBuffer });
     await session.init();
     await session.ensureHeaderLine();
+    const fullSearchState = { result: null, signal: null };
 
     const parseCurrentWindow = () => {
       const st = session.state;
@@ -204,7 +205,9 @@
       const tableApi = drawCsvTable(null, {
         partialBannerEl: banner,
         virtualSession: session,
-        parseCurrentWindow
+        parseCurrentWindow,
+        isTsv,
+        fullSearchState
       });
       if (tableApi && tableApi._virtualNav) navRef = tableApi._virtualNav;
       restoreOrMountCompareRightPane();
@@ -214,10 +217,29 @@
 
   function drawCsvTable(dpContext = null, tableOptions = {}) {
     let rows = [];
+    const vs = tableOptions.virtualSession || null;
+    const fullSearch = tableOptions.fullSearchState || null;
+    const hasFullSearch = () => !!(vs && fullSearch && fullSearch.result);
 
     function computeFilteredAndSortedRows() {
+      if (hasFullSearch()) {
+        let list = fullSearch.result.rows;
+        if (state.csvSortCol !== null) {
+          const col = state.csvSortCol;
+          const asc = state.csvSortAsc ? 1 : -1;
+          list = [...list].sort((a, b) => {
+            const va = a.row[col] ?? '';
+            const vb = b.row[col] ?? '';
+            const na = Number(va), nb = Number(vb);
+            if (va !== '' && vb !== '' && !isNaN(na) && !isNaN(nb)) return (na - nb) * asc;
+            return String(va).localeCompare(String(vb), 'ja') * asc;
+          });
+        }
+        rows = list;
+        return;
+      }
       let list = currentCsvData.rows;
-      const q = state.csvSearch.trim().toLowerCase();
+      const q = !vs ? state.csvSearch.trim().toLowerCase() : '';
       if (q) {
         const cols = state.csvSearchCols;
         list = list.filter(r => {
@@ -263,7 +285,8 @@
         ${dpHeaderHtml}
         <div class="csv-toolbar">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <input type="text" class="search-input" id="csvSearchBox" style="width:210px;" placeholder="行を絞り込み..." value="${escapeHtml(state.csvSearch)}">
+            <input type="text" class="search-input" id="csvSearchBox" style="width:210px;" placeholder="${vs ? '全行から絞り込み (Enter)…' : '行を絞り込み...'}" value="${escapeHtml(state.csvSearch)}">
+            ${vs ? `<button type="button" id="csvSearchRunBtn" title="ファイル全体から絞り込み (Enter)">🔍 絞込</button><button type="button" id="csvSearchClearBtn" style="display:none;" title="絞り込みを解除">✕ 解除</button>` : ''}
             <div class="dropdown" id="csvColDropdown">
               <button id="csvColBtn" type="button" title="絞り込み対象の列を選択">対象列: 全列 ▾</button>
               <div class="dropdown-menu csv-col-menu" id="csvColMenu">
@@ -314,7 +337,6 @@
     const colSpan = currentCsvData.headers.length + 1;
     let lastStart = -1;
     let lastEnd = -1;
-    const vs = tableOptions.virtualSession || null;
     let vsFetchSeq = 0;
     let vsIsFetching = false;
     let vsSeekTimer = null;
@@ -358,7 +380,7 @@
     function renderVisibleRows() {
       const viewH = wrap.clientHeight > 80 ? wrap.clientHeight : Math.max(500, window.innerHeight - 230);
       const scrollTop = wrap.scrollTop;
-      const isFilteredOrSorted = !!state.csvSearch.trim() || state.csvSortCol !== null;
+      const isFilteredOrSorted = hasFullSearch() || state.csvSortCol !== null;
 
       if (vs && !isFilteredOrSorted) {
         const rawInfo = vs.getLineCountInfo();
@@ -454,16 +476,22 @@
       const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
       const parts = [];
       if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
+      const fullMode = hasFullSearch();
       for (let i = 0; i < slice.length; i++) {
-        parts.push(buildCsvRowHtml(slice[i], startIdx + i, activeFind));
+        const item = slice[i];
+        if (fullMode) {
+          parts.push(buildCsvRowHtml(item.row, item.origRowNum - 1, activeFind, startIdx + i));
+        } else {
+          parts.push(buildCsvRowHtml(item, startIdx + i, activeFind, startIdx + i));
+        }
       }
       if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
       tbody.innerHTML = parts.join('');
     }
 
-    function buildCsvRowHtml(r, rIdx, activeFind) {
+    function buildCsvRowHtml(r, rIdx, activeFind, localRowPos = rIdx) {
       const rowNum = rIdx + 1;
-      return `<tr><td class="csv-rn" title="ダブルクリックで行の詳細を表示">${rowNum}</td>${currentCsvData.headers.map((_, c) => {
+      return `<tr data-local-pos="${localRowPos}"><td class="csv-rn" title="ダブルクリックで行の詳細を表示">${rowNum}</td>${currentCsvData.headers.map((_, c) => {
         const val = r[c] ?? '';
         const isCur = !!(activeFind && activeFind.rowIdx === rIdx && activeFind.colIdx === c);
         let cellHtml;
@@ -585,15 +613,21 @@
       const rnCell = tr.querySelector('td.csv-rn');
       const rowNum = rnCell ? Number(rnCell.textContent) : 0;
       if (rowNum < 1) return;
-      const localRowIdx = vs && !state.csvSearch.trim() && state.csvSortCol === null ? (rowNum - 1 - getWinStartIdx()) : (rowNum - 1);
+      let rowArr;
+      if (hasFullSearch()) {
+        const pos = Number(tr.dataset.localPos);
+        rowArr = (Number.isInteger(pos) && rows[pos]) ? rows[pos].row : [];
+      } else {
+        const localRowIdx = vs && state.csvSortCol === null ? (rowNum - 1 - getWinStartIdx()) : (rowNum - 1);
+        rowArr = rows[localRowIdx] || [];
+      }
       if (td.classList.contains('csv-rn')) {
-        const rowArr = rows[localRowIdx] || [];
         openRowModal(`📋 行 ${rowNum} の詳細（全${currentCsvData.headers.length}列）`, currentCsvData.headers, rowArr);
         return;
       }
       const colIdx = td.cellIndex - 1;
       if (colIdx < 0) return;
-      const rawVal = rows[localRowIdx]?.[colIdx] ?? '';
+      const rawVal = rowArr[colIdx] ?? '';
       const colName = currentCsvData.headers[colIdx] ?? `列${colIdx + 1}`;
       openCellModal(`📋 行 ${rowNum} / ${colName}`, String(rawVal));
     });
@@ -656,18 +690,119 @@
     }
 
     const searchBox = document.getElementById('csvSearchBox');
+    const csvSearchRunBtn = document.getElementById('csvSearchRunBtn');
+    const csvSearchClearBtn = document.getElementById('csvSearchClearBtn');
+
+    const updateCsvFullSearchUi = () => {
+      if (!vs) return;
+      const isSearching = !!(fullSearch && fullSearch.signal && !fullSearch.signal.aborted);
+      if (csvSearchRunBtn) {
+        csvSearchRunBtn.disabled = false;
+        if (!isSearching) csvSearchRunBtn.textContent = '🔍 絞込';
+      }
+      if (csvSearchClearBtn) {
+        csvSearchClearBtn.style.display = (hasFullSearch() || isSearching) ? '' : 'none';
+        csvSearchClearBtn.textContent = isSearching ? '✕ 中止' : '✕ 解除';
+      }
+      if (hasFullSearch()) {
+        const r = fullSearch.result;
+        const limText = r.truncated ? ' (上限5,000件)' : (r.aborted ? ' (中断)' : '');
+        countBadge.textContent = `絞込結果: ${rows.length.toLocaleString()} 件${limText} × ${currentCsvData.headers.length} 列`;
+      }
+    };
+
+    const clearCsvFullSearch = () => {
+      if (!vs || !fullSearch) return;
+      if (fullSearch.signal) { fullSearch.signal.aborted = true; fullSearch.signal = null; }
+      fullSearch.result = null;
+      state.csvSearch = '';
+      searchBox.value = '';
+      updateCsvFullSearchUi();
+      refreshBodyOnly();
+      syncCsvVirtualBanner();
+    };
+
+    const runFullCsvSearch = async (queryStr) => {
+      if (!vs || !fullSearch) return;
+      if (fullSearch.signal) fullSearch.signal.aborted = true;
+      const q = String(queryStr || '').trim();
+      state.csvSearch = queryStr;
+      if (!q) {
+        clearCsvFullSearch();
+        return;
+      }
+      const needle = q.toLowerCase();
+      const cols = state.csvSearchCols;
+      const delim = tableOptions.isTsv ? '\t' : '';
+      const sig = { aborted: false };
+      fullSearch.signal = sig;
+      if (csvSearchRunBtn) csvSearchRunBtn.textContent = '検索中… 0%';
+      updateCsvFullSearchUi();
+      try {
+        const res = await vs.searchLines({
+          query: q,
+          maxResults: 5000,
+          skipFirstLine: state.csvHasHeader,
+          signal: sig,
+          onProgress: (done, total, hitCount) => {
+            if (sig.aborted) return;
+            const pct = total > 0 ? Math.min(99, Math.round((done / total) * 100)) : 0;
+            if (csvSearchRunBtn) csvSearchRunBtn.textContent = `検索中… ${pct}% (${hitCount.toLocaleString()})`;
+          },
+          lineMatcher: (lineText, physLineNo) => {
+            const p = Papa.parse(lineText, { delimiter: delim, skipEmptyLines: false });
+            const r = p.data && p.data[0];
+            if (!r) return null;
+            if (cols !== null) {
+              let matched = false;
+              for (const c of cols) {
+                if (String(r[c] ?? '').toLowerCase().includes(needle)) { matched = true; break; }
+              }
+              if (!matched) return null;
+            }
+            const origRowNum = state.csvHasHeader ? (physLineNo - 1) : physLineNo;
+            return { row: r, origRowNum };
+          }
+        });
+        if (fullSearch.signal !== sig) return;
+        fullSearch.signal = null;
+        fullSearch.result = { query: q, rows: res.matches, truncated: res.truncated, aborted: res.aborted };
+        refreshBodyOnly();
+        updateCsvFullSearchUi();
+        syncCsvVirtualBanner();
+      } catch (err) {
+        if (fullSearch.signal === sig) fullSearch.signal = null;
+        updateCsvFullSearchUi();
+      }
+    };
+
+    if (vs) updateCsvFullSearchUi();
+
     let isComposing = false;
     searchBox.addEventListener('compositionstart', () => { isComposing = true; });
     searchBox.addEventListener('compositionend', (e) => {
       isComposing = false;
       state.csvSearch = e.target.value;
-      refreshBodyOnly();
+      if (!vs) refreshBodyOnly();
     });
     searchBox.addEventListener('input', (e) => {
       if (isComposing || e.isComposing) return;
       state.csvSearch = e.target.value;
-      refreshBodyOnly();
+      if (!vs) refreshBodyOnly();
     });
+    if (vs) {
+      searchBox.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !isComposing && !e.isComposing) {
+          e.preventDefault();
+          runFullCsvSearch(searchBox.value);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          if (searchBox.value || hasFullSearch()) clearCsvFullSearch();
+        }
+      });
+      if (csvSearchRunBtn) csvSearchRunBtn.onclick = () => runFullCsvSearch(searchBox.value);
+      if (csvSearchClearBtn) csvSearchClearBtn.onclick = () => clearCsvFullSearch();
+    }
 
     if (dpContext) {
       el.contentArea.querySelectorAll('.sheet-tab[data-sheet-idx]').forEach(btn => {
@@ -771,6 +906,13 @@
         _virtualNav: {
           async jumpHead() {
             if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
+            if (fullSearch) {
+              if (fullSearch.signal) { fullSearch.signal.aborted = true; fullSearch.signal = null; }
+              fullSearch.result = null;
+            }
+            state.csvSearch = '';
+            if (searchBox) searchBox.value = '';
+            updateCsvFullSearchUi();
             vsFetchSeq++;
             await vs.init();
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
@@ -783,6 +925,10 @@
           },
           async jumpLine(lineNum, onProgress) {
             if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
+            if (fullSearch) {
+              if (fullSearch.signal) { fullSearch.signal.aborted = true; fullSearch.signal = null; }
+              fullSearch.result = null;
+            }
             const mySeq = ++vsFetchSeq;
             const physLine = state.csvHasHeader ? (lineNum + 1) : lineNum;
             const res = await vs.jumpToLine(physLine, onProgress);
@@ -790,6 +936,7 @@
             state.csvSearch = '';
             if (searchBox) searchBox.value = '';
             state.csvSortCol = null;
+            updateCsvFullSearchUi();
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
             computeFilteredAndSortedRows();
             lastStart = -1;
@@ -804,6 +951,13 @@
           },
           async jumpTail(onProgress) {
             if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
+            if (fullSearch) {
+              if (fullSearch.signal) { fullSearch.signal.aborted = true; fullSearch.signal = null; }
+              fullSearch.result = null;
+            }
+            state.csvSearch = '';
+            if (searchBox) searchBox.value = '';
+            updateCsvFullSearchUi();
             vsFetchSeq++;
             await vs.jumpToTail(onProgress);
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
@@ -958,10 +1112,11 @@
     const filterWrap = document.createElement('div');
     filterWrap.className = 'json-filter-wrap';
     const filterInput = document.createElement('input');
+    const isVirtualJson = !!options.virtualSession;
     filterInput.type = 'text';
     filterInput.className = 'search-input json-filter-input';
-    filterInput.placeholder = 'キー・値を絞り込み...';
-    filterInput.title = 'キー名・値・JSONPath（$.〜）でツリーを絞り込み';
+    filterInput.placeholder = isVirtualJson ? '全行から絞り込み (Enter)…' : 'キー・値を絞り込み...';
+    filterInput.title = isVirtualJson ? 'ファイル全体からキー・値・行番号を検索 (Enterで実行)' : 'キー名・値・JSONPath（$.〜）でツリーを絞り込み';
     const filterClearBtn = document.createElement('button');
     filterClearBtn.type = 'button';
     filterClearBtn.className = 'json-filter-clear';
@@ -969,6 +1124,19 @@
     filterClearBtn.title = '絞り込みをクリア';
     filterClearBtn.setAttribute('aria-label', '絞り込みをクリア');
     filterWrap.append(filterInput, filterClearBtn);
+
+    let fullSearchRunBtn = null;
+    let fullSearchCancelBtn = null;
+    if (isVirtualJson) {
+      fullSearchRunBtn = document.createElement('button');
+      fullSearchRunBtn.type = 'button';
+      fullSearchRunBtn.textContent = '🔍 絞込';
+      fullSearchRunBtn.title = 'ファイル全体から絞り込み (Enter)';
+      fullSearchCancelBtn = document.createElement('button');
+      fullSearchCancelBtn.type = 'button';
+      fullSearchCancelBtn.textContent = '✕ 解除';
+      fullSearchCancelBtn.style.display = 'none';
+    }
 
     const filterCountEl = document.createElement('span');
     filterCountEl.className = 'json-filter-count';
@@ -1036,7 +1204,9 @@
     clearSortBtn.title = '並び替えを元の順に戻す';
     clearSortBtn.style.display = 'none';
 
-    leftGroup.append(filterWrap, filterCountEl, expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn, clearSortBtn);
+    leftGroup.append(filterWrap);
+    if (fullSearchRunBtn) leftGroup.append(fullSearchRunBtn, fullSearchCancelBtn);
+    leftGroup.append(filterCountEl, expandAllBtn, collapseAllBtn, depthGroup, copyPrettyBtn, clearSortBtn);
 
     const statsGroup = document.createElement('div');
     statsGroup.className = 'json-stats-group';
@@ -1110,21 +1280,29 @@
     let vsSeekTimer = null;
     const MAX_VIRTUAL_H = 400000;
 
+    let fullJsonSearch = null;
+    let fullJsonSearchSignal = null;
     let rootNode = null;
     let savedCollapseMap = null;
     let lastTreeWindowKey = '';
-    const getTreeWindowKey = () => (vs ? `${vs.state.startByte}:${vs.state.endByte}` : 'static');
+    const getTreeWindowKey = () => {
+      if (vs && fullJsonSearch) return `search:${fullJsonSearch.query}:${fullJsonSearch.items.length}`;
+      return vs ? `${vs.state.startByte}:${vs.state.endByte}` : 'static';
+    };
     function rebuildTreeFromWindow(force = false) {
       const winKey = getTreeWindowKey();
       if (!force && lastTreeWindowKey === winKey && rootNode) return;
       lastTreeWindowKey = winKey;
       savedCollapseMap = null;
-      const treeData = vs ? winData : data;
-      const jsonlBase = isJsonl ? (vs ? vs.state.startLine : 1) : null;
+      const inSearch = !!(vs && fullJsonSearch);
+      const treeData = inSearch ? fullJsonSearch.items.map(e => e.item) : (vs ? winData : data);
+      const jsonlBase = (!inSearch && isJsonl) ? (vs ? vs.state.startLine : 1) : null;
+      const jsonlLineNums = (inSearch && isJsonl) ? fullJsonSearch.items.map(e => e.origIdx + 1) : null;
       rootNode = buildJsonNode(null, treeData, 0, {
         parentPath: '$',
         isArrayItem: false,
         jsonlLineBase: jsonlBase,
+        jsonlLineNums,
         onHoverPath: (p) => {
           pathVal.dataset.path = p;
           pathVal.textContent = p;
@@ -1277,7 +1455,7 @@
       const viewH = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
       const scrollTop = tableWrap.scrollTop;
 
-      if (vs && !rawQ && tableSortCol === null) {
+      if (vs && !fullJsonSearch && tableSortCol === null) {
         const curInfo = vs.getLineCountInfo();
         const total = Math.max(1, curInfo.count);
         const layout = computeVirtualWindowLayout(scrollTop, viewH, total, TABLE_ROW_H, TABLE_OVERSCAN, MAX_VIRTUAL_H);
@@ -1623,20 +1801,25 @@
       });
 
       const baseIdx = vs ? (vs.state.startLine - 1) : 0;
-      let list = winData.map((item, localIdx) => ({ item, origIdx: baseIdx + localIdx }));
-      if (needle) {
-        list = list.filter(({ item, origIdx }) => {
-          const dispNum = isJsonl ? (origIdx + 1) : origIdx;
-          if (`[${origIdx}]`.includes(needle) || `$[${origIdx}]`.includes(needle) || String(dispNum).includes(needle)) {
-            return true;
-          }
-          for (const col of tableColumns) {
-            const val = getRowCellValue(item, col);
-            if (val === undefined) continue;
-            if (formatTableCellSearchText(val).toLowerCase().includes(needle)) return true;
-          }
-          return false;
-        });
+      let list;
+      if (vs && fullJsonSearch) {
+        list = fullJsonSearch.items;
+      } else {
+        list = winData.map((item, localIdx) => ({ item, origIdx: baseIdx + localIdx }));
+        if (!vs && needle) {
+          list = list.filter(({ item, origIdx }) => {
+            const dispNum = isJsonl ? (origIdx + 1) : origIdx;
+            if (`[${origIdx}]`.includes(needle) || `$[${origIdx}]`.includes(needle) || String(dispNum).includes(needle)) {
+              return true;
+            }
+            for (const col of tableColumns) {
+              const val = getRowCellValue(item, col);
+              if (val === undefined) continue;
+              if (formatTableCellSearchText(val).toLowerCase().includes(needle)) return true;
+            }
+            return false;
+          });
+        }
       }
 
       if (tableSortCol !== null && tableColumns[tableSortCol]) {
@@ -1646,7 +1829,12 @@
       }
 
       tableFilteredRows = list;
-      if (rawQ) {
+      if (vs && fullJsonSearch) {
+        const limText = fullJsonSearch.truncated ? ' (上限5,000件)' : (fullJsonSearch.aborted ? ' (中断)' : '');
+        filterCountEl.textContent = list.length > 0
+          ? `絞込結果: ${list.length.toLocaleString()} 件${limText}`
+          : '該当なし';
+      } else if (!vs && rawQ) {
         filterCountEl.textContent = list.length > 0
           ? `${list.length.toLocaleString()} / ${data.length.toLocaleString()} 行`
           : '該当なし';
@@ -1656,7 +1844,7 @@
 
       let nextScrollTop = 0;
       if (targetOrigIdx !== null && targetOrigIdx >= 0) {
-        if (vs && !rawQ && tableSortCol === null) {
+        if (vs && !fullJsonSearch && tableSortCol === null) {
           const curInfo = vs.getLineCountInfo();
           const total = Math.max(1, curInfo.count);
           const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
@@ -1901,8 +2089,15 @@
       if (viewMode === 'table') {
         if (!q && savedCollapseMap) applyTreeFilter('');
         renderJsonTableBody(syncOrigIdx);
-      } else {
+      } else if (!vs) {
         applyTreeFilter(rawQuery);
+      } else if (fullJsonSearch) {
+        const limText = fullJsonSearch.truncated ? ' (上限5,000件)' : (fullJsonSearch.aborted ? ' (中断)' : '');
+        filterCountEl.textContent = fullJsonSearch.items.length > 0
+          ? `絞込結果: ${fullJsonSearch.items.length.toLocaleString()} 件${limText}`
+          : '該当なし';
+      } else {
+        filterCountEl.textContent = '';
       }
     }
 
@@ -1942,32 +2137,114 @@
       tableViewBtn.onclick = () => setJsonViewMode('table');
     }
 
+    const updateJsonFullSearchUi = () => {
+      if (!vs) return;
+      const isSearching = !!(fullJsonSearchSignal && !fullJsonSearchSignal.aborted);
+      if (fullSearchRunBtn && !isSearching) fullSearchRunBtn.textContent = '🔍 絞込';
+      if (fullSearchCancelBtn) {
+        fullSearchCancelBtn.style.display = (fullJsonSearch || isSearching) ? '' : 'none';
+        fullSearchCancelBtn.textContent = isSearching ? '✕ 中止' : '✕ 解除';
+      }
+    };
+
+    const clearFullJsonlSearch = () => {
+      if (!vs) return;
+      if (fullJsonSearchSignal) { fullJsonSearchSignal.aborted = true; fullJsonSearchSignal = null; }
+      fullJsonSearch = null;
+      filterInput.value = '';
+      filterClearBtn.style.display = 'none';
+      updateJsonFullSearchUi();
+      refreshVirtualWindow();
+      if (viewMode === 'table') {
+        renderJsonTableBody();
+      } else {
+        rebuildTreeFromWindow(true);
+        filterCountEl.textContent = '';
+      }
+    };
+
+    const runFullJsonlSearch = async (queryStr) => {
+      if (!vs) return;
+      if (fullJsonSearchSignal) fullJsonSearchSignal.aborted = true;
+      const q = String(queryStr || '').trim();
+      if (!q) { clearFullJsonlSearch(); return; }
+      const needle = q.toLowerCase();
+      const sig = { aborted: false };
+      fullJsonSearchSignal = sig;
+      if (fullSearchRunBtn) fullSearchRunBtn.textContent = '検索中… 0%';
+      updateJsonFullSearchUi();
+      try {
+        const res = await vs.searchLines({
+          query: q,
+          rawPreFilter: false,
+          maxResults: 5000,
+          signal: sig,
+          onProgress: (done, total, hitCount) => {
+            if (sig.aborted) return;
+            const pct = total > 0 ? Math.min(99, Math.round((done / total) * 100)) : 0;
+            if (fullSearchRunBtn) fullSearchRunBtn.textContent = `検索中… ${pct}% (${hitCount.toLocaleString()})`;
+          },
+          lineMatcher: (lineText, physLineNo) => {
+            const t = lineText.trim();
+            if (!t) return null;
+            if (!t.toLowerCase().includes(needle) && !String(physLineNo).includes(needle)) return null;
+            let obj;
+            try { obj = JSON.parse(t); } catch (e) { obj = { _parseError: e.message, _raw: t }; }
+            return { item: obj, origIdx: physLineNo - 1 };
+          }
+        });
+        if (fullJsonSearchSignal !== sig) return;
+        fullJsonSearchSignal = null;
+        fullJsonSearch = { query: q, items: res.matches, truncated: res.truncated, aborted: res.aborted };
+        updateJsonFullSearchUi();
+        syncVirtualBanner();
+        if (viewMode === 'table') {
+          renderJsonTableBody();
+        } else {
+          rebuildTreeFromWindow(true);
+          applyJsonFilter(filterInput.value);
+        }
+      } catch (err) {
+        if (fullJsonSearchSignal === sig) fullJsonSearchSignal = null;
+        updateJsonFullSearchUi();
+      }
+    };
+
     let filterComposing = false;
     filterInput.addEventListener('compositionstart', () => { filterComposing = true; });
     filterInput.addEventListener('compositionend', (e) => {
       filterComposing = false;
-      applyJsonFilter(e.target.value);
+      if (vs) filterClearBtn.style.display = e.target.value.trim() ? 'inline-flex' : 'none';
+      else applyJsonFilter(e.target.value);
     });
     filterInput.addEventListener('input', (e) => {
       if (filterComposing || e.isComposing) return;
-      applyJsonFilter(e.target.value);
+      if (vs) filterClearBtn.style.display = e.target.value.trim() ? 'inline-flex' : 'none';
+      else applyJsonFilter(e.target.value);
     });
     filterInput.addEventListener('keydown', (e) => {
+      if (vs && e.key === 'Enter' && !filterComposing && !e.isComposing) {
+        e.preventDefault();
+        runFullJsonlSearch(filterInput.value);
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (filterInput.value) {
-          filterInput.value = '';
-          applyJsonFilter('');
+        if (filterInput.value || fullJsonSearch) {
+          if (vs) clearFullJsonlSearch();
+          else { filterInput.value = ''; applyJsonFilter(''); }
         } else {
           filterInput.blur();
         }
       }
     });
     filterClearBtn.onclick = () => {
-      filterInput.value = '';
-      applyJsonFilter('');
+      if (vs) clearFullJsonlSearch();
+      else { filterInput.value = ''; applyJsonFilter(''); }
       filterInput.focus();
     };
+    if (fullSearchRunBtn) fullSearchRunBtn.onclick = () => runFullJsonlSearch(filterInput.value);
+    if (fullSearchCancelBtn) fullSearchCancelBtn.onclick = () => clearFullJsonlSearch();
 
     container.append(toolbar);
     if (options.partialBannerEl) {
@@ -1978,6 +2255,11 @@
       container._virtualNav = {
         async jumpHead() {
           if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
+          if (fullJsonSearchSignal) { fullJsonSearchSignal.aborted = true; fullJsonSearchSignal = null; }
+          fullJsonSearch = null;
+          filterInput.value = '';
+          filterClearBtn.style.display = 'none';
+          updateJsonFullSearchUi();
           vsFetchSeq++;
           await vs.init();
           if (viewMode === 'table') {
@@ -1993,11 +2275,15 @@
         },
         async jumpLine(lineNum, onProgress) {
           if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
+          if (fullJsonSearchSignal) { fullJsonSearchSignal.aborted = true; fullJsonSearchSignal = null; }
+          fullJsonSearch = null;
+          filterInput.value = '';
+          filterClearBtn.style.display = 'none';
+          updateJsonFullSearchUi();
           const mySeq = ++vsFetchSeq;
           const res = await vs.jumpToLine(lineNum, onProgress);
           if (mySeq !== vsFetchSeq) return;
           if (viewMode === 'table') {
-            filterInput.value = '';
             tableSortCol = null;
             refreshVirtualWindow();
             const curInfo = vs.getLineCountInfo();
@@ -2006,7 +2292,6 @@
             tableWrap.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, total, TABLE_ROW_H, MAX_VIRTUAL_H);
             renderVisibleTableRows();
           } else {
-            filterInput.value = '';
             refreshVirtualWindow();
             rebuildTreeFromWindow(true);
             const localIdx = Math.max(0, res.actualLine - vs.state.startLine);
@@ -2022,6 +2307,11 @@
         },
         async jumpTail(onProgress) {
           if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
+          if (fullJsonSearchSignal) { fullJsonSearchSignal.aborted = true; fullJsonSearchSignal = null; }
+          fullJsonSearch = null;
+          filterInput.value = '';
+          filterClearBtn.style.display = 'none';
+          updateJsonFullSearchUi();
           vsFetchSeq++;
           await vs.jumpToTail(onProgress);
           if (viewMode === 'table') {
@@ -2235,7 +2525,7 @@
         frag.appendChild(buildJsonNode(k, v, depth + 1, {
           parentPath: nodePath,
           isArrayItem: isArrItem,
-          jsonlLineNum: (depth === 0 && isArrItem && ctx.jsonlLineBase != null) ? (ctx.jsonlLineBase + k) : null,
+          jsonlLineNum: (depth === 0 && isArrItem) ? (ctx.jsonlLineNums ? ctx.jsonlLineNums[k] : (ctx.jsonlLineBase != null ? (ctx.jsonlLineBase + k) : null)) : null,
           onHoverPath: ctx.onHoverPath
         }));
       }
@@ -10172,6 +10462,91 @@
 
     const getLoadedText = () => session.flatLines.join('\n');
 
+    const searchLines = async (opts = {}) => {
+      const needle = String(opts.query || '').trim().toLowerCase();
+      const rawPreFilter = opts.rawPreFilter !== false;
+      const maxResults = opts.maxResults || 5000;
+      const skipFirstLine = !!opts.skipFirstLine;
+      const lineMatcher = opts.lineMatcher || null;
+      const onProgress = opts.onProgress || null;
+      const signal = opts.signal || null;
+
+      let offset = 0;
+      let lineNo = 1;
+      let carryU8 = new Uint8Array(0);
+      const matches = [];
+      let truncated = false;
+      let aborted = false;
+      let iter = 0;
+
+      while (offset < file.size) {
+        if (signal && signal.aborted) { aborted = true; break; }
+        const nextEnd = Math.min(file.size, offset + VIRTUAL_SCAN_BYTES);
+        const buf = await file.slice(offset, nextEnd).arrayBuffer();
+        const u8 = new Uint8Array(buf);
+        if (offset === session.scannedByte) {
+          recordSequentialScan(offset, u8);
+        }
+        const isEof = nextEnd >= file.size;
+
+        let combined;
+        if (carryU8.length > 0) {
+          combined = new Uint8Array(carryU8.length + u8.length);
+          combined.set(carryU8, 0);
+          combined.set(u8, carryU8.length);
+        } else {
+          combined = u8;
+        }
+
+        let processU8;
+        if (isEof) {
+          processU8 = combined;
+          carryU8 = new Uint8Array(0);
+        } else {
+          let lastNl = -1;
+          for (let i = combined.length - 1; i >= 0; i--) {
+            if (combined[i] === 0x0A) { lastNl = i; break; }
+          }
+          if (lastNl === -1) {
+            carryU8 = combined;
+            offset = nextEnd;
+            iter++;
+            if (onProgress) onProgress(offset, file.size, matches.length);
+            if (iter % 2 === 0) await new Promise(res => setTimeout(res, 0));
+            continue;
+          }
+          processU8 = combined.subarray(0, lastNl + 1);
+          carryU8 = combined.slice(lastNl + 1);
+        }
+
+        const text = decodeBytes(processU8);
+        const lines = splitLinesClean(text, isEof);
+        for (let i = 0; i < lines.length; i++) {
+          const curLineNo = lineNo++;
+          if (skipFirstLine && curLineNo === 1) continue;
+          const lineText = lines[i];
+          if (!lineText) continue;
+          if (rawPreFilter && needle && !lineText.toLowerCase().includes(needle)) continue;
+          const hit = lineMatcher ? lineMatcher(lineText, curLineNo) : lineText;
+          if (hit !== null && hit !== false && hit !== undefined) {
+            matches.push(hit);
+            if (matches.length >= maxResults) {
+              truncated = true;
+              break;
+            }
+          }
+        }
+
+        offset = nextEnd;
+        iter++;
+        if (onProgress) onProgress(offset, file.size, matches.length);
+        if (truncated) break;
+        if (iter % 2 === 0) await new Promise(res => setTimeout(res, 0));
+      }
+
+      return { matches, truncated, aborted, scannedBytes: offset, totalBytes: file.size };
+    };
+
     return {
       file,
       state: session,
@@ -10183,7 +10558,8 @@
       jumpToTail,
       ensureHeaderLine,
       getLineCountInfo,
-      getLoadedText
+      getLoadedText,
+      searchLines
     };
   }
 
@@ -10314,6 +10690,8 @@
 
     let parsed = null;
     let filtered = [];
+    let fullLogSearch = null;
+    let fullLogSearchSignal = null;
     let fetchSeq = 0;
     let isFetching = false;
     let seekTimer = null;
@@ -10339,9 +10717,11 @@
       btn.innerHTML = `<span>${def.label}</span><span class="log-pill-count">0</span>`;
       btn.onclick = () => {
         activeLevel = (activeLevel === def.key && def.key !== 'all') ? 'all' : def.key;
-        recomputeFiltered();
-        body.scrollTop = 0;
-        renderVisible();
+        if (activeLevel === 'all' && !filterInput.value.trim()) {
+          clearFullLogSearch();
+        } else {
+          runFullLogSearch();
+        }
       };
       pillBtns.set(def.key, btn);
       pillsWrap.appendChild(btn);
@@ -10354,12 +10734,25 @@
     const filterInput = document.createElement('input');
     filterInput.type = 'text';
     filterInput.className = 'log-filter-input';
-    filterInput.placeholder = '表示範囲内を絞り込み...';
+    filterInput.placeholder = '全行から絞り込み (Enter)…';
+    filterInput.title = 'ファイル全体からログを検索 (Enterで実行)';
     const filterClear = document.createElement('button');
     filterClear.type = 'button';
     filterClear.className = 'log-filter-clear hidden';
     filterClear.textContent = '✕';
     filterWrap.append(filterInput, filterClear);
+
+    const searchRunBtn = document.createElement('button');
+    searchRunBtn.type = 'button';
+    searchRunBtn.className = 'diff-tool-btn';
+    searchRunBtn.textContent = '🔍 絞込';
+    searchRunBtn.title = 'ファイル全体から絞り込み (Enter)';
+
+    const searchClearBtn = document.createElement('button');
+    searchClearBtn.type = 'button';
+    searchClearBtn.className = 'diff-tool-btn';
+    searchClearBtn.textContent = '✕ 解除';
+    searchClearBtn.style.display = 'none';
 
     const wrapBtn = document.createElement('button');
     wrapBtn.type = 'button';
@@ -10369,7 +10762,7 @@
 
     const countLabel = document.createElement('span');
     countLabel.className = 'log-visible-count';
-    rightControls.append(filterWrap, wrapBtn, countLabel);
+    rightControls.append(filterWrap, searchRunBtn, searchClearBtn, wrapBtn, countLabel);
     toolbar.append(pillsWrap, rightControls);
 
     const body = document.createElement('div');
@@ -10379,6 +10772,24 @@
     const tbody = document.createElement('tbody');
     table.appendChild(tbody);
     body.appendChild(table);
+
+    const updateLogFullSearchUi = () => {
+      const isSearching = !!(fullLogSearchSignal && !fullLogSearchSignal.aborted);
+      if (!isSearching) searchRunBtn.textContent = '🔍 絞込';
+      searchClearBtn.style.display = (fullLogSearch || isSearching) ? '' : 'none';
+      searchClearBtn.textContent = isSearching ? '✕ 中止' : '✕ 解除';
+    };
+
+    const recomputeFiltered = () => {
+      if (fullLogSearch) {
+        filtered = fullLogSearch.entries;
+        const limText = fullLogSearch.truncated ? ' (上限5,000件)' : (fullLogSearch.aborted ? ' (中断)' : '');
+        countLabel.textContent = `絞込結果: ${filtered.length.toLocaleString()} 件${limText}`;
+      } else {
+        filtered = parsed.entries;
+        countLabel.textContent = `表示範囲: ${parsed.entries.length.toLocaleString()} 行`;
+      }
+    };
 
     const rebuildParsed = () => {
       parsed = parseLogLines(session.getLoadedText());
@@ -10394,14 +10805,62 @@
       recomputeFiltered();
     };
 
-    const recomputeFiltered = () => {
-      const q = filterText.trim().toLowerCase();
-      filtered = parsed.entries.filter(ent => {
-        if (activeLevel !== 'all' && ent.level !== activeLevel) return false;
-        if (q && !ent.raw.toLowerCase().includes(q)) return false;
-        return true;
-      });
-      countLabel.textContent = `表示範囲: ${filtered.length.toLocaleString()} / ${parsed.entries.length.toLocaleString()} 行`;
+    const clearFullLogSearch = () => {
+      if (fullLogSearchSignal) { fullLogSearchSignal.aborted = true; fullLogSearchSignal = null; }
+      fullLogSearch = null;
+      activeLevel = 'all';
+      filterText = '';
+      filterInput.value = '';
+      updateLogFullSearchUi();
+      recomputeFiltered();
+      body.scrollTop = 0;
+      renderVisible();
+    };
+
+    const runFullLogSearch = async () => {
+      if (fullLogSearchSignal) fullLogSearchSignal.aborted = true;
+      const q = filterInput.value.trim();
+      filterText = filterInput.value;
+      if (!q && activeLevel === 'all') {
+        clearFullLogSearch();
+        return;
+      }
+      const targetLevel = activeLevel;
+      const sig = { aborted: false };
+      fullLogSearchSignal = sig;
+      searchRunBtn.textContent = '検索中… 0%';
+      updateLogFullSearchUi();
+      try {
+        const res = await session.searchLines({
+          query: q,
+          rawPreFilter: !!q,
+          maxResults: 5000,
+          signal: sig,
+          onProgress: (done, total, hitCount) => {
+            if (sig.aborted) return;
+            const pct = total > 0 ? Math.min(99, Math.round((done / total) * 100)) : 0;
+            searchRunBtn.textContent = `検索中… ${pct}% (${hitCount.toLocaleString()})`;
+          },
+          lineMatcher: (lineText, physLineNo) => {
+            const p = parseLogLines(lineText);
+            const ent = p.entries[0];
+            if (!ent) return null;
+            if (targetLevel !== 'all' && ent.level !== targetLevel) return null;
+            ent.lineNo = physLineNo;
+            return ent;
+          }
+        });
+        if (fullLogSearchSignal !== sig) return;
+        fullLogSearchSignal = null;
+        fullLogSearch = { query: q, level: targetLevel, entries: res.matches, truncated: res.truncated, aborted: res.aborted };
+        updateLogFullSearchUi();
+        recomputeFiltered();
+        body.scrollTop = 0;
+        renderVisible();
+      } catch (err) {
+        if (fullLogSearchSignal === sig) fullLogSearchSignal = null;
+        updateLogFullSearchUi();
+      }
     };
 
     const banner = createVirtualNavBanner({
@@ -10411,6 +10870,12 @@
       isExactPos: session.state.startLineExact,
       onJumpHead: async () => {
         if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
+        if (fullLogSearchSignal) { fullLogSearchSignal.aborted = true; fullLogSearchSignal = null; }
+        fullLogSearch = null;
+        activeLevel = 'all';
+        filterText = '';
+        filterInput.value = '';
+        updateLogFullSearchUi();
         fetchSeq++;
         await session.init();
         rebuildParsed();
@@ -10419,12 +10884,15 @@
       },
       onJumpLine: async (lineNum, onProgress) => {
         if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
-        const mySeq = ++fetchSeq;
-        const res = await session.jumpToLine(lineNum, onProgress);
-        if (mySeq !== fetchSeq) return;
+        if (fullLogSearchSignal) { fullLogSearchSignal.aborted = true; fullLogSearchSignal = null; }
+        fullLogSearch = null;
         activeLevel = 'all';
         filterText = '';
         filterInput.value = '';
+        updateLogFullSearchUi();
+        const mySeq = ++fetchSeq;
+        const res = await session.jumpToLine(lineNum, onProgress);
+        if (mySeq !== fetchSeq) return;
         rebuildParsed();
         const curInfo = session.getLineCountInfo();
         const vh = body.clientHeight > 80 ? body.clientHeight : 500;
@@ -10433,6 +10901,12 @@
       },
       onJumpTail: async (onProgress) => {
         if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
+        if (fullLogSearchSignal) { fullLogSearchSignal.aborted = true; fullLogSearchSignal = null; }
+        fullLogSearch = null;
+        activeLevel = 'all';
+        filterText = '';
+        filterInput.value = '';
+        updateLogFullSearchUi();
         fetchSeq++;
         await session.jumpToTail(onProgress);
         rebuildParsed();
@@ -10468,22 +10942,19 @@
       updateFileMeta(session.file.size, null, null, curInfo);
       banner._updateStatus(session.state.startLine, session.state.endLine, curInfo, session.state.startLineExact);
 
-      const q = filterText.trim().toLowerCase();
-      const isFiltered = activeLevel !== 'all' || !!q;
-
-      if (isFiltered) {
+      if (fullLogSearch) {
+        const q = (fullLogSearch.query || '').toLowerCase();
         if (!filtered.length) {
-          tbody.innerHTML = '<tr><td colspan="3" style="padding:20px;text-align:center;color:var(--text-muted);">表示範囲内に条件一致するログ行はありません。</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="3" style="padding:20px;text-align:center;color:var(--text-muted);">条件一致するログ行はありません。</td></tr>';
           return;
         }
-        const shown = filtered.slice(0, 1000);
-        tbody.innerHTML = shown.map(ent => {
+        tbody.innerHTML = filtered.map((ent, idx) => {
           const lvlCls = `is-${ent.level}`;
           const badge = `<span class="log-lvl-badge ${lvlCls}">${levelBadgeLabel[ent.level] || '---'}</span>`;
           const msgHtml = ent.tsLen > 0
             ? `<span class="log-ts">${highlightMatchHtml(ent.raw.slice(0, ent.tsLen), q)}</span>${highlightMatchHtml(ent.raw.slice(ent.tsLen), q)}`
             : (highlightMatchHtml(ent.raw, q) || ' ');
-          return `<tr class="log-row ${lvlCls}" data-line="${ent.lineNo}"><td class="log-ln">${ent.lineNo}</td><td class="log-lvl-cell">${badge}</td><td class="log-msg">${msgHtml}</td></tr>`;
+          return `<tr class="log-row ${lvlCls}" data-line="${ent.lineNo}" data-filtered-idx="${idx}"><td class="log-ln">${ent.lineNo}</td><td class="log-lvl-cell">${badge}</td><td class="log-msg">${msgHtml}</td></tr>`;
         }).join('');
         return;
       }
@@ -10545,8 +11016,8 @@
     tbody.addEventListener('dblclick', (e) => {
       const tr = e.target.closest('tr.log-row');
       if (!tr) return;
-      const idx = Number(tr.dataset.localIdx);
-      const ent = parsed.entries[idx];
+      const fIdx = tr.dataset.filteredIdx;
+      const ent = fIdx !== undefined ? filtered[Number(fIdx)] : parsed.entries[Number(tr.dataset.localIdx)];
       if (ent) openCellModal(`ログ詳細 (行 ${ent.lineNo})`, ent.raw);
     });
 
@@ -10560,19 +11031,37 @@
       });
     });
 
-    let filterTimer = null;
-    filterInput.addEventListener('input', () => {
+    let isLogComposing = false;
+    filterInput.addEventListener('compositionstart', () => { isLogComposing = true; });
+    filterInput.addEventListener('compositionend', () => {
+      isLogComposing = false;
       filterText = filterInput.value;
-      if (filterTimer) clearTimeout(filterTimer);
-      filterTimer = setTimeout(() => { recomputeFiltered(); renderVisible(); }, 100);
+      filterClear.classList.toggle('hidden', !filterText);
+    });
+    filterInput.addEventListener('input', (e) => {
+      if (isLogComposing || e.isComposing) return;
+      filterText = filterInput.value;
+      filterClear.classList.toggle('hidden', !filterText);
+    });
+    filterInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isLogComposing && !e.isComposing) {
+        e.preventDefault();
+        runFullLogSearch();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        if (filterInput.value || fullLogSearch) clearFullLogSearch();
+      }
     });
     filterClear.addEventListener('click', () => {
       filterText = '';
       filterInput.value = '';
-      recomputeFiltered();
-      renderVisible();
+      filterClear.classList.add('hidden');
+      if (activeLevel !== 'all') runFullLogSearch();
+      else clearFullLogSearch();
       filterInput.focus();
     });
+    searchRunBtn.addEventListener('click', () => runFullLogSearch());
+    searchClearBtn.addEventListener('click', () => clearFullLogSearch());
 
     rebuildParsed();
     renderVisible();
