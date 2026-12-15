@@ -142,22 +142,24 @@ flowchart TB
 * **右ペイン操作**: `📝 Raw` / `✨ プレビュー` 切替、`📄 別のファイルを選ぶ...`、`⇄ 入替`、`✕` を提供し、Markdown / Marp / Mermaid / CSV・TSV（最大 500 行プレビュー）/ JSON・JSONL / INI・TOML・YAML / 画像 / PDF / コード・テキストに対応します。
 * **ペイン幅比率・スクロール維持・URL 復元**: `.sidebar` と `.vcs-dock` を固定幅とし、アウトライン・左メイン・比較右の 3 領域を `applyProportionalPaneWidths()` で比例配分します。切替時は `captureContentScrollState()` / `restoreContentScrollState()` でスクロール位置を保持し、URL ハッシュ `#file=...&compare=...` と `mv_last_compare` / `mv_compare_ratio` / `mv_pane_weights` でリロード復元します。Raw 比較時は Marp 該当スライド行へのジャンプや左右スクロール比率連動、左ペイン狭幅時は最小幅 `480px` での比例縮小＋横スクロールを行います。
 
-### 4.2 CSV / TSV 仮想スクロール (`drawCsvTable`)
+### 4.2 CSV / TSV 仮想スクロール (`drawCsvTable`, `createVirtualFileSession`)
 
-* **DOM 仮想化**: 行高 `ROW_H = 31px` 固定で表示領域＋上下 `OVERSCAN = 15` 行のみを `#csvTbody` に描画し、上下余白は `.csv-vspacer` で確保します。`requestAnimationFrame` と `ResizeObserver` で初期高さを再計測します。
-* **列フィルタ・IME 対応**: `state.csvSearchCols`（`null`=全列、または `Set` で複数列指定）に基づき絞り込み、`refreshBodyOnly()` で高速更新します（`compositionstart` / `compositionend` / `e.isComposing` 対応）。
+* **DOM 仮想化と大容量ファイルセッション**: 行高 `ROW_H = 31px` 固定で表示領域＋上下 `OVERSCAN = 15` 行のみを `#csvTbody` に描画し、上下余白は `.csv-vspacer` で確保します。`requestAnimationFrame` と `ResizeObserver` で初期高さを再計測します。`CSV_FULL_LOAD_LIMIT = 5 * 1024 * 1024`（5 MB）を超える場合は `createVirtualFileSession()` によるチャンク読み込みへ切り替わり、`MAX_VIRTUAL_H = 400000`（40 万 px 上限）の比例スケーリングで末尾までのスクロール破綻を防ぎます。
+* **ナビゲーションバー (`createVirtualNavBanner`)**: 仮想モード時は現在表示範囲と推定総行数（`約 ...`）を表示し、`⏮ 先頭へ`・行番号指定ジャンプ・`⏭ 末尾へ`（EOF まで改行数を走査して正確な総行数を確定）を提供します。
+* **列フィルタ・全行絞り込み・IME 対応**: `state.csvSearchCols`（`null`=全列、または `Set` で複数列指定）に基づき絞り込み、`refreshBodyOnly()` で高速更新します（`compositionstart` / `compositionend` / `e.isComposing` 対応）。大容量時は `Enter` / `🔍 絞込` 確定でファイル全体を非同期チャンク走査して一致行を抽出します（上限 5,000 件、`✕ 中止` / `✕ 解除` 対応）。
 * **列幅リサイズ**: `state.csvColWidths` に幅を保持し、`Math.ceil(rect.width) + 1` で `<colgroup>` へ固定します（リサイズ直後の誤ソートは `justResizedCol` で抑止）。
-* **検索連携・モーダル・印刷・Raw**: `state.csvFindApi` で仮想領域外を含む全セルを検索・ジャンプします。セルダブルクリックで `openCellModal`、行番号セルダブルクリックで `openRowModal`（`Papa.unparse` コピー付き）を開き、印刷時は `state.csvPrintApi` で先頭最大 2,000 行を一時展開します。`highlightCsvText()` による Raw 表示（1 行目ヘッダー・区切り文字・複数行クォート色分け）に対応。
+* **検索連携・モーダル・印刷・Raw**: 通常時は `state.csvFindApi`、大容量時は `state.virtualFindApi`（`Enter` 確定の非同期チャンク走査・上限 5,000 件・`jumpToMatch` によるウィンドウ遷移＆ハイライト）で全セルを検索します。セルダブルクリックで `openCellModal`、行番号セルダブルクリックで `openRowModal`（`Papa.unparse` コピー付き）を開き、印刷時は `state.csvPrintApi` で先頭最大 2,000 行を一時展開します。`highlightCsvText()` による Raw 表示（1 行目ヘッダー・区切り文字・複数行クォート色分け）に対応。
 
 ### 4.3 Mermaid / JSON・JSONL / 画像ビューアと汎用コードビュー
 
 * **Mermaid (`.mmd` / `.mermaid`)**: `<svg>` の `viewBox` / 実寸法を取得し `initPanZoomStage` でズーム・パン表示。Raw 時は `highlightMermaidText()` でワンパストークナイズ色分けします。
 * **画像ビューア (`renderImagePanZoom`)**: `naturalWidth` / `naturalHeight` を取得し、`initPanZoomStage` で 10%〜800% のカーソル中心ズーム・`PointerEvent` パン・ダブルクリック切替を提供します（`-` / `+` アイコンは `currentColor` SVG）。
-* **JSON / JSONL (`renderJsonView`, `buildJsonContainer`, `buildJsonNode`)**:
+* **JSON / JSONL (`renderJsonView`, `buildJsonContainer`, `buildJsonNode`, `renderJsonlFile`)**:
   * **ツリー表示**: `depth >= 2` は展開時まで子要素の DOM 生成を遅延し、各階層を `CHUNK_SIZE = 200` 件単位でチャンク描画します。行クリック開閉、ホバー時パス/値コピー、階層展開（1〜3）、`JSONPath:` コピーバー、および未生成サブツリーも生データ走査（`jsonValMatchesNeedle`）する絞り込み（`savedCollapseMap` で展開状態復元）を備えます。
   * **テーブル表示 (`initJsonTable`)**: オブジェクト配列（`canTable`）で切り替え可能（JSONL はデフォルトでテーブル）。CSV 準拠の仮想スクロール、ソート＋`✕ ソート解除`、列幅リサイズ、行／セル詳細モーダル、印刷時最大 2,000 行展開（比較右ペイン時は非登録）に対応します。
-  * **Raw 表示**: `state.jsonRaw` で `renderCodeView(text, 'json', false)` を呼び出し、`onRedraw` / `afterMenu` オプションで `datapackage.json` の `📊 シート表示` 復帰ボタンを維持します。
-* **汎用コードビュー (`renderCodeView`, `registerExtraHljsLanguages`, `highlightDockerfileText`)**: `extToLang` と `registerExtraHljsLanguages()`（7 言語追加）でハイライトし、標準バンドル外の `Dockerfile` は `highlightDockerfileText()` で色分けします。メイン表示の `.code-viewer`（ソース・TXT・各種 Raw 共通）は最大幅 `1280px` 中央寄せ（比較ペイン・全文検索プレビュー内では全幅）、ライトモード時は明るい配色へ切り替わります。
+  * **大容量 JSONL (`LOG_FULL_LOAD_LIMIT = 2 * 1024 * 1024` / 2 MB 超)**: `createVirtualFileSession()` で仮想ウィンドウ表示し、テーブル・ツリー双方で **1 始まりの通し行番号**、表示モード切替時の画面上部行位置の相互同期、ツリー表示時のツールバー＆ナビゲーションバー上部固定、`Enter` 確定の全行絞り込み（上限 5,000 件）および `state.virtualFindApi` によるドキュメント内検索に対応します。
+  * **Raw 表示**: `state.jsonRaw` で `renderCodeView(text, 'json', false)`（2 MB 超 JSONL は `renderVirtualCodeView`）を呼び出し、`onRedraw` / `afterMenu` オプションで `datapackage.json` の `📊 シート表示` 復帰ボタンを維持します。
+* **汎用コードビュー (`renderCodeView`, `renderCodeFile`, `renderVirtualCodeView`, `registerExtraHljsLanguages`, `highlightDockerfileText`)**: `extToLang` と `registerExtraHljsLanguages()`（7 言語追加）でハイライトし、標準バンドル外の `Dockerfile` は `highlightDockerfileText()` で色分けします。`LOG_FULL_LOAD_LIMIT`（2 MB）超のテキスト・コード・各種 Raw 表示は `renderVirtualCodeView()` により仮想スクロール（`MAX_VIRTUAL_H = 400000`, `MAX_LINE_DISPLAY = 4000`）、ナビゲーションバー、`state.virtualFindApi` 検索に対応します。メイン表示の `.code-viewer`（ソース・TXT・各種 Raw 共通）は最大幅 `1280px` 中央寄せ（比較ペイン・全文検索プレビュー内では全幅）、ライトモード時は明るい配色へ切り替わります。
 
 ### 4.4 Frictionless Data Package (`renderDataPackageView`)
 
@@ -194,9 +196,10 @@ flowchart TB
 
 #### フォルダ内全文検索 (`#folderSearchModal`, `runFolderSearch`)
 * 「ファイル」→「🔍 全文検索」（`Ctrl+Shift+F` / `Cmd+Shift+F`）で起動する 2 ペインモーダルです。
-* **対象・クエリ**: テキストファイルのみ対象（`FS_BINARY_EXTS`、先頭 4 KB の NUL バイト、`5 MB` 超を除外）。`parseFolderSearchQuery` / `evaluateFolderSearchFileQuery` によりファイル単位の **AND / OR（`OR` / `|`）/ フレーズ（`"..."`）/ 除外（`-語句`）** に対応します。
+* **対象・クエリ・大容量スキャン上限**: テキストファイルのみ対象（`FS_BINARY_EXTS`、先頭 4 KB の NUL バイトを除外）。通常ファイルは `FS_CHUNK_SCAN_BYTES = 4 MB`、`.md` / `.markdown` は `FS_MD_MAX_SCAN_BYTES = 16 MB` まで（UTF-8 改行境界で安全に切断）をスキャンします。`parseFolderSearchQuery` によりファイル単位の **AND / OR（`OR` / `|`）/ フレーズ（`"..."`）/ 除外（`-語句`）** に対応します。
+* **一部のみ検索モーダル (`openPartialFilesModal`)**: スキャン上限を超えたファイルがある場合、`#folderSearchStatus` にクリック可能な `⚠️ 一部のみ N` ボタン（`.fs-status-partial-link`）を表示し、クリックで `.fs-partial-modal-backdrop`（`z-index: 10030`）モーダルに未走査ありファイル一覧を提示します。一覧からクリックすると本体で開き、`state.virtualFindApi` / `runDocumentFind` へ検索語を引き継ぎます。
 * **フィルタ・走査**: `FS_EXT_CATEGORIES` の 4 分類（ホバーで拡張子一覧表示）、階層別 `.gitignore` 評価（`compileGitignoreRules` / `isIgnoredByGitignore`、デフォルト ON）、大文字/小文字区別を `localStorage` に永続化し、6 並列ワーカープール（1 ファイル上限 200 件・合計 5,000 件・キャンセル対応）で走査します。
-* **右ペイン簡易プレビュー**: コード行番号・一致強調に加え、`.md` / `.markdown` の `✨ プレビュー` / `📝 Raw表示` 切替に対応。図表ハイライト（`highlightDomMatches` / `highlightSvgTextElements` / `.fs-diagram-hit`）、Marp 発表者ノート（`.fs-marp-notes`、ヒット時自動展開）、見出し・Mermaid `dataset.fsRaw` 照合による高精度ジャンプ、および `↗ 本体で開く` による `runDocumentFind` 引き継ぎを実行します。
+* **右ペイン簡易プレビュー**: コード行番号・一致強調に加え、`.md` / `.markdown` の `✨ プレビュー` / `📝 Raw表示` 切替に対応。図表ハイライト（`highlightDomMatches` / `highlightSvgTextElements` / `.fs-diagram-hit`）、Marp 発表者ノート（`.fs-marp-notes`、ヒット時自動展開）、見出し・Mermaid `dataset.fsRaw` 照合による高精度ジャンプに対応します。`FS_PREVIEW_EXCERPT_THRESHOLD = 2 MB` 超のファイルは該当行前後 `FS_PREVIEW_EXCERPT_RADIUS = 100` 行のみを抜粋プレビュー表示し、`↗ 本体で開く` 時は `_virtualNav.jumpLine()` 連携および `runDocumentFind` / `state.virtualFindApi` への検索語引き継ぎを実行します。
 
 #### ドラッグ判定・キーボード操作・フォーカス移動
 * `hasDragFiles(e)` で `dataTransfer.types` に `'Files'` が含まれる外部ドロップのみを受け付けます。
@@ -256,9 +259,9 @@ flowchart TB
 
 * `.diff` / `.patch` の Unified Diff をファイル単位・ハンク単位で解析し、`Split`（左右 50% / 50% 均等幅固定・折り返し OFF 時は各セル独立横スクロール）と `Unified` を切り替えられます。ファイル別折りたたみ・ジャンプ・Raw 表示・比較表示に対応します。
 
-### 4.14 ログビューア (`parseLogLines`, `buildLogContainer`, `renderLogView`)
+### 4.14 ログビューア (`parseLogLines`, `buildLogContainer`, `buildVirtualLogContainer`, `renderLogFile`)
 
-* `.log` のタイムスタンプ（ISO 8601 / syslog / Apache 等）、レベル（`ERROR` / `WARN` / `INFO` / `DEBUG`）、連続スタックトレースを解析し、500 行単位のチャンク描画を行います。レベル別件数ピル絞り込み、キーワードフィルタ（IME 対応）、スタックトレース折りたたみ、折り返し、Raw 表示・比較表示に対応します。
+* `.log` のタイムスタンプ（ISO 8601 / syslog / Apache 等）、レベル（`ERROR` / `WARN` / `INFO` / `DEBUG`）、連続スタックトレースを解析します。`LOG_FULL_LOAD_LIMIT = 2 MB` 以下は 500 行単位のチャンク描画、2 MB 超は `createVirtualFileSession()` ＋ `buildVirtualLogContainer()`（`ROW_H = 24px`, `MAX_VIRTUAL_H = 400000`）による仮想スクロールへ自動切り替えします。レベル別件数ピル絞り込み、キーワードフィルタ（2 MB 超は `Enter` 確定の全行チャンク走査・上限 5,000 件）、`state.virtualFindApi` によるドキュメント内検索、スタックトレース折りたたみ、折り返し、Raw 表示・比較表示に対応します。
 
 ## 5. リモートコンテナ／ローカル HTTP ブリッジ連携 (`server/mf-server.py`, `dev/libs/server-bridge.js`)
 

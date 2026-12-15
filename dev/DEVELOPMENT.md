@@ -151,6 +151,12 @@ print("node --check passed")
 - [ ] **Diff / Patch・ログ**: Unified / Split（50%固定・独立横スクロール）切替、ログのレベル別ピル絞り込み・スタックトレース折りたたみが動作すること
 - [ ] **全ファイル表示・拡張子なし判定**: 「👁️ 全ファイル表示」でバイナリ／未対応ファイルの表示切替ができ、`Dockerfile` や `no_ext_txt/` の自動判定・ハイライトが効くこと
 
+#### 大容量ファイル対応（5MB 超 CSV / 2MB 超 JSONL・Log・RAW / フォルダ全文検索）
+- [ ] **仮想スクロールと比例スクロールバー**: 5 MB 超の CSV/TSV や 2 MB 超の JSONL/Log/RAW で仮想スクロールが有効になり、末尾ジャンプ時に空白化せず正確な総行数が確定すること
+- [ ] **JSONL テーブル／ツリー連携**: 大容量 JSONL でツリー・テーブル双方が 1 始まり通し行番号で表示され、切替時に先頭行位置が同期しツールバーが上部固定されること
+- [ ] **Enter 確定の全行絞り込み・ドキュメント内検索**: 大容量 CSV/TSV・JSONL・Log の全行絞り込みおよび `Ctrl/Cmd+F` 検索が `Enter` 確定で非同期チャンク走査（上限 5,000 件）し、該当行へジャンプ＆ハイライトすること
+- [ ] **フォルダ全文検索の大容量対応**: 通常 4 MB・MD/Marp 16 MB 上限でスキャンされ、超過時はステータス欄の `⚠️ 一部のみ N` ボタンからモーダルが開き（検索モーダル前面に表示）、クリックで本体＋ドキュメント内検索へ引き継げること（2 MB 超は右ペイン ±100 行抜粋プレビュー）
+
 ### 3.4 ブラウザ上の保存データ初期化（初期挙動の確認）
 
 `file://` オリジン上の他ページデータを消さずに MF Viewer の設定・履歴・保存ハンドルのみを初期化する場合は、DevTools の **Console** から以下を実行します。
@@ -198,3 +204,7 @@ location.replace(location.href.split('#')[0]);
 * **スタイルシートプレビューの独立性と Node テスト対応（`07-viewers-and-compare.js`）**
   * `buildStyleContainer()` は `outlineList` に依存せず自己完結しているため、2画面比較の右ペインでもそのまま動作します。
   * 色パーサ `parseCssColorToRgba()` は主要色辞書 `CSS_NAMED_COLOR_RGBA`（抽出用 Set `CSS_NAMED_COLORS` と別名）＋ `canvas` 2D フォールバック構成としており、`document === undefined` の Node.js 単体テストでも動作するよう維持してください。
+* **大容量ファイル・仮想スクロール・モーダル重なり順（`07-viewers-and-compare.js`, `04-files-find-history.js`, `09-folder-search.js`）**
+  * 仮想スクロールのスペーサー高さはブラウザのレイアウト上限による空白化を防ぐため `MAX_VIRTUAL_H = 400000` に制限し、比例スケーリング（`computeVirtualScrollTopForIndex` 等）を行っています。
+  * 大容量ビューアの `Ctrl/Cmd+F` 検索は `state.virtualFindApi` を介して動作し、`openFile()` 時に必ずリセットされます。新規の仮想ビューアを追加する場合は `findMatches` / `jumpToMatch` / `redraw` を実装してください。
+  * フォルダ全文検索モーダル（`.modal-backdrop`, `z-index: 10000`）の上から開く「一部のみ検索」モーダル（`.fs-partial-modal-backdrop`）は `z-index: 10030` を維持し、背面に隠れないようにしてください。
