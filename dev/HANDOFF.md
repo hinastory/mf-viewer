@@ -12,23 +12,26 @@
 
 ---
 
-## 最新状態（2026-12-15・`v0.9.29` 時点）
+## 最新状態（2026-12-16・`v0.9.30` 時点）
 
 ### 1. 直近セッションで完了した作業
 
-#### `v0.9.29` ベース・大容量ファイル対応＆ドキュメント整備（2026-12-15）
+#### `v0.9.30` 大容量ファイル対応・ドキュメント整備＆パッチバージョンアップ（2026-12-16）
 1. **大容量ファイル仮想スクロール・行ナビゲーション（`07-viewers-and-compare.js`）**:
-   * `createVirtualFileSession()` を導入し、CSV/TSV（`5 MB` 超）および JSONL・Log・コード/RAW（`2 MB` 超）のチャンク読み込み・比例仮想スクロール（`MAX_VIRTUAL_H = 400000`）・推定総行数表示・先頭／行番号／末尾ジャンプ（EOF 走査による正確な総行数確定）を実装。
+   * `createVirtualFileSession()` によるオンデマンドチャンク読み込み（`512 KB` 単位・保持ウィンドウ上限約 `1.5 MB`）を導入し、CSV/TSV（`5 MB` 超）および JSONL・Log・コード/RAW（`2 MB` 超）で数 MB〜数 GB 規模でもメモリを圧迫せず閲覧可能に。
+   * 比例仮想スクロール（`MAX_VIRTUAL_H = 400000`）・推定総行数表示・先頭／行番号／末尾ジャンプ（EOF 走査による正確な総行数確定）を実装。
    * 大容量 JSONL でテーブル／ツリー双方の仮想ウィンドウ同期・1 始まり通し行番号・表示切替時の先頭行位置同期・ツールバー上部固定に対応（`dev/eval/` の大容量テスト用ファイルは `.gitignore` で除外）。
 2. **大容量全行絞り込み・ドキュメント内検索（`07-viewers-and-compare.js`, `04-files-find-history.js`）**:
    * 大容量 CSV/TSV・JSONL・Log で `Enter` 確定の非同期チャンク走査による全行絞り込み（上限 5,000 件・中止/解除）を実装。
-   * `state.virtualFindApi` により大容量 CSV/TSV・JSONL・Log・コード/RAW の `Ctrl/Cmd+F` 検索を `Enter` 確定の非同期チャンク走査（上限 5,000 件）＋ウィンドウジャンプに対応。
+   * `state.virtualFindApi` により大容量 CSV/TSV・JSONL・Log・コード/RAW の `Ctrl/Cmd+F` 検索を `Enter` 確定の非同期チャンク走査（上限 5,000 件）＋ウィンドウジャンプに対応（`jumpToMatch` 内の `getTotalRowCount` 未定義エラー修正・ユーザー実機確認済み）。
 3. **フォルダ内全文検索の大容量対応（`09-folder-search.js`, `04-modals-and-search.css`）**:
    * スキャン上限を通常ファイル `4 MB`・Markdown/Marp `16 MB` に設定し、2 MB 超の右ペインプレビューを該当行前後 ±100 行の抜粋表示に対応。
+   * 検索中の進捗バー（`folderSearchProgressBar`）・件数表示・検索中止ボタン（`folderSearchStopBtn`）を搭載。
    * 上限超過ファイルがある場合、ステータス欄の `⚠️ 一部のみ N` リンクからモーダル（`.fs-partial-modal-backdrop`, `z-index: 10030`）で一覧表示し、クリックで本体オープン＋ドキュメント内検索へ引き継ぐよう改善（ユーザー実機確認済み）。
-4. **ガイド新章追加・技術ドキュメント更新（`samples/01_guide.md`, `dev/spec.md`, `dev/DEVELOPMENT.md`, `README.md`, `dev/HANDOFF.md`）**:
-   * `samples/01_guide.md` に「5. 大容量ファイルへの対応」を新設し、既存 5〜6 章を 6〜7 章へ繰り上げ・内部リンクを更新。
-   * `dev/spec.md`・`dev/DEVELOPMENT.md`・`README.md` を大容量対応仕様に合わせて最新化（※ `APP_VERSION` は未更新のまま）。
+4. **ガイド・README・仕様ドキュメント更新＆再ビルド（`samples/01_guide.md`, `README.md`, `dev/spec.md`, `dev/DEVELOPMENT.md`, `dev/HANDOFF.md`, `dev/build_viewer.py`）**:
+   * `samples/01_guide.md` に「5. 大容量ファイルへの対応」（5.1〜5.5、制約・注意点含む）を新設し、既存 5〜6 章を 6〜7 章へ繰り上げ・内部リンクを更新。
+   * `README.md` の大容量対応記述を `### Git / jj 履歴・差分ビューア` 直下の `### 大容量ファイル対応（仮想スクロール・全行検索）` へ集約し、対応規模表記を「数MB〜数GB規模（対象形式）」へ更新。
+   * `dev/spec.md`・`dev/DEVELOPMENT.md`・`dev/HANDOFF.md` を最新化し、`APP_VERSION` を `"0.9.30"` へ更新して `viewer.html` を再ビルド。
 
 #### `v0.9.29` 機能改善・不具合修正（2026-12-15）
 1. **Marp スライド 1枚印刷の 16:9 全面フィットと末尾白紙ページ解消（`06-print.css`, `02-presentation-and-print.js`）**:
@@ -54,8 +57,11 @@
 
 ## 2. 次セッションへの引き継ぎ・確認事項
 
-* **大容量ファイル対応・`v0.9.29` 修正分の実ブラウザ目視確認**:
-  1. 大容量 CSV/TSV（5 MB 超）・JSONL/Log/RAW（2 MB 超）の仮想スクロール、末尾ジャンプ、Enter 確定の全行絞り込み／`Ctrl/Cmd+F` 検索、フォルダ全文検索の `⚠️ 一部のみ N` モーダル遷移、および新章「5. 大容量ファイルへの対応」を含む `samples/01_guide.md` の表示確認。
+* **リリース・GitHub 反映（未実施の場合はユーザー側で実行）**:
+  * 配布用 ZIP 作成: `python3 dev/build_dist.py`（`dist/mf-viewer-v0.9.30.zip` を生成）
+  * GitHub へ反映: `jj git push --bookmark main`
+* **未確認の実ブラウザ目視確認項目（`v0.9.29`〜`v0.9.30`）**:
+  1. 大容量 JSONL/Log/RAW（2 MB 超）の仮想スクロール・ツリー/テーブル同期・末尾ジャンプ、および新章「5. 大容量ファイルへの対応」を含む `samples/01_guide.md` の表示確認（※ 大容量 CSV の `Ctrl/Cmd+F` 検索・フォルダ全文検索の `⚠️ 一部のみ N` モーダル遷移は実機確認済み）。
   2. MD / Marp 表示時の「表示モード ▾」メニューに「🖨️ PDF / 印刷」が表示され（他形式では非表示、Raw 表示時は無効化）、クリックで印刷プレビューが開くこと。
   3. Marp 1枚表示からの印刷プレビューで 16:9 全面フィットし、最終スライドの後ろに白紙ページが出ないこと。
   4. 通常 Markdown の印刷プレビューでヘッダー（ファイル名・日時）が出ず、2ページ目以降も上下余白があり、コードブロックの色分けが Web 表示と同等に維持されること。
