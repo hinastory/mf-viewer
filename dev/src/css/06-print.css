@@ -306,6 +306,8 @@
     .json-tree-body {
       padding: 10px 12px !important;
       font-size: 11px !important;
+      max-height: none !important;
+      overflow: visible !important;
     }
     .json-table-wrap {
       max-height: none !important;

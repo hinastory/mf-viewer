@@ -2096,7 +2096,8 @@
     font-family: Consolas, "Cascadia Code", monospace;
     font-size: 13px;
     line-height: 1.65;
-    overflow-x: auto;
+    overflow: auto;
+    max-height: calc(100vh - 260px);
   }
   .json-node {
     position: relative;
@@ -7883,6 +7884,8 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     .json-tree-body {
       padding: 10px 12px !important;
       font-size: 11px !important;
+      max-height: none !important;
+      overflow: visible !important;
     }
     .json-table-wrap {
       max-height: none !important;
@@ -8165,7 +8168,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261216070248</div>
+    <div class="about-meta">Version 0.9.29.20261216070620</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16793,7 +16796,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261216070248\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261216070620\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -23350,7 +23353,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const childrenWrap = rootNode ? rootNode.querySelector(':scope > .json-children') : null;
         const targetNode = childrenWrap ? childrenWrap.children[localIdx] : null;
         if (targetNode && targetNode.classList.contains('json-node')) {
-          targetNode.scrollIntoView({ block: 'start' });
+          treeBody.scrollTop = Math.max(0, treeBody.scrollTop + targetNode.getBoundingClientRect().top - treeBody.getBoundingClientRect().top - 8);
         }
       });
     }
@@ -23474,7 +23477,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             const childrenWrap = rootNode ? rootNode.querySelector(':scope > .json-children') : null;
             const targetNode = childrenWrap ? childrenWrap.children[localIdx] : null;
             if (targetNode && targetNode.classList.contains('json-node')) {
-              targetNode.scrollIntoView({ block: 'center' });
+              treeBody.scrollTop = Math.max(0, treeBody.scrollTop + targetNode.getBoundingClientRect().top - treeBody.getBoundingClientRect().top - Math.max(24, treeBody.clientHeight / 3));
             } else {
               treeBody.scrollTop = 0;
             }

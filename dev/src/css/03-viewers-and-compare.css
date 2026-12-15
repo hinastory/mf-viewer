@@ -324,7 +324,8 @@
     font-family: Consolas, "Cascadia Code", monospace;
     font-size: 13px;
     line-height: 1.65;
-    overflow-x: auto;
+    overflow: auto;
+    max-height: calc(100vh - 260px);
   }
   .json-node {
     position: relative;

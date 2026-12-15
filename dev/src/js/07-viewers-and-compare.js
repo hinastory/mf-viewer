@@ -1890,7 +1890,7 @@
         const childrenWrap = rootNode ? rootNode.querySelector(':scope > .json-children') : null;
         const targetNode = childrenWrap ? childrenWrap.children[localIdx] : null;
         if (targetNode && targetNode.classList.contains('json-node')) {
-          targetNode.scrollIntoView({ block: 'start' });
+          treeBody.scrollTop = Math.max(0, treeBody.scrollTop + targetNode.getBoundingClientRect().top - treeBody.getBoundingClientRect().top - 8);
         }
       });
     }
@@ -2014,7 +2014,7 @@
             const childrenWrap = rootNode ? rootNode.querySelector(':scope > .json-children') : null;
             const targetNode = childrenWrap ? childrenWrap.children[localIdx] : null;
             if (targetNode && targetNode.classList.contains('json-node')) {
-              targetNode.scrollIntoView({ block: 'center' });
+              treeBody.scrollTop = Math.max(0, treeBody.scrollTop + targetNode.getBoundingClientRect().top - treeBody.getBoundingClientRect().top - Math.max(24, treeBody.clientHeight / 3));
             } else {
               treeBody.scrollTop = 0;
             }
