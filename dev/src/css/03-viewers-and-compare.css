@@ -2557,6 +2557,9 @@
     flex-direction: column;
     overflow: hidden;
   }
+  .log-container.is-virtual {
+    height: calc(100vh - 120px);
+  }
   .diff-container.is-split {
     max-width: none;
   }
@@ -2599,6 +2602,38 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
+  }
+  .vnav-jump-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .vnav-jump-input {
+    width: 92px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .vnav-jump-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .vnav-status {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+  tr.log-vspacer td,
+  tr.code-vspacer td,
+  tr.json-vspacer td {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    height: auto;
   }
   .diff-summary {
     display: flex;

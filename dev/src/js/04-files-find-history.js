@@ -507,7 +507,7 @@
     return withSeconds ? `${base}:${pad(d.getSeconds())}` : base;
   }
 
-  function updateFileMeta(fileSize, text = null, dimensions = null) {
+  function updateFileMeta(fileSize, text = null, dimensions = null, lineInfo = null) {
     if (!el.currentFileMeta) return;
     const size = Number(fileSize || 0);
     const bytesStr = `${size.toLocaleString()} B`;
@@ -517,7 +517,9 @@
     const mtimeFull = activeFile && activeFile.lastModified ? formatModifiedTime(activeFile.lastModified, true) : '';
     const parts = [];
     if (mtime) parts.push(mtime);
-    if (typeof text === 'string') {
+    if (lineInfo && typeof lineInfo.count === 'number') {
+      parts.push(lineInfo.isExact ? `${lineInfo.count.toLocaleString()} 行` : `約 ${lineInfo.count.toLocaleString()} 行`);
+    } else if (typeof text === 'string') {
       const lineCount = text.length === 0 ? 0 : text.split(/\r?\n/).length;
       parts.push(`${lineCount.toLocaleString()} 行`);
     }

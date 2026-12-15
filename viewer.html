@@ -4337,6 +4337,9 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     flex-direction: column;
     overflow: hidden;
   }
+  .log-container.is-virtual {
+    height: calc(100vh - 120px);
+  }
   .diff-container.is-split {
     max-width: none;
   }
@@ -4379,6 +4382,38 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
+  }
+  .vnav-jump-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .vnav-jump-input {
+    width: 92px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .vnav-jump-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .vnav-status {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+  tr.log-vspacer td,
+  tr.code-vspacer td,
+  tr.json-vspacer td {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    height: auto;
   }
   .diff-summary {
     display: flex;
@@ -8130,7 +8165,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261216055108</div>
+    <div class="about-meta">Version 0.9.29.20261216062247</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16758,7 +16793,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261216055108\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261216062247\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -18025,7 +18060,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return withSeconds ? `${base}:${pad(d.getSeconds())}` : base;
   }
 
-  function updateFileMeta(fileSize, text = null, dimensions = null) {
+  function updateFileMeta(fileSize, text = null, dimensions = null, lineInfo = null) {
     if (!el.currentFileMeta) return;
     const size = Number(fileSize || 0);
     const bytesStr = `${size.toLocaleString()} B`;
@@ -18035,7 +18070,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const mtimeFull = activeFile && activeFile.lastModified ? formatModifiedTime(activeFile.lastModified, true) : '';
     const parts = [];
     if (mtime) parts.push(mtime);
-    if (typeof text === 'string') {
+    if (lineInfo && typeof lineInfo.count === 'number') {
+      parts.push(lineInfo.isExact ? `${lineInfo.count.toLocaleString()} 行` : `約 ${lineInfo.count.toLocaleString()} 行`);
+    } else if (typeof text === 'string') {
       const lineCount = text.length === 0 ? 0 : text.split(/\r?\n/).length;
       parts.push(`${lineCount.toLocaleString()} 行`);
     }
@@ -21484,117 +21521,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   async function renderCsvFile(file, isTsv) {
     const isPartial = file.size > CSV_FULL_LOAD_LIMIT;
-    let mode = 'head'; // 'head' | 'tail'
-    let startByte = 0;
-    let endByte = 0;
-    let loadedText = '';
-    let headerLineText = '';
-
-    const findLastNewlineByte = (u8) => {
-      for (let i = u8.length - 1; i >= 0; i--) {
-        if (u8[i] === 0x0A) return i;
-      }
-      return -1;
-    };
-
-    const findFirstNewlineByte = (u8) => {
-      for (let i = 0; i < u8.length; i++) {
-        if (u8[i] === 0x0A) return i;
-      }
-      return -1;
-    };
-
-    const readCsvHeadBytes = async (fromByte, maxBytes) => {
-      const sliceEnd = Math.min(file.size, fromByte + maxBytes);
-      const buf = await file.slice(fromByte, sliceEnd).arrayBuffer();
-      let u8 = new Uint8Array(buf);
-      if (sliceEnd < file.size) {
-        const lastNl = findLastNewlineByte(u8);
-        if (lastNl > 0) u8 = u8.subarray(0, lastNl + 1);
-      }
-      return { text: decodeCsvBuffer(u8), byteLen: u8.length };
-    };
-
-    const ensureHeaderLine = async () => {
-      if (headerLineText) return;
-      const buf = await file.slice(0, Math.min(file.size, 65536)).arrayBuffer();
-      const u8 = new Uint8Array(buf);
-      const nl = findFirstNewlineByte(u8);
-      const headU8 = nl !== -1 ? u8.subarray(0, nl + 1) : u8;
-      headerLineText = decodeCsvBuffer(headU8);
-    };
-
-    const loadHeadInitial = async () => {
-      mode = 'head';
-      startByte = 0;
-      const res = await readCsvHeadBytes(0, CSV_CHUNK_BYTES);
-      loadedText = res.text;
-      endByte = res.byteLen;
-      const firstNl = loadedText.indexOf('\n');
-      headerLineText = firstNl !== -1 ? loadedText.slice(0, firstNl + 1) : '';
-    };
-
-    const loadHeadMore = async (bytes = CSV_CHUNK_BYTES) => {
-      if (endByte >= file.size) return false;
-      const res = await readCsvHeadBytes(endByte, bytes);
-      if (!res.byteLen) return false;
-      loadedText += res.text;
-      endByte = Math.min(file.size, endByte + res.byteLen);
-      return true;
-    };
-
-    const loadTailInitial = async () => {
-      mode = 'tail';
-      await ensureHeaderLine();
-      const rawStart = Math.max(0, file.size - CSV_CHUNK_BYTES);
-      const buf = await file.slice(rawStart, file.size).arrayBuffer();
-      let u8 = new Uint8Array(buf);
-      let skipped = 0;
-      if (rawStart > 0) {
-        const firstNl = findFirstNewlineByte(u8);
-        if (firstNl !== -1 && firstNl + 1 < u8.length) {
-          skipped = firstNl + 1;
-          u8 = u8.subarray(skipped);
-        }
-      }
-      loadedText = decodeCsvBuffer(u8);
-      startByte = Math.max(0, rawStart + skipped);
-      endByte = file.size;
-    };
-
-    const loadTailPrev = async (bytes = CSV_CHUNK_BYTES) => {
-      if (startByte <= 0) return false;
-      const rawStart = Math.max(0, startByte - bytes);
-      const buf = await file.slice(rawStart, startByte).arrayBuffer();
-      let u8 = new Uint8Array(buf);
-      let skipped = 0;
-      if (rawStart > 0) {
-        const firstNl = findFirstNewlineByte(u8);
-        if (firstNl !== -1 && firstNl + 1 < u8.length) {
-          skipped = firstNl + 1;
-          u8 = u8.subarray(skipped);
-        }
-      }
-      loadedText = decodeCsvBuffer(u8) + loadedText;
-      startByte = Math.max(0, rawStart + skipped);
-      return true;
-    };
 
     if (!isPartial) {
       const buf = await file.arrayBuffer();
-      loadedText = decodeCsvBuffer(buf);
-      startByte = 0;
-      endByte = file.size;
-    } else {
-      await loadHeadInitial();
-    }
-
-    const parseAndDraw = () => {
+      const loadedText = decodeCsvBuffer(buf);
       updateFileMeta(file.size, loadedText);
-      const textToParse = (isPartial && mode === 'tail' && state.csvHasHeader && headerLineText && startByte > 0)
-        ? `${headerLineText}${loadedText}`
-        : loadedText;
-      const parsed = Papa.parse(textToParse, {
+      const parsed = Papa.parse(loadedText, {
         delimiter: isTsv ? '\t' : '',
         skipEmptyLines: true
       });
@@ -21607,7 +21539,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           isRaw: state.csvShowRaw,
           onRedraw: renderView
         });
-
         const hdrBtn = document.createElement('button');
         setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
         hdrBtn.disabled = !!state.csvShowRaw;
@@ -21617,12 +21548,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           state.csvSortCol = null;
           state.csvSearchCols = null;
           state.csvColWidths = null;
-          if (isPartial && mode === 'tail') {
-            parseAndDraw();
-          } else {
-            applyCsvHeaderMode();
-            renderView();
-          }
+          applyCsvHeaderMode();
+          renderView();
         };
         addSubbarMenuBtn(hdrBtn);
 
@@ -21636,36 +21563,113 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         };
         addSubbarMenuBtn(encBtn);
 
-        const partialBannerEl = isPartial ? createLogPartialBanner({
-          kindLabel: isTsv ? '大容量TSV' : '大容量CSV',
-          unitLabel: '行',
-          mode,
-          startByte,
-          endByte,
-          totalSize: file.size,
-          lineCount: currentCsvData.rows.length,
-          onLoadMoreHead: async (bytes) => { if (await loadHeadMore(bytes)) parseAndDraw(); },
-          onSwitchTail: async () => { await loadTailInitial(); parseAndDraw(); },
-          onLoadMoreTail: async (bytes) => { if (await loadTailPrev(bytes)) parseAndDraw(); },
-          onSwitchHead: async () => { await loadHeadInitial(); parseAndDraw(); }
-        }) : null;
-
         if (state.csvShowRaw) {
           state.csvFindApi = null;
           state.csvPrintApi = null;
           el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
-          renderCodeView(loadedText, isTsv ? 'tsv' : 'csv', false, el.contentArea, { partialBannerEl });
+          renderCodeView(loadedText, isTsv ? 'tsv' : 'csv', false);
         } else {
           el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
-          drawCsvTable(null, { partialBannerEl });
+          drawCsvTable();
           if (state.splitCompare) wrapCompareWithRaw(loadedText, isTsv ? 'tsv' : 'csv', { csvScroll: true });
         }
         restoreOrMountCompareRightPane();
       };
       renderView();
+      return;
+    }
+
+    const session = createVirtualFileSession(file, { decodeBytes: decodeCsvBuffer });
+    await session.init();
+    await session.ensureHeaderLine();
+
+    const parseCurrentWindow = () => {
+      const st = session.state;
+      const winText = session.getLoadedText();
+      const textToParse = (st.startByte > 0 && state.csvHasHeader && st.headerLineText)
+        ? `${st.headerLineText}${winText}`
+        : winText;
+      const parsed = Papa.parse(textToParse, {
+        delimiter: isTsv ? '\t' : '',
+        skipEmptyLines: true
+      });
+      currentCsvData.allRows = parsed.data || [];
+      applyCsvHeaderMode();
     };
 
-    parseAndDraw();
+    const renderView = () => {
+      parseCurrentWindow();
+      updateFileMeta(file.size, null, null, session.getLineCountInfo());
+
+      const addCsvMenuButtons = () => {
+        const hdrBtn = document.createElement('button');
+        setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
+        hdrBtn.disabled = !!state.csvShowRaw;
+        hdrBtn.onclick = (e) => {
+          e.stopPropagation();
+          state.csvHasHeader = !state.csvHasHeader;
+          state.csvSortCol = null;
+          state.csvSearchCols = null;
+          state.csvColWidths = null;
+          renderView();
+        };
+        addSubbarMenuBtn(hdrBtn);
+
+        const encBtn = document.createElement('button');
+        encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
+        encBtn.onclick = (e) => {
+          e.stopPropagation();
+          state.csvEncodingManual = true;
+          state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
+          renderCsvFile(file, isTsv);
+        };
+        addSubbarMenuBtn(encBtn);
+      };
+
+      if (state.csvShowRaw) {
+        state.csvFindApi = null;
+        state.csvPrintApi = null;
+        el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
+        renderVirtualCodeView(session, isTsv ? 'tsv' : 'csv', {
+          resetControls: true,
+          beforeMenu: () => {
+            addCompareAndRawMenuItems({ isRaw: state.csvShowRaw, onRedraw: renderView });
+            addCsvMenuButtons();
+          }
+        });
+        return;
+      }
+
+      resetSubbarAll();
+      addCompareAndRawMenuItems({ isRaw: state.csvShowRaw, onRedraw: renderView });
+      addCsvMenuButtons();
+      el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
+
+      let navRef = null;
+      const st = session.state;
+      const dataStart = (st.startByte === 0 && state.csvHasHeader) ? 1 : (state.csvHasHeader ? Math.max(1, st.startLine - 1) : st.startLine);
+      const dataEnd = dataStart + Math.max(0, currentCsvData.rows.length - 1);
+      const totalInfo = session.getLineCountInfo();
+      const adjTotal = { count: Math.max(1, state.csvHasHeader ? totalInfo.count - 1 : totalInfo.count), isExact: totalInfo.isExact };
+      const banner = createVirtualNavBanner({
+        startLine: dataStart,
+        endLine: dataEnd,
+        lineCountInfo: adjTotal,
+        isExactPos: st.startLineExact,
+        onJumpHead: async () => { if (navRef) await navRef.jumpHead(); },
+        onJumpLine: async (lineNum, onProgress) => { if (navRef) await navRef.jumpLine(lineNum, onProgress); },
+        onJumpTail: async () => { if (navRef) await navRef.jumpTail(); }
+      });
+
+      const tableApi = drawCsvTable(null, {
+        partialBannerEl: banner,
+        virtualSession: session,
+        parseCurrentWindow
+      });
+      if (tableApi && tableApi._virtualNav) navRef = tableApi._virtualNav;
+      restoreOrMountCompareRightPane();
+    };
+    renderView();
   }
 
   function drawCsvTable(dpContext = null, tableOptions = {}) {
@@ -21770,10 +21774,123 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const colSpan = currentCsvData.headers.length + 1;
     let lastStart = -1;
     let lastEnd = -1;
+    const vs = tableOptions.virtualSession || null;
+    let vsFetchSeq = 0;
+    let vsIsFetching = false;
+    let vsSeekTimer = null;
+    const MAX_VIRTUAL_H = 8000000;
+
+    const getWinStartIdx = () => {
+      if (!vs) return 0;
+      if (vs.state.startByte === 0 && state.csvHasHeader) return 0;
+      return Math.max(0, state.csvHasHeader ? vs.state.startLine - 2 : vs.state.startLine - 1);
+    };
+
+    const syncCsvVirtualBanner = () => {
+      if (!vs) return;
+      const rawInfo = vs.getLineCountInfo();
+      const adjInfo = { count: Math.max(1, state.csvHasHeader ? rawInfo.count - 1 : rawInfo.count), isExact: rawInfo.isExact };
+      updateFileMeta(vs.file.size, null, null, rawInfo);
+      const winStart = getWinStartIdx() + 1;
+      const winEnd = winStart + Math.max(0, rows.length - 1);
+      if (tableOptions.partialBannerEl && tableOptions.partialBannerEl._updateStatus) {
+        tableOptions.partialBannerEl._updateStatus(winStart, winEnd, adjInfo, vs.state.startLineExact);
+      }
+    };
+
+    const triggerCsvVsFetch = (fn) => {
+      if (!vs || vsIsFetching) return;
+      vsIsFetching = true;
+      const mySeq = vsFetchSeq;
+      fn().then((changed) => {
+        vsIsFetching = false;
+        if (changed && mySeq === vsFetchSeq) {
+          if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
+          computeFilteredAndSortedRows();
+          lastStart = -1;
+          lastEnd = -1;
+          syncCsvVirtualBanner();
+          renderVisibleRows();
+        }
+      }).catch(() => { vsIsFetching = false; });
+    };
 
     function renderVisibleRows() {
       const viewH = wrap.clientHeight > 80 ? wrap.clientHeight : Math.max(500, window.innerHeight - 230);
       const scrollTop = wrap.scrollTop;
+      const isFilteredOrSorted = !!state.csvSearch.trim() || state.csvSortCol !== null;
+
+      if (vs && !isFilteredOrSorted) {
+        const rawInfo = vs.getLineCountInfo();
+        const totalRows = Math.max(1, state.csvHasHeader ? rawInfo.count - 1 : rawInfo.count);
+        const scale = totalRows * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalRows * ROW_H) : 1;
+        const effRowH = ROW_H * scale;
+        const firstVis = Math.max(0, Math.floor(scrollTop / effRowH));
+        const visCount = Math.ceil(viewH / effRowH) + 1;
+        const targetStart = Math.max(0, firstVis - OVERSCAN);
+        const targetEnd = Math.min(totalRows - 1, firstVis + visCount + OVERSCAN);
+
+        const winStartIdx = getWinStartIdx();
+        const winLen = rows.length;
+        const winEndIdx = winStartIdx + Math.max(0, winLen - 1);
+
+        if (targetEnd > winEndIdx && targetEnd <= winEndIdx + 400 && vs.state.endByte < vs.file.size) {
+          triggerCsvVsFetch(() => vs.shiftDown());
+        } else if (targetStart < winStartIdx && targetStart >= winStartIdx - 400 && vs.state.startByte > 0) {
+          triggerCsvVsFetch(() => vs.shiftUp());
+        } else if (targetStart > winEndIdx || targetEnd < winStartIdx) {
+          if (vsSeekTimer) clearTimeout(vsSeekTimer);
+          const maxScroll = Math.max(1, totalRows * effRowH - viewH);
+          const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
+          vsSeekTimer = setTimeout(() => {
+            const mySeq = ++vsFetchSeq;
+            vs.seekByRatio(ratio).then((changed) => {
+              if (changed && mySeq === vsFetchSeq) {
+                if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
+                computeFilteredAndSortedRows();
+                lastStart = -1;
+                lastEnd = -1;
+                syncCsvVirtualBanner();
+                renderVisibleRows();
+              }
+            });
+          }, 70);
+        } else {
+          if (winEndIdx - targetEnd < 200 && vs.state.endByte < vs.file.size) {
+            triggerCsvVsFetch(() => vs.shiftDown());
+          } else if (targetStart - winStartIdx < 200 && vs.state.startByte > 0) {
+            triggerCsvVsFetch(() => vs.shiftUp());
+          }
+        }
+
+        const shownStart = Math.min(totalRows, firstVis + 1);
+        const shownEnd = Math.min(totalRows, firstVis + visCount);
+        const prefix = rawInfo.isExact ? '' : '約 ';
+        rangeEl.textContent = `${shownStart.toLocaleString()}–${shownEnd.toLocaleString()} / ${prefix}${totalRows.toLocaleString()} 行`;
+        countBadge.textContent = `${prefix}${totalRows.toLocaleString()} 行 × ${currentCsvData.headers.length} 列`;
+
+        const drawStart = Math.max(targetStart, winStartIdx);
+        const drawEnd = Math.min(targetEnd, winEndIdx);
+        if (drawStart === lastStart && drawEnd === lastEnd) return;
+        lastStart = drawStart;
+        lastEnd = drawEnd;
+
+        const topPad = Math.max(0, Math.round(drawStart * effRowH));
+        const bottomPad = Math.max(0, Math.round((totalRows - 1 - drawEnd) * effRowH));
+        const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
+        const parts = [];
+        if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
+        if (drawStart <= drawEnd && winLen > 0) {
+          for (let g = drawStart; g <= drawEnd; g++) {
+            const localIdx = g - winStartIdx;
+            parts.push(buildCsvRowHtml(rows[localIdx], g, activeFind));
+          }
+        }
+        if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
+        tbody.innerHTML = parts.join('');
+        return;
+      }
+
       const firstVis = Math.floor(scrollTop / ROW_H);
       const visCount = Math.ceil(viewH / ROW_H);
       const startIdx = Math.max(0, firstVis - OVERSCAN);
@@ -21924,14 +22041,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const rnCell = tr.querySelector('td.csv-rn');
       const rowNum = rnCell ? Number(rnCell.textContent) : 0;
       if (rowNum < 1) return;
+      const localRowIdx = vs && !state.csvSearch.trim() && state.csvSortCol === null ? (rowNum - 1 - getWinStartIdx()) : (rowNum - 1);
       if (td.classList.contains('csv-rn')) {
-        const rowArr = rows[rowNum - 1] || [];
+        const rowArr = rows[localRowIdx] || [];
         openRowModal(`📋 行 ${rowNum} の詳細（全${currentCsvData.headers.length}列）`, currentCsvData.headers, rowArr);
         return;
       }
       const colIdx = td.cellIndex - 1;
       if (colIdx < 0) return;
-      const rawVal = rows[rowNum - 1]?.[colIdx] ?? '';
+      const rawVal = rows[localRowIdx]?.[colIdx] ?? '';
       const colName = currentCsvData.headers[colIdx] ?? `列${colIdx + 1}`;
       openCellModal(`📋 行 ${rowNum} / ${colName}`, String(rawVal));
     });
@@ -22017,7 +22135,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       clearSortBtn.onclick = () => {
         state.csvSortCol = null;
         state.csvSortAsc = true;
-        drawCsvTable(dpContext);
+        drawCsvTable(dpContext, tableOptions);
       };
     }
     let justResizedCol = false;
@@ -22100,9 +22218,64 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           state.csvSortCol = null;
           state.csvSortAsc = true;
         }
-        drawCsvTable(dpContext);
+        drawCsvTable(dpContext, tableOptions);
       };
     });
+
+    if (vs) {
+      return {
+        _virtualNav: {
+          async jumpHead() {
+            vsFetchSeq++;
+            await vs.init();
+            if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
+            computeFilteredAndSortedRows();
+            lastStart = -1;
+            lastEnd = -1;
+            wrap.scrollTop = 0;
+            syncCsvVirtualBanner();
+            renderVisibleRows();
+          },
+          async jumpLine(lineNum, onProgress) {
+            const mySeq = ++vsFetchSeq;
+            const physLine = state.csvHasHeader ? (lineNum + 1) : lineNum;
+            const res = await vs.jumpToLine(physLine, onProgress);
+            if (mySeq !== vsFetchSeq) return;
+            state.csvSearch = '';
+            if (searchBox) searchBox.value = '';
+            state.csvSortCol = null;
+            if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
+            computeFilteredAndSortedRows();
+            lastStart = -1;
+            lastEnd = -1;
+            const rawInfo = vs.getLineCountInfo();
+            const totalRows = Math.max(1, state.csvHasHeader ? rawInfo.count - 1 : rawInfo.count);
+            const scale = totalRows * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalRows * ROW_H) : 1;
+            const effRowH = ROW_H * scale;
+            const targetDataIdx = state.csvHasHeader ? Math.max(0, res.actualLine - 2) : Math.max(0, res.actualLine - 1);
+            wrap.scrollTop = Math.max(0, targetDataIdx * effRowH);
+            syncCsvVirtualBanner();
+            renderVisibleRows();
+          },
+          async jumpTail() {
+            vsFetchSeq++;
+            await vs.jumpToTail();
+            if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
+            computeFilteredAndSortedRows();
+            lastStart = -1;
+            lastEnd = -1;
+            const rawInfo = vs.getLineCountInfo();
+            const totalRows = Math.max(1, state.csvHasHeader ? rawInfo.count - 1 : rawInfo.count);
+            const scale = totalRows * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalRows * ROW_H) : 1;
+            const effRowH = ROW_H * scale;
+            const vh = wrap.clientHeight > 80 ? wrap.clientHeight : Math.max(500, window.innerHeight - 230);
+            wrap.scrollTop = Math.max(0, totalRows * effRowH - vh);
+            syncCsvVirtualBanner();
+            renderVisibleRows();
+          }
+        }
+      };
+    }
   }
 
   // --- Frictionless Data Package Workbook Viewer ---
@@ -22410,6 +22583,44 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     let lastTableEnd = -1;
     const TABLE_ROW_H = 31;
     const TABLE_OVERSCAN = 15;
+    const vs = options.virtualSession || null;
+    let winData = data;
+    let vsFetchSeq = 0;
+    let vsIsFetching = false;
+    let vsSeekTimer = null;
+    const MAX_VIRTUAL_H = 8000000;
+
+    function syncVirtualBanner() {
+      if (!vs) return;
+      const curInfo = vs.getLineCountInfo();
+      updateFileMeta(vs.file.size, null, null, curInfo);
+      if (options.partialBannerEl && options.partialBannerEl._updateStatus) {
+        options.partialBannerEl._updateStatus(vs.state.startLine, vs.state.endLine, curInfo, vs.state.startLineExact);
+      }
+    }
+
+    function refreshVirtualWindow() {
+      if (!vs) return;
+      winData = parseJsonlChunkLines(vs.getLoadedText());
+      const baseIdx = vs.state.startLine - 1;
+      tableFilteredRows = winData.map((item, idx) => ({ item, origIdx: baseIdx + idx }));
+      lastTableStart = -1;
+      lastTableEnd = -1;
+      syncVirtualBanner();
+    }
+
+    function triggerVsFetch(fn) {
+      if (!vs || vsIsFetching) return;
+      vsIsFetching = true;
+      const mySeq = vsFetchSeq;
+      fn().then((changed) => {
+        vsIsFetching = false;
+        if (changed && mySeq === vsFetchSeq) {
+          refreshVirtualWindow();
+          renderVisibleTableRows();
+        }
+      }).catch(() => { vsIsFetching = false; });
+    }
 
     function isPlainObject(v) {
       return v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -22498,9 +22709,77 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     function renderVisibleTableRows() {
       if (!tableWrap || !tableTbody) return;
-      const total = tableFilteredRows.length;
       const colSpan = tableColumns.length + 1;
       const rawQ = (filterInput.value || '').trim();
+      const viewH = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
+      const scrollTop = tableWrap.scrollTop;
+
+      if (vs && !rawQ && tableSortCol === null) {
+        const curInfo = vs.getLineCountInfo();
+        const total = Math.max(1, curInfo.count);
+        const scale = total * TABLE_ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (total * TABLE_ROW_H) : 1;
+        const effRowH = TABLE_ROW_H * scale;
+        const firstVis = Math.max(0, Math.floor(scrollTop / effRowH));
+        const visCount = Math.ceil(viewH / effRowH) + 1;
+        const targetStart = Math.max(0, firstVis - TABLE_OVERSCAN);
+        const targetEnd = Math.min(total - 1, firstVis + visCount + TABLE_OVERSCAN);
+
+        const winStartIdx = vs.state.startLine - 1;
+        const winLen = tableFilteredRows.length;
+        const winEndIdx = winStartIdx + Math.max(0, winLen - 1);
+
+        if (targetEnd > winEndIdx && targetEnd <= winEndIdx + 400 && vs.state.endByte < vs.file.size) {
+          triggerVsFetch(() => vs.shiftDown());
+        } else if (targetStart < winStartIdx && targetStart >= winStartIdx - 400 && vs.state.startByte > 0) {
+          triggerVsFetch(() => vs.shiftUp());
+        } else if (targetStart > winEndIdx || targetEnd < winStartIdx) {
+          if (vsSeekTimer) clearTimeout(vsSeekTimer);
+          const maxScroll = Math.max(1, total * effRowH - viewH);
+          const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
+          vsSeekTimer = setTimeout(() => {
+            const mySeq = ++vsFetchSeq;
+            vs.seekByRatio(ratio).then((changed) => {
+              if (changed && mySeq === vsFetchSeq) {
+                refreshVirtualWindow();
+                renderVisibleTableRows();
+              }
+            });
+          }, 70);
+        } else {
+          if (winEndIdx - targetEnd < 200 && vs.state.endByte < vs.file.size) {
+            triggerVsFetch(() => vs.shiftDown());
+          } else if (targetStart - winStartIdx < 200 && vs.state.startByte > 0) {
+            triggerVsFetch(() => vs.shiftUp());
+          }
+        }
+
+        const shownStart = Math.min(total, firstVis + 1);
+        const shownEnd = Math.min(total, firstVis + visCount);
+        const prefix = curInfo.isExact ? '' : '約 ';
+        visibleRangeEl.textContent = `${shownStart.toLocaleString()}–${shownEnd.toLocaleString()} / ${prefix}${total.toLocaleString()} 行`;
+
+        const drawStart = Math.max(targetStart, winStartIdx);
+        const drawEnd = Math.min(targetEnd, winEndIdx);
+        if (drawStart === lastTableStart && drawEnd === lastTableEnd) return;
+        lastTableStart = drawStart;
+        lastTableEnd = drawEnd;
+
+        const topPad = Math.max(0, Math.round(drawStart * effRowH));
+        const bottomPad = Math.max(0, Math.round((total - 1 - drawEnd) * effRowH));
+        const parts = [];
+        if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
+        if (drawStart <= drawEnd && winLen > 0) {
+          for (let g = drawStart; g <= drawEnd; g++) {
+            const localIdx = g - winStartIdx;
+            parts.push(buildJsonTableRowHtml(tableFilteredRows[localIdx], localIdx, rawQ));
+          }
+        }
+        if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
+        tableTbody.innerHTML = parts.join('');
+        return;
+      }
+
+      const total = tableFilteredRows.length;
       if (!total) {
         visibleRangeEl.textContent = '0 行';
         tableTbody.innerHTML = `<tr><td colspan="${colSpan}" class="json-table-empty">「${escapeHtml(rawQ)}」に一致する行はありません</td></tr>`;
@@ -22509,8 +22788,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         return;
       }
 
-      const viewH = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
-      const scrollTop = tableWrap.scrollTop;
       const firstVis = Math.floor(scrollTop / TABLE_ROW_H);
       const visCount = Math.ceil(viewH / TABLE_ROW_H);
       const startIdx = Math.max(0, firstVis - TABLE_OVERSCAN);
@@ -22775,7 +23052,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         if (icon) icon.textContent = isSorted ? (tableSortAsc ? '▲' : '▼') : '⇅';
       });
 
-      let list = data.map((item, origIdx) => ({ item, origIdx }));
+      const baseIdx = vs ? (vs.state.startLine - 1) : 0;
+      let list = winData.map((item, localIdx) => ({ item, origIdx: baseIdx + localIdx }));
       if (needle) {
         list = list.filter(({ item, origIdx }) => {
           if (`[${origIdx}]`.includes(needle) || `$[${origIdx}]`.includes(needle) || String(origIdx).includes(needle)) {
@@ -23052,6 +23330,55 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       container.append(options.partialBannerEl);
     }
     container.append(pathBar, treeBody);
+    if (vs) {
+      container._virtualNav = {
+        async jumpHead() {
+          vsFetchSeq++;
+          await vs.init();
+          if (viewMode === 'table') {
+            refreshVirtualWindow();
+            tableWrap.scrollTop = 0;
+            renderVisibleTableRows();
+          } else if (options.onRedraw) {
+            options.onRedraw();
+          }
+        },
+        async jumpLine(lineNum, onProgress) {
+          const mySeq = ++vsFetchSeq;
+          const res = await vs.jumpToLine(lineNum, onProgress);
+          if (mySeq !== vsFetchSeq) return;
+          if (viewMode === 'table') {
+            filterInput.value = '';
+            tableSortCol = null;
+            refreshVirtualWindow();
+            const curInfo = vs.getLineCountInfo();
+            const total = Math.max(1, curInfo.count);
+            const scale = total * TABLE_ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (total * TABLE_ROW_H) : 1;
+            const effRowH = TABLE_ROW_H * scale;
+            tableWrap.scrollTop = Math.max(0, (res.actualLine - 1) * effRowH);
+            renderVisibleTableRows();
+          } else if (options.onRedraw) {
+            options.onRedraw();
+          }
+        },
+        async jumpTail() {
+          vsFetchSeq++;
+          await vs.jumpToTail();
+          if (viewMode === 'table') {
+            refreshVirtualWindow();
+            const curInfo = vs.getLineCountInfo();
+            const total = Math.max(1, curInfo.count);
+            const scale = total * TABLE_ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (total * TABLE_ROW_H) : 1;
+            const effRowH = TABLE_ROW_H * scale;
+            const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
+            tableWrap.scrollTop = Math.max(0, total * effRowH - vh);
+            renderVisibleTableRows();
+          } else if (options.onRedraw) {
+            options.onRedraw();
+          }
+        }
+      };
+    }
     if (isJsonl && canTable) {
       setJsonViewMode('table');
     }
@@ -23104,7 +23431,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const data = options.parsedData || (isJsonl
           ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
           : JSON.parse(text));
-        const wrap = buildJsonContainer(data, { isJsonl, partialBannerEl: options.partialBannerEl });
+        const wrap = buildJsonContainer(data, { isJsonl, partialBannerEl: options.partialBannerEl, virtualSession: options.virtualSession, onRedraw: options.onRedraw });
         el.contentArea.innerHTML = '';
         el.contentArea.appendChild(wrap);
         if (state.splitCompare) wrapCompareWithRaw(text, 'json');
@@ -30736,142 +31063,474 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   const LOG_FULL_LOAD_LIMIT = 2 * 1024 * 1024;
   const LOG_CHUNK_BYTES = 1024 * 1024;
+  const VIRTUAL_CHUNK_BYTES = 512 * 1024;
+  const VIRTUAL_MAX_WINDOW_BYTES = 1536 * 1024;
+  const VIRTUAL_SCAN_BYTES = 4 * 1024 * 1024;
 
-  function createLogPartialBanner(info) {
+  function createVirtualFileSession(file, options = {}) {
+    const utf8Decoder = new TextDecoder('utf-8');
+    const decodeBytes = typeof options.decodeBytes === 'function'
+      ? options.decodeBytes
+      : (u8) => utf8Decoder.decode(u8);
+
+    const findLastNewlineByte = (u8) => {
+      for (let i = u8.length - 1; i >= 0; i--) {
+        if (u8[i] === 0x0A) return i;
+      }
+      return -1;
+    };
+    const findFirstNewlineByte = (u8) => {
+      for (let i = 0; i < u8.length; i++) {
+        if (u8[i] === 0x0A) return i;
+      }
+      return -1;
+    };
+    const countNewlines = (u8) => {
+      let c = 0;
+      for (let i = 0; i < u8.length; i++) {
+        if (u8[i] === 0x0A) c++;
+      }
+      return c;
+    };
+    const splitLinesClean = (text, isEof) => {
+      if (!text) return [];
+      let s = text;
+      if (s.endsWith('\r\n')) s = s.slice(0, -2);
+      else if (s.endsWith('\n')) s = s.slice(0, -1);
+      else if (!isEof && s.endsWith('\r')) s = s.slice(0, -1);
+      return s.split(/\r?\n/);
+    };
+
+    const session = {
+      file,
+      chunks: [],
+      flatLines: [],
+      startByte: 0,
+      endByte: 0,
+      startLine: 1,
+      endLine: 1,
+      startLineExact: true,
+      checkpoints: [{ byte: 0, line: 1 }],
+      scannedByte: 0,
+      scannedLine: 1,
+      exactTotalLines: null,
+      avgBytesPerLine: 128,
+      headerLineText: ''
+    };
+
+    const updateAvgFromScan = () => {
+      if (session.scannedByte > 0 && session.scannedLine > 1) {
+        session.avgBytesPerLine = Math.max(4, session.scannedByte / (session.scannedLine - 1));
+      }
+    };
+
+    const recordSequentialScan = (fromByte, u8) => {
+      if (fromByte !== session.scannedByte || !u8.length) return;
+      const nls = countNewlines(u8);
+      session.scannedByte += u8.length;
+      session.scannedLine += nls;
+      session.checkpoints.push({ byte: session.scannedByte, line: session.scannedLine });
+      if (session.scannedByte >= file.size) {
+        const endsWithNl = u8[u8.length - 1] === 0x0A;
+        session.exactTotalLines = endsWithNl ? Math.max(1, session.scannedLine - 1) : session.scannedLine;
+      }
+      updateAvgFromScan();
+    };
+
+    const rebuildFlat = () => {
+      if (!session.chunks.length) {
+        session.flatLines = [];
+        session.startByte = 0;
+        session.endByte = 0;
+        session.startLine = 1;
+        session.endLine = 1;
+        return;
+      }
+      const merged = [];
+      for (let i = 0; i < session.chunks.length; i++) {
+        const arr = session.chunks[i].lines;
+        for (let j = 0; j < arr.length; j++) merged.push(arr[j]);
+      }
+      session.flatLines = merged;
+      session.startByte = session.chunks[0].startByte;
+      session.endByte = session.chunks[session.chunks.length - 1].endByte;
+      session.startLine = session.chunks[0].startLine;
+      session.endLine = session.startLine + Math.max(0, merged.length - 1);
+    };
+
+    const totalWindowBytes = () => {
+      let s = 0;
+      for (let i = 0; i < session.chunks.length; i++) s += session.chunks[i].byteLen;
+      return s;
+    };
+
+    const readAlignedForward = async (fromByte, targetBytes) => {
+      if (fromByte >= file.size) return null;
+      let span = targetBytes;
+      let u8 = null;
+      let rawEnd = 0;
+      while (true) {
+        rawEnd = Math.min(file.size, fromByte + span);
+        const buf = await file.slice(fromByte, rawEnd).arrayBuffer();
+        u8 = new Uint8Array(buf);
+        if (rawEnd >= file.size) break;
+        const lastNl = findLastNewlineByte(u8);
+        if (lastNl !== -1) {
+          u8 = u8.subarray(0, lastNl + 1);
+          break;
+        }
+        if (span >= 8 * 1024 * 1024) break;
+        span *= 2;
+      }
+      if (!u8.length) return null;
+      recordSequentialScan(fromByte, u8);
+      const endByte = fromByte + u8.length;
+      const text = decodeBytes(u8);
+      const lines = splitLinesClean(text, endByte >= file.size);
+      return { startByte: fromByte, endByte, byteLen: u8.length, lines };
+    };
+
+    const readAlignedBackward = async (toByte, targetBytes) => {
+      if (toByte <= 0) return null;
+      let span = targetBytes;
+      let u8 = null;
+      let actualStart = 0;
+      while (true) {
+        const rawStart = Math.max(0, toByte - span);
+        const buf = await file.slice(rawStart, toByte).arrayBuffer();
+        u8 = new Uint8Array(buf);
+        if (rawStart === 0) {
+          actualStart = 0;
+          break;
+        }
+        const firstNl = findFirstNewlineByte(u8);
+        if (firstNl !== -1 && firstNl + 1 < u8.length) {
+          u8 = u8.subarray(firstNl + 1);
+          actualStart = rawStart + firstNl + 1;
+          break;
+        }
+        if (span >= 8 * 1024 * 1024) {
+          actualStart = rawStart;
+          break;
+        }
+        span *= 2;
+      }
+      if (!u8.length) return null;
+      const text = decodeBytes(u8);
+      const lines = splitLinesClean(text, toByte >= file.size);
+      return { startByte: actualStart, endByte: toByte, byteLen: u8.length, lines };
+    };
+
+    const ensureHeaderLine = async () => {
+      if (session.headerLineText) return session.headerLineText;
+      const buf = await file.slice(0, Math.min(file.size, 65536)).arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      const nl = findFirstNewlineByte(u8);
+      const headU8 = nl !== -1 ? u8.subarray(0, nl + 1) : u8;
+      session.headerLineText = decodeBytes(headU8);
+      return session.headerLineText;
+    };
+
+    const computeExactLineAtByte = async (targetByte) => {
+      if (targetByte <= 0) return { line: 1, exact: true };
+      if (targetByte > session.scannedByte) {
+        return { line: Math.max(1, Math.round(targetByte / session.avgBytesPerLine) + 1), exact: false };
+      }
+      const cps = session.checkpoints;
+      let lo = 0;
+      let hi = cps.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (cps[mid].byte <= targetByte) lo = mid;
+        else hi = mid - 1;
+      }
+      const cp = cps[lo];
+      if (cp.byte === targetByte) return { line: cp.line, exact: true };
+      const buf = await file.slice(cp.byte, targetByte).arrayBuffer();
+      const nls = countNewlines(new Uint8Array(buf));
+      return { line: cp.line + nls, exact: true };
+    };
+
+    const init = async () => {
+      session.chunks = [];
+      session.startLineExact = true;
+      const c1 = await readAlignedForward(0, VIRTUAL_CHUNK_BYTES);
+      if (c1) {
+        c1.startLine = 1;
+        session.chunks.push(c1);
+        if (c1.endByte < file.size) {
+          const c2 = await readAlignedForward(c1.endByte, VIRTUAL_CHUNK_BYTES);
+          if (c2) {
+            c2.startLine = 1 + c1.lines.length;
+            session.chunks.push(c2);
+          }
+        }
+      }
+      rebuildFlat();
+      if (session.flatLines.length > 0 && !session.headerLineText) {
+        session.headerLineText = session.flatLines[0] + '\n';
+      }
+    };
+
+    const shiftDown = async () => {
+      if (session.endByte >= file.size) return false;
+      const next = await readAlignedForward(session.endByte, VIRTUAL_CHUNK_BYTES);
+      if (!next || !next.lines.length) return false;
+      next.startLine = session.startLine + session.flatLines.length;
+      session.chunks.push(next);
+      while (session.chunks.length > 1 && totalWindowBytes() > VIRTUAL_MAX_WINDOW_BYTES) {
+        session.chunks.shift();
+      }
+      rebuildFlat();
+      return true;
+    };
+
+    const shiftUp = async () => {
+      if (session.startByte <= 0) return false;
+      const prev = await readAlignedBackward(session.startByte, VIRTUAL_CHUNK_BYTES);
+      if (!prev || !prev.lines.length) return false;
+      prev.startLine = Math.max(1, session.startLine - prev.lines.length);
+      session.chunks.unshift(prev);
+      while (session.chunks.length > 1 && totalWindowBytes() > VIRTUAL_MAX_WINDOW_BYTES) {
+        session.chunks.pop();
+      }
+      rebuildFlat();
+      return true;
+    };
+
+    const loadWindowAroundByte = async (centerByte, knownLine = null, isExact = false) => {
+      const clamped = Math.max(0, Math.min(file.size, Math.floor(centerByte)));
+      if (clamped <= VIRTUAL_CHUNK_BYTES) {
+        await init();
+        return;
+      }
+      const rawBefore = Math.max(0, clamped - Math.floor(VIRTUAL_CHUNK_BYTES / 2));
+      let winStart = rawBefore;
+      if (rawBefore > 0) {
+        const probeEnd = Math.min(file.size, rawBefore + 65536);
+        const probeBuf = await file.slice(rawBefore, probeEnd).arrayBuffer();
+        const probeU8 = new Uint8Array(probeBuf);
+        const firstNl = findFirstNewlineByte(probeU8);
+        if (firstNl !== -1 && rawBefore + firstNl + 1 < file.size) {
+          winStart = rawBefore + firstNl + 1;
+        }
+      }
+
+      const newChunks = [];
+      const c1 = await readAlignedForward(winStart, VIRTUAL_CHUNK_BYTES);
+      if (c1) {
+        newChunks.push(c1);
+        if (c1.endByte < file.size) {
+          const c2 = await readAlignedForward(c1.endByte, VIRTUAL_CHUNK_BYTES);
+          if (c2) newChunks.push(c2);
+        }
+      }
+      if (!newChunks.length) return;
+
+      let startLineVal = 1;
+      let exactFlag = isExact;
+      if (isExact && typeof knownLine === 'number' && clamped >= winStart) {
+        const prefixBuf = await file.slice(winStart, clamped).arrayBuffer();
+        const beforeLines = countNewlines(new Uint8Array(prefixBuf));
+        startLineVal = Math.max(1, knownLine - beforeLines);
+      } else {
+        const info = await computeExactLineAtByte(winStart);
+        startLineVal = info.line;
+        exactFlag = info.exact;
+      }
+
+      newChunks[0].startLine = startLineVal;
+      if (newChunks.length > 1) {
+        newChunks[1].startLine = startLineVal + newChunks[0].lines.length;
+      }
+      session.chunks = newChunks;
+      session.startLineExact = exactFlag;
+      rebuildFlat();
+    };
+
+    const seekByRatio = async (ratio) => {
+      const r = Math.max(0, Math.min(1, Number(ratio) || 0));
+      const approxByte = Math.floor(file.size * r);
+      if (approxByte >= session.startByte && approxByte <= session.endByte) return false;
+      if (r >= 0.98) {
+        await jumpToTail();
+        return true;
+      }
+      if (r <= 0.01) {
+        await init();
+        return true;
+      }
+      await loadWindowAroundByte(approxByte, null, false);
+      return true;
+    };
+
+    const jumpToLine = async (targetLineInput, onProgress) => {
+      let targetLine = Math.max(1, Math.floor(Number(targetLineInput) || 1));
+      if (targetLine === 1) {
+        await init();
+        return { targetLocalIdx: 0, actualLine: 1 };
+      }
+
+      let iter = 0;
+      while (session.scannedLine <= targetLine && session.scannedByte < file.size) {
+        const nextEnd = Math.min(file.size, session.scannedByte + VIRTUAL_SCAN_BYTES);
+        const buf = await file.slice(session.scannedByte, nextEnd).arrayBuffer();
+        recordSequentialScan(session.scannedByte, new Uint8Array(buf));
+        iter++;
+        if (onProgress) onProgress(session.scannedByte, file.size);
+        if (iter % 2 === 0) await new Promise(res => setTimeout(res, 0));
+      }
+
+      if (session.exactTotalLines !== null && targetLine > session.exactTotalLines) {
+        targetLine = session.exactTotalLines;
+      }
+
+      const cps = session.checkpoints;
+      let lo = 0;
+      let hi = cps.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (cps[mid].line <= targetLine) lo = mid;
+        else hi = mid - 1;
+      }
+      const cp = cps[lo];
+      let targetByte = cp.byte;
+      if (cp.line < targetLine) {
+        const nextCpByte = (lo + 1 < cps.length) ? cps[lo + 1].byte : file.size;
+        const buf = await file.slice(cp.byte, nextCpByte).arrayBuffer();
+        const u8 = new Uint8Array(buf);
+        let curLine = cp.line;
+        for (let i = 0; i < u8.length; i++) {
+          if (u8[i] === 0x0A) {
+            curLine++;
+            if (curLine === targetLine) {
+              targetByte = cp.byte + i + 1;
+              break;
+            }
+          }
+        }
+      }
+
+      await loadWindowAroundByte(targetByte, targetLine, true);
+      const localIdx = Math.max(0, Math.min(session.flatLines.length - 1, targetLine - session.startLine));
+      return { targetLocalIdx: localIdx, actualLine: targetLine };
+    };
+
+    const jumpToTail = async () => {
+      const c2 = await readAlignedBackward(file.size, VIRTUAL_CHUNK_BYTES);
+      if (!c2) return;
+      const chunks = [c2];
+      if (c2.startByte > 0) {
+        const c1 = await readAlignedBackward(c2.startByte, VIRTUAL_CHUNK_BYTES);
+        if (c1) chunks.unshift(c1);
+      }
+      const firstStartByte = chunks[0].startByte;
+      const info = await computeExactLineAtByte(firstStartByte);
+      let startLineVal = info.line;
+      let exactFlag = info.exact;
+      if (!exactFlag) {
+        const totalEst = getLineCountInfo().count;
+        const totalInWin = chunks.reduce((acc, c) => acc + c.lines.length, 0);
+        startLineVal = Math.max(1, totalEst - totalInWin + 1);
+      }
+      chunks[0].startLine = startLineVal;
+      if (chunks.length > 1) chunks[1].startLine = startLineVal + chunks[0].lines.length;
+      session.chunks = chunks;
+      session.startLineExact = exactFlag;
+      rebuildFlat();
+    };
+
+    const getLineCountInfo = () => {
+      if (session.exactTotalLines !== null) {
+        return { count: session.exactTotalLines, isExact: true };
+      }
+      const est = Math.max(session.endLine, Math.round(file.size / session.avgBytesPerLine));
+      return { count: est, isExact: false };
+    };
+
+    const getLoadedText = () => session.flatLines.join('\n');
+
+    return {
+      state: session,
+      init,
+      shiftDown,
+      shiftUp,
+      seekByRatio,
+      jumpToLine,
+      jumpToTail,
+      ensureHeaderLine,
+      getLineCountInfo,
+      getLoadedText
+    };
+  }
+
+  function createVirtualNavBanner(options) {
     const banner = document.createElement('div');
     banner.className = 'log-partial-banner';
+
     const msg = document.createElement('span');
-    const loadedBytes = info.mode === 'tail' ? (info.totalSize - info.startByte) : info.endByte;
-    const posLabel = info.mode === 'tail' ? '末尾' : '先頭';
-    const kindLabel = info.kindLabel || '大容量ログ';
-    const unitLabel = info.unitLabel || '行';
-    msg.textContent = `⚠️ ${kindLabel}のため${posLabel} ${formatBytesHuman(loadedBytes)} / 全体 ${formatBytesHuman(info.totalSize)}（${info.lineCount.toLocaleString()} ${unitLabel}）のみ読み込み中 ※検索・絞り込みは読込範囲内が対象`;
+    const updateStatus = (startLine, endLine, lineCountInfo, isExactPos) => {
+      const totalStr = lineCountInfo.isExact
+        ? `${lineCountInfo.count.toLocaleString()} 行`
+        : `約 ${lineCountInfo.count.toLocaleString()} 行`;
+      const rangeStr = isExactPos
+        ? `${startLine.toLocaleString()}〜${endLine.toLocaleString()} 行目`
+        : `約 ${startLine.toLocaleString()}〜${endLine.toLocaleString()} 行目`;
+      msg.textContent = `表示中: ${rangeStr} / 全体 ${totalStr}`;
+    };
+    updateStatus(options.startLine || 1, options.endLine || 1, options.lineCountInfo || { count: 1, isExact: false }, options.isExactPos !== false);
+
     const actions = document.createElement('div');
     actions.className = 'log-partial-actions';
 
-    if (info.mode === 'head') {
-      if (info.endByte < info.totalSize && info.onLoadMoreHead) {
-        const moreBtn = document.createElement('button');
-        moreBtn.type = 'button';
-        moreBtn.className = 'diff-tool-btn';
-        moreBtn.textContent = '+1 MB 読み込む';
-        moreBtn.onclick = () => info.onLoadMoreHead(LOG_CHUNK_BYTES);
-        actions.appendChild(moreBtn);
-        if (info.totalSize - info.endByte > LOG_CHUNK_BYTES) {
-          const more5Btn = document.createElement('button');
-          more5Btn.type = 'button';
-          more5Btn.className = 'diff-tool-btn';
-          more5Btn.textContent = '+5 MB 読み込む';
-          more5Btn.onclick = () => info.onLoadMoreHead(5 * LOG_CHUNK_BYTES);
-          actions.appendChild(more5Btn);
-        }
-      }
-      if (info.onSwitchTail) {
-        const tailBtn = document.createElement('button');
-        tailBtn.type = 'button';
-        tailBtn.className = 'diff-tool-btn';
-        tailBtn.textContent = '末尾 1 MB を表示';
-        tailBtn.onclick = info.onSwitchTail;
-        actions.appendChild(tailBtn);
-      }
-    } else {
-      if (info.startByte > 0 && info.onLoadMoreTail) {
-        const prevBtn = document.createElement('button');
-        prevBtn.type = 'button';
-        prevBtn.className = 'diff-tool-btn';
-        prevBtn.textContent = '前の 1 MB を読み込む';
-        prevBtn.onclick = () => info.onLoadMoreTail(LOG_CHUNK_BYTES);
-        actions.appendChild(prevBtn);
-        if (info.startByte > LOG_CHUNK_BYTES) {
-          const prev5Btn = document.createElement('button');
-          prev5Btn.type = 'button';
-          prev5Btn.className = 'diff-tool-btn';
-          prev5Btn.textContent = '前の 5 MB を読み込む';
-          prev5Btn.onclick = () => info.onLoadMoreTail(5 * LOG_CHUNK_BYTES);
-          actions.appendChild(prev5Btn);
-        }
-      }
-      if (info.onSwitchHead) {
-        const headBtn = document.createElement('button');
-        headBtn.type = 'button';
-        headBtn.className = 'diff-tool-btn';
-        headBtn.textContent = '先頭 1 MB に戻る';
-        headBtn.onclick = info.onSwitchHead;
-        actions.appendChild(headBtn);
-      }
-    }
+    const headBtn = document.createElement('button');
+    headBtn.type = 'button';
+    headBtn.className = 'diff-tool-btn';
+    headBtn.textContent = '⏮ 先頭へ';
+    headBtn.onclick = () => options.onJumpHead && options.onJumpHead();
 
+    const jumpForm = document.createElement('form');
+    jumpForm.className = 'vnav-jump-form';
+    const jumpInput = document.createElement('input');
+    jumpInput.type = 'number';
+    jumpInput.min = '1';
+    jumpInput.className = 'vnav-jump-input';
+    jumpInput.placeholder = '行番号';
+    jumpInput.title = '指定した行番号へ移動';
+    const jumpBtn = document.createElement('button');
+    jumpBtn.type = 'submit';
+    jumpBtn.className = 'diff-tool-btn';
+    jumpBtn.textContent = '移動';
+    const statusSpan = document.createElement('span');
+    statusSpan.className = 'vnav-status';
+
+    jumpForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const val = parseInt(jumpInput.value, 10);
+      if (!val || val < 1 || !options.onJumpLine) return;
+      jumpBtn.disabled = true;
+      try {
+        await options.onJumpLine(val, (done, total) => {
+          const pct = total > 0 ? Math.min(99, Math.round((done / total) * 100)) : 0;
+          statusSpan.textContent = `検索中… ${pct}%`;
+        });
+      } finally {
+        statusSpan.textContent = '';
+        jumpBtn.disabled = false;
+      }
+    };
+    jumpForm.append(jumpInput, jumpBtn);
+
+    const tailBtn = document.createElement('button');
+    tailBtn.type = 'button';
+    tailBtn.className = 'diff-tool-btn';
+    tailBtn.textContent = '⏭ 末尾へ';
+    tailBtn.onclick = () => options.onJumpTail && options.onJumpTail();
+
+    actions.append(headBtn, jumpForm, tailBtn, statusSpan);
     banner.append(msg, actions);
+    banner._updateStatus = updateStatus;
     return banner;
-  }
-
-  function createLineChunkSession(file) {
-    const encoder = new TextEncoder();
-    const state = {
-      mode: 'head',
-      startByte: 0,
-      endByte: 0,
-      loadedText: ''
-    };
-
-    const readHeadChunk = async (fromByte, maxBytes = LOG_CHUNK_BYTES) => {
-      const sliceEnd = Math.min(file.size, fromByte + maxBytes);
-      let chunk = await file.slice(fromByte, sliceEnd).text();
-      if (sliceEnd < file.size) {
-        const lastNl = chunk.lastIndexOf('\n');
-        if (lastNl > 0) chunk = chunk.slice(0, lastNl + 1);
-      }
-      return chunk;
-    };
-
-    const loadHeadInitial = async () => {
-      state.mode = 'head';
-      state.startByte = 0;
-      state.loadedText = await readHeadChunk(0, LOG_CHUNK_BYTES);
-      state.endByte = Math.min(file.size, encoder.encode(state.loadedText).length);
-    };
-
-    const loadHeadMore = async (maxBytes = LOG_CHUNK_BYTES) => {
-      if (state.endByte >= file.size) return { changed: false, chunk: '' };
-      const chunk = await readHeadChunk(state.endByte, maxBytes);
-      if (!chunk) return { changed: false, chunk: '' };
-      state.loadedText += chunk;
-      state.endByte = Math.min(file.size, state.endByte + encoder.encode(chunk).length);
-      return { changed: true, chunk };
-    };
-
-    const loadTailInitial = async () => {
-      state.mode = 'tail';
-      const rawStart = Math.max(0, file.size - LOG_CHUNK_BYTES);
-      let chunk = await file.slice(rawStart, file.size).text();
-      if (rawStart > 0) {
-        const firstNl = chunk.indexOf('\n');
-        if (firstNl !== -1 && firstNl + 1 < chunk.length) {
-          chunk = chunk.slice(firstNl + 1);
-        }
-      }
-      state.loadedText = chunk;
-      state.startByte = Math.max(0, file.size - encoder.encode(state.loadedText).length);
-      state.endByte = file.size;
-    };
-
-    const loadTailPrev = async (maxBytes = LOG_CHUNK_BYTES) => {
-      if (state.startByte <= 0) return { changed: false, chunk: '' };
-      const rawStart = Math.max(0, state.startByte - maxBytes);
-      let chunk = await file.slice(rawStart, state.startByte).text();
-      if (rawStart > 0) {
-        const firstNl = chunk.indexOf('\n');
-        if (firstNl !== -1 && firstNl + 1 < chunk.length) {
-          chunk = chunk.slice(firstNl + 1);
-        }
-      }
-      if (!chunk) return { changed: false, chunk: '' };
-      state.loadedText = chunk + state.loadedText;
-      state.startByte = Math.max(0, state.startByte - encoder.encode(chunk).length);
-      return { changed: true, chunk };
-    };
-
-    return { state, loadHeadInitial, loadHeadMore, loadTailInitial, loadTailPrev };
   }
 
   async function renderLogFile(file, ext, filePath) {
@@ -30882,45 +31541,317 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    const session = createLineChunkSession(file);
-    let parsedAcc = null;
+    const session = createVirtualFileSession(file);
+    await session.init();
 
     const draw = () => {
-      const st = session.state;
-      updateFileMeta(file.size, st.loadedText);
-      if (!parsedAcc) parsedAcc = parseLogLines(st.loadedText);
-      const banner = createLogPartialBanner({
-        kindLabel: '大容量ログ',
-        unitLabel: '行',
-        mode: st.mode,
-        startByte: st.startByte,
-        endByte: st.endByte,
-        totalSize: file.size,
-        lineCount: parsedAcc.entries.length,
-        onLoadMoreHead: async (bytes) => {
-          const res = await session.loadHeadMore(bytes);
-          if (res.changed) {
-            parsedAcc = parseLogLines(res.chunk, parsedAcc);
-            draw();
-          }
-        },
-        onSwitchTail: async () => { await session.loadTailInitial(); parsedAcc = null; draw(); },
-        onLoadMoreTail: async (bytes) => {
-          const res = await session.loadTailPrev(bytes);
-          if (res.changed) { parsedAcc = null; draw(); }
-        },
-        onSwitchHead: async () => { await session.loadHeadInitial(); parsedAcc = null; draw(); }
-      });
-      renderLogView(st.loadedText, ext, {
-        filePath,
-        parsed: parsedAcc,
-        partialBannerEl: banner,
+      resetSubbarAll();
+      state.csvPrintApi = null;
+      addCompareAndRawMenuItems({
+        isRaw: state.logRaw,
         onRedraw: draw
       });
+      el.currentTypeBadge.textContent = ext.toUpperCase();
+
+      if (state.logRaw) {
+        renderVirtualCodeView(session, ext, { resetControls: false });
+        return;
+      }
+
+      const wrap = buildVirtualLogContainer(session, { filePath });
+      el.contentArea.innerHTML = '';
+      el.contentArea.appendChild(wrap);
+      restoreOrMountCompareRightPane();
+    };
+    draw();
+  }
+
+  function buildVirtualLogContainer(session, options = {}) {
+    const container = document.createElement('div');
+    container.className = 'log-container is-virtual';
+    let activeLevel = 'all';
+    let filterText = '';
+    let wrapLines = !!state.codeWrapLines;
+
+    const ROW_H = 24;
+    const MAX_VIRTUAL_H = 8000000;
+    const levelBadgeLabel = { error: 'ERR', warn: 'WRN', info: 'INF', debug: 'DBG', other: '---' };
+
+    let parsed = null;
+    let filtered = [];
+    let fetchSeq = 0;
+    let isFetching = false;
+    let seekTimer = null;
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'log-toolbar';
+
+    const pillsWrap = document.createElement('div');
+    pillsWrap.className = 'log-level-pills';
+    const pillDefs = [
+      { key: 'all', label: 'ALL' },
+      { key: 'error', label: 'ERROR' },
+      { key: 'warn', label: 'WARN' },
+      { key: 'info', label: 'INFO' },
+      { key: 'debug', label: 'DEBUG' },
+      { key: 'other', label: 'OTHER' }
+    ];
+    const pillBtns = new Map();
+    for (const def of pillDefs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `log-level-pill is-${def.key}`;
+      btn.innerHTML = `<span>${def.label}</span><span class="log-pill-count">0</span>`;
+      btn.onclick = () => {
+        activeLevel = (activeLevel === def.key && def.key !== 'all') ? 'all' : def.key;
+        recomputeFiltered();
+        body.scrollTop = 0;
+        renderVisible();
+      };
+      pillBtns.set(def.key, btn);
+      pillsWrap.appendChild(btn);
+    }
+
+    const rightControls = document.createElement('div');
+    rightControls.className = 'log-toolbar-controls';
+    const filterWrap = document.createElement('div');
+    filterWrap.className = 'log-filter-wrap';
+    const filterInput = document.createElement('input');
+    filterInput.type = 'text';
+    filterInput.className = 'log-filter-input';
+    filterInput.placeholder = '表示範囲内を絞り込み...';
+    const filterClear = document.createElement('button');
+    filterClear.type = 'button';
+    filterClear.className = 'log-filter-clear hidden';
+    filterClear.textContent = '✕';
+    filterWrap.append(filterInput, filterClear);
+
+    const wrapBtn = document.createElement('button');
+    wrapBtn.type = 'button';
+    wrapBtn.className = 'diff-tool-btn';
+    wrapBtn.textContent = '↩️ 折り返し';
+    wrapBtn.onclick = () => { wrapLines = !wrapLines; renderVisible(); };
+
+    const countLabel = document.createElement('span');
+    countLabel.className = 'log-visible-count';
+    rightControls.append(filterWrap, wrapBtn, countLabel);
+    toolbar.append(pillsWrap, rightControls);
+
+    const body = document.createElement('div');
+    body.className = 'log-body';
+    const table = document.createElement('table');
+    table.className = 'log-table';
+    const tbody = document.createElement('tbody');
+    table.appendChild(tbody);
+    body.appendChild(table);
+
+    const rebuildParsed = () => {
+      parsed = parseLogLines(session.getLoadedText());
+      const baseLine = session.state.startLine;
+      for (let i = 0; i < parsed.entries.length; i++) {
+        parsed.entries[i].lineNo = baseLine + i;
+      }
+      for (const [key, btn] of pillBtns.entries()) {
+        const cnt = parsed.counts[key] || 0;
+        const cntEl = btn.querySelector('.log-pill-count');
+        if (cntEl) cntEl.textContent = cnt.toLocaleString();
+      }
+      recomputeFiltered();
     };
 
-    await session.loadHeadInitial();
-    draw();
+    const recomputeFiltered = () => {
+      const q = filterText.trim().toLowerCase();
+      filtered = parsed.entries.filter(ent => {
+        if (activeLevel !== 'all' && ent.level !== activeLevel) return false;
+        if (q && !ent.raw.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      countLabel.textContent = `表示範囲: ${filtered.length.toLocaleString()} / ${parsed.entries.length.toLocaleString()} 行`;
+    };
+
+    const banner = createVirtualNavBanner({
+      startLine: session.state.startLine,
+      endLine: session.state.endLine,
+      lineCountInfo: session.getLineCountInfo(),
+      isExactPos: session.state.startLineExact,
+      onJumpHead: async () => {
+        fetchSeq++;
+        await session.init();
+        rebuildParsed();
+        body.scrollTop = 0;
+        renderVisible();
+      },
+      onJumpLine: async (lineNum, onProgress) => {
+        const mySeq = ++fetchSeq;
+        const res = await session.jumpToLine(lineNum, onProgress);
+        if (mySeq !== fetchSeq) return;
+        activeLevel = 'all';
+        filterText = '';
+        filterInput.value = '';
+        rebuildParsed();
+        const curInfo = session.getLineCountInfo();
+        const scale = curInfo.count * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (curInfo.count * ROW_H) : 1;
+        const effRowH = ROW_H * scale;
+        body.scrollTop = Math.max(0, (res.actualLine - 1) * effRowH);
+        renderVisible();
+      },
+      onJumpTail: async () => {
+        fetchSeq++;
+        await session.jumpToTail();
+        rebuildParsed();
+        const curInfo = session.getLineCountInfo();
+        const scale = curInfo.count * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (curInfo.count * ROW_H) : 1;
+        const effRowH = ROW_H * scale;
+        body.scrollTop = Math.max(0, curInfo.count * effRowH - (body.clientHeight || 500));
+        renderVisible();
+      }
+    });
+
+    const triggerAsyncFetch = (fn) => {
+      if (isFetching) return;
+      isFetching = true;
+      const mySeq = fetchSeq;
+      fn().then((changed) => {
+        isFetching = false;
+        if (changed && mySeq === fetchSeq) {
+          rebuildParsed();
+          renderVisible();
+        }
+      }).catch(() => { isFetching = false; });
+    };
+
+    const renderVisible = () => {
+      for (const [key, btn] of pillBtns.entries()) {
+        btn.classList.toggle('active', activeLevel === key);
+      }
+      wrapBtn.classList.toggle('active', wrapLines);
+      container.classList.toggle('wrap-lines', wrapLines);
+      filterClear.classList.toggle('hidden', !filterText);
+
+      const curInfo = session.getLineCountInfo();
+      updateFileMeta(session.file.size, null, null, curInfo);
+      banner._updateStatus(session.state.startLine, session.state.endLine, curInfo, session.state.startLineExact);
+
+      const q = filterText.trim().toLowerCase();
+      const isFiltered = activeLevel !== 'all' || !!q;
+
+      if (isFiltered) {
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="3" style="padding:20px;text-align:center;color:var(--text-muted);">表示範囲内に条件一致するログ行はありません。</td></tr>';
+          return;
+        }
+        const shown = filtered.slice(0, 1000);
+        tbody.innerHTML = shown.map(ent => {
+          const lvlCls = `is-${ent.level}`;
+          const badge = `<span class="log-lvl-badge ${lvlCls}">${levelBadgeLabel[ent.level] || '---'}</span>`;
+          const msgHtml = ent.tsLen > 0
+            ? `<span class="log-ts">${highlightMatchHtml(ent.raw.slice(0, ent.tsLen), q)}</span>${highlightMatchHtml(ent.raw.slice(ent.tsLen), q)}`
+            : (highlightMatchHtml(ent.raw, q) || ' ');
+          return `<tr class="log-row ${lvlCls}" data-line="${ent.lineNo}"><td class="log-ln">${ent.lineNo}</td><td class="log-lvl-cell">${badge}</td><td class="log-msg">${msgHtml}</td></tr>`;
+        }).join('');
+        return;
+      }
+
+      const totalLines = Math.max(1, curInfo.count);
+      const scale = totalLines * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalLines * ROW_H) : 1;
+      const effRowH = ROW_H * scale;
+      const viewH = body.clientHeight > 80 ? body.clientHeight : 500;
+      const scrollTop = body.scrollTop;
+
+      const globalFirst = Math.max(0, Math.floor(scrollTop / effRowH));
+      const visibleCount = Math.ceil(viewH / effRowH) + 1;
+      const overscan = 25;
+      const targetStart = Math.max(0, globalFirst - overscan);
+      const targetEnd = Math.min(totalLines - 1, globalFirst + visibleCount + overscan);
+
+      const winStartIdx = session.state.startLine - 1;
+      const winLen = parsed.entries.length;
+      const winEndIdx = winStartIdx + Math.max(0, winLen - 1);
+
+      if (targetEnd > winEndIdx && targetEnd <= winEndIdx + 400 && session.state.endByte < session.file.size) {
+        triggerAsyncFetch(() => session.shiftDown());
+      } else if (targetStart < winStartIdx && targetStart >= winStartIdx - 400 && session.state.startByte > 0) {
+        triggerAsyncFetch(() => session.shiftUp());
+      } else if (targetStart > winEndIdx || targetEnd < winStartIdx) {
+        if (seekTimer) clearTimeout(seekTimer);
+        const maxScroll = Math.max(1, totalLines * effRowH - viewH);
+        const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
+        seekTimer = setTimeout(() => {
+          const mySeq = ++fetchSeq;
+          session.seekByRatio(ratio).then((changed) => {
+            if (changed && mySeq === fetchSeq) {
+              rebuildParsed();
+              renderVisible();
+            }
+          });
+        }, 70);
+      } else {
+        if (winEndIdx - targetEnd < 200 && session.state.endByte < session.file.size) {
+          triggerAsyncFetch(() => session.shiftDown());
+        } else if (targetStart - winStartIdx < 200 && session.state.startByte > 0) {
+          triggerAsyncFetch(() => session.shiftUp());
+        }
+      }
+
+      const drawStart = Math.max(targetStart, winStartIdx);
+      const drawEnd = Math.min(targetEnd, winEndIdx);
+      const topH = Math.max(0, Math.round(drawStart * effRowH));
+      const bottomH = Math.max(0, Math.round((totalLines - 1 - drawEnd) * effRowH));
+
+      const parts = [];
+      if (topH > 0) parts.push(`<tr class="log-vspacer"><td colspan="3" style="height:${topH}px"></td></tr>`);
+      if (drawStart <= drawEnd && winLen > 0) {
+        for (let g = drawStart; g <= drawEnd; g++) {
+          const ent = parsed.entries[g - winStartIdx];
+          if (!ent) continue;
+          const lvlCls = `is-${ent.level}`;
+          const badge = `<span class="log-lvl-badge ${lvlCls}">${levelBadgeLabel[ent.level] || '---'}</span>`;
+          const msgHtml = ent.tsLen > 0
+            ? `<span class="log-ts">${escapeHtml(ent.raw.slice(0, ent.tsLen))}</span>${escapeHtml(ent.raw.slice(ent.tsLen))}`
+            : (escapeHtml(ent.raw) || ' ');
+          parts.push(`<tr class="log-row ${lvlCls}" data-line="${ent.lineNo}" data-local-idx="${g - winStartIdx}"><td class="log-ln">${ent.lineNo}</td><td class="log-lvl-cell">${badge}</td><td class="log-msg">${msgHtml}</td></tr>`);
+        }
+      }
+      if (bottomH > 0) parts.push(`<tr class="log-vspacer"><td colspan="3" style="height:${bottomH}px"></td></tr>`);
+      tbody.innerHTML = parts.join('');
+    };
+
+    tbody.addEventListener('dblclick', (e) => {
+      const tr = e.target.closest('tr.log-row');
+      if (!tr) return;
+      const idx = Number(tr.dataset.localIdx);
+      const ent = parsed.entries[idx];
+      if (ent) openCellModal(`ログ詳細 (行 ${ent.lineNo})`, ent.raw);
+    });
+
+    let rafPending = false;
+    body.addEventListener('scroll', () => {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        renderVisible();
+      });
+    });
+
+    let filterTimer = null;
+    filterInput.addEventListener('input', () => {
+      filterText = filterInput.value;
+      if (filterTimer) clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => { recomputeFiltered(); renderVisible(); }, 100);
+    });
+    filterClear.addEventListener('click', () => {
+      filterText = '';
+      filterInput.value = '';
+      recomputeFiltered();
+      renderVisible();
+      filterInput.focus();
+    });
+
+    rebuildParsed();
+    renderVisible();
+    container.append(toolbar, banner, body);
+    return container;
   }
 
   function parseJsonlChunkLines(chunkText) {
@@ -30946,49 +31877,44 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    const session = createLineChunkSession(file);
-    let parsedRecords = null;
+    const session = createVirtualFileSession(file);
+    await session.init();
 
     const draw = () => {
       const st = session.state;
-      updateFileMeta(file.size, st.loadedText);
-      if (!parsedRecords) parsedRecords = parseJsonlChunkLines(st.loadedText);
-      const banner = createLogPartialBanner({
-        kindLabel: '大容量JSONL',
-        unitLabel: '件',
-        mode: st.mode,
-        startByte: st.startByte,
-        endByte: st.endByte,
-        totalSize: file.size,
-        lineCount: parsedRecords.length,
-        onLoadMoreHead: async (bytes) => {
-          const res = await session.loadHeadMore(bytes);
-          if (res.changed) {
-            const added = parseJsonlChunkLines(res.chunk);
-            for (let i = 0; i < added.length; i++) parsedRecords.push(added[i]);
-            draw();
-          }
-        },
-        onSwitchTail: async () => { await session.loadTailInitial(); parsedRecords = null; draw(); },
-        onLoadMoreTail: async (bytes) => {
-          const res = await session.loadTailPrev(bytes);
-          if (res.changed) {
-            const prevRecs = parseJsonlChunkLines(res.chunk);
-            parsedRecords = prevRecs.concat(parsedRecords);
-            draw();
-          }
-        },
-        onSwitchHead: async () => { await session.loadHeadInitial(); parsedRecords = null; draw(); }
+      updateFileMeta(file.size, null, null, session.getLineCountInfo());
+
+      if (state.jsonRaw) {
+        resetSubbarAll();
+        state.csvPrintApi = null;
+        addCompareAndRawMenuItems({ isRaw: state.jsonRaw, onRedraw: draw });
+        el.currentTypeBadge.textContent = 'JSONL';
+        renderVirtualCodeView(session, 'json', { resetControls: false });
+        return;
+      }
+
+      const parsedRecords = parseJsonlChunkLines(session.getLoadedText());
+      let navRef = null;
+      const banner = createVirtualNavBanner({
+        startLine: st.startLine,
+        endLine: st.endLine,
+        lineCountInfo: session.getLineCountInfo(),
+        isExactPos: st.startLineExact,
+        onJumpHead: async () => { if (navRef) await navRef.jumpHead(); },
+        onJumpLine: async (lineNum, onProgress) => { if (navRef) await navRef.jumpLine(lineNum, onProgress); },
+        onJumpTail: async () => { if (navRef) await navRef.jumpTail(); }
       });
-      renderJsonView(st.loadedText, true, {
+      renderJsonView(session.getLoadedText(), true, {
         filePath,
         parsedData: parsedRecords,
         partialBannerEl: banner,
+        virtualSession: session,
         onRedraw: draw
       });
+      const containerEl = el.contentArea.querySelector('.json-container');
+      if (containerEl && containerEl._virtualNav) navRef = containerEl._virtualNav;
     };
 
-    await session.loadHeadInitial();
     draw();
   }
 
@@ -31000,29 +31926,208 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    const session = createLineChunkSession(file);
-    const draw = () => {
-      const st = session.state;
-      updateFileMeta(file.size, st.loadedText);
-      const lineCount = st.loadedText ? st.loadedText.split(/\r?\n/).length : 0;
-      const banner = createLogPartialBanner({
-        kindLabel: '大容量テキスト/RAW',
-        unitLabel: '行',
-        mode: st.mode,
-        startByte: st.startByte,
-        endByte: st.endByte,
-        totalSize: file.size,
-        lineCount,
-        onLoadMoreHead: async (bytes) => { const r = await session.loadHeadMore(bytes); if (r.changed) draw(); },
-        onSwitchTail: async () => { await session.loadTailInitial(); draw(); },
-        onLoadMoreTail: async (bytes) => { const r = await session.loadTailPrev(bytes); if (r.changed) draw(); },
-        onSwitchHead: async () => { await session.loadHeadInitial(); draw(); }
-      });
-      renderCodeView(st.loadedText, ext, true, el.contentArea, { partialBannerEl: banner });
+    const session = createVirtualFileSession(file);
+    await session.init();
+    renderVirtualCodeView(session, ext, { resetControls: true });
+  }
+
+  function renderVirtualCodeView(session, ext, options = {}) {
+    const resetControls = options.resetControls !== false;
+    let wrapLines = !!state.codeWrapLines;
+    const ROW_H = 21;
+    const MAX_VIRTUAL_H = 8000000;
+    const MAX_LINE_DISPLAY = 4000;
+    let fetchSeq = 0;
+    let isFetching = false;
+    let seekTimer = null;
+
+    const setupControls = () => {
+      if (resetControls) resetSubbarAll();
+      if (options.beforeMenu) options.beforeMenu();
+
+      const copyBtn = document.createElement('button');
+      copyBtn.textContent = '📋 表示範囲をコピー';
+      copyBtn.onclick = async (e) => {
+        e.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(session.getLoadedText());
+          copyBtn.textContent = '✅ コピー済み';
+          setTimeout(() => { copyBtn.textContent = '📋 表示範囲をコピー'; }, 1500);
+        } catch (_) {}
+      };
+
+      const wrapBtn = document.createElement('button');
+      setMenuCheckBtnState(wrapBtn, '↩️ 折り返し', wrapLines);
+      wrapBtn.onclick = (e) => {
+        e.stopPropagation();
+        setCodeWrap(!wrapLines);
+        wrapLines = state.codeWrapLines;
+        drawAll();
+      };
+
+      if (!resetControls && el.subbarMoreMenu) {
+        el.subbarMoreMenu.querySelectorAll('.code-sub-btn').forEach(b => b.remove());
+      }
+      copyBtn.classList.add('code-sub-btn');
+      wrapBtn.classList.add('code-sub-btn');
+      addSubbarMenuBtn(copyBtn);
+      addSubbarMenuBtn(wrapBtn);
+      if (options.afterMenu) options.afterMenu();
     };
 
-    await session.loadHeadInitial();
-    draw();
+    const drawAll = () => {
+      setupControls();
+      const lineInfo = session.getLineCountInfo();
+      updateFileMeta(session.file.size, null, null, lineInfo);
+
+      el.contentArea.innerHTML = `
+        <div class="code-viewer${wrapLines ? ' wrap' : ''}">
+          <div class="code-viewer-wrap">
+            <table class="code-table"><tbody></tbody></table>
+          </div>
+        </div>
+      `;
+      const viewerEl = el.contentArea.querySelector('.code-viewer');
+      const wrapEl = el.contentArea.querySelector('.code-viewer-wrap');
+      const tbodyEl = el.contentArea.querySelector('.code-table tbody');
+
+      const banner = createVirtualNavBanner({
+        startLine: session.state.startLine,
+        endLine: session.state.endLine,
+        lineCountInfo: lineInfo,
+        isExactPos: session.state.startLineExact,
+        onJumpHead: async () => {
+          fetchSeq++;
+          await session.init();
+          wrapEl.scrollTop = 0;
+          renderVisible();
+        },
+        onJumpLine: async (lineNum, onProgress) => {
+          const mySeq = ++fetchSeq;
+          const res = await session.jumpToLine(lineNum, onProgress);
+          if (mySeq !== fetchSeq) return;
+          const curInfo = session.getLineCountInfo();
+          const scale = curInfo.count * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (curInfo.count * ROW_H) : 1;
+          const effRowH = ROW_H * scale;
+          wrapEl.scrollTop = Math.max(0, (res.actualLine - 1) * effRowH);
+          renderVisible();
+        },
+        onJumpTail: async () => {
+          fetchSeq++;
+          await session.jumpToTail();
+          const curInfo = session.getLineCountInfo();
+          const scale = curInfo.count * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (curInfo.count * ROW_H) : 1;
+          const effRowH = ROW_H * scale;
+          wrapEl.scrollTop = Math.max(0, curInfo.count * effRowH - (wrapEl.clientHeight || 500));
+          renderVisible();
+        }
+      });
+      viewerEl.prepend(banner);
+
+      const triggerAsyncFetch = (fn) => {
+        if (isFetching) return;
+        isFetching = true;
+        const mySeq = fetchSeq;
+        fn().then((changed) => {
+          isFetching = false;
+          if (changed && mySeq === fetchSeq) renderVisible();
+        }).catch(() => { isFetching = false; });
+      };
+
+      const renderVisible = () => {
+        const curInfo = session.getLineCountInfo();
+        updateFileMeta(session.file.size, null, null, curInfo);
+        banner._updateStatus(session.state.startLine, session.state.endLine, curInfo, session.state.startLineExact);
+
+        const totalLines = Math.max(1, curInfo.count);
+        const scale = totalLines * ROW_H > MAX_VIRTUAL_H ? MAX_VIRTUAL_H / (totalLines * ROW_H) : 1;
+        const effRowH = ROW_H * scale;
+        const viewH = wrapEl.clientHeight > 80 ? wrapEl.clientHeight : 500;
+        const scrollTop = wrapEl.scrollTop;
+
+        const globalFirst = Math.max(0, Math.floor(scrollTop / effRowH));
+        const visibleCount = Math.ceil(viewH / effRowH) + 1;
+        const overscan = 25;
+        const targetStart = Math.max(0, globalFirst - overscan);
+        const targetEnd = Math.min(totalLines - 1, globalFirst + visibleCount + overscan);
+
+        const winStartIdx = session.state.startLine - 1;
+        const winLen = session.state.flatLines.length;
+        const winEndIdx = winStartIdx + Math.max(0, winLen - 1);
+
+        if (targetEnd > winEndIdx && targetEnd <= winEndIdx + 400 && session.state.endByte < session.file.size) {
+          triggerAsyncFetch(() => session.shiftDown());
+        } else if (targetStart < winStartIdx && targetStart >= winStartIdx - 400 && session.state.startByte > 0) {
+          triggerAsyncFetch(() => session.shiftUp());
+        } else if (targetStart > winEndIdx || targetEnd < winStartIdx) {
+          if (seekTimer) clearTimeout(seekTimer);
+          const maxScroll = Math.max(1, totalLines * effRowH - viewH);
+          const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
+          seekTimer = setTimeout(() => {
+            const mySeq = ++fetchSeq;
+            session.seekByRatio(ratio).then((changed) => {
+              if (changed && mySeq === fetchSeq) renderVisible();
+            });
+          }, 70);
+        } else {
+          if (winEndIdx - targetEnd < 200 && session.state.endByte < session.file.size) {
+            triggerAsyncFetch(() => session.shiftDown());
+          } else if (targetStart - winStartIdx < 200 && session.state.startByte > 0) {
+            triggerAsyncFetch(() => session.shiftUp());
+          }
+        }
+
+        const drawStart = Math.max(targetStart, winStartIdx);
+        const drawEnd = Math.min(targetEnd, winEndIdx);
+        const topH = Math.max(0, Math.round(drawStart * effRowH));
+        const bottomH = Math.max(0, Math.round((totalLines - 1 - drawEnd) * effRowH));
+
+        const parts = [];
+        if (topH > 0) {
+          parts.push(`<tr class="code-vspacer"><td colspan="2" style="height:${topH}px"></td></tr>`);
+        }
+        if (drawStart <= drawEnd && winLen > 0) {
+          for (let g = drawStart; g <= drawEnd; g++) {
+            const localIdx = g - winStartIdx;
+            const lineVal = session.state.flatLines[localIdx] ?? '';
+            const ln = session.state.startLine + localIdx;
+            if (lineVal.length > MAX_LINE_DISPLAY) {
+              const preview = escapeHtml(lineVal.slice(0, 2000));
+              parts.push(`<tr><td class="ln">${ln}</td><td class="lc">${preview}… <button type="button" class="json-str-toggle code-long-line-btn" data-local-idx="${localIdx}">全文 (${lineVal.length.toLocaleString()}文字)</button></td></tr>`);
+            } else {
+              parts.push(`<tr><td class="ln">${ln}</td><td class="lc">${escapeHtml(lineVal) || ' '}</td></tr>`);
+            }
+          }
+        }
+        if (bottomH > 0) {
+          parts.push(`<tr class="code-vspacer"><td colspan="2" style="height:${bottomH}px"></td></tr>`);
+        }
+        tbodyEl.innerHTML = parts.join('');
+        tbodyEl.querySelectorAll('.code-long-line-btn').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.localIdx);
+            const td = btn.closest('td');
+            if (td && session.state.flatLines[idx] !== undefined) {
+              td.textContent = session.state.flatLines[idx];
+            }
+          };
+        });
+      };
+
+      let rafPending = false;
+      wrapEl.addEventListener('scroll', () => {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          renderVisible();
+        });
+      });
+
+      renderVisible();
+      restoreOrMountCompareRightPane();
+    };
+    drawAll();
   }
 
   function renderLogView(text, ext, options = {}) {
