@@ -559,7 +559,7 @@
       }
       st.textContent = mode === 'marp-single'
         ? '@page { size: 254mm 142.875mm; margin: 0; }'
-        : '@page { size: A4 portrait; margin: 14mm 15mm; }';
+        : '@page { size: A4 portrait; margin: 6mm; }';
     } else if (st) {
       st.textContent = '';
     }
@@ -571,7 +571,7 @@
     syncPrintPageStyle(isMarpSingle ? 'marp-single' : (isMdDoc ? 'md-doc' : 'default'));
     if (!el.printDocHeader) return;
     const isMarpView = !!(state.activeMarpSlides && !state.mdShowRaw);
-    const hideHeader = isMarpView || (state.activeDocPrintHeader === false && !state.mdShowRaw);
+    const hideHeader = isMarpView || isMdDoc || (state.activeDocPrintHeader === false && !state.mdShowRaw);
     document.body.classList.toggle('print-no-header', hideHeader);
     if (!state.activePath || hideHeader) {
       el.printDocHeader.innerHTML = '';

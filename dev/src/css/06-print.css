@@ -115,7 +115,9 @@
       max-width: none !important;
       width: 100% !important;
       margin: 0 !important;
-      padding: 6mm 12mm !important;
+      padding: 10mm 12mm !important;
+      -webkit-box-decoration-break: clone !important;
+      box-decoration-break: clone !important;
       box-shadow: none !important;
       border: none !important;
       border-radius: 0 !important;
