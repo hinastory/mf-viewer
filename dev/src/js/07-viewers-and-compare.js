@@ -11088,36 +11088,39 @@
       track.appendChild(block);
     });
 
-    const ambient = document.createElement('div');
+    const ambient = document.createElement('canvas');
     ambient.className = 'mv-meta-ambient';
+    const sprite = document.createElement('canvas');
+    sprite.width = 32;
+    sprite.height = 32;
+    const sCtx = sprite.getContext('2d');
+    if (sCtx) {
+      const grad = sCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      grad.addColorStop(0, 'rgba(248, 250, 252, 0.96)');
+      grad.addColorStop(0.45, 'rgba(226, 232, 240, 0.48)');
+      grad.addColorStop(0.75, 'rgba(186, 230, 253, 0.14)');
+      grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, 32, 32);
+    }
+    const particles = [];
     const tiers = [
-      { cls: 'is-t1', count: 18, minSize: 4.2, maxSize: 8.5, minDur: 10.5, maxDur: 16.5, swayMin: 14, swayMax: 30 },
-      { cls: 'is-t2', count: 24, minSize: 4.5, maxSize: 10.0, minDur: 7.5, maxDur: 12.5, swayMin: 16, swayMax: 34 },
-      { cls: 'is-t3', count: 30, minSize: 5.0, maxSize: 11.2, minDur: 5.2, maxDur: 9.0, swayMin: 20, swayMax: 42 }
+      { id: 1, count: 10, minSize: 5.0, maxSize: 9.2, minDur: 10.5, maxDur: 16.5, swayMin: 14, swayMax: 30 },
+      { id: 2, count: 12, minSize: 5.4, maxSize: 10.6, minDur: 7.5, maxDur: 12.5, swayMin: 16, swayMax: 34 },
+      { id: 3, count: 16, minSize: 5.8, maxSize: 11.8, minDur: 5.2, maxDur: 9.0, swayMin: 20, swayMax: 42 }
     ];
     tiers.forEach((tier) => {
-      const layer = document.createElement('div');
-      layer.className = `mv-meta-tier ${tier.cls}`;
       for (let i = 0; i < tier.count; i++) {
-        const pt = document.createElement('span');
-        pt.className = 'mv-meta-particle';
-        const x = ((i + Math.random()) / tier.count) * 100;
-        const size = tier.minSize + Math.random() * (tier.maxSize - tier.minSize);
-        const dur = tier.minDur + Math.random() * (tier.maxDur - tier.minDur);
-        const delay = -(Math.random() * dur);
-        const sway = (Math.random() < 0.5 ? -1 : 1) * (tier.swayMin + Math.random() * (tier.swayMax - tier.swayMin));
-        const alpha = 0.4 + Math.random() * 0.48;
-        const blur = size < 5.5 ? (0.4 + Math.random() * 0.8) : 0;
-        pt.style.setProperty('--mv-px', `${x.toFixed(2)}vw`);
-        pt.style.setProperty('--mv-psize', `${size.toFixed(1)}px`);
-        pt.style.setProperty('--mv-pdur', `${dur.toFixed(2)}s`);
-        pt.style.setProperty('--mv-pdelay', `${delay.toFixed(2)}s`);
-        pt.style.setProperty('--mv-psway', `${sway.toFixed(1)}px`);
-        pt.style.setProperty('--mv-palpha', alpha.toFixed(2));
-        pt.style.setProperty('--mv-pblur', `${blur.toFixed(1)}px`);
-        layer.appendChild(pt);
+        particles.push({
+          tier: tier.id,
+          xRatio: (i + Math.random()) / tier.count,
+          phase: Math.random(),
+          dur: tier.minDur + Math.random() * (tier.maxDur - tier.minDur),
+          size: tier.minSize + Math.random() * (tier.maxSize - tier.minSize),
+          sway: (Math.random() < 0.5 ? -1 : 1) * (tier.swayMin + Math.random() * (tier.swayMax - tier.swayMin)),
+          alpha: 0.42 + Math.random() * 0.46
+        });
       }
-      ambient.appendChild(layer);
     });
 
     stage.appendChild(track);
@@ -11129,6 +11132,95 @@
     let confirmOpen = false;
     let confirmBackdrop = null;
     let cursorTimer = null;
+    let rafId = 0;
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    const aCtx = ambient.getContext('2d');
+    const totalSec = parseFloat(getComputedStyle(overlay).getPropertyValue('--mv-total')) || 64.5;
+
+    const resizeAmbient = () => {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      ambient.width = Math.round(viewW * dpr);
+      ambient.height = Math.round(viewH * dpr);
+      if (aCtx) aCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeAmbient();
+    window.addEventListener('resize', resizeAmbient);
+
+    const tierAlpha = (tierId, pr) => {
+      if (tierId === 1) {
+        if (pr < 0.03) return pr / 0.03;
+        if (pr <= 0.89) return 1;
+        return Math.max(0, 1 - (pr - 0.89) / 0.11);
+      }
+      if (tierId === 2) {
+        if (pr < 0.12 || pr >= 0.88) return 0;
+        if (pr < 0.28) return (pr - 0.12) / 0.16;
+        if (pr <= 0.72) return 1;
+        return (0.88 - pr) / 0.16;
+      }
+      if (pr < 0.28 || pr >= 0.74) return 0;
+      if (pr < 0.46) return (pr - 0.28) / 0.18;
+      if (pr <= 0.56) return 1;
+      return (0.74 - pr) / 0.18;
+    };
+
+    let elapsedSec = 0;
+    let lastTs = 0;
+    const tickAmbient = (ts) => {
+      if (closed) return;
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.1);
+      lastTs = ts;
+      const isPausedNow = paused || overlay.classList.contains('is-paused');
+      if (!isPausedNow) {
+        elapsedSec += dt;
+        const pr = Math.min(1, elapsedSec / totalSec);
+        if (aCtx) {
+          aCtx.clearRect(0, 0, viewW, viewH);
+          if (pr < 1) {
+            const tAlphas = [0, tierAlpha(1, pr), tierAlpha(2, pr), tierAlpha(3, pr)];
+            for (let i = 0; i < particles.length; i++) {
+              const pt = particles[i];
+              const ta = tAlphas[pt.tier];
+              if (ta <= 0.005) continue;
+              const p = (pt.phase + elapsedSec / pt.dur) % 1;
+              let a = pt.alpha;
+              let s = 1;
+              if (p < 0.1) {
+                a *= p / 0.1;
+                s = 0.92 + 0.08 * (p / 0.1);
+              } else if (p > 0.76) {
+                const t = (p - 0.76) / 0.24;
+                a *= Math.max(0, 1 - t);
+                s = 1 + t;
+              }
+              const alpha = a * ta;
+              if (alpha <= 0.005) continue;
+              const y = (-0.06 + p * 1.03) * viewH;
+              const x = pt.xRatio * viewW + Math.sin(p * Math.PI * 3) * pt.sway;
+              const drawSize = pt.size * s * 1.4;
+              aCtx.globalAlpha = alpha;
+              aCtx.drawImage(sprite, x - drawSize * 0.5, y - drawSize * 0.5, drawSize, drawSize);
+            }
+            aCtx.globalAlpha = 1;
+          }
+        }
+        if (pr >= 1) {
+          rafId = 0;
+          return;
+        }
+      }
+      rafId = requestAnimationFrame(tickAmbient);
+    };
+    rafId = requestAnimationFrame(tickAmbient);
+
+    const stopAmbient = () => {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      window.removeEventListener('resize', resizeAmbient);
+    };
 
     const showCursorAndArm = () => {
       overlay.classList.remove('is-cursor-hidden');
@@ -11142,6 +11234,7 @@
     const cleanup = (slow = false) => {
       if (closed) return;
       closed = true;
+      stopAmbient();
       if (cursorTimer) { clearTimeout(cursorTimer); cursorTimer = null; }
       window.removeEventListener('keydown', onKey, true);
       if (confirmBackdrop && confirmBackdrop.parentNode) {
@@ -11156,6 +11249,7 @@
     const replay = () => {
       if (closed) return;
       closed = true;
+      stopAmbient();
       if (cursorTimer) { clearTimeout(cursorTimer); cursorTimer = null; }
       window.removeEventListener('keydown', onKey, true);
       if (confirmBackdrop && confirmBackdrop.parentNode) {

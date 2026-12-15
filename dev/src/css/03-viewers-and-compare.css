@@ -3012,96 +3012,10 @@
   .mv-meta-ambient {
     position: fixed;
     inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
     z-index: 0;
-    overflow: hidden;
-    mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 98%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 98%);
-  }
-  .mv-meta-tier {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    will-change: opacity;
-  }
-  .mv-meta-tier.is-t1 {
-    animation: mvMetaTier1 var(--mv-total) linear forwards;
-  }
-  .mv-meta-tier.is-t2 {
-    animation: mvMetaTier2 var(--mv-total) linear forwards;
-  }
-  .mv-meta-tier.is-t3 {
-    animation: mvMetaTier3 var(--mv-total) linear forwards;
-  }
-  .mv-meta-particle {
-    position: absolute;
-    top: -10vh;
-    left: var(--mv-px, 50vw);
-    width: var(--mv-psize, 6px);
-    height: var(--mv-psize, 6px);
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(248, 250, 252, 0.96) 0%, rgba(226, 232, 240, 0.5) 62%, transparent 100%);
-    box-shadow: 0 0 9px rgba(186, 230, 253, 0.38);
-    opacity: 0;
-    will-change: transform, opacity, filter;
-    animation: mvMetaDrift var(--mv-pdur, 11s) linear var(--mv-pdelay, 0s) infinite;
-  }
-  .mv-meta-backdrop.is-paused .mv-meta-tier,
-  .mv-meta-backdrop.is-paused .mv-meta-particle {
-    animation-play-state: paused;
-  }
-  @keyframes mvMetaTier1 {
-    0% { opacity: 0; }
-    3% { opacity: 1; }
-    89% { opacity: 1; }
-    100% { opacity: 0; }
-  }
-  @keyframes mvMetaTier2 {
-    0% { opacity: 0; }
-    12% { opacity: 0; }
-    28% { opacity: 1; }
-    72% { opacity: 1; }
-    88% { opacity: 0; }
-    100% { opacity: 0; }
-  }
-  @keyframes mvMetaTier3 {
-    0% { opacity: 0; }
-    28% { opacity: 0; }
-    46% { opacity: 1; }
-    56% { opacity: 1; }
-    74% { opacity: 0; }
-    100% { opacity: 0; }
-  }
-  @keyframes mvMetaDrift {
-    0% {
-      transform: translate3d(0, -6vh, 0) scale(0.92);
-      opacity: 0;
-      filter: blur(var(--mv-pblur, 0px));
-    }
-    10% {
-      opacity: var(--mv-palpha, 0.78);
-    }
-    25% {
-      transform: translate3d(var(--mv-psway, 18px), 22vh, 0) scale(1);
-    }
-    50% {
-      transform: translate3d(calc(var(--mv-psway, 18px) * -0.7), 50vh, 0) scale(1);
-    }
-    76% {
-      transform: translate3d(calc(var(--mv-psway, 18px) * 0.75), 78vh, 0) scale(0.96);
-      opacity: var(--mv-palpha, 0.78);
-      filter: blur(var(--mv-pblur, 0px));
-    }
-    90% {
-      transform: translate3d(calc(var(--mv-psway, 18px) * 0.2), 90vh, 0) scale(1.4);
-      opacity: calc(var(--mv-palpha, 0.78) * 0.42);
-      filter: blur(2.4px);
-    }
-    100% {
-      transform: translate3d(0, 97vh, 0) scale(1.9);
-      opacity: 0;
-      filter: blur(4.2px);
-    }
   }
   .mv-meta-exit-wrap {
     display: flex;
@@ -3148,8 +3062,6 @@
     --mv-far-y: 48vh;
     --mv-near-y: 26vh;
     --mv-stay-y: 10vh;
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 94%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 94%, transparent 100%);
   }
   @media (min-height: 820px) and (min-width: 900px) {
     .mv-meta-stage {
@@ -3171,12 +3083,12 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: min(640px, 88vw);
+    width: min(980px, 92vw);
     text-align: center;
     padding: 0 16px;
     opacity: 0;
     pointer-events: none;
-    will-change: transform, opacity, filter;
+    will-change: transform, opacity;
     animation: mvMetaFly3D var(--mv-dur) linear calc(var(--mv-idx, 0) * var(--mv-step)) forwards;
   }
   .mv-meta-block.is-finale {
@@ -3190,59 +3102,48 @@
     0% {
       transform: translate3d(-50%, calc(-50% + var(--mv-far-y)), -1200px) rotateX(20deg);
       opacity: 0;
-      filter: blur(3.5px);
     }
     16% {
       transform: translate3d(-50%, calc(-50% + var(--mv-near-y)), -320px) rotateX(9deg);
-      opacity: 0.85;
-      filter: blur(0.6px);
+      opacity: 0.78;
     }
     30% {
-      transform: translate3d(-50%, calc(-50% + var(--mv-stay-y)), 40px) rotateX(2deg);
+      transform: translate3d(-50%, calc(-50% + var(--mv-stay-y)), 80px) rotateX(2deg);
       opacity: 1;
-      filter: blur(0px);
     }
     50% {
-      transform: translate3d(-50%, -50%, 115px) rotateX(0deg);
+      transform: translate3d(-50%, -50%, 200px) rotateX(0deg);
       opacity: 1;
-      filter: blur(0px);
     }
     70% {
-      transform: translate3d(-50%, calc(-50% - var(--mv-stay-y)), 40px) rotateX(-2deg);
+      transform: translate3d(-50%, calc(-50% - var(--mv-stay-y)), 80px) rotateX(-2deg);
       opacity: 1;
-      filter: blur(0px);
     }
     84% {
       transform: translate3d(-50%, calc(-50% - var(--mv-near-y)), -320px) rotateX(-9deg);
-      opacity: 0.85;
-      filter: blur(0.6px);
+      opacity: 0.78;
     }
     100% {
       transform: translate3d(-50%, calc(-50% - var(--mv-far-y)), -1200px) rotateX(-20deg);
       opacity: 0;
-      filter: blur(3.5px);
     }
   }
   @keyframes mvMetaFly3DEnd {
     0% {
       transform: translate3d(-50%, calc(-50% + var(--mv-far-y)), -1200px) rotateX(20deg);
       opacity: 0;
-      filter: blur(3.5px);
     }
     32% {
       transform: translate3d(-50%, calc(-50% + var(--mv-near-y)), -320px) rotateX(9deg);
-      opacity: 0.88;
-      filter: blur(0.6px);
+      opacity: 0.82;
     }
     72% {
       transform: translate3d(-50%, calc(-50% + 2vh), 50px) rotateX(1deg);
       opacity: 1;
-      filter: blur(0px);
     }
     100% {
       transform: translate3d(-50%, -50%, 60px) rotateX(0deg);
       opacity: 1;
-      filter: blur(0px);
     }
   }
   .mv-meta-block.is-hero::before,
@@ -3251,23 +3152,22 @@
     position: absolute;
     left: 50%;
     top: 46%;
-    width: min(560px, 92vw);
-    height: 170px;
+    width: min(760px, 94vw);
+    height: 220px;
     transform: translate(-50%, -50%);
     background: radial-gradient(
       ellipse at center,
-      rgba(255, 255, 255, 0.46) 0%,
-      rgba(248, 250, 252, 0.22) 34%,
-      rgba(226, 232, 240, 0.06) 60%,
-      transparent 76%
+      rgba(255, 255, 255, 0.44) 0%,
+      rgba(248, 250, 252, 0.2) 32%,
+      rgba(226, 232, 240, 0.05) 58%,
+      transparent 78%
     );
-    filter: blur(8px);
     pointer-events: none;
     z-index: -1;
   }
   .mv-meta-finale-hero {
     position: relative;
-    margin-bottom: 72px;
+    margin-bottom: 58px;
     opacity: 0;
     transform: translateY(6px);
     transition: opacity 0.9s ease, transform 0.9s ease;
@@ -3277,14 +3177,17 @@
     transform: translateY(0);
   }
   .mv-meta-finale-hero::before {
-    width: min(460px, 88vw);
-    height: 140px;
+    width: min(620px, 90vw);
+    height: 175px;
   }
   .mv-meta-finale-hero .mv-meta-title {
-    font-size: clamp(24px, 3.8vw, 34px);
+    font-size: clamp(32px, 4.6vw, 46px);
+  }
+  .mv-meta-finale-hero .mv-meta-sub {
+    font-size: clamp(14px, 1.7vw, 18px);
   }
   .mv-meta-title {
-    font-size: clamp(28px, 4.5vw, 42px);
+    font-size: clamp(38px, 5.8vw, 56px);
     font-weight: 800;
     letter-spacing: 0.22em;
     color: #f8fafc;
@@ -3292,30 +3195,39 @@
       0 1px 1px rgba(15, 23, 42, 0.45),
       0 4px 12px rgba(2, 6, 23, 0.8),
       0 10px 24px rgba(0, 0, 0, 0.6);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .mv-meta-sub {
-    font-size: 14px;
+    font-size: clamp(16px, 2.0vw, 21px);
     font-style: italic;
     letter-spacing: 0.14em;
     color: #94a3b8;
   }
   .mv-meta-h {
-    font-size: 13px;
+    font-size: clamp(18px, 2.0vw, 24px);
     font-weight: 700;
     letter-spacing: 0.18em;
     color: #7dd3fc;
-    margin: 0 0 22px;
+    margin: 0 0 24px;
     text-transform: uppercase;
   }
   .mv-meta-p {
-    font-size: 15px;
-    line-height: 2.0;
+    font-size: clamp(20px, 2.2vw, 27px);
+    line-height: 1.85;
     color: #cbd5e1;
-    margin: 0 0 20px;
+    margin: 0 0 22px;
+  }
+  .mv-meta-block.is-finale .mv-meta-h {
+    font-size: clamp(14px, 1.5vw, 17px);
+    margin-bottom: 18px;
+  }
+  .mv-meta-block.is-finale .mv-meta-p {
+    font-size: clamp(15px, 1.5vw, 18px);
+    line-height: 1.85;
+    margin-bottom: 16px;
   }
   .mv-meta-p.is-closing {
-    margin-top: 28px;
+    margin-top: 26px;
     font-style: italic;
     color: #f8fafc;
     letter-spacing: 0.08em;
