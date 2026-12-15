@@ -5169,39 +5169,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     background: rgba(14, 116, 144, 0.85);
     border-color: #7dd3fc;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .mv-meta-ambient {
-      display: none;
-    }
-    .mv-meta-stage {
-      overflow-y: auto;
-      padding: 56px 0;
-      perspective: none;
-      mask-image: none;
-      -webkit-mask-image: none;
-    }
-    .mv-meta-track {
-      height: auto;
-    }
-    .mv-meta-block,
-    .mv-meta-block.is-finale {
-      position: static;
-      margin: 0 auto 48px;
-      opacity: 1;
-      filter: none;
-      transform: none;
-      animation: none;
-      pointer-events: auto;
-    }
-    .mv-meta-finale-hero {
-      opacity: 1;
-      transform: none;
-    }
-    .mv-meta-exit-wrap {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
+
 
 
 
@@ -8228,7 +8196,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261215145023</div>
+    <div class="about-meta">Version 0.9.29.20261215145752</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16856,7 +16824,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261215145023\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261215145752\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';

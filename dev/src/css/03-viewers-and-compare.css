@@ -3389,39 +3389,7 @@
     background: rgba(14, 116, 144, 0.85);
     border-color: #7dd3fc;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .mv-meta-ambient {
-      display: none;
-    }
-    .mv-meta-stage {
-      overflow-y: auto;
-      padding: 56px 0;
-      perspective: none;
-      mask-image: none;
-      -webkit-mask-image: none;
-    }
-    .mv-meta-track {
-      height: auto;
-    }
-    .mv-meta-block,
-    .mv-meta-block.is-finale {
-      position: static;
-      margin: 0 auto 48px;
-      opacity: 1;
-      filter: none;
-      transform: none;
-      animation: none;
-      pointer-events: auto;
-    }
-    .mv-meta-finale-hero {
-      opacity: 1;
-      transform: none;
-    }
-    .mv-meta-exit-wrap {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
+
 
 
 
