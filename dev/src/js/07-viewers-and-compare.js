@@ -1043,7 +1043,7 @@
     const statsEl = document.createElement('span');
     statsEl.className = 'json-stats';
     if (isJsonl && Array.isArray(data)) {
-      statsEl.textContent = `JSONL (${data.length.toLocaleString()} 行)`;
+      statsEl.textContent = options.virtualSession ? 'JSONL' : `JSONL (${data.length.toLocaleString()} 行)`;
     } else if (Array.isArray(data)) {
       statsEl.textContent = `配列 (${data.length.toLocaleString()} 件)`;
     } else if (data && typeof data === 'object') {
@@ -1220,9 +1220,13 @@
 
     function buildJsonTableRowHtml(entry, rowPos, rawQ) {
       const { item, origIdx } = entry;
-      const idxText = String(origIdx);
+      const dispNum = isJsonl ? (origIdx + 1) : origIdx;
+      const idxText = String(dispNum);
       const idxHtml = rawQ ? highlightPlainTextToHtml(idxText, rawQ) : escapeHtml(idxText);
-      const cells = [`<td class="csv-rn" title="元のインデックス: $[${origIdx}]&#10;ダブルクリックで行の詳細を表示">${idxHtml}</td>`];
+      const rnTitle = isJsonl
+        ? `行番号: ${dispNum}&#10;ダブルクリックで行の詳細を表示`
+        : `元のインデックス: $[${origIdx}]&#10;ダブルクリックで行の詳細を表示`;
+      const cells = [`<td class="csv-rn" title="${rnTitle}">${idxHtml}</td>`];
       for (const col of tableColumns) {
         const val = getRowCellValue(item, col);
         if (val === undefined) {
@@ -1433,7 +1437,7 @@
       const rnTh = document.createElement('th');
       rnTh.className = 'csv-rn-th';
       rnTh.textContent = '#';
-      rnTh.title = '配列インデックス ($[i])';
+      rnTh.title = isJsonl ? '行番号 (1〜)' : '配列インデックス ($[i])';
       tableTheadRow.appendChild(rnTh);
 
       let justResizedCol = false;
@@ -1536,7 +1540,10 @@
             if (v === null) return 'null';
             return typeof v === 'object' ? JSON.stringify(v) : String(v);
           });
-          openRowModal(`📋 インデックス $[${entry.origIdx}] の詳細（全${tableColumns.length}列）`, headers, rowArr);
+          const modalTitle = isJsonl
+            ? `📋 行 ${entry.origIdx + 1} の詳細（全${tableColumns.length}列）`
+            : `📋 インデックス $[${entry.origIdx}] の詳細（全${tableColumns.length}列）`;
+          openRowModal(modalTitle, headers, rowArr);
           return;
         }
         const colIdx = td.cellIndex - 1;
@@ -1544,9 +1551,9 @@
         if (!col) return;
         const val = getRowCellValue(entry.item, col);
         if (val === undefined) return;
-        const titlePath = col.isRawValue
-          ? `$[${entry.origIdx}]`
-          : formatJsonChildPath(`$[${entry.origIdx}]`, col.key, false);
+        const titlePath = isJsonl
+          ? (col.isRawValue ? `行 ${entry.origIdx + 1}` : `行 ${entry.origIdx + 1} / ${col.label}`)
+          : (col.isRawValue ? `$[${entry.origIdx}]` : formatJsonChildPath(`$[${entry.origIdx}]`, col.key, false));
         const detail = (typeof val === 'object' && val !== null) ? JSON.stringify(val, null, 2) : String(val);
         openCellModal(`📋 ${titlePath}`, detail);
       });
@@ -1604,7 +1611,8 @@
       let list = winData.map((item, localIdx) => ({ item, origIdx: baseIdx + localIdx }));
       if (needle) {
         list = list.filter(({ item, origIdx }) => {
-          if (`[${origIdx}]`.includes(needle) || `$[${origIdx}]`.includes(needle) || String(origIdx).includes(needle)) {
+          const dispNum = isJsonl ? (origIdx + 1) : origIdx;
+          if (`[${origIdx}]`.includes(needle) || `$[${origIdx}]`.includes(needle) || String(dispNum).includes(needle)) {
             return true;
           }
           for (const col of tableColumns) {
