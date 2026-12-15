@@ -9031,10 +9031,13 @@
     const body = document.createElement('div');
     body.className = 'log-body';
 
-    const groupTextMap = new Map();
-    for (const ent of parsed.entries) {
-      const prev = groupTextMap.get(ent.groupId);
-      groupTextMap.set(ent.groupId, prev !== undefined ? `${prev}\n${ent.raw}` : ent.raw);
+    function getGroupText(gid) {
+      const lines = [];
+      for (let i = 0; i < parsed.entries.length; i++) {
+        const ent = parsed.entries[i];
+        if (ent.groupId === gid) lines.push(ent.raw);
+      }
+      return lines.join('\n');
     }
 
     const levelBadgeLabel = { error: 'ERR', warn: 'WRN', info: 'INF', debug: 'DBG', other: '---' };
@@ -9112,7 +9115,7 @@
         tr.addEventListener('dblclick', () => {
           const gid = Number(tr.dataset.groupId);
           const ln = tr.dataset.line;
-          const fullText = groupTextMap.get(gid) || '';
+          const fullText = getGroupText(gid);
           openCellModal(`ログ詳細 (行 ${ln})`, fullText);
         });
       });
@@ -9144,8 +9147,160 @@
     });
 
     renderRows();
-    container.append(toolbar, body);
+    container.appendChild(toolbar);
+    if (options.partialBannerEl) {
+      container.appendChild(options.partialBannerEl);
+    }
+    container.appendChild(body);
     return container;
+  }
+
+  const LOG_FULL_LOAD_LIMIT = 2 * 1024 * 1024;
+  const LOG_CHUNK_BYTES = 1024 * 1024;
+
+  function createLogPartialBanner(info) {
+    const banner = document.createElement('div');
+    banner.className = 'log-partial-banner';
+    const msg = document.createElement('span');
+    const loadedBytes = info.mode === 'tail' ? (info.totalSize - info.startByte) : info.endByte;
+    const posLabel = info.mode === 'tail' ? '末尾' : '先頭';
+    msg.textContent = `⚠️ 大容量ログのため${posLabel} ${formatBytesHuman(loadedBytes)} / 全体 ${formatBytesHuman(info.totalSize)}（${info.lineCount.toLocaleString()} 行）のみ読み込んでいます`;
+    const actions = document.createElement('div');
+    actions.className = 'log-partial-actions';
+
+    if (info.mode === 'head') {
+      if (info.endByte < info.totalSize && info.onLoadMoreHead) {
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'diff-tool-btn';
+        moreBtn.textContent = '+1 MB 読み込む';
+        moreBtn.onclick = info.onLoadMoreHead;
+        actions.appendChild(moreBtn);
+      }
+      if (info.onSwitchTail) {
+        const tailBtn = document.createElement('button');
+        tailBtn.type = 'button';
+        tailBtn.className = 'diff-tool-btn';
+        tailBtn.textContent = '末尾 1 MB を表示';
+        tailBtn.onclick = info.onSwitchTail;
+        actions.appendChild(tailBtn);
+      }
+    } else {
+      if (info.startByte > 0 && info.onLoadMoreTail) {
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'diff-tool-btn';
+        prevBtn.textContent = '前の 1 MB を読み込む';
+        prevBtn.onclick = info.onLoadMoreTail;
+        actions.appendChild(prevBtn);
+      }
+      if (info.onSwitchHead) {
+        const headBtn = document.createElement('button');
+        headBtn.type = 'button';
+        headBtn.className = 'diff-tool-btn';
+        headBtn.textContent = '先頭 1 MB に戻る';
+        headBtn.onclick = info.onSwitchHead;
+        actions.appendChild(headBtn);
+      }
+    }
+
+    banner.append(msg, actions);
+    return banner;
+  }
+
+  async function renderLogFile(file, ext, filePath) {
+    if (file.size <= LOG_FULL_LOAD_LIMIT) {
+      const text = await file.text();
+      updateFileMeta(file.size, text);
+      renderLogView(text, ext, { filePath });
+      return;
+    }
+
+    const encoder = new TextEncoder();
+    let mode = 'head'; // 'head' | 'tail'
+    let startByte = 0;
+    let endByte = 0;
+    let loadedText = '';
+
+    const readHeadChunk = async (fromByte) => {
+      const sliceEnd = Math.min(file.size, fromByte + LOG_CHUNK_BYTES);
+      let chunk = await file.slice(fromByte, sliceEnd).text();
+      if (sliceEnd < file.size) {
+        const lastNl = chunk.lastIndexOf('\n');
+        if (lastNl > 0) chunk = chunk.slice(0, lastNl + 1);
+      }
+      return chunk;
+    };
+
+    const loadHeadInitial = async () => {
+      mode = 'head';
+      startByte = 0;
+      loadedText = await readHeadChunk(0);
+      endByte = Math.min(file.size, encoder.encode(loadedText).length);
+    };
+
+    const loadHeadMore = async () => {
+      if (endByte >= file.size) return;
+      const chunk = await readHeadChunk(endByte);
+      loadedText += chunk;
+      endByte = Math.min(file.size, endByte + encoder.encode(chunk).length);
+      draw();
+    };
+
+    const loadTailInitial = async () => {
+      mode = 'tail';
+      const rawStart = Math.max(0, file.size - LOG_CHUNK_BYTES);
+      let chunk = await file.slice(rawStart, file.size).text();
+      if (rawStart > 0) {
+        const firstNl = chunk.indexOf('\n');
+        if (firstNl !== -1 && firstNl + 1 < chunk.length) {
+          chunk = chunk.slice(firstNl + 1);
+        }
+      }
+      loadedText = chunk;
+      startByte = Math.max(0, file.size - encoder.encode(loadedText).length);
+      endByte = file.size;
+    };
+
+    const loadTailPrev = async () => {
+      if (startByte <= 0) return;
+      const rawStart = Math.max(0, startByte - LOG_CHUNK_BYTES);
+      let chunk = await file.slice(rawStart, startByte).text();
+      if (rawStart > 0) {
+        const firstNl = chunk.indexOf('\n');
+        if (firstNl !== -1 && firstNl + 1 < chunk.length) {
+          chunk = chunk.slice(firstNl + 1);
+        }
+      }
+      loadedText = chunk + loadedText;
+      startByte = Math.max(0, startByte - encoder.encode(chunk).length);
+      draw();
+    };
+
+    const draw = () => {
+      updateFileMeta(file.size, loadedText);
+      const parsed = parseLogLines(loadedText);
+      const banner = createLogPartialBanner({
+        mode,
+        startByte,
+        endByte,
+        totalSize: file.size,
+        lineCount: parsed.entries.length,
+        onLoadMoreHead: loadHeadMore,
+        onSwitchTail: async () => { await loadTailInitial(); draw(); },
+        onLoadMoreTail: loadTailPrev,
+        onSwitchHead: async () => { await loadHeadInitial(); draw(); }
+      });
+      renderLogView(loadedText, ext, {
+        filePath,
+        parsed,
+        partialBannerEl: banner,
+        onRedraw: draw
+      });
+    };
+
+    await loadHeadInitial();
+    draw();
   }
 
   function renderLogView(text, ext, options = {}) {
@@ -9161,13 +9316,19 @@
       if (state.logRaw) {
         el.currentTypeBadge.textContent = label;
         renderCodeView(text, ext, false);
+        if (options.partialBannerEl && el.contentArea.firstElementChild) {
+          el.contentArea.firstElementChild.prepend(options.partialBannerEl);
+        }
         restoreOrMountCompareRightPane();
         return;
       }
 
       el.currentTypeBadge.textContent = label;
-      const parsed = parseLogLines(text);
-      const wrap = buildLogContainer(parsed, { filePath: options.filePath || state.activePath });
+      const parsed = options.parsed || parseLogLines(text);
+      const wrap = buildLogContainer(parsed, {
+        filePath: options.filePath || state.activePath,
+        partialBannerEl: options.partialBannerEl
+      });
       el.contentArea.innerHTML = '';
       el.contentArea.appendChild(wrap);
       if (state.splitCompare) wrapCompareWithRaw(text, ext);
@@ -10166,7 +10327,12 @@
       return;
     }
 
-    const text = await info.file.text();
+    const text = (info.ext === 'log' && info.file.size > LOG_FULL_LOAD_LIMIT)
+      ? await info.file.slice(0, LOG_CHUNK_BYTES).text().then(t => {
+          const nl = t.lastIndexOf('\n');
+          return nl > 0 ? t.slice(0, nl + 1) : t;
+        })
+      : await info.file.text();
     if (seq !== state.compareRightSeq || !bodyEl.isConnected) return;
 
     if (info.ext === 'svg') {

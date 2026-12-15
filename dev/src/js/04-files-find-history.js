@@ -1540,6 +1540,16 @@
       return;
     }
 
+    if (info.ext === 'log') {
+      setFindEnabled(true);
+      await renderLogFile(info.file, info.ext, path);
+      if (state.findEnabled && state.findQuery) runDocumentFind(false);
+      applyHistoryScroll();
+      restoreScroll();
+      maybeMountRightCompare();
+      return;
+    }
+
     const text = await info.file.text();
     if (seq !== state.openSeq) return;
     updateFileMeta(info.file.size, text);
@@ -1561,9 +1571,6 @@
     } else if (info.ext === 'diff' || info.ext === 'patch') {
       setFindEnabled(true);
       renderDiffView(text, info.ext);
-    } else if (info.ext === 'log') {
-      setFindEnabled(true);
-      renderLogView(text, info.ext);
     } else if (info.ext === 'mmd' || info.ext === 'mermaid') {
       await renderMermaidStandalone(text);
     } else if (info.ext === 'md' || info.ext === 'markdown') {

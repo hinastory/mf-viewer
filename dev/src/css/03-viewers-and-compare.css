@@ -2578,6 +2578,28 @@
     border-bottom: 1px solid var(--border);
     font-size: 12px;
   }
+  .log-partial-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(245, 158, 11, 0.12);
+    border-bottom: 1px solid rgba(217, 119, 6, 0.35);
+    color: var(--text);
+    font-size: 12px;
+  }
+  [data-theme="dark"] .log-partial-banner {
+    background: rgba(245, 158, 11, 0.16);
+    border-bottom-color: rgba(251, 191, 36, 0.35);
+  }
+  .log-partial-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
   .diff-summary {
     display: flex;
     align-items: center;
