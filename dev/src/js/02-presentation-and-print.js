@@ -557,7 +557,7 @@
         st.id = 'mfPrintPageStyle';
         document.head.appendChild(st);
       }
-      st.textContent = '@page { size: 960px 540px; margin: 0; }';
+      st.textContent = '@page { size: 254mm 142.875mm; margin: 0; }';
     } else if (st) {
       st.textContent = '';
     }
