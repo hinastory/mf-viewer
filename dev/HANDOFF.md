@@ -12,38 +12,38 @@
 
 ---
 
-## 最新状態（2026-12-15・`v0.9.28` 時点）
+## 最新状態（2026-12-15・`v0.9.29` 時点）
 
 ### 1. 直近セッションで完了した作業
 
-#### ドキュメント・AI 向け改造導線の整備（2026-12-15）
-* ルート直下に `AGENTS.md` を新設（絶対ルール、JS 単一 IIFE 連結仕様、`dev/src/` コードマップ、`07-viewers-and-compare.js` 内部セクション、改造レシピ、`README.md` / `samples/01_guide.md` / `samples/` / `dev/eval/` の位置づけ）。
-* `README.md` の「公開方針」に、配布 ZIP ではなくリポジトリをクローンして `AGENTS.md` を AI に読ませて改造する手順を追記。
-* `dev/DEVELOPMENT.md` から本セッション引き継ぎログを `dev/HANDOFF.md` へ分離。
+#### `v0.9.29` 機能改善・不具合修正（2026-12-15）
+1. **Marp スライド 1枚印刷の 16:9 全面フィットと末尾白紙ページ解消（`06-print.css`, `02-presentation-and-print.js`）**:
+   * `syncPrintPageStyle('marp-single')` により `@page { size: 254mm 142.875mm; margin: 0; }` を適用し、`960×540` の 16:9 スライドが 1ページ 1枚で隙間なく全面フィットするよう改善（`0.7` 倍縮小の portrait 用スタイルを削除）。
+   * `.print-marp-slide-item` の高さを `calc(100vh - 0.5px)` に抑え、強制改ページ指定を `:not(:last-child)` に限定することで、最終スライド直後に白紙ページが出力される不具合を解消。
+2. **通常 Markdown 印刷の Web 表示準拠・余白・コードブロック色分け修正（`06-print.css`, `02-presentation-and-print.js`）**:
+   * `syncPrintPageStyle('md-doc')` で `@page { size: A4 portrait; margin: 6mm; }` を適用し、通常 Markdown 印刷時はデフォルトで `.print-doc-header`（ファイル名・日時）を非表示化。
+   * `.md-body` に `padding: 10mm 12mm !important;` と `box-decoration-break: clone` を適用し、Chrome 印刷ダイアログが「余白: なし」設定でも端切れや 2ページ目以降の上下余白ゼロが起きないよう改善。
+   * `.md-body pre code, .md-body pre code.hljs` に `background: transparent !important; color: inherit !important;` を指定し、印刷時のコードブロック内が白背景で上書きされる問題を修正。
+3. **MD / Marp 限定「🖨️ PDF / 印刷」メニュー追加（`06-outline-and-marp.js`）**:
+   * `renderMarkdownFile()` の「表示モード ▾」メニュー内に「🖨️ PDF / 印刷」を追加（Raw 表示中は他のプレビュー専用項目と同様に `disabled`）。
+4. **Git / `jj` 履歴パネルと過去バージョン表示の日時修正（`08-vcs-history.js`）**:
+   * ミリ秒単位の `commit.timestamp` に対して `* 1000` を二重乗算して西暦5万年代になっていたバグを、`formatVcsDate()` および `openPastVersion()` の双方で修正。
+5. **パッチバージョンアップ・ドキュメント反映・リリース ZIP 作成（`v0.9.28` → `v0.9.29`）**:
+   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.29"` に更新し、`dev/spec.md`・`samples/01_guide.md`・`dev/HANDOFF.md` を最新化。
+   * `python3 dev/build_dist.py` で `viewer.html` 再ビルドおよび `dist/mf-viewer-v0.9.29.zip` を作成。
 
-#### `v0.9.28` 機能修正・改善（2026-12-15）
-1. **単体ファイル・D&D セッションのリロード復元とサイドバーアニメーション抑制（`01-core-state.js`, `03-modals-and-dnd.js`, `07-viewers-and-compare.js`, `template.html`, `01-base-layout.css`）**:
-   * 単体ファイルや D&D で開いたセッションも IndexedDB（`lastFiles`）と `localStorage`（`mv_last_session_mode` / `mv_last_sidebar_collapsed`）に保存し、ブラウザリロード時にウェルカム画面へ戻らずそのまま復元するよう改善。
-   * リロード復元時に左ファイルパネルが一瞬開いて閉じるチラつきを `mv-restoring-sidebar-collapsed` による同期制御で解消。
-   * さらに CSV 等の単体ファイルをウェルカム画面や他状態からドロップ／選択して開く際にも一瞬閉じるアニメーションが入らないよう、`transition` を一時無効化して即座に `collapsed` を適用する `collapseSidebarImmediate()` を導入（`☰` トグルボタン操作時の 0.22 秒アニメーションは維持）。
-2. **「ファイルを開く」モーダルの拡大と非対応ファイル時のインラインエラー表示（`template.html`, `03-modals-and-dnd.js`, `04-modals-and-menus.css`）**:
-   * `#openFileModal` と `#modalDropzone` を拡大し、ドラッグ＆ドロップしやすいレイアウトに調整。
-   * モーダル内（`#modalFileError`）およびウェルカム画面（`#welcomeFileError`）へ非対応ファイルをドロップ／選択した場合に、モーダルを閉じたり画面遷移したりせず、その場にエラー内容と対応ファイル形式の案内をインライン表示するよう統一（共通ヘルパー `buildUnsupportedFileErrorHtml()`）。
-3. **サブバーのパンくず表示改善（`01-core-state.js`）**:
-   * フォルダを開いているときはパンくず先頭にルートを示す `/` を付与（例: `/ > LICENSE`）し、トップ階層配下のファイルであることが一目で分かるように改善。
-   * 「📄 ファイル表示」モードおよび単体ファイル表示時はパンくず自体を非表示にするよう調整。
-4. **パッチバージョンアップ・ドキュメント反映（`v0.9.27` → `v0.9.28`）**:
-   * `dev/build_viewer.py` の `APP_VERSION` を `"0.9.28"` に更新し、`viewer.html` を再ビルド（`node --check` 通過）。
+#### 過去セッション完了分（`v0.9.28`・2026-12-15）
+* `AGENTS.md` 新設、`README.md` 公開方針追記、`dev/HANDOFF.md` 分離。
+* 単体ファイル・D&D セッションのリロード復元と `collapseSidebarImmediate()` 導入、`#openFileModal` 拡大・インラインエラー統一、サブバーパンくず改善。
 
 ---
 
 ## 2. 次セッションへの引き継ぎ・確認事項
 
-* **`v0.9.28` 修正分の実ブラウザ目視確認**:
-  1. 単体ファイル（CSV 等）をウェルカム画面・モーダル・フォルダ開き状態からドロップ／選択して開いた際、左ファイルパネルが一瞬閉じるアニメーションが入らず即座に折りたたまれること。
-  2. 単体ファイル表示状態でブラウザリロードした際、ウェルカム画面に戻らず、左パネルの開閉チラつきも起きずに復元されること。
-  3. モーダル（`#openFileModal`）およびウェルカム画面へ非対応ファイルをドロップした際、画面遷移・モーダル閉じが起きずインラインエラーと対応形式一覧が表示されること。
-  4. フォルダ表示時はパンくず先頭が `/` になり、単体ファイル表示・ファイル表示モードではパンくずが非表示になること。
+* **`v0.9.29` 修正分の実ブラウザ目視確認**:
+  1. MD / Marp 表示時の「表示モード ▾」メニューに「🖨️ PDF / 印刷」が表示され（他形式では非表示、Raw 表示時は無効化）、クリックで印刷プレビューが開くこと。
+  2. Marp 1枚表示からの印刷プレビューで 16:9 全面フィットし、最終スライドの後ろに白紙ページが出ないこと。
+  3. 通常 Markdown の印刷プレビューでヘッダー（ファイル名・日時）が出ず、2ページ目以降も上下余白があり、コードブロックの色分けが Web 表示と同等に維持されること。
+  4. 履歴パネルおよび「👁️ この時点を表示」の日時が正しい西暦で表示されること。
 * **前セッションからの継続確認項目**:
   * `samples/skills/marp-slide/` スキルの実運用テスト（`slides` フォルダ選択式確認・構成案承認・グラウンディング結果報告・`bg right:38%` SVG・`my-*` 派生テーマ作成）。
-  * 配布用 ZIP が必要な場合は `python3 dev/build_dist.py` を実行して `dist/mf-viewer-v0.9.28.zip` を作成する（今回は未生成）。
