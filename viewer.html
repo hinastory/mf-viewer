@@ -8165,7 +8165,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261216062247</div>
+    <div class="about-meta">Version 0.9.29.20261216063204</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16793,7 +16793,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261216062247\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261216063204\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -21778,7 +21778,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     let vsFetchSeq = 0;
     let vsIsFetching = false;
     let vsSeekTimer = null;
-    const MAX_VIRTUAL_H = 8000000;
+    const MAX_VIRTUAL_H = 400000;
 
     const getWinStartIdx = () => {
       if (!vs) return 0;
@@ -22226,6 +22226,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return {
         _virtualNav: {
           async jumpHead() {
+            if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
             vsFetchSeq++;
             await vs.init();
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
@@ -22237,6 +22238,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             renderVisibleRows();
           },
           async jumpLine(lineNum, onProgress) {
+            if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
             const mySeq = ++vsFetchSeq;
             const physLine = state.csvHasHeader ? (lineNum + 1) : lineNum;
             const res = await vs.jumpToLine(physLine, onProgress);
@@ -22258,6 +22260,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             renderVisibleRows();
           },
           async jumpTail() {
+            if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
             vsFetchSeq++;
             await vs.jumpToTail();
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
@@ -22272,6 +22275,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             wrap.scrollTop = Math.max(0, totalRows * effRowH - vh);
             syncCsvVirtualBanner();
             renderVisibleRows();
+            requestAnimationFrame(() => {
+              wrap.scrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+            });
           }
         }
       };
@@ -22588,7 +22594,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     let vsFetchSeq = 0;
     let vsIsFetching = false;
     let vsSeekTimer = null;
-    const MAX_VIRTUAL_H = 8000000;
+    const MAX_VIRTUAL_H = 400000;
 
     function syncVirtualBanner() {
       if (!vs) return;
@@ -23362,6 +23368,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           }
         },
         async jumpTail() {
+          if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
           vsFetchSeq++;
           await vs.jumpToTail();
           if (viewMode === 'table') {
@@ -23373,6 +23380,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
             tableWrap.scrollTop = Math.max(0, total * effRowH - vh);
             renderVisibleTableRows();
+            requestAnimationFrame(() => {
+              tableWrap.scrollTop = Math.max(0, tableWrap.scrollHeight - tableWrap.clientHeight);
+            });
           } else if (options.onRedraw) {
             options.onRedraw();
           }
@@ -31574,7 +31584,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     let wrapLines = !!state.codeWrapLines;
 
     const ROW_H = 24;
-    const MAX_VIRTUAL_H = 8000000;
+    const MAX_VIRTUAL_H = 400000;
     const levelBadgeLabel = { error: 'ERR', warn: 'WRN', info: 'INF', debug: 'DBG', other: '---' };
 
     let parsed = null;
@@ -31935,7 +31945,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const resetControls = options.resetControls !== false;
     let wrapLines = !!state.codeWrapLines;
     const ROW_H = 21;
-    const MAX_VIRTUAL_H = 8000000;
+    const MAX_VIRTUAL_H = 400000;
     const MAX_LINE_DISPLAY = 4000;
     let fetchSeq = 0;
     let isFetching = false;

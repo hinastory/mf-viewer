@@ -318,7 +318,7 @@
     let vsFetchSeq = 0;
     let vsIsFetching = false;
     let vsSeekTimer = null;
-    const MAX_VIRTUAL_H = 8000000;
+    const MAX_VIRTUAL_H = 400000;
 
     const getWinStartIdx = () => {
       if (!vs) return 0;
@@ -766,6 +766,7 @@
       return {
         _virtualNav: {
           async jumpHead() {
+            if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
             vsFetchSeq++;
             await vs.init();
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
@@ -777,6 +778,7 @@
             renderVisibleRows();
           },
           async jumpLine(lineNum, onProgress) {
+            if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
             const mySeq = ++vsFetchSeq;
             const physLine = state.csvHasHeader ? (lineNum + 1) : lineNum;
             const res = await vs.jumpToLine(physLine, onProgress);
@@ -798,6 +800,7 @@
             renderVisibleRows();
           },
           async jumpTail() {
+            if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
             vsFetchSeq++;
             await vs.jumpToTail();
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
@@ -812,6 +815,9 @@
             wrap.scrollTop = Math.max(0, totalRows * effRowH - vh);
             syncCsvVirtualBanner();
             renderVisibleRows();
+            requestAnimationFrame(() => {
+              wrap.scrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+            });
           }
         }
       };
@@ -1128,7 +1134,7 @@
     let vsFetchSeq = 0;
     let vsIsFetching = false;
     let vsSeekTimer = null;
-    const MAX_VIRTUAL_H = 8000000;
+    const MAX_VIRTUAL_H = 400000;
 
     function syncVirtualBanner() {
       if (!vs) return;
@@ -1902,6 +1908,7 @@
           }
         },
         async jumpTail() {
+          if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
           vsFetchSeq++;
           await vs.jumpToTail();
           if (viewMode === 'table') {
@@ -1913,6 +1920,9 @@
             const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
             tableWrap.scrollTop = Math.max(0, total * effRowH - vh);
             renderVisibleTableRows();
+            requestAnimationFrame(() => {
+              tableWrap.scrollTop = Math.max(0, tableWrap.scrollHeight - tableWrap.clientHeight);
+            });
           } else if (options.onRedraw) {
             options.onRedraw();
           }
@@ -10114,7 +10124,7 @@
     let wrapLines = !!state.codeWrapLines;
 
     const ROW_H = 24;
-    const MAX_VIRTUAL_H = 8000000;
+    const MAX_VIRTUAL_H = 400000;
     const levelBadgeLabel = { error: 'ERR', warn: 'WRN', info: 'INF', debug: 'DBG', other: '---' };
 
     let parsed = null;
@@ -10475,7 +10485,7 @@
     const resetControls = options.resetControls !== false;
     let wrapLines = !!state.codeWrapLines;
     const ROW_H = 21;
-    const MAX_VIRTUAL_H = 8000000;
+    const MAX_VIRTUAL_H = 400000;
     const MAX_LINE_DISPLAY = 4000;
     let fetchSeq = 0;
     let isFetching = false;
