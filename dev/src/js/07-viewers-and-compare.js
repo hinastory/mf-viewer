@@ -10001,6 +10001,7 @@
     const getLoadedText = () => session.flatLines.join('\n');
 
     return {
+      file,
       state: session,
       init,
       shiftDown,
