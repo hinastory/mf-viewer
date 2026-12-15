@@ -1550,15 +1550,25 @@
       return;
     }
 
+    if (info.ext === 'jsonl') {
+      setFindEnabled(true);
+      await renderJsonlFile(info.file, path);
+      if (state.findEnabled && state.findQuery) runDocumentFind(false);
+      applyHistoryScroll();
+      restoreScroll();
+      maybeMountRightCompare();
+      return;
+    }
+
     const text = await info.file.text();
     if (seq !== state.openSeq) return;
     updateFileMeta(info.file.size, text);
     if (path.toLowerCase().endsWith('datapackage.json')) {
       setFindEnabled(true);
       await renderDataPackageView(text, path);
-    } else if (info.ext === 'json' || info.ext === 'jsonl') {
+    } else if (info.ext === 'json') {
       setFindEnabled(true);
-      renderJsonView(text, info.ext === 'jsonl');
+      renderJsonView(text, false);
     } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml' || info.ext === 'env' || info.ext === 'properties') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);

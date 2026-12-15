@@ -8130,7 +8130,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261216054047</div>
+    <div class="about-meta">Version 0.9.29.20261216054331</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16758,7 +16758,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261216054047\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261216054331\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -19068,15 +19068,25 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
+    if (info.ext === 'jsonl') {
+      setFindEnabled(true);
+      await renderJsonlFile(info.file, path);
+      if (state.findEnabled && state.findQuery) runDocumentFind(false);
+      applyHistoryScroll();
+      restoreScroll();
+      maybeMountRightCompare();
+      return;
+    }
+
     const text = await info.file.text();
     if (seq !== state.openSeq) return;
     updateFileMeta(info.file.size, text);
     if (path.toLowerCase().endsWith('datapackage.json')) {
       setFindEnabled(true);
       await renderDataPackageView(text, path);
-    } else if (info.ext === 'json' || info.ext === 'jsonl') {
+    } else if (info.ext === 'json') {
       setFindEnabled(true);
-      renderJsonView(text, info.ext === 'jsonl');
+      renderJsonView(text, false);
     } else if (info.ext === 'ini' || info.ext === 'toml' || info.ext === 'yaml' || info.ext === 'yml' || info.ext === 'env' || info.ext === 'properties') {
       setFindEnabled(true);
       renderConfigView(text, info.ext);
@@ -22884,7 +22894,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       filterInput.focus();
     };
 
-    container.append(toolbar, pathBar, treeBody);
+    container.append(toolbar);
+    if (options.partialBannerEl) {
+      container.append(options.partialBannerEl);
+    }
+    container.append(pathBar, treeBody);
     if (isJsonl && canTable) {
       setJsonViewMode('table');
     }
@@ -22915,6 +22929,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           } catch (_) {}
         }
         renderCodeView(displayRaw, 'json', false);
+        if (options.partialBannerEl && el.contentArea.firstElementChild) {
+          el.contentArea.firstElementChild.prepend(options.partialBannerEl);
+        }
         const prettyBtn = document.createElement('button');
         setMenuCheckBtnState(prettyBtn, '✨ 整形表示', rawPretty);
         prettyBtn.onclick = (e) => {
@@ -22931,10 +22948,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
 
       try {
-        const data = isJsonl
+        const data = options.parsedData || (isJsonl
           ? text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
-          : JSON.parse(text);
-        const wrap = buildJsonContainer(data, { isJsonl });
+          : JSON.parse(text));
+        const wrap = buildJsonContainer(data, { isJsonl, partialBannerEl: options.partialBannerEl });
         el.contentArea.innerHTML = '';
         el.contentArea.appendChild(wrap);
         if (state.splitCompare) wrapCompareWithRaw(text, 'json');
@@ -30561,7 +30578,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const msg = document.createElement('span');
     const loadedBytes = info.mode === 'tail' ? (info.totalSize - info.startByte) : info.endByte;
     const posLabel = info.mode === 'tail' ? '末尾' : '先頭';
-    msg.textContent = `⚠️ 大容量ログのため${posLabel} ${formatBytesHuman(loadedBytes)} / 全体 ${formatBytesHuman(info.totalSize)}（${info.lineCount.toLocaleString()} 行）のみ読み込んでいます`;
+    const kindLabel = info.kindLabel || '大容量ログ';
+    const unitLabel = info.unitLabel || '行';
+    msg.textContent = `⚠️ ${kindLabel}のため${posLabel} ${formatBytesHuman(loadedBytes)} / 全体 ${formatBytesHuman(info.totalSize)}（${info.lineCount.toLocaleString()} ${unitLabel}）のみ読み込んでいます`;
     const actions = document.createElement('div');
     actions.className = 'log-partial-actions';
 
@@ -30605,19 +30624,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return banner;
   }
 
-  async function renderLogFile(file, ext, filePath) {
-    if (file.size <= LOG_FULL_LOAD_LIMIT) {
-      const text = await file.text();
-      updateFileMeta(file.size, text);
-      renderLogView(text, ext, { filePath });
-      return;
-    }
-
+  function createLineChunkSession(file) {
     const encoder = new TextEncoder();
-    let mode = 'head'; // 'head' | 'tail'
-    let startByte = 0;
-    let endByte = 0;
-    let loadedText = '';
+    const state = {
+      mode: 'head',
+      startByte: 0,
+      endByte: 0,
+      loadedText: ''
+    };
 
     const readHeadChunk = async (fromByte) => {
       const sliceEnd = Math.min(file.size, fromByte + LOG_CHUNK_BYTES);
@@ -30630,22 +30644,22 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     };
 
     const loadHeadInitial = async () => {
-      mode = 'head';
-      startByte = 0;
-      loadedText = await readHeadChunk(0);
-      endByte = Math.min(file.size, encoder.encode(loadedText).length);
+      state.mode = 'head';
+      state.startByte = 0;
+      state.loadedText = await readHeadChunk(0);
+      state.endByte = Math.min(file.size, encoder.encode(state.loadedText).length);
     };
 
     const loadHeadMore = async () => {
-      if (endByte >= file.size) return;
-      const chunk = await readHeadChunk(endByte);
-      loadedText += chunk;
-      endByte = Math.min(file.size, endByte + encoder.encode(chunk).length);
-      draw();
+      if (state.endByte >= file.size) return false;
+      const chunk = await readHeadChunk(state.endByte);
+      state.loadedText += chunk;
+      state.endByte = Math.min(file.size, state.endByte + encoder.encode(chunk).length);
+      return true;
     };
 
     const loadTailInitial = async () => {
-      mode = 'tail';
+      state.mode = 'tail';
       const rawStart = Math.max(0, file.size - LOG_CHUNK_BYTES);
       let chunk = await file.slice(rawStart, file.size).text();
       if (rawStart > 0) {
@@ -30654,41 +30668,56 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           chunk = chunk.slice(firstNl + 1);
         }
       }
-      loadedText = chunk;
-      startByte = Math.max(0, file.size - encoder.encode(loadedText).length);
-      endByte = file.size;
+      state.loadedText = chunk;
+      state.startByte = Math.max(0, file.size - encoder.encode(state.loadedText).length);
+      state.endByte = file.size;
     };
 
     const loadTailPrev = async () => {
-      if (startByte <= 0) return;
-      const rawStart = Math.max(0, startByte - LOG_CHUNK_BYTES);
-      let chunk = await file.slice(rawStart, startByte).text();
+      if (state.startByte <= 0) return false;
+      const rawStart = Math.max(0, state.startByte - LOG_CHUNK_BYTES);
+      let chunk = await file.slice(rawStart, state.startByte).text();
       if (rawStart > 0) {
         const firstNl = chunk.indexOf('\n');
         if (firstNl !== -1 && firstNl + 1 < chunk.length) {
           chunk = chunk.slice(firstNl + 1);
         }
       }
-      loadedText = chunk + loadedText;
-      startByte = Math.max(0, startByte - encoder.encode(chunk).length);
-      draw();
+      state.loadedText = chunk + state.loadedText;
+      state.startByte = Math.max(0, state.startByte - encoder.encode(chunk).length);
+      return true;
     };
 
+    return { state, loadHeadInitial, loadHeadMore, loadTailInitial, loadTailPrev };
+  }
+
+  async function renderLogFile(file, ext, filePath) {
+    if (file.size <= LOG_FULL_LOAD_LIMIT) {
+      const text = await file.text();
+      updateFileMeta(file.size, text);
+      renderLogView(text, ext, { filePath });
+      return;
+    }
+
+    const session = createLineChunkSession(file);
     const draw = () => {
-      updateFileMeta(file.size, loadedText);
-      const parsed = parseLogLines(loadedText);
+      const st = session.state;
+      updateFileMeta(file.size, st.loadedText);
+      const parsed = parseLogLines(st.loadedText);
       const banner = createLogPartialBanner({
-        mode,
-        startByte,
-        endByte,
+        kindLabel: '大容量ログ',
+        unitLabel: '行',
+        mode: st.mode,
+        startByte: st.startByte,
+        endByte: st.endByte,
         totalSize: file.size,
         lineCount: parsed.entries.length,
-        onLoadMoreHead: loadHeadMore,
-        onSwitchTail: async () => { await loadTailInitial(); draw(); },
-        onLoadMoreTail: loadTailPrev,
-        onSwitchHead: async () => { await loadHeadInitial(); draw(); }
+        onLoadMoreHead: async () => { if (await session.loadHeadMore()) draw(); },
+        onSwitchTail: async () => { await session.loadTailInitial(); draw(); },
+        onLoadMoreTail: async () => { if (await session.loadTailPrev()) draw(); },
+        onSwitchHead: async () => { await session.loadHeadInitial(); draw(); }
       });
-      renderLogView(loadedText, ext, {
+      renderLogView(st.loadedText, ext, {
         filePath,
         parsed,
         partialBannerEl: banner,
@@ -30696,7 +30725,52 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       });
     };
 
-    await loadHeadInitial();
+    await session.loadHeadInitial();
+    draw();
+  }
+
+  async function renderJsonlFile(file, filePath) {
+    if (file.size <= LOG_FULL_LOAD_LIMIT) {
+      const text = await file.text();
+      updateFileMeta(file.size, text);
+      renderJsonView(text, true, { filePath });
+      return;
+    }
+
+    const session = createLineChunkSession(file);
+    const draw = () => {
+      const st = session.state;
+      updateFileMeta(file.size, st.loadedText);
+      let parsedData = null;
+      let recordCount = 0;
+      try {
+        parsedData = st.loadedText.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l));
+        recordCount = parsedData.length;
+      } catch (_) {
+        recordCount = st.loadedText.split(/\r?\n/).filter(l => l.trim()).length;
+      }
+      const banner = createLogPartialBanner({
+        kindLabel: '大容量JSONL',
+        unitLabel: '件',
+        mode: st.mode,
+        startByte: st.startByte,
+        endByte: st.endByte,
+        totalSize: file.size,
+        lineCount: recordCount,
+        onLoadMoreHead: async () => { if (await session.loadHeadMore()) draw(); },
+        onSwitchTail: async () => { await session.loadTailInitial(); draw(); },
+        onLoadMoreTail: async () => { if (await session.loadTailPrev()) draw(); },
+        onSwitchHead: async () => { await session.loadHeadInitial(); draw(); }
+      });
+      renderJsonView(st.loadedText, true, {
+        filePath,
+        parsedData,
+        partialBannerEl: banner,
+        onRedraw: draw
+      });
+    };
+
+    await session.loadHeadInitial();
     draw();
   }
 
@@ -31724,7 +31798,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    const text = (info.ext === 'log' && info.file.size > LOG_FULL_LOAD_LIMIT)
+    const text = ((info.ext === 'log' || info.ext === 'jsonl') && info.file.size > LOG_FULL_LOAD_LIMIT)
       ? await info.file.slice(0, LOG_CHUNK_BYTES).text().then(t => {
           const nl = t.lastIndexOf('\n');
           return nl > 0 ? t.slice(0, nl + 1) : t;
