@@ -721,6 +721,16 @@
       };
       addSubbarMenuBtn(presBtn);
 
+      const printBtn = document.createElement('button');
+      printBtn.textContent = '🖨️ PDF / 印刷';
+      printBtn.disabled = !!state.mdShowRaw;
+      printBtn.title = '印刷レイアウト / PDF保存を開きます (Ctrl+P / Cmd+P)';
+      printBtn.onclick = () => {
+        closeSubbarMoreMenu();
+        triggerPrint();
+      };
+      addSubbarMenuBtn(printBtn);
+
       if (useSlide) {
         const themePickerWrap = document.createElement('div');
         themePickerWrap.className = 'marp-theme-picker-wrap';
