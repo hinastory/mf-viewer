@@ -220,8 +220,7 @@
       aspect-ratio: auto !important;
       box-sizing: border-box !important;
       margin: 0 !important;
-      transform-origin: top left !important;
-      transform: scale(calc(100vw / 960px)) !important;
+      transform: none !important;
       overflow: hidden !important;
       border-radius: 0 !important;
       box-shadow: none !important;
@@ -523,29 +522,4 @@
     }
   }
 
-  @media print and (orientation: portrait) {
-    .print-marp-slide-item {
-      width: 672px;
-      height: 378px;
-      padding-top: 0;
-      margin: 0 auto 28px auto;
-      break-after: auto;
-      page-break-after: auto;
-    }
-    .print-marp-slide-item:nth-child(2n-1) {
-      padding-top: max(0px, calc((100vh - 784px) / 2));
-    }
-    .print-marp-slide-item:nth-child(2n) {
-      margin-bottom: 0;
-      break-after: page;
-      page-break-after: always;
-    }
-    .print-marp-slide-item:last-child {
-      margin-bottom: 0;
-      break-after: auto;
-      page-break-after: auto;
-    }
-    .print-marp-slide-item .marp-slide {
-      transform: scale(0.7) !important;
-    }
-  }
+
