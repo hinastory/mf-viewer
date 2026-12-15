@@ -52,23 +52,82 @@
 
   function protectMathAndMermaid(mdText) {
     const mathTokens = [];
-    // Protect fenced code blocks first so $ inside code isn't treated as math
     const codeTokens = [];
-    let tmp = mdText.replace(/```[\s\S]*?```/g, (m) => {
+    // 1. Protect fenced code blocks (CommonMark-compliant: start of line with 0-3 spaces)
+    const lines = String(mdText || '').split(/\r?\n/);
+    const outLines = [];
+    let fenceChar = '';
+    let fenceLen = 0;
+    let fenceBuf = [];
+    for (const line of lines) {
+      const m = line.match(/^[ \t]{0,3}(`{3,}|~{3,})(.*)$/);
+      if (!fenceChar) {
+        if (m && !(m[1][0] === '`' && m[2].includes('`'))) {
+          fenceChar = m[1][0];
+          fenceLen = m[1].length;
+          fenceBuf = [line];
+          continue;
+        }
+        outLines.push(line);
+      } else {
+        fenceBuf.push(line);
+        if (m && m[1][0] === fenceChar && m[1].length >= fenceLen && m[2].trim() === '') {
+          const id = `@@CODE_${codeTokens.length}@@`;
+          codeTokens.push(fenceBuf.join('\n'));
+          outLines.push(id);
+          fenceChar = '';
+          fenceLen = 0;
+          fenceBuf = [];
+        }
+      }
+    }
+    if (fenceChar && fenceBuf.length) {
       const id = `@@CODE_${codeTokens.length}@@`;
-      codeTokens.push(m);
-      return id;
-    });
-    tmp = tmp.replace(/~~~[\s\S]*?~~~/g, (m) => {
-      const id = `@@CODE_${codeTokens.length}@@`;
-      codeTokens.push(m);
-      return id;
-    });
-    tmp = tmp.replace(/`[^`\n]+`/g, (m) => {
-      const id = `@@CODE_${codeTokens.length}@@`;
-      codeTokens.push(m);
-      return id;
-    });
+      codeTokens.push(fenceBuf.join('\n'));
+      outLines.push(id);
+    }
+
+    // 2. Protect inline code spans (exact backtick-run length matching per CommonMark)
+    const protectInlineCodeInLine = (line) => {
+      if (!line.includes('`')) return line;
+      let res = '';
+      let i = 0;
+      while (i < line.length) {
+        if (line[i] !== '`') {
+          res += line[i++];
+          continue;
+        }
+        let openLen = 0;
+        while (i + openLen < line.length && line[i + openLen] === '`') openLen++;
+        let j = i + openLen;
+        let closeStart = -1;
+        while (j < line.length) {
+          if (line[j] !== '`') {
+            j++;
+            continue;
+          }
+          let closeLen = 0;
+          while (j + closeLen < line.length && line[j + closeLen] === '`') closeLen++;
+          if (closeLen === openLen) {
+            closeStart = j;
+            break;
+          }
+          j += closeLen;
+        }
+        if (closeStart >= 0) {
+          const id = `@@CODE_${codeTokens.length}@@`;
+          codeTokens.push(line.slice(i, closeStart + openLen));
+          res += id;
+          i = closeStart + openLen;
+        } else {
+          res += line.slice(i, i + openLen);
+          i += openLen;
+        }
+      }
+      return res;
+    };
+
+    let tmp = outLines.map(line => (/^@@CODE_\d+@@$/.test(line) ? line : protectInlineCodeInLine(line))).join('\n');
     // Protect display math $$...$$
     tmp = tmp.replace(/\$\$([\s\S]+?)\$\$/g, (m) => {
       const id = `@@MATH_${mathTokens.length}@@`;
