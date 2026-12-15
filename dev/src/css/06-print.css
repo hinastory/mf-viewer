@@ -101,8 +101,8 @@
       font-size: 10px;
       color: #475569;
       border-bottom: 1px solid #cbd5e1;
-      padding-bottom: 4px;
-      margin-bottom: 12px;
+      padding: 0 0 4px 0;
+      margin: 8mm 12mm 4px 12mm;
     }
     .print-doc-header:empty,
     body.print-no-header .print-doc-header {
@@ -111,10 +111,11 @@
 
     /* Markdown */
     .md-body {
+      box-sizing: border-box !important;
       max-width: none !important;
       width: 100% !important;
       margin: 0 !important;
-      padding: 0 !important;
+      padding: 6mm 12mm !important;
       box-shadow: none !important;
       border: none !important;
       border-radius: 0 !important;
