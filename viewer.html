@@ -8165,7 +8165,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261216063918</div>
+    <div class="about-meta">Version 0.9.29.20261216064215</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16793,7 +16793,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261216063918\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261216064215\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -21658,7 +21658,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         isExactPos: st.startLineExact,
         onJumpHead: async () => { if (navRef) await navRef.jumpHead(); },
         onJumpLine: async (lineNum, onProgress) => { if (navRef) await navRef.jumpLine(lineNum, onProgress); },
-        onJumpTail: async () => { if (navRef) await navRef.jumpTail(); }
+        onJumpTail: async (onProgress) => { if (navRef) await navRef.jumpTail(onProgress); }
       });
 
       const tableApi = drawCsvTable(null, {
@@ -22262,10 +22262,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             syncCsvVirtualBanner();
             renderVisibleRows();
           },
-          async jumpTail() {
+          async jumpTail(onProgress) {
             if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
             vsFetchSeq++;
-            await vs.jumpToTail();
+            await vs.jumpToTail(onProgress);
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
             computeFilteredAndSortedRows();
             lastStart = -1;
@@ -23370,10 +23370,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             options.onRedraw();
           }
         },
-        async jumpTail() {
+        async jumpTail(onProgress) {
           if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
           vsFetchSeq++;
-          await vs.jumpToTail();
+          await vs.jumpToTail(onProgress);
           if (viewMode === 'table') {
             refreshVirtualWindow();
             const curInfo = vs.getLineCountInfo();
@@ -31464,7 +31464,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return { targetLocalIdx: localIdx, actualLine: targetLine };
     };
 
-    const jumpToTail = async () => {
+    const jumpToTail = async (onProgress) => {
+      let iter = 0;
+      while (session.scannedByte < file.size) {
+        const nextEnd = Math.min(file.size, session.scannedByte + VIRTUAL_SCAN_BYTES);
+        const buf = await file.slice(session.scannedByte, nextEnd).arrayBuffer();
+        recordSequentialScan(session.scannedByte, new Uint8Array(buf));
+        iter++;
+        if (onProgress) onProgress(session.scannedByte, file.size);
+        if (iter % 2 === 0) await new Promise(res => setTimeout(res, 0));
+      }
       const c2 = await readAlignedBackward(file.size, VIRTUAL_CHUNK_BYTES);
       if (!c2) return;
       const chunks = [c2];
@@ -31574,7 +31583,19 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     tailBtn.type = 'button';
     tailBtn.className = 'diff-tool-btn';
     tailBtn.textContent = '⏭ 末尾へ';
-    tailBtn.onclick = () => options.onJumpTail && options.onJumpTail();
+    tailBtn.onclick = async () => {
+      if (!options.onJumpTail) return;
+      tailBtn.disabled = true;
+      try {
+        await options.onJumpTail((done, total) => {
+          const pct = total > 0 ? Math.min(99, Math.round((done / total) * 100)) : 0;
+          statusSpan.textContent = `計算中… ${pct}%`;
+        });
+      } finally {
+        statusSpan.textContent = '';
+        tailBtn.disabled = false;
+      }
+    };
 
     actions.append(headBtn, jumpForm, tailBtn, statusSpan);
     banner.append(msg, actions);
@@ -31745,10 +31766,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         body.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
         renderVisible();
       },
-      onJumpTail: async () => {
+      onJumpTail: async (onProgress) => {
         if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
         fetchSeq++;
-        await session.jumpToTail();
+        await session.jumpToTail(onProgress);
         rebuildParsed();
         const curInfo = session.getLineCountInfo();
         const vh = body.clientHeight > 80 ? body.clientHeight : 500;
@@ -31942,7 +31963,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         isExactPos: st.startLineExact,
         onJumpHead: async () => { if (navRef) await navRef.jumpHead(); },
         onJumpLine: async (lineNum, onProgress) => { if (navRef) await navRef.jumpLine(lineNum, onProgress); },
-        onJumpTail: async () => { if (navRef) await navRef.jumpTail(); }
+        onJumpTail: async (onProgress) => { if (navRef) await navRef.jumpTail(onProgress); }
       });
       renderJsonView(session.getLoadedText(), true, {
         filePath,
@@ -32053,10 +32074,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           wrapEl.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
           renderVisible();
         },
-        onJumpTail: async () => {
+        onJumpTail: async (onProgress) => {
           if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
           fetchSeq++;
-          await session.jumpToTail();
+          await session.jumpToTail(onProgress);
           const curInfo = session.getLineCountInfo();
           const vh = wrapEl.clientHeight > 80 ? wrapEl.clientHeight : 500;
           wrapEl.scrollTop = calcVirtualJumpScrollTop(curInfo.count, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);

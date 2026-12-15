@@ -198,7 +198,7 @@
         isExactPos: st.startLineExact,
         onJumpHead: async () => { if (navRef) await navRef.jumpHead(); },
         onJumpLine: async (lineNum, onProgress) => { if (navRef) await navRef.jumpLine(lineNum, onProgress); },
-        onJumpTail: async () => { if (navRef) await navRef.jumpTail(); }
+        onJumpTail: async (onProgress) => { if (navRef) await navRef.jumpTail(onProgress); }
       });
 
       const tableApi = drawCsvTable(null, {
@@ -802,10 +802,10 @@
             syncCsvVirtualBanner();
             renderVisibleRows();
           },
-          async jumpTail() {
+          async jumpTail(onProgress) {
             if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
             vsFetchSeq++;
-            await vs.jumpToTail();
+            await vs.jumpToTail(onProgress);
             if (tableOptions.parseCurrentWindow) tableOptions.parseCurrentWindow();
             computeFilteredAndSortedRows();
             lastStart = -1;
@@ -1910,10 +1910,10 @@
             options.onRedraw();
           }
         },
-        async jumpTail() {
+        async jumpTail(onProgress) {
           if (vsSeekTimer) { clearTimeout(vsSeekTimer); vsSeekTimer = null; }
           vsFetchSeq++;
-          await vs.jumpToTail();
+          await vs.jumpToTail(onProgress);
           if (viewMode === 'table') {
             refreshVirtualWindow();
             const curInfo = vs.getLineCountInfo();
@@ -10004,7 +10004,16 @@
       return { targetLocalIdx: localIdx, actualLine: targetLine };
     };
 
-    const jumpToTail = async () => {
+    const jumpToTail = async (onProgress) => {
+      let iter = 0;
+      while (session.scannedByte < file.size) {
+        const nextEnd = Math.min(file.size, session.scannedByte + VIRTUAL_SCAN_BYTES);
+        const buf = await file.slice(session.scannedByte, nextEnd).arrayBuffer();
+        recordSequentialScan(session.scannedByte, new Uint8Array(buf));
+        iter++;
+        if (onProgress) onProgress(session.scannedByte, file.size);
+        if (iter % 2 === 0) await new Promise(res => setTimeout(res, 0));
+      }
       const c2 = await readAlignedBackward(file.size, VIRTUAL_CHUNK_BYTES);
       if (!c2) return;
       const chunks = [c2];
@@ -10114,7 +10123,19 @@
     tailBtn.type = 'button';
     tailBtn.className = 'diff-tool-btn';
     tailBtn.textContent = '⏭ 末尾へ';
-    tailBtn.onclick = () => options.onJumpTail && options.onJumpTail();
+    tailBtn.onclick = async () => {
+      if (!options.onJumpTail) return;
+      tailBtn.disabled = true;
+      try {
+        await options.onJumpTail((done, total) => {
+          const pct = total > 0 ? Math.min(99, Math.round((done / total) * 100)) : 0;
+          statusSpan.textContent = `計算中… ${pct}%`;
+        });
+      } finally {
+        statusSpan.textContent = '';
+        tailBtn.disabled = false;
+      }
+    };
 
     actions.append(headBtn, jumpForm, tailBtn, statusSpan);
     banner.append(msg, actions);
@@ -10285,10 +10306,10 @@
         body.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
         renderVisible();
       },
-      onJumpTail: async () => {
+      onJumpTail: async (onProgress) => {
         if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
         fetchSeq++;
-        await session.jumpToTail();
+        await session.jumpToTail(onProgress);
         rebuildParsed();
         const curInfo = session.getLineCountInfo();
         const vh = body.clientHeight > 80 ? body.clientHeight : 500;
@@ -10482,7 +10503,7 @@
         isExactPos: st.startLineExact,
         onJumpHead: async () => { if (navRef) await navRef.jumpHead(); },
         onJumpLine: async (lineNum, onProgress) => { if (navRef) await navRef.jumpLine(lineNum, onProgress); },
-        onJumpTail: async () => { if (navRef) await navRef.jumpTail(); }
+        onJumpTail: async (onProgress) => { if (navRef) await navRef.jumpTail(onProgress); }
       });
       renderJsonView(session.getLoadedText(), true, {
         filePath,
@@ -10593,10 +10614,10 @@
           wrapEl.scrollTop = calcVirtualJumpScrollTop(res.actualLine - 1, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
           renderVisible();
         },
-        onJumpTail: async () => {
+        onJumpTail: async (onProgress) => {
           if (seekTimer) { clearTimeout(seekTimer); seekTimer = null; }
           fetchSeq++;
-          await session.jumpToTail();
+          await session.jumpToTail(onProgress);
           const curInfo = session.getLineCountInfo();
           const vh = wrapEl.clientHeight > 80 ? wrapEl.clientHeight : 500;
           wrapEl.scrollTop = calcVirtualJumpScrollTop(curInfo.count, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
