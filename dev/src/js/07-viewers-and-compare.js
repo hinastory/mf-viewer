@@ -606,7 +606,8 @@
               computeFilteredAndSortedRows();
               syncCsvVirtualBanner();
             }
-            const totalRows = Math.max(1, getTotalRowCount());
+            const rawInfo = vs.getLineCountInfo();
+            const totalRows = Math.max(1, state.csvHasHeader ? rawInfo.count - 1 : rawInfo.count);
             wrap.scrollTop = calcVirtualJumpScrollTop(match.rowIdx, viewH, totalRows, ROW_H, MAX_VIRTUAL_H);
           }
           lastStart = -1;
