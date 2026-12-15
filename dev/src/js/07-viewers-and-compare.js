@@ -538,36 +538,123 @@
       }
     };
 
-    state.csvFindApi = {
-      findMatches(q, caseSensitive) {
-        const matches = [];
-        const needle = caseSensitive ? q : q.toLowerCase();
-        for (let r = 0; r < rows.length; r++) {
-          const row = rows[r];
-          for (let c = 0; c < currentCsvData.headers.length; c++) {
-            const cell = String(row[c] ?? '');
-            const hay = caseSensitive ? cell : cell.toLowerCase();
-            if (hay.includes(needle)) matches.push({ rowIdx: r, colIdx: c });
+    if (vs && !tableOptions.isRightPane) {
+      state.csvFindApi = null;
+      state.virtualFindApi = {
+        async findMatches(q, caseSensitive, opts = {}) {
+          const needle = caseSensitive ? q : q.toLowerCase();
+          if (hasFullSearch()) {
+            const matches = [];
+            let truncated = false;
+            for (let pos = 0; pos < rows.length; pos++) {
+              const item = rows[pos];
+              const rArr = item.row || [];
+              const rIdx = item.origRowNum - 1;
+              for (let c = 0; c < currentCsvData.headers.length; c++) {
+                const cell = String(rArr[c] ?? '');
+                const hay = caseSensitive ? cell : cell.toLowerCase();
+                if (hay.includes(needle)) {
+                  matches.push({ rowIdx: rIdx, colIdx: c, localPos: pos });
+                  if (matches.length >= 5000) { truncated = true; break; }
+                }
+              }
+              if (truncated) break;
+            }
+            return { matches, truncated };
           }
+          const delim = tableOptions.isTsv ? '\t' : '';
+          const colCount = currentCsvData.headers.length;
+          return await vs.searchLines({
+            query: q,
+            rawPreFilter: true,
+            expandArrays: true,
+            maxResults: 5000,
+            skipFirstLine: state.csvHasHeader,
+            signal: opts.signal,
+            onProgress: opts.onProgress,
+            lineMatcher: (lineText, physLineNo) => {
+              const p = Papa.parse(lineText, { delimiter: delim, skipEmptyLines: false });
+              const cells = (p.data && p.data[0]) ? p.data[0] : [];
+              const rIdx = state.csvHasHeader ? (physLineNo - 2) : (physLineNo - 1);
+              const hits = [];
+              const limit = Math.max(colCount, cells.length);
+              for (let c = 0; c < limit; c++) {
+                const cell = String(cells[c] ?? '');
+                const hay = caseSensitive ? cell : cell.toLowerCase();
+                if (hay.includes(needle)) hits.push({ rowIdx: rIdx, colIdx: c });
+              }
+              return hits.length ? hits : null;
+            }
+          });
+        },
+        async jumpToMatch(match) {
+          if (!match) return;
+          const viewH = wrap.clientHeight > 80 ? wrap.clientHeight : 500;
+          if (hasFullSearch()) {
+            let pos = (match.localPos !== undefined && rows[match.localPos] && (rows[match.localPos].origRowNum - 1) === match.rowIdx)
+              ? match.localPos
+              : rows.findIndex(r => (r.origRowNum - 1) === match.rowIdx);
+            if (pos < 0) pos = 0;
+            wrap.scrollTop = Math.max(0, pos * ROW_H - viewH / 2 + ROW_H / 2);
+          } else {
+            const winStart = getWinStartIdx();
+            const winEnd = winStart + rows.length - 1;
+            if (match.rowIdx < winStart || match.rowIdx > winEnd) {
+              const targetLine = state.csvHasHeader ? (match.rowIdx + 2) : (match.rowIdx + 1);
+              await vs.jumpToLine(targetLine);
+              tableOptions.parseCurrentWindow();
+              computeFilteredAndSortedRows();
+              syncCsvVirtualBanner();
+            }
+            const totalRows = Math.max(1, getTotalRowCount());
+            wrap.scrollTop = calcVirtualJumpScrollTop(match.rowIdx, viewH, totalRows, ROW_H, MAX_VIRTUAL_H);
+          }
+          lastStart = -1;
+          lastEnd = -1;
+          renderVisibleRows();
+          requestAnimationFrame(() => {
+            const curTd = tbody.querySelector('td.csv-find-current');
+            if (curTd) curTd.scrollIntoView({ block: 'nearest', inline: 'center' });
+          });
+        },
+        redraw() {
+          lastStart = -1;
+          lastEnd = -1;
+          renderVisibleRows();
         }
-        return matches;
-      },
-      jumpToMatch(match) {
-        if (!match) return;
-        const viewH = wrap.clientHeight > 80 ? wrap.clientHeight : 500;
-        wrap.scrollTop = Math.max(0, match.rowIdx * ROW_H - viewH / 2 + ROW_H / 2);
-        lastStart = -1;
-        renderVisibleRows();
-        requestAnimationFrame(() => {
-          const curTd = tbody.querySelector('td.csv-find-current');
-          if (curTd) curTd.scrollIntoView({ block: 'nearest', inline: 'center' });
-        });
-      },
-      redraw() {
-        lastStart = -1;
-        renderVisibleRows();
-      }
-    };
+      };
+    } else if (!tableOptions.isRightPane) {
+      state.csvFindApi = {
+        findMatches(q, caseSensitive) {
+          const matches = [];
+          const needle = caseSensitive ? q : q.toLowerCase();
+          for (let r = 0; r < rows.length; r++) {
+            const row = rows[r];
+            for (let c = 0; c < currentCsvData.headers.length; c++) {
+              const cell = String(row[c] ?? '');
+              const hay = caseSensitive ? cell : cell.toLowerCase();
+              if (hay.includes(needle)) matches.push({ rowIdx: r, colIdx: c });
+            }
+          }
+          return matches;
+        },
+        jumpToMatch(match) {
+          if (!match) return;
+          const viewH = wrap.clientHeight > 80 ? wrap.clientHeight : 500;
+          wrap.scrollTop = Math.max(0, match.rowIdx * ROW_H - viewH / 2 + ROW_H / 2);
+          lastStart = -1;
+          renderVisibleRows();
+          requestAnimationFrame(() => {
+            const curTd = tbody.querySelector('td.csv-find-current');
+            if (curTd) curTd.scrollIntoView({ block: 'nearest', inline: 'center' });
+          });
+        },
+        redraw() {
+          lastStart = -1;
+          renderVisibleRows();
+        }
+      };
+    }
 
     function refreshBodyOnly() {
       computeFilteredAndSortedRows();
@@ -1411,15 +1498,19 @@
       return isPlainObject(item) && Object.prototype.hasOwnProperty.call(item, col.key) ? item[col.key] : undefined;
     }
 
-    function buildJsonTableRowHtml(entry, rowPos, rawQ) {
+    function buildJsonTableRowHtml(entry, rowPos, rawQ, activeFind = null) {
       const { item, origIdx } = entry;
       const dispNum = isJsonl ? (origIdx + 1) : origIdx;
       const idxText = String(dispNum);
-      const idxHtml = rawQ ? highlightPlainTextToHtml(idxText, rawQ) : escapeHtml(idxText);
+      const hasDocFind = !!(state.findEnabled && state.findQuery);
+      const isRnCur = !!(activeFind && activeFind.origIdx === origIdx && activeFind.colKey === '__rn__');
+      const idxHtml = hasDocFind
+        ? highlightFindMatchHtml(idxText, state.findQuery, state.findCase, isRnCur)
+        : (rawQ ? highlightPlainTextToHtml(idxText, rawQ) : escapeHtml(idxText));
       const rnTitle = isJsonl
         ? `行番号: ${dispNum}&#10;ダブルクリックで行の詳細を表示`
         : `元のインデックス: $[${origIdx}]&#10;ダブルクリックで行の詳細を表示`;
-      const cells = [`<td class="csv-rn" title="${rnTitle}">${idxHtml}</td>`];
+      const cells = [`<td class="csv-rn${isRnCur ? ' csv-find-current' : ''}" title="${rnTitle}">${idxHtml}</td>`];
       for (const col of tableColumns) {
         const val = getRowCellValue(item, col);
         if (val === undefined) {
@@ -1427,7 +1518,10 @@
           continue;
         }
         const rawText = formatTableCellSearchText(val);
-        const hlText = rawQ ? highlightPlainTextToHtml(rawText, rawQ) : escapeHtml(rawText);
+        const isCur = !!(activeFind && activeFind.origIdx === origIdx && activeFind.colKey === col.key);
+        const hlText = hasDocFind
+          ? highlightFindMatchHtml(rawText, state.findQuery, state.findCase, isCur)
+          : (rawQ ? highlightPlainTextToHtml(rawText, rawQ) : escapeHtml(rawText));
         let cls = '';
         if (val === null) {
           cls = 'json-null';
@@ -1440,6 +1534,7 @@
         } else {
           cls = 'json-table-obj';
         }
+        if (isCur) cls = `${cls} csv-find-current`.trim();
         const titleText = (typeof val === 'object' && val !== null)
           ? (rawText.length > 200 ? `${rawText.slice(0, 200)}…` : rawText)
           : rawText;
@@ -1506,12 +1601,13 @@
         lastTableStart = drawStart;
         lastTableEnd = drawEnd;
 
+        const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
         const parts = [];
         parts.push(`<tr class="csv-vspacer is-top"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
         if (drawStart <= drawEnd && winLen > 0) {
           for (let g = drawStart; g <= drawEnd; g++) {
             const localIdx = g - winStartIdx;
-            parts.push(buildJsonTableRowHtml(tableFilteredRows[localIdx], localIdx, rawQ));
+            parts.push(buildJsonTableRowHtml(tableFilteredRows[localIdx], localIdx, rawQ, activeFind));
           }
         }
         parts.push(`<tr class="csv-vspacer is-bot"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
@@ -1543,10 +1639,11 @@
 
       const topPad = startIdx * TABLE_ROW_H;
       const bottomPad = Math.max(0, (total - endIdx) * TABLE_ROW_H);
+      const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
       const parts = [];
       if (topPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${topPad}px;"></div></td></tr>`);
       for (let r = startIdx; r < endIdx; r++) {
-        parts.push(buildJsonTableRowHtml(tableFilteredRows[r], r, rawQ));
+        parts.push(buildJsonTableRowHtml(tableFilteredRows[r], r, rawQ, activeFind));
       }
       if (bottomPad > 0) parts.push(`<tr class="csv-vspacer"><td colspan="${colSpan}"><div style="height:${bottomPad}px;"></div></td></tr>`);
       tableTbody.innerHTML = parts.join('');
@@ -2330,6 +2427,203 @@
           }
         }
       };
+      if (!options.isRightPane) {
+        const clearTreeDocFindMarks = () => {
+          treeBody.querySelectorAll('mark.find-hl').forEach(m => {
+            const p = m.parentNode;
+            if (p) {
+              m.replaceWith(document.createTextNode(m.textContent));
+              try { p.normalize(); } catch (_) {}
+            }
+          });
+        };
+        const applyTreeDocFindMarks = (focusOrigIdx = null) => {
+          clearTreeDocFindMarks();
+          if (!state.findEnabled || !state.findQuery) return;
+          const flags = state.findCase ? 'g' : 'gi';
+          const re = new RegExp(state.findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+          const childrenWrap = rootNode ? rootNode.querySelector(':scope > .json-children') : null;
+          const walker = document.createTreeWalker(treeBody, NodeFilter.SHOW_TEXT, {
+            acceptNode(node) {
+              if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
+              const p = node.parentElement;
+              if (!p || p.closest('button, input, textarea')) return NodeFilter.FILTER_REJECT;
+              return NodeFilter.FILTER_ACCEPT;
+            }
+          });
+          const textNodes = [];
+          let n;
+          while ((n = walker.nextNode()) !== null) textNodes.push(n);
+          for (const tNode of textNodes) {
+            const str = tNode.nodeValue;
+            re.lastIndex = 0;
+            if (!re.test(str)) continue;
+            re.lastIndex = 0;
+            const frag = document.createDocumentFragment();
+            let last = 0;
+            let m;
+            while ((m = re.exec(str)) !== null) {
+              if (m.index > last) frag.appendChild(document.createTextNode(str.slice(last, m.index)));
+              const mk = document.createElement('mark');
+              mk.className = 'find-hl';
+              mk.textContent = m[0];
+              frag.appendChild(mk);
+              last = m.index + m[0].length;
+              if (!m[0].length) break;
+            }
+            if (last < str.length) frag.appendChild(document.createTextNode(str.slice(last)));
+            tNode.parentNode.replaceChild(frag, tNode);
+          }
+          if (focusOrigIdx !== null && childrenWrap) {
+            const localIdx = fullJsonSearch
+              ? fullJsonSearch.items.findIndex(x => x.origIdx === focusOrigIdx)
+              : Math.max(0, focusOrigIdx - (vs.state.startLine - 1));
+            const targetNode = childrenWrap.children[localIdx];
+            if (targetNode) {
+              const firstMark = targetNode.querySelector('mark.find-hl');
+              if (firstMark) {
+                firstMark.classList.add('current');
+                firstMark.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+              } else {
+                targetNode.scrollIntoView({ block: 'center', inline: 'nearest' });
+              }
+            }
+          }
+        };
+        state.virtualFindApi = {
+          async findMatches(q, caseSensitive, opts = {}) {
+            const needle = caseSensitive ? q : q.toLowerCase();
+            if (fullJsonSearch && fullJsonSearch.items) {
+              const matches = [];
+              let truncated = false;
+              for (let pos = 0; pos < fullJsonSearch.items.length; pos++) {
+                const { item, origIdx } = fullJsonSearch.items[pos];
+                const dispStr = String(isJsonl ? (origIdx + 1) : origIdx);
+                let rowHit = false;
+                if ((caseSensitive ? dispStr : dispStr.toLowerCase()).includes(needle)) {
+                  matches.push({ origIdx, colKey: '__rn__', localPos: pos });
+                  rowHit = true;
+                  if (matches.length >= 5000) { truncated = true; break; }
+                }
+                for (const col of tableColumns) {
+                  const val = getRowCellValue(item, col);
+                  if (val === undefined) continue;
+                  const txt = formatTableCellSearchText(val);
+                  if ((caseSensitive ? txt : txt.toLowerCase()).includes(needle)) {
+                    matches.push({ origIdx, colKey: col.key, localPos: pos });
+                    rowHit = true;
+                    if (matches.length >= 5000) { truncated = true; break; }
+                  }
+                }
+                if (truncated) break;
+                if (!rowHit) {
+                  const raw = JSON.stringify(item);
+                  if ((caseSensitive ? raw : raw.toLowerCase()).includes(needle)) {
+                    matches.push({ origIdx, colKey: null, localPos: pos });
+                    if (matches.length >= 5000) { truncated = true; break; }
+                  }
+                }
+              }
+              return { matches, truncated };
+            }
+            return await vs.searchLines({
+              query: q,
+              rawPreFilter: true,
+              expandArrays: true,
+              maxResults: 5000,
+              signal: opts.signal,
+              onProgress: opts.onProgress,
+              lineMatcher: (lineText, physLineNo) => {
+                const t = lineText.trim();
+                if (!t) return null;
+                const origIdx = physLineNo - 1;
+                const hits = [];
+                if (String(physLineNo).includes(needle)) {
+                  hits.push({ origIdx, colKey: '__rn__' });
+                }
+                let obj;
+                try { obj = JSON.parse(t); } catch (e) { obj = { _parseError: e.message, _raw: t }; }
+                for (const col of tableColumns) {
+                  const val = getRowCellValue(obj, col);
+                  if (val === undefined) continue;
+                  const txt = formatTableCellSearchText(val);
+                  if ((caseSensitive ? txt : txt.toLowerCase()).includes(needle)) {
+                    hits.push({ origIdx, colKey: col.key });
+                  }
+                }
+                if (!hits.length) {
+                  const lineHay = caseSensitive ? t : t.toLowerCase();
+                  if (lineHay.includes(needle)) hits.push({ origIdx, colKey: null });
+                }
+                return hits.length ? hits : null;
+              }
+            });
+          },
+          async jumpToMatch(match) {
+            if (!match) return;
+            if (viewMode === 'table') {
+              const viewH = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
+              if (fullJsonSearch) {
+                let pos = (match.localPos !== undefined && tableFilteredRows[match.localPos]?.origIdx === match.origIdx)
+                  ? match.localPos
+                  : tableFilteredRows.findIndex(r => r.origIdx === match.origIdx);
+                if (pos < 0) pos = 0;
+                tableWrap.scrollTop = Math.max(0, pos * TABLE_ROW_H - viewH / 2 + TABLE_ROW_H / 2);
+              } else {
+                const winStart = vs.state.startLine - 1;
+                const winEnd = winStart + winData.length - 1;
+                if (match.origIdx < winStart || match.origIdx > winEnd) {
+                  await vs.jumpToLine(match.origIdx + 1);
+                  tableSortCol = null;
+                  refreshVirtualWindow();
+                }
+                const curInfo = vs.getLineCountInfo();
+                const total = Math.max(1, curInfo.count);
+                tableWrap.scrollTop = calcVirtualJumpScrollTop(match.origIdx, viewH, total, TABLE_ROW_H, MAX_VIRTUAL_H);
+              }
+              lastTableStart = -1;
+              lastTableEnd = -1;
+              renderVisibleTableRows();
+              requestAnimationFrame(() => {
+                const curTd = tableTbody.querySelector('td.csv-find-current');
+                if (curTd) curTd.scrollIntoView({ block: 'nearest', inline: 'center' });
+              });
+            } else {
+              if (!fullJsonSearch) {
+                const winStart = vs.state.startLine - 1;
+                const winEnd = winStart + winData.length - 1;
+                if (match.origIdx < winStart || match.origIdx > winEnd) {
+                  await vs.jumpToLine(match.origIdx + 1);
+                  refreshVirtualWindow();
+                  rebuildTreeFromWindow(true);
+                }
+              }
+              const localIdx = fullJsonSearch
+                ? fullJsonSearch.items.findIndex(x => x.origIdx === match.origIdx)
+                : Math.max(0, match.origIdx - (vs.state.startLine - 1));
+              if (localIdx >= 0 && rootNode && typeof rootNode._ensureCount === 'function') {
+                rootNode._ensureCount(localIdx + 1);
+                const childrenWrap = rootNode.querySelector(':scope > .json-children');
+                const targetNode = childrenWrap ? childrenWrap.children[localIdx] : null;
+                if (targetNode) {
+                  if (typeof targetNode._ensureChildren === 'function') targetNode._ensureChildren(true);
+                  if (typeof targetNode._setCollapsed === 'function') targetNode._setCollapsed(false);
+                }
+              }
+              applyTreeDocFindMarks(match.origIdx);
+            }
+          },
+          redraw() {
+            if (viewMode === 'table') {
+              lastTableStart = -1;
+              lastTableEnd = -1;
+              renderVisibleTableRows();
+            } else {
+              applyTreeDocFindMarks(null);
+            }
+          }
+        };
+      }
     }
     if (isJsonl && canTable) {
       setJsonViewMode('table');
@@ -10529,10 +10823,18 @@
           if (rawPreFilter && needle && !lineText.toLowerCase().includes(needle)) continue;
           const hit = lineMatcher ? lineMatcher(lineText, curLineNo) : lineText;
           if (hit !== null && hit !== false && hit !== undefined) {
-            matches.push(hit);
-            if (matches.length >= maxResults) {
-              truncated = true;
-              break;
+            if (opts.expandArrays && Array.isArray(hit)) {
+              for (let h = 0; h < hit.length; h++) {
+                matches.push(hit[h]);
+                if (matches.length >= maxResults) { truncated = true; break; }
+              }
+              if (truncated) break;
+            } else {
+              matches.push(hit);
+              if (matches.length >= maxResults) {
+                truncated = true;
+                break;
+              }
             }
           }
         }
@@ -10948,12 +11250,19 @@
           tbody.innerHTML = '<tr><td colspan="3" style="padding:20px;text-align:center;color:var(--text-muted);">条件一致するログ行はありません。</td></tr>';
           return;
         }
+        const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
+        const hasDocFind = !!(state.findEnabled && state.findQuery);
         tbody.innerHTML = filtered.map((ent, idx) => {
           const lvlCls = `is-${ent.level}`;
           const badge = `<span class="log-lvl-badge ${lvlCls}">${levelBadgeLabel[ent.level] || '---'}</span>`;
-          const msgHtml = ent.tsLen > 0
-            ? `<span class="log-ts">${highlightMatchHtml(ent.raw.slice(0, ent.tsLen), q)}</span>${highlightMatchHtml(ent.raw.slice(ent.tsLen), q)}`
-            : (highlightMatchHtml(ent.raw, q) || ' ');
+          const isCur = !!(activeFind && activeFind.lineNo === ent.lineNo);
+          const msgHtml = hasDocFind
+            ? (ent.tsLen > 0
+                ? `<span class="log-ts">${highlightFindMatchHtml(ent.raw.slice(0, ent.tsLen), state.findQuery, state.findCase, isCur)}</span>${highlightFindMatchHtml(ent.raw.slice(ent.tsLen), state.findQuery, state.findCase, isCur)}`
+                : (highlightFindMatchHtml(ent.raw, state.findQuery, state.findCase, isCur) || ' '))
+            : (ent.tsLen > 0
+                ? `<span class="log-ts">${highlightMatchHtml(ent.raw.slice(0, ent.tsLen), q)}</span>${highlightMatchHtml(ent.raw.slice(ent.tsLen), q)}`
+                : (highlightMatchHtml(ent.raw, q) || ' '));
           return `<tr class="log-row ${lvlCls}" data-line="${ent.lineNo}" data-filtered-idx="${idx}"><td class="log-ln">${ent.lineNo}</td><td class="log-lvl-cell">${badge}</td><td class="log-msg">${msgHtml}</td></tr>`;
         }).join('');
         return;
@@ -10997,15 +11306,22 @@
 
       const parts = [];
       parts.push(`<tr class="log-vspacer is-top"><td colspan="3" style="height:${topH}px"></td></tr>`);
+      const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
+      const hasDocFind = !!(state.findEnabled && state.findQuery);
       if (drawStart <= drawEnd && winLen > 0) {
         for (let g = drawStart; g <= drawEnd; g++) {
           const ent = parsed.entries[g - winStartIdx];
           if (!ent) continue;
           const lvlCls = `is-${ent.level}`;
           const badge = `<span class="log-lvl-badge ${lvlCls}">${levelBadgeLabel[ent.level] || '---'}</span>`;
-          const msgHtml = ent.tsLen > 0
-            ? `<span class="log-ts">${escapeHtml(ent.raw.slice(0, ent.tsLen))}</span>${escapeHtml(ent.raw.slice(ent.tsLen))}`
-            : (escapeHtml(ent.raw) || ' ');
+          const isCur = !!(activeFind && activeFind.lineNo === ent.lineNo);
+          const msgHtml = hasDocFind
+            ? (ent.tsLen > 0
+                ? `<span class="log-ts">${highlightFindMatchHtml(ent.raw.slice(0, ent.tsLen), state.findQuery, state.findCase, isCur)}</span>${highlightFindMatchHtml(ent.raw.slice(ent.tsLen), state.findQuery, state.findCase, isCur)}`
+                : (highlightFindMatchHtml(ent.raw, state.findQuery, state.findCase, isCur) || ' '))
+            : (ent.tsLen > 0
+                ? `<span class="log-ts">${escapeHtml(ent.raw.slice(0, ent.tsLen))}</span>${escapeHtml(ent.raw.slice(ent.tsLen))}`
+                : (escapeHtml(ent.raw) || ' '));
           parts.push(`<tr class="log-row ${lvlCls}" data-line="${ent.lineNo}" data-local-idx="${g - winStartIdx}"><td class="log-ln">${ent.lineNo}</td><td class="log-lvl-cell">${badge}</td><td class="log-msg">${msgHtml}</td></tr>`);
         }
       }
@@ -11063,6 +11379,62 @@
     searchRunBtn.addEventListener('click', () => runFullLogSearch());
     searchClearBtn.addEventListener('click', () => clearFullLogSearch());
 
+    if (!options.isRightPane) {
+      state.virtualFindApi = {
+        async findMatches(q, caseSensitive, opts = {}) {
+          const needle = caseSensitive ? q : q.toLowerCase();
+          if (fullLogSearch && fullLogSearch.entries) {
+            const matches = [];
+            let truncated = false;
+            for (let idx = 0; idx < fullLogSearch.entries.length; idx++) {
+              const ent = fullLogSearch.entries[idx];
+              const hay = caseSensitive ? ent.raw : ent.raw.toLowerCase();
+              if (hay.includes(needle)) {
+                matches.push({ lineNo: ent.lineNo, localPos: idx });
+                if (matches.length >= 5000) { truncated = true; break; }
+              }
+            }
+            return { matches, truncated };
+          }
+          return await session.searchLines({
+            query: q,
+            rawPreFilter: true,
+            maxResults: 5000,
+            signal: opts.signal,
+            onProgress: opts.onProgress,
+            lineMatcher: (lineText, physLineNo) => {
+              const hay = caseSensitive ? lineText : lineText.toLowerCase();
+              return hay.includes(needle) ? { lineNo: physLineNo } : null;
+            }
+          });
+        },
+        async jumpToMatch(match) {
+          if (!match) return;
+          const vh = body.clientHeight > 80 ? body.clientHeight : 500;
+          if (fullLogSearch) {
+            const pos = (match.localPos !== undefined && filtered[match.localPos]?.lineNo === match.lineNo)
+              ? match.localPos
+              : filtered.findIndex(e => e.lineNo === match.lineNo);
+            if (pos >= 0) body.scrollTop = Math.max(0, pos * ROW_H - vh / 2 + ROW_H / 2);
+          } else {
+            if (match.lineNo < session.state.startLine || match.lineNo > session.state.endLine) {
+              await session.jumpToLine(match.lineNo);
+              rebuildParsed();
+            }
+            const curInfo = session.getLineCountInfo();
+            body.scrollTop = calcVirtualJumpScrollTop(match.lineNo - 1, vh, Math.max(1, curInfo.count), ROW_H, MAX_VIRTUAL_H);
+          }
+          renderVisible();
+          requestAnimationFrame(() => {
+            const curMark = tbody.querySelector('mark.find-hl.current');
+            if (curMark) curMark.scrollIntoView({ block: 'nearest', inline: 'center' });
+          });
+        },
+        redraw() {
+          renderVisible();
+        }
+      };
+    }
     rebuildParsed();
     renderVisible();
     container.append(toolbar, banner, body);
@@ -11290,16 +11662,24 @@
 
         const parts = [];
         parts.push(`<tr class="code-vspacer is-top"><td colspan="2" style="height:${topH}px"></td></tr>`);
+        const activeFind = (state.findEnabled && state.findQuery && state.findMatches[state.findIndex]) ? state.findMatches[state.findIndex] : null;
+        const hasDocFind = !!(state.findEnabled && state.findQuery);
         if (drawStart <= drawEnd && winLen > 0) {
           for (let g = drawStart; g <= drawEnd; g++) {
             const localIdx = g - winStartIdx;
             const lineVal = session.state.flatLines[localIdx] ?? '';
             const ln = session.state.startLine + localIdx;
+            const isCur = !!(activeFind && activeFind.lineNo === ln);
             if (lineVal.length > MAX_LINE_DISPLAY) {
-              const preview = escapeHtml(lineVal.slice(0, 2000));
+              const preview = hasDocFind
+                ? highlightFindMatchHtml(lineVal.slice(0, 2000), state.findQuery, state.findCase, isCur)
+                : escapeHtml(lineVal.slice(0, 2000));
               parts.push(`<tr><td class="ln">${ln}</td><td class="lc">${preview}… <button type="button" class="json-str-toggle code-long-line-btn" data-local-idx="${localIdx}">全文 (${lineVal.length.toLocaleString()}文字)</button></td></tr>`);
             } else {
-              parts.push(`<tr><td class="ln">${ln}</td><td class="lc">${escapeHtml(lineVal) || ' '}</td></tr>`);
+              const lineHtml = hasDocFind
+                ? (highlightFindMatchHtml(lineVal, state.findQuery, state.findCase, isCur) || ' ')
+                : (escapeHtml(lineVal) || ' ');
+              parts.push(`<tr><td class="ln">${ln}</td><td class="lc">${lineHtml}</td></tr>`);
             }
           }
         }
@@ -11326,6 +11706,41 @@
         });
       });
 
+      if (!options.isRightPane) {
+        state.virtualFindApi = {
+          async findMatches(q, caseSensitive, opts = {}) {
+            const needle = caseSensitive ? q : q.toLowerCase();
+            return await session.searchLines({
+              query: q,
+              rawPreFilter: true,
+              maxResults: 5000,
+              signal: opts.signal,
+              onProgress: opts.onProgress,
+              lineMatcher: (lineText, physLineNo) => {
+                const hay = caseSensitive ? lineText : lineText.toLowerCase();
+                return hay.includes(needle) ? { lineNo: physLineNo } : null;
+              }
+            });
+          },
+          async jumpToMatch(match) {
+            if (!match) return;
+            const vh = wrapEl.clientHeight > 80 ? wrapEl.clientHeight : 500;
+            if (match.lineNo < session.state.startLine || match.lineNo > session.state.endLine) {
+              await session.jumpToLine(match.lineNo);
+            }
+            const curInfo = session.getLineCountInfo();
+            wrapEl.scrollTop = calcVirtualJumpScrollTop(match.lineNo - 1, vh, Math.max(1, curInfo.count), ROW_H, MAX_VIRTUAL_H);
+            renderVisible();
+            requestAnimationFrame(() => {
+              const curMark = tbodyEl.querySelector('mark.find-hl.current');
+              if (curMark) curMark.scrollIntoView({ block: 'nearest', inline: 'center' });
+            });
+          },
+          redraw() {
+            renderVisible();
+          }
+        };
+      }
       renderVisible();
       restoreOrMountCompareRightPane();
     };

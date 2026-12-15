@@ -467,6 +467,25 @@
     return out;
   }
 
+  function highlightFindMatchHtml(raw, query, caseSensitive = false, isCurrent = false) {
+    const str = String(raw ?? '');
+    const q = String(query || '');
+    if (!q) return escapeHtml(str);
+    const flags = caseSensitive ? 'g' : 'gi';
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = re.exec(str)) !== null) {
+      if (m.index > last) out += escapeHtml(str.slice(last, m.index));
+      out += `<mark class="find-hl${isCurrent ? ' current' : ''}">${escapeHtml(m[0])}</mark>`;
+      last = m.index + m[0].length;
+      if (m[0].length === 0) break;
+    }
+    if (last < str.length) out += escapeHtml(str.slice(last));
+    return out;
+  }
+
   function resolveAssetUrl(rawUrl, baseFilePath) {
     if (!rawUrl || /^(https?:|data:|blob:)/i.test(rawUrl)) return rawUrl;
     const clean = decodeURIComponent(rawUrl.split('#')[0].split('?')[0]).replace(/\\/g, '/').normalize('NFC');
@@ -687,7 +706,8 @@
     if (!el.findCount) return;
     const total = state.findMatches.length;
     const cur = total > 0 && state.findIndex >= 0 ? state.findIndex + 1 : 0;
-    el.findCount.textContent = `${cur} / ${total}`;
+    const plus = state.virtualFindTruncated ? '+' : '';
+    el.findCount.textContent = `${cur.toLocaleString()} / ${total.toLocaleString()}${plus}`;
   }
 
   function clearFindHighlights() {
@@ -742,7 +762,18 @@
     return hits;
   }
 
-  function focusCurrentFindMatch() {
+  async function focusCurrentFindMatch() {
+    if (state.virtualFindApi) {
+      const match = state.findMatches[state.findIndex];
+      const expectedKey = `${state.findCase ? '1' : '0'}:${state.findQuery}`;
+      const expectedIdx = state.findIndex;
+      if (match) {
+        await state.virtualFindApi.jumpToMatch(match);
+        if (`${state.findCase ? '1' : '0'}:${state.findQuery}` !== expectedKey || state.findIndex !== expectedIdx) return;
+      }
+      updateFindCountDisplay();
+      return;
+    }
     if (state.csvFindApi) {
       const match = state.findMatches[state.findIndex];
       if (match) state.csvFindApi.jumpToMatch(match);
@@ -832,7 +863,52 @@
     updateFindCountDisplay();
   }
 
-  function runDocumentFind(keepIndex = false) {
+  async function runDocumentFind(keepIndex = false) {
+    if (state.virtualFindApi) {
+      if (state.virtualFindSignal) state.virtualFindSignal.aborted = true;
+      state.virtualFindSignal = null;
+      const mySeq = ++state.virtualFindSeq;
+      clearFindHighlights();
+      const q = state.findQuery;
+      if (!q) {
+        state.virtualFindLastKey = '';
+        state.virtualFindTruncated = false;
+        state.virtualFindApi.redraw();
+        return;
+      }
+      const curKey = `${state.findCase ? '1' : '0'}:${q}`;
+      const sig = { aborted: false };
+      state.virtualFindSignal = sig;
+      state.virtualFindTruncated = false;
+      if (el.findCount) el.findCount.textContent = '検索中… 0%';
+      try {
+        const res = await state.virtualFindApi.findMatches(q, state.findCase, {
+          signal: sig,
+          onProgress: (done, total, hitCount) => {
+            if (sig.aborted || mySeq !== state.virtualFindSeq || !el.findCount) return;
+            const pct = total > 0 ? Math.min(99, Math.round((done / total) * 100)) : 0;
+            el.findCount.textContent = `検索中… ${pct}% (${(hitCount || 0).toLocaleString()})`;
+          }
+        });
+        if (sig.aborted || mySeq !== state.virtualFindSeq) return;
+        state.virtualFindSignal = null;
+        state.virtualFindLastKey = curKey;
+        state.virtualFindTruncated = !!(res && res.truncated);
+        const matches = (res && res.matches) ? res.matches : [];
+        state.findMatches = matches;
+        if (matches.length) {
+          state.findIndex = keepIndex && state.findIndex >= 0 ? Math.min(state.findIndex, matches.length - 1) : 0;
+          await focusCurrentFindMatch();
+        } else {
+          state.virtualFindApi.redraw();
+          updateFindCountDisplay();
+        }
+      } catch (_) {
+        if (state.virtualFindSignal === sig) state.virtualFindSignal = null;
+        if (mySeq === state.virtualFindSeq) updateFindCountDisplay();
+      }
+      return;
+    }
     clearFindHighlights();
     const q = state.findQuery;
     if (!q) return;
@@ -940,6 +1016,19 @@
   }
 
   function stepDocumentFind(delta) {
+    if (state.virtualFindApi) {
+      if (!state.findQuery) return;
+      const curKey = `${state.findCase ? '1' : '0'}:${state.findQuery}`;
+      if (state.virtualFindLastKey !== curKey || (!state.findMatches.length && !(state.virtualFindSignal && !state.virtualFindSignal.aborted))) {
+        runDocumentFind(false);
+        return;
+      }
+      if (!state.findMatches.length) return;
+      const len = state.findMatches.length;
+      state.findIndex = (state.findIndex + delta + len) % len;
+      focusCurrentFindMatch();
+      return;
+    }
     if (!state.findMatches.length) {
       if (state.findQuery) runDocumentFind(false);
       return;
@@ -969,10 +1058,18 @@
 
   function clearFindInput() {
     if (!el.findInput) return;
+    if (state.virtualFindSignal) {
+      state.virtualFindSignal.aborted = true;
+      state.virtualFindSignal = null;
+    }
+    state.virtualFindSeq++;
+    state.virtualFindLastKey = '';
+    state.virtualFindTruncated = false;
     state.findQuery = '';
     el.findInput.value = '';
     clearFindHighlights();
-    if (state.csvFindApi) state.csvFindApi.redraw();
+    if (state.virtualFindApi) state.virtualFindApi.redraw();
+    else if (state.csvFindApi) state.csvFindApi.redraw();
   }
 
   if (el.findClearBtn) {
@@ -997,25 +1094,49 @@
   }
   if (el.findInput) {
     let findComposing = false;
+    const handleFindTyping = (val) => {
+      state.findQuery = val;
+      if (state.virtualFindApi) {
+        if (!val) {
+          clearFindInput();
+        } else if (state.virtualFindLastKey !== `${state.findCase ? '1' : '0'}:${val}`) {
+          if (state.virtualFindSignal) { state.virtualFindSignal.aborted = true; state.virtualFindSignal = null; }
+          state.virtualFindSeq++;
+          state.virtualFindTruncated = false;
+          clearFindHighlights();
+          state.virtualFindApi.redraw();
+        }
+        return;
+      }
+      runDocumentFind(false);
+    };
     el.findInput.addEventListener('compositionstart', () => { findComposing = true; });
     el.findInput.addEventListener('compositionend', (e) => {
       findComposing = false;
-      state.findQuery = e.target.value;
-      runDocumentFind(false);
+      handleFindTyping(e.target.value);
     });
     el.findInput.addEventListener('input', (e) => {
       if (findComposing || e.isComposing) return;
-      state.findQuery = e.target.value;
-      runDocumentFind(false);
+      handleFindTyping(e.target.value);
     });
     el.findInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !findComposing && !e.isComposing) {
         e.preventDefault();
         stepDocumentFind(e.shiftKey ? -1 : 1);
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        if (state.findQuery) clearFindInput();
-        else el.findInput.blur();
+        if (state.virtualFindSignal && !state.virtualFindSignal.aborted) {
+          state.virtualFindSignal.aborted = true;
+          state.virtualFindSignal = null;
+          state.virtualFindSeq++;
+          state.virtualFindTruncated = false;
+          clearFindHighlights();
+          if (state.virtualFindApi) state.virtualFindApi.redraw();
+        } else if (state.findQuery) {
+          clearFindInput();
+        } else {
+          el.findInput.blur();
+        }
       }
     });
   }
@@ -1378,6 +1499,14 @@
     if (state.vcsOpen && !isVirtual && !preserve) {
       renderVcsDock();
     }
+    if (state.virtualFindSignal) {
+      state.virtualFindSignal.aborted = true;
+      state.virtualFindSignal = null;
+    }
+    state.virtualFindSeq++;
+    state.virtualFindApi = null;
+    state.virtualFindLastKey = '';
+    state.virtualFindTruncated = false;
     state.csvFindApi = null;
     state.csvPrintApi = null;
     clearPrintMarpDeck();
