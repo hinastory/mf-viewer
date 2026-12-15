@@ -90,7 +90,7 @@
 
   function formatVcsDate(ts) {
     if (!ts) return '';
-    const d = new Date(ts * 1000);
+    const d = new Date(ts);
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
@@ -170,7 +170,7 @@
       return;
     }
     const name = path.split('/').pop() || path;
-    const virtualFile = new File([fileObj.bytes], name, { lastModified: (commit.timestamp || 0) * 1000 });
+    const virtualFile = new File([fileObj.bytes], name, { lastModified: commit.timestamp || 0 });
     await openFile(path, {
       virtualFile,
       preserveVcsMode: true,
