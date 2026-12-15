@@ -240,7 +240,7 @@ Markdown・Marp スライド・Mermaid 図・CSV / TSV・JSON / JSONL・設定�
 
 文書（Markdown）とスライド（Marp）の両方で、GFM に加えて以下の表現をそのまま使えます。
 
-* **Mermaid 図表の埋め込み**: ` ```mermaid ` のコードブロックで書いたフローチャート・シーケンス図・状態遷移図・マインドマップなどを、文書やスライド内に直接図解として描画します（実例は [6. 本格的なドキュメントの作成見本](#6-本格的なドキュメントの作成見本) や単体サンプル [03_architecture.mmd](./03_architecture.mmd) をご覧ください）。
+* **Mermaid 図表の埋め込み**: ` ```mermaid ` のコードブロックで書いたフローチャート・シーケンス図・状態遷移図・マインドマップなどを、文書やスライド内に直接図解として描画します（実例は [6. 本格的なドキュメントの作成見本](#6-本格的なドキュメントの作成見本) や単体サンプル [assets/sample.mmd](./assets/sample.mmd) をご覧ください）。
 * **数式の表示（LaTeX / MathJax）**: 文中の `$...$`（インライン数式）や `$$...$$`（ブロック数式）で書いた数式を綺麗に組版して表示します（表示例は [6.5 表・引用・チェックリスト・数式・コード・画像](#65-表引用チェックリスト数式コード画像) をご覧ください）。
   * 詳しい書き方（英語）: [Supported TeX/LaTeX commands（MathJax 公式）](https://docs.mathjax.org/en/v3.1/input/tex/macros/index.html) / [TeX and LaTeX Support（MathJax 公式）](https://docs.mathjax.org/en/v3.0/input/tex/index.html)
 * **図や画像のクリック拡大・サイズ指定**: 文書やスライド内の Mermaid 図や画像をクリックすると、その場で拡大縮小・ドラッグ移動ができるライトボックスが開きます。また、`![w:480px](./assets/sample_arch.png)` のように幅（`w:`）や高さ（`h:`）を指定して、貼り付けた画像の大きさを調整できます（表示例は [6.5 表・引用・チェックリスト・数式・コード・画像](#65-表引用チェックリスト数式コード画像) や画像単体サンプル [assets/sample_arch.png](./assets/sample_arch.png) をご覧ください）。
@@ -576,7 +576,7 @@ CommonMark では誤爆を防ぐため、強調区切り（Delimiter Run）に�
 
 * スライド資料の見本（Marp）: [02_slide.md](./02_slide.md)
 * ビジネス向け Marp スライド集（カスタムテーマ `organization-green` 使用、`organization-red` / `organization-metal` も利用可）: [01_企画提案書](./slides/01_企画提案書/01_企画提案書.md) / [02_四半期KPIレビュー](./slides/02_四半期KPIレビュー/02_四半期KPIレビュー.md) / [03_プロジェクト進捗報告](./slides/03_プロジェクト進捗報告/03_プロジェクト進捗報告.md) / [04_DX業務改善提案](./slides/04_DX業務改善提案/04_DX業務改善提案.md) / [05_社内勉強会](./slides/05_社内勉強会/05_社内勉強会.md)
-* 図表単体の見本（Mermaid）: [03_architecture.mmd](./03_architecture.mmd)
+* 図表単体の見本（Mermaid）: [assets/sample.mmd](./assets/sample.mmd)
 * 表データの見本（CSV / TSV）: [data/metrics.csv](./data/metrics.csv) / [data/sample.tsv](./data/sample.tsv)
 * 大容量表データの見本（数万行テスト）: [data/large_sample.csv](./data/large_sample.csv)
 * 構造化データの見本（JSON / 2,000行JSONL）: [data/schema.json](./data/schema.json) / [data/telemetry.jsonl](./data/telemetry.jsonl)
