@@ -342,8 +342,93 @@
     }
   }
 
+  let partialModalKeyHandler = null;
+
+  function closePartialFilesModal() {
+    const existing = document.querySelector('.fs-partial-modal-backdrop');
+    if (existing) existing.remove();
+    if (partialModalKeyHandler) {
+      window.removeEventListener('keydown', partialModalKeyHandler, true);
+      partialModalKeyHandler = null;
+    }
+  }
+
+  function openPartialFilesModal(partialFiles) {
+    if (!partialFiles || !partialFiles.length) return;
+    closePartialFilesModal();
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fs-partial-modal-backdrop';
+
+    const modal = document.createElement('div');
+    modal.className = 'fs-partial-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', '一部のみ検索したファイル一覧');
+
+    const hdr = document.createElement('div');
+    hdr.className = 'fs-partial-modal-hdr';
+    const title = document.createElement('span');
+    title.textContent = `⚠️ 一部のみ検索したファイル（スキャン上限超過: ${partialFiles.length} 件）`;
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'fs-partial-modal-close';
+    closeBtn.title = '閉じる (Esc)';
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', closePartialFilesModal);
+    hdr.append(title, closeBtn);
+
+    const note = document.createElement('div');
+    note.className = 'fs-partial-note';
+    note.textContent = '通常ファイルは先頭 4MB、Markdown/Marp は先頭 16MB まで検索しました。後半を含めて検索するにはファイルをクリックして開き、Ctrl/Cmd + F を使用してください。';
+
+    const list = document.createElement('div');
+    list.className = 'fs-partial-list';
+    for (const pf of partialFiles) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fs-partial-item';
+      btn.title = `${pf.path} を本体で開く`;
+      const hitBadge = pf.matchCount > 0 ? ` · ${pf.matchCount}${pf.truncated ? '+' : ''}件一致` : '';
+      btn.innerHTML = `<span class="fs-partial-path">📄 ${escapeHtml(pf.path)}</span><span class="fs-partial-meta">${formatScanMb(pf.scannedBytes)} / ${formatScanMb(pf.totalBytes)}${hitBadge}</span>`;
+      btn.addEventListener('click', async () => {
+        const rawQuery = el.folderSearchInput ? el.folderSearchInput.value : '';
+        const parsed = parseFolderSearchQuery(rawQuery);
+        const findTerm = parsed.allPositiveTerms[0] || rawQuery;
+        const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+        closePartialFilesModal();
+        closeFolderSearchModal();
+        await openFile(pf.path);
+        if (findTerm) {
+          state.findQuery = findTerm;
+          state.findCase = caseSensitive;
+          if (el.findInput) el.findInput.value = findTerm;
+          if (el.findCaseBtn) el.findCaseBtn.classList.toggle('active', caseSensitive);
+          if (!state.virtualFindApi) runDocumentFind(false);
+          else state.virtualFindApi.redraw();
+        }
+      });
+      list.appendChild(btn);
+    }
+
+    modal.append(hdr, note, list);
+    backdrop.appendChild(modal);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closePartialFilesModal();
+    });
+    partialModalKeyHandler = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closePartialFilesModal();
+      }
+    };
+    window.addEventListener('keydown', partialModalKeyHandler, true);
+    document.body.appendChild(backdrop);
+  }
+
   function closeFolderSearchModal() {
     if (!el.folderSearchModal) return;
+    closePartialFilesModal();
     stopFolderSearch();
     el.folderSearchModal.classList.remove('visible');
     clearFolderSearchPreviewStyle();
@@ -551,7 +636,7 @@
         return `<tr data-line="${ln}"${activeCls}><td class="ln">${ln}</td><td class="lc">${lineHtml || ' '}</td></tr>`;
       }).join('');
       el.folderSearchPreviewBody.innerHTML = `
-        <div class="fs-excerpt-banner">⚡ 大容量ファイル（${formatScanMb(info.file.size)}）のため ${excerpt.startLine.toLocaleString()}〜${excerpt.endLine.toLocaleString()} 行目のみ抜粋表示しています（全体閲覧は「メイン画面で開く」を使用）</div>
+        <div class="fs-excerpt-banner">⚡ 大容量ファイル（${formatScanMb(info.file.size)}）のため ${excerpt.startLine.toLocaleString()}〜${excerpt.endLine.toLocaleString()} 行目のみ抜粋表示しています（全体閲覧は「本体で開く」を使用）</div>
         <div class="code-viewer wrap">
           <div class="code-viewer-wrap">
             <table class="code-table"><tbody>${rowsHtml}</tbody></table>
@@ -829,7 +914,9 @@
       const empty = document.createElement('div');
       empty.className = 'fs-empty-hint';
       empty.style.padding = '18px 14px';
-      empty.textContent = 'スキャン範囲内で一致する結果は見つかりませんでした。';
+      empty.textContent = partialFiles.length
+        ? 'スキャン範囲内で一致する結果は見つかりませんでした。未スキャン範囲を含むファイルは右上の「⚠️ 一部のみ」リンクから確認できます。'
+        : 'スキャン範囲内で一致する結果は見つかりませんでした。';
       frag.appendChild(empty);
       resetFolderSearchPreview();
     }
@@ -882,46 +969,7 @@
       group.appendChild(matchesEl);
       frag.appendChild(group);
     }
-    if (partialFiles.length) {
-      const box = document.createElement('details');
-      box.className = 'fs-partial-box';
-      box.open = true;
-      const hdr = document.createElement('summary');
-      hdr.className = 'fs-partial-hdr';
-      hdr.textContent = `⚠️ 一部のみ検索したファイル（スキャン上限超過: ${partialFiles.length} 件）`;
-      const note = document.createElement('div');
-      note.className = 'fs-partial-note';
-      note.textContent = '通常ファイルは先頭 4MB、Markdown/Marp は先頭 16MB まで検索しました。後半を含めて検索するにはファイルをクリックして開き、Ctrl/Cmd + F を使用してください。';
-      const list = document.createElement('div');
-      list.className = 'fs-partial-list';
-      for (const pf of partialFiles) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'fs-partial-item';
-        btn.title = `${pf.path} をメイン画面で開く`;
-        const hitBadge = pf.matchCount > 0 ? ` · ${pf.matchCount}${pf.truncated ? '+' : ''}件一致` : '';
-        btn.innerHTML = `<span class="fs-partial-path">📄 ${escapeHtml(pf.path)}</span><span class="fs-partial-meta">${formatScanMb(pf.scannedBytes)} / ${formatScanMb(pf.totalBytes)}${hitBadge}</span>`;
-        btn.addEventListener('click', async () => {
-          const rawQuery = el.folderSearchInput ? el.folderSearchInput.value : '';
-          const parsed = parseFolderSearchQuery(rawQuery);
-          const findTerm = parsed.allPositiveTerms[0] || rawQuery;
-          const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
-          closeFolderSearchModal();
-          await openFile(pf.path);
-          if (findTerm) {
-            state.findQuery = findTerm;
-            state.findCase = caseSensitive;
-            if (el.findInput) el.findInput.value = findTerm;
-            if (el.findCaseBtn) el.findCaseBtn.classList.toggle('active', caseSensitive);
-            if (!state.virtualFindApi) runDocumentFind(false);
-            else state.virtualFindApi.redraw();
-          }
-        });
-        list.appendChild(btn);
-      }
-      box.append(hdr, note, list);
-      frag.appendChild(box);
-    }
+
     el.folderSearchResults.innerHTML = '';
     el.folderSearchResults.appendChild(frag);
   }
@@ -1098,8 +1146,16 @@
     if (el.folderSearchStatus) {
       const capSuffix = capped ? ' (上限到達)' : '';
       const ignoreSuffix = ignoredCount > 0 ? ` / .gitignore除外 ${ignoredCount}` : '';
-      const partialSuffix = partialFiles.length > 0 ? ` / 一部のみ ${partialFiles.length}` : '';
-      el.folderSearchStatus.textContent = `${foundFiles.length} ファイル・${totalMatches} 件一致 (対象 ${candidates.length} ファイル${ignoreSuffix}${partialSuffix})${capSuffix}`;
+      const basePrefix = `${foundFiles.length} ファイル・${totalMatches} 件一致 (対象 ${candidates.length} ファイル${ignoreSuffix}`;
+      if (partialFiles.length > 0) {
+        el.folderSearchStatus.innerHTML = `${escapeHtml(basePrefix)} / <button type="button" class="fs-status-partial-link" title="スキャン上限を超えたファイル一覧を表示">⚠️ 一部のみ ${partialFiles.length}</button>)${escapeHtml(capSuffix)}`;
+        const partialBtn = el.folderSearchStatus.querySelector('.fs-status-partial-link');
+        if (partialBtn) {
+          partialBtn.addEventListener('click', () => openPartialFilesModal(partialFiles));
+        }
+      } else {
+        el.folderSearchStatus.textContent = `${basePrefix})${capSuffix}`;
+      }
     }
 
     renderFolderSearchResults(foundFiles, partialFiles);
