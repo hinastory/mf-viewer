@@ -1560,6 +1560,22 @@
       return;
     }
 
+    const SPECIAL_TEXT_EXTS = new Set([
+      'json', 'ini', 'toml', 'yaml', 'yml', 'env', 'properties',
+      'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt',
+      'css', 'scss', 'less', 'diff', 'patch', 'mmd', 'mermaid', 'md', 'markdown'
+    ]);
+    const isDatapackage = path.toLowerCase().endsWith('datapackage.json');
+    if (!isDatapackage && (!SPECIAL_TEXT_EXTS.has(info.ext) || (state.showRawPref && info.file.size > 2 * 1024 * 1024))) {
+      setFindEnabled(true);
+      await renderCodeFile(info.file, info.ext, path);
+      if (state.findEnabled && state.findQuery) runDocumentFind(false);
+      applyHistoryScroll();
+      restoreScroll();
+      maybeMountRightCompare();
+      return;
+    }
+
     const text = await info.file.text();
     if (seq !== state.openSeq) return;
     updateFileMeta(info.file.size, text);

@@ -8130,7 +8130,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.29.20261216054331</div>
+    <div class="about-meta">Version 0.9.29.20261216055108</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16758,7 +16758,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.29.20261216054331\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.29.20261216055108\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -19071,6 +19071,22 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (info.ext === 'jsonl') {
       setFindEnabled(true);
       await renderJsonlFile(info.file, path);
+      if (state.findEnabled && state.findQuery) runDocumentFind(false);
+      applyHistoryScroll();
+      restoreScroll();
+      maybeMountRightCompare();
+      return;
+    }
+
+    const SPECIAL_TEXT_EXTS = new Set([
+      'json', 'ini', 'toml', 'yaml', 'yml', 'env', 'properties',
+      'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt',
+      'css', 'scss', 'less', 'diff', 'patch', 'mmd', 'mermaid', 'md', 'markdown'
+    ]);
+    const isDatapackage = path.toLowerCase().endsWith('datapackage.json');
+    if (!isDatapackage && (!SPECIAL_TEXT_EXTS.has(info.ext) || (state.showRawPref && info.file.size > 2 * 1024 * 1024))) {
+      setFindEnabled(true);
+      await renderCodeFile(info.file, info.ext, path);
       if (state.findEnabled && state.findQuery) runDocumentFind(false);
       applyHistoryScroll();
       restoreScroll();
@@ -21463,64 +21479,196 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
+  const CSV_FULL_LOAD_LIMIT = 5 * 1024 * 1024;
+  const CSV_CHUNK_BYTES = 1024 * 1024;
+
   async function renderCsvFile(file, isTsv) {
-    const buf = await file.arrayBuffer();
-    const text = decodeCsvBuffer(buf);
-    updateFileMeta(file.size, text);
-    const parsed = Papa.parse(text, {
-      delimiter: isTsv ? '\t' : '',
-      skipEmptyLines: true
-    });
-    currentCsvData.allRows = parsed.data || [];
-    applyCsvHeaderMode();
+    const isPartial = file.size > CSV_FULL_LOAD_LIMIT;
+    let mode = 'head'; // 'head' | 'tail'
+    let startByte = 0;
+    let endByte = 0;
+    let loadedText = '';
+    let headerLineText = '';
 
-    const renderView = () => {
-      resetSubbarAll();
-      addCompareAndRawMenuItems({
-        isRaw: state.csvShowRaw,
-        onRedraw: renderView
-      });
-
-      const hdrBtn = document.createElement('button');
-      setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
-      hdrBtn.disabled = !!state.csvShowRaw;
-      hdrBtn.onclick = (e) => {
-        e.stopPropagation();
-        state.csvHasHeader = !state.csvHasHeader;
-        state.csvSortCol = null;
-        state.csvSearchCols = null;
-        state.csvColWidths = null;
-        applyCsvHeaderMode();
-        renderView();
-      };
-      addSubbarMenuBtn(hdrBtn);
-
-      const encBtn = document.createElement('button');
-      encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
-      encBtn.onclick = (e) => {
-        e.stopPropagation();
-        state.csvEncodingManual = true;
-        state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
-        renderCsvFile(file, isTsv);
-      };
-      addSubbarMenuBtn(encBtn);
-
-      if (state.csvShowRaw) {
-        state.csvFindApi = null;
-        state.csvPrintApi = null;
-        el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
-        renderCodeView(text, isTsv ? 'tsv' : 'csv', false);
-      } else {
-        el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
-        drawCsvTable(null);
-        if (state.splitCompare) wrapCompareWithRaw(text, isTsv ? 'tsv' : 'csv', { csvScroll: true });
+    const findLastNewlineByte = (u8) => {
+      for (let i = u8.length - 1; i >= 0; i--) {
+        if (u8[i] === 0x0A) return i;
       }
-      restoreOrMountCompareRightPane();
+      return -1;
     };
-    renderView();
+
+    const findFirstNewlineByte = (u8) => {
+      for (let i = 0; i < u8.length; i++) {
+        if (u8[i] === 0x0A) return i;
+      }
+      return -1;
+    };
+
+    const readCsvHeadBytes = async (fromByte, maxBytes) => {
+      const sliceEnd = Math.min(file.size, fromByte + maxBytes);
+      const buf = await file.slice(fromByte, sliceEnd).arrayBuffer();
+      let u8 = new Uint8Array(buf);
+      if (sliceEnd < file.size) {
+        const lastNl = findLastNewlineByte(u8);
+        if (lastNl > 0) u8 = u8.subarray(0, lastNl + 1);
+      }
+      return { text: decodeCsvBuffer(u8), byteLen: u8.length };
+    };
+
+    const ensureHeaderLine = async () => {
+      if (headerLineText) return;
+      const buf = await file.slice(0, Math.min(file.size, 65536)).arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      const nl = findFirstNewlineByte(u8);
+      const headU8 = nl !== -1 ? u8.subarray(0, nl + 1) : u8;
+      headerLineText = decodeCsvBuffer(headU8);
+    };
+
+    const loadHeadInitial = async () => {
+      mode = 'head';
+      startByte = 0;
+      const res = await readCsvHeadBytes(0, CSV_CHUNK_BYTES);
+      loadedText = res.text;
+      endByte = res.byteLen;
+      const firstNl = loadedText.indexOf('\n');
+      headerLineText = firstNl !== -1 ? loadedText.slice(0, firstNl + 1) : '';
+    };
+
+    const loadHeadMore = async (bytes = CSV_CHUNK_BYTES) => {
+      if (endByte >= file.size) return false;
+      const res = await readCsvHeadBytes(endByte, bytes);
+      if (!res.byteLen) return false;
+      loadedText += res.text;
+      endByte = Math.min(file.size, endByte + res.byteLen);
+      return true;
+    };
+
+    const loadTailInitial = async () => {
+      mode = 'tail';
+      await ensureHeaderLine();
+      const rawStart = Math.max(0, file.size - CSV_CHUNK_BYTES);
+      const buf = await file.slice(rawStart, file.size).arrayBuffer();
+      let u8 = new Uint8Array(buf);
+      let skipped = 0;
+      if (rawStart > 0) {
+        const firstNl = findFirstNewlineByte(u8);
+        if (firstNl !== -1 && firstNl + 1 < u8.length) {
+          skipped = firstNl + 1;
+          u8 = u8.subarray(skipped);
+        }
+      }
+      loadedText = decodeCsvBuffer(u8);
+      startByte = Math.max(0, rawStart + skipped);
+      endByte = file.size;
+    };
+
+    const loadTailPrev = async (bytes = CSV_CHUNK_BYTES) => {
+      if (startByte <= 0) return false;
+      const rawStart = Math.max(0, startByte - bytes);
+      const buf = await file.slice(rawStart, startByte).arrayBuffer();
+      let u8 = new Uint8Array(buf);
+      let skipped = 0;
+      if (rawStart > 0) {
+        const firstNl = findFirstNewlineByte(u8);
+        if (firstNl !== -1 && firstNl + 1 < u8.length) {
+          skipped = firstNl + 1;
+          u8 = u8.subarray(skipped);
+        }
+      }
+      loadedText = decodeCsvBuffer(u8) + loadedText;
+      startByte = Math.max(0, rawStart + skipped);
+      return true;
+    };
+
+    if (!isPartial) {
+      const buf = await file.arrayBuffer();
+      loadedText = decodeCsvBuffer(buf);
+      startByte = 0;
+      endByte = file.size;
+    } else {
+      await loadHeadInitial();
+    }
+
+    const parseAndDraw = () => {
+      updateFileMeta(file.size, loadedText);
+      const textToParse = (isPartial && mode === 'tail' && state.csvHasHeader && headerLineText && startByte > 0)
+        ? `${headerLineText}${loadedText}`
+        : loadedText;
+      const parsed = Papa.parse(textToParse, {
+        delimiter: isTsv ? '\t' : '',
+        skipEmptyLines: true
+      });
+      currentCsvData.allRows = parsed.data || [];
+      applyCsvHeaderMode();
+
+      const renderView = () => {
+        resetSubbarAll();
+        addCompareAndRawMenuItems({
+          isRaw: state.csvShowRaw,
+          onRedraw: renderView
+        });
+
+        const hdrBtn = document.createElement('button');
+        setMenuCheckBtnState(hdrBtn, '1行目がヘッダー', state.csvHasHeader);
+        hdrBtn.disabled = !!state.csvShowRaw;
+        hdrBtn.onclick = (e) => {
+          e.stopPropagation();
+          state.csvHasHeader = !state.csvHasHeader;
+          state.csvSortCol = null;
+          state.csvSearchCols = null;
+          state.csvColWidths = null;
+          if (isPartial && mode === 'tail') {
+            parseAndDraw();
+          } else {
+            applyCsvHeaderMode();
+            renderView();
+          }
+        };
+        addSubbarMenuBtn(hdrBtn);
+
+        const encBtn = document.createElement('button');
+        encBtn.textContent = `文字コード: ${state.csvEncoding.toUpperCase()}`;
+        encBtn.onclick = (e) => {
+          e.stopPropagation();
+          state.csvEncodingManual = true;
+          state.csvEncoding = state.csvEncoding === 'utf-8' ? 'shift_jis' : 'utf-8';
+          renderCsvFile(file, isTsv);
+        };
+        addSubbarMenuBtn(encBtn);
+
+        const partialBannerEl = isPartial ? createLogPartialBanner({
+          kindLabel: isTsv ? '大容量TSV' : '大容量CSV',
+          unitLabel: '行',
+          mode,
+          startByte,
+          endByte,
+          totalSize: file.size,
+          lineCount: currentCsvData.rows.length,
+          onLoadMoreHead: async (bytes) => { if (await loadHeadMore(bytes)) parseAndDraw(); },
+          onSwitchTail: async () => { await loadTailInitial(); parseAndDraw(); },
+          onLoadMoreTail: async (bytes) => { if (await loadTailPrev(bytes)) parseAndDraw(); },
+          onSwitchHead: async () => { await loadHeadInitial(); parseAndDraw(); }
+        }) : null;
+
+        if (state.csvShowRaw) {
+          state.csvFindApi = null;
+          state.csvPrintApi = null;
+          el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
+          renderCodeView(loadedText, isTsv ? 'tsv' : 'csv', false, el.contentArea, { partialBannerEl });
+        } else {
+          el.currentTypeBadge.textContent = isTsv ? 'TSV' : 'CSV';
+          drawCsvTable(null, { partialBannerEl });
+          if (state.splitCompare) wrapCompareWithRaw(loadedText, isTsv ? 'tsv' : 'csv', { csvScroll: true });
+        }
+        restoreOrMountCompareRightPane();
+      };
+      renderView();
+    };
+
+    parseAndDraw();
   }
 
-  function drawCsvTable(dpContext = null) {
+  function drawCsvTable(dpContext = null, tableOptions = {}) {
     let rows = [];
 
     function computeFilteredAndSortedRows() {
@@ -21593,6 +21741,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           </div>
           <div style="font-size:12px;color:var(--text-muted);" id="csvVisibleRange"></div>
         </div>
+        <div id="csvPartialBannerSlot"></div>
         <div class="csv-table-wrap" id="csvTableWrap">
           <table class="csv-table${state.csvColWidths ? ' has-col-widths' : ''}" id="csvTable"${state.csvColWidths ? ` style="width:${(state.csvColWidths.rn || 48) + currentCsvData.headers.reduce((s, _, i) => s + (state.csvColWidths[i] || 120), 0)}px"` : ''}>
             <colgroup><col${state.csvColWidths?.rn ? ` style="width:${state.csvColWidths.rn}px"` : ''}>${currentCsvData.headers.map((_, i) => `<col data-col-w="${i}"${state.csvColWidths?.[i] ? ` style="width:${state.csvColWidths[i]}px"` : ''}>`).join('')}</colgroup>
@@ -21607,6 +21756,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         ${dpTabsHtml}
       </div>
     `;
+    if (tableOptions.partialBannerEl) {
+      const slot = document.getElementById('csvPartialBannerSlot');
+      if (slot) slot.replaceWith(tableOptions.partialBannerEl);
+    }
 
     const wrap = document.getElementById('csvTableWrap');
     const tbody = document.getElementById('csvTbody');
@@ -30279,16 +30432,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return 'other';
   }
 
-  function parseLogLines(text) {
+  function parseLogLines(text, acc = null) {
     const rawLines = String(text || '').split(/\r?\n/);
-    const entries = [];
-    const counts = { all: 0, error: 0, warn: 0, info: 0, debug: 0, other: 0 };
-    let currentGroupId = 0;
-    let lastParentEntry = null;
-    let stackGroupCount = 0;
+    if (acc && rawLines.length && rawLines[rawLines.length - 1] === '') {
+      rawLines.pop();
+    }
+    const entries = acc ? acc.entries : [];
+    const counts = acc ? acc.counts : { all: 0, error: 0, warn: 0, info: 0, debug: 0, other: 0 };
+    let currentGroupId = acc ? acc.currentGroupId : 0;
+    let lastParentEntry = acc ? acc.lastParentEntry : null;
+    let stackGroupCount = acc ? acc.stackGroupCount : 0;
+    const startLineNo = acc ? acc.nextLineNo : 1;
 
     for (let i = 0; i < rawLines.length; i++) {
       const raw = rawLines[i];
+      const lineNo = startLineNo + i;
       let level = 'other';
       let tsLen = 0;
       let isContinuation = false;
@@ -30321,7 +30479,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
 
       if (tsLen === 0 && level === 'other' && lastParentEntry) {
-        if (/^(?:\s+(?:at\s|File\s+"|in\s|\.\.\.|\^+|---)|Caused by:|Traceback \(most recent call last\):|\t+)/.test(raw) || (lastParentEntry.level === 'error' && /^\s{2,}\S/.test(raw))) {
+        if (/^(?:\s+(?:at\s|File\s+"|in\s|\.{3}|\^+|---)|Caused by:|Traceback \(most recent call last\):|\t+)/.test(raw) || (lastParentEntry.level === 'error' && /^\s{2,}\S/.test(raw))) {
           isContinuation = true;
         }
       }
@@ -30331,7 +30489,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         lastParentEntry.childCount++;
         if (lastParentEntry.childCount === 1) stackGroupCount++;
         entries.push({
-          lineNo: i + 1,
+          lineNo,
           raw,
           level,
           tsLen: 0,
@@ -30341,7 +30499,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       } else {
         currentGroupId++;
         const entry = {
-          lineNo: i + 1,
+          lineNo,
           raw,
           level,
           tsLen,
@@ -30357,7 +30515,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       counts[level]++;
     }
 
-    return { entries, counts, stackGroupCount };
+    return {
+      entries,
+      counts,
+      stackGroupCount,
+      currentGroupId,
+      lastParentEntry,
+      nextLineNo: startLineNo + rawLines.length
+    };
   }
 
   function buildLogContainer(parsed, options = {}) {
@@ -30580,7 +30745,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const posLabel = info.mode === 'tail' ? '末尾' : '先頭';
     const kindLabel = info.kindLabel || '大容量ログ';
     const unitLabel = info.unitLabel || '行';
-    msg.textContent = `⚠️ ${kindLabel}のため${posLabel} ${formatBytesHuman(loadedBytes)} / 全体 ${formatBytesHuman(info.totalSize)}（${info.lineCount.toLocaleString()} ${unitLabel}）のみ読み込んでいます`;
+    msg.textContent = `⚠️ ${kindLabel}のため${posLabel} ${formatBytesHuman(loadedBytes)} / 全体 ${formatBytesHuman(info.totalSize)}（${info.lineCount.toLocaleString()} ${unitLabel}）のみ読み込み中 ※検索・絞り込みは読込範囲内が対象`;
     const actions = document.createElement('div');
     actions.className = 'log-partial-actions';
 
@@ -30590,8 +30755,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         moreBtn.type = 'button';
         moreBtn.className = 'diff-tool-btn';
         moreBtn.textContent = '+1 MB 読み込む';
-        moreBtn.onclick = info.onLoadMoreHead;
+        moreBtn.onclick = () => info.onLoadMoreHead(LOG_CHUNK_BYTES);
         actions.appendChild(moreBtn);
+        if (info.totalSize - info.endByte > LOG_CHUNK_BYTES) {
+          const more5Btn = document.createElement('button');
+          more5Btn.type = 'button';
+          more5Btn.className = 'diff-tool-btn';
+          more5Btn.textContent = '+5 MB 読み込む';
+          more5Btn.onclick = () => info.onLoadMoreHead(5 * LOG_CHUNK_BYTES);
+          actions.appendChild(more5Btn);
+        }
       }
       if (info.onSwitchTail) {
         const tailBtn = document.createElement('button');
@@ -30607,8 +30780,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         prevBtn.type = 'button';
         prevBtn.className = 'diff-tool-btn';
         prevBtn.textContent = '前の 1 MB を読み込む';
-        prevBtn.onclick = info.onLoadMoreTail;
+        prevBtn.onclick = () => info.onLoadMoreTail(LOG_CHUNK_BYTES);
         actions.appendChild(prevBtn);
+        if (info.startByte > LOG_CHUNK_BYTES) {
+          const prev5Btn = document.createElement('button');
+          prev5Btn.type = 'button';
+          prev5Btn.className = 'diff-tool-btn';
+          prev5Btn.textContent = '前の 5 MB を読み込む';
+          prev5Btn.onclick = () => info.onLoadMoreTail(5 * LOG_CHUNK_BYTES);
+          actions.appendChild(prev5Btn);
+        }
       }
       if (info.onSwitchHead) {
         const headBtn = document.createElement('button');
@@ -30633,8 +30814,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       loadedText: ''
     };
 
-    const readHeadChunk = async (fromByte) => {
-      const sliceEnd = Math.min(file.size, fromByte + LOG_CHUNK_BYTES);
+    const readHeadChunk = async (fromByte, maxBytes = LOG_CHUNK_BYTES) => {
+      const sliceEnd = Math.min(file.size, fromByte + maxBytes);
       let chunk = await file.slice(fromByte, sliceEnd).text();
       if (sliceEnd < file.size) {
         const lastNl = chunk.lastIndexOf('\n');
@@ -30646,16 +30827,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const loadHeadInitial = async () => {
       state.mode = 'head';
       state.startByte = 0;
-      state.loadedText = await readHeadChunk(0);
+      state.loadedText = await readHeadChunk(0, LOG_CHUNK_BYTES);
       state.endByte = Math.min(file.size, encoder.encode(state.loadedText).length);
     };
 
-    const loadHeadMore = async () => {
-      if (state.endByte >= file.size) return false;
-      const chunk = await readHeadChunk(state.endByte);
+    const loadHeadMore = async (maxBytes = LOG_CHUNK_BYTES) => {
+      if (state.endByte >= file.size) return { changed: false, chunk: '' };
+      const chunk = await readHeadChunk(state.endByte, maxBytes);
+      if (!chunk) return { changed: false, chunk: '' };
       state.loadedText += chunk;
       state.endByte = Math.min(file.size, state.endByte + encoder.encode(chunk).length);
-      return true;
+      return { changed: true, chunk };
     };
 
     const loadTailInitial = async () => {
@@ -30673,9 +30855,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       state.endByte = file.size;
     };
 
-    const loadTailPrev = async () => {
-      if (state.startByte <= 0) return false;
-      const rawStart = Math.max(0, state.startByte - LOG_CHUNK_BYTES);
+    const loadTailPrev = async (maxBytes = LOG_CHUNK_BYTES) => {
+      if (state.startByte <= 0) return { changed: false, chunk: '' };
+      const rawStart = Math.max(0, state.startByte - maxBytes);
       let chunk = await file.slice(rawStart, state.startByte).text();
       if (rawStart > 0) {
         const firstNl = chunk.indexOf('\n');
@@ -30683,9 +30865,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           chunk = chunk.slice(firstNl + 1);
         }
       }
+      if (!chunk) return { changed: false, chunk: '' };
       state.loadedText = chunk + state.loadedText;
       state.startByte = Math.max(0, state.startByte - encoder.encode(chunk).length);
-      return true;
+      return { changed: true, chunk };
     };
 
     return { state, loadHeadInitial, loadHeadMore, loadTailInitial, loadTailPrev };
@@ -30700,10 +30883,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     const session = createLineChunkSession(file);
+    let parsedAcc = null;
+
     const draw = () => {
       const st = session.state;
       updateFileMeta(file.size, st.loadedText);
-      const parsed = parseLogLines(st.loadedText);
+      if (!parsedAcc) parsedAcc = parseLogLines(st.loadedText);
       const banner = createLogPartialBanner({
         kindLabel: '大容量ログ',
         unitLabel: '行',
@@ -30711,15 +30896,24 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         startByte: st.startByte,
         endByte: st.endByte,
         totalSize: file.size,
-        lineCount: parsed.entries.length,
-        onLoadMoreHead: async () => { if (await session.loadHeadMore()) draw(); },
-        onSwitchTail: async () => { await session.loadTailInitial(); draw(); },
-        onLoadMoreTail: async () => { if (await session.loadTailPrev()) draw(); },
-        onSwitchHead: async () => { await session.loadHeadInitial(); draw(); }
+        lineCount: parsedAcc.entries.length,
+        onLoadMoreHead: async (bytes) => {
+          const res = await session.loadHeadMore(bytes);
+          if (res.changed) {
+            parsedAcc = parseLogLines(res.chunk, parsedAcc);
+            draw();
+          }
+        },
+        onSwitchTail: async () => { await session.loadTailInitial(); parsedAcc = null; draw(); },
+        onLoadMoreTail: async (bytes) => {
+          const res = await session.loadTailPrev(bytes);
+          if (res.changed) { parsedAcc = null; draw(); }
+        },
+        onSwitchHead: async () => { await session.loadHeadInitial(); parsedAcc = null; draw(); }
       });
       renderLogView(st.loadedText, ext, {
         filePath,
-        parsed,
+        parsed: parsedAcc,
         partialBannerEl: banner,
         onRedraw: draw
       });
@@ -30727,6 +30921,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     await session.loadHeadInitial();
     draw();
+  }
+
+  function parseJsonlChunkLines(chunkText) {
+    const out = [];
+    const lines = String(chunkText || '').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (!t) continue;
+      try {
+        out.push(JSON.parse(t));
+      } catch (e) {
+        out.push({ _parseError: e.message, _raw: t });
+      }
+    }
+    return out;
   }
 
   async function renderJsonlFile(file, filePath) {
@@ -30738,17 +30947,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     const session = createLineChunkSession(file);
+    let parsedRecords = null;
+
     const draw = () => {
       const st = session.state;
       updateFileMeta(file.size, st.loadedText);
-      let parsedData = null;
-      let recordCount = 0;
-      try {
-        parsedData = st.loadedText.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l));
-        recordCount = parsedData.length;
-      } catch (_) {
-        recordCount = st.loadedText.split(/\r?\n/).filter(l => l.trim()).length;
-      }
+      if (!parsedRecords) parsedRecords = parseJsonlChunkLines(st.loadedText);
       const banner = createLogPartialBanner({
         kindLabel: '大容量JSONL',
         unitLabel: '件',
@@ -30756,18 +30960,65 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         startByte: st.startByte,
         endByte: st.endByte,
         totalSize: file.size,
-        lineCount: recordCount,
-        onLoadMoreHead: async () => { if (await session.loadHeadMore()) draw(); },
-        onSwitchTail: async () => { await session.loadTailInitial(); draw(); },
-        onLoadMoreTail: async () => { if (await session.loadTailPrev()) draw(); },
-        onSwitchHead: async () => { await session.loadHeadInitial(); draw(); }
+        lineCount: parsedRecords.length,
+        onLoadMoreHead: async (bytes) => {
+          const res = await session.loadHeadMore(bytes);
+          if (res.changed) {
+            const added = parseJsonlChunkLines(res.chunk);
+            for (let i = 0; i < added.length; i++) parsedRecords.push(added[i]);
+            draw();
+          }
+        },
+        onSwitchTail: async () => { await session.loadTailInitial(); parsedRecords = null; draw(); },
+        onLoadMoreTail: async (bytes) => {
+          const res = await session.loadTailPrev(bytes);
+          if (res.changed) {
+            const prevRecs = parseJsonlChunkLines(res.chunk);
+            parsedRecords = prevRecs.concat(parsedRecords);
+            draw();
+          }
+        },
+        onSwitchHead: async () => { await session.loadHeadInitial(); parsedRecords = null; draw(); }
       });
       renderJsonView(st.loadedText, true, {
         filePath,
-        parsedData,
+        parsedData: parsedRecords,
         partialBannerEl: banner,
         onRedraw: draw
       });
+    };
+
+    await session.loadHeadInitial();
+    draw();
+  }
+
+  async function renderCodeFile(file, ext, filePath) {
+    if (file.size <= LOG_FULL_LOAD_LIMIT) {
+      const text = await file.text();
+      updateFileMeta(file.size, text);
+      renderCodeView(text, ext, true);
+      return;
+    }
+
+    const session = createLineChunkSession(file);
+    const draw = () => {
+      const st = session.state;
+      updateFileMeta(file.size, st.loadedText);
+      const lineCount = st.loadedText ? st.loadedText.split(/\r?\n/).length : 0;
+      const banner = createLogPartialBanner({
+        kindLabel: '大容量テキスト/RAW',
+        unitLabel: '行',
+        mode: st.mode,
+        startByte: st.startByte,
+        endByte: st.endByte,
+        totalSize: file.size,
+        lineCount,
+        onLoadMoreHead: async (bytes) => { const r = await session.loadHeadMore(bytes); if (r.changed) draw(); },
+        onSwitchTail: async () => { await session.loadTailInitial(); draw(); },
+        onLoadMoreTail: async (bytes) => { const r = await session.loadTailPrev(bytes); if (r.changed) draw(); },
+        onSwitchHead: async () => { await session.loadHeadInitial(); draw(); }
+      });
+      renderCodeView(st.loadedText, ext, true, el.contentArea, { partialBannerEl: banner });
     };
 
     await session.loadHeadInitial();
@@ -31798,7 +32049,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       return;
     }
 
-    const text = ((info.ext === 'log' || info.ext === 'jsonl') && info.file.size > LOG_FULL_LOAD_LIMIT)
+    const isSliceableRight = info.ext === 'log' || info.ext === 'jsonl' || info.ext === 'csv' || info.ext === 'tsv' || (state.compareRightShowRaw && canToggleRaw) || !['md', 'markdown', 'mmd', 'mermaid', 'json', 'ini', 'toml', 'yaml', 'yml', 'env', 'properties', 'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt', 'svg', 'css', 'scss', 'less', 'diff', 'patch'].includes(info.ext);
+    const text = (isSliceableRight && info.file.size > LOG_FULL_LOAD_LIMIT)
       ? await info.file.slice(0, LOG_CHUNK_BYTES).text().then(t => {
           const nl = t.lastIndexOf('\n');
           return nl > 0 ? t.slice(0, nl + 1) : t;
@@ -32319,7 +32571,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return escapeHtml(text).split(/\r?\n/);
   }
 
-  function renderCodeView(text, ext, resetControls = true, targetEl = el.contentArea) {
+  function renderCodeView(text, ext, resetControls = true, targetEl = el.contentArea, options = {}) {
     let wrapLines = !!state.codeWrapLines;
     const lang = extToLang[ext] || 'plaintext';
 
@@ -32349,8 +32601,11 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       addSubbarMenuBtn(copyBtn);
       addSubbarMenuBtn(wrapBtn);
 
-      const lines = highlightCodeLines(text, lang);
+      const isPlainLarge = text.length > 512 * 1024;
+      const rawLines = isPlainLarge ? text.split(/\r?\n/) : null;
+      const lines = isPlainLarge ? rawLines : highlightCodeLines(text, lang);
       const CHUNK_SIZE = 2000;
+      const MAX_LINE_DISPLAY = 4000;
       let renderedCount = 0;
 
       targetEl.innerHTML = `
@@ -32360,6 +32615,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           </div>
         </div>
       `;
+      const viewerEl = targetEl.querySelector('.code-viewer');
+      if (options.partialBannerEl && viewerEl) {
+        viewerEl.prepend(options.partialBannerEl);
+      }
       const wrapEl = targetEl.querySelector('.code-viewer-wrap');
       const tbodyEl = targetEl.querySelector('.code-table tbody');
       let moreRowEl = null;
@@ -32372,10 +32631,32 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const nextEnd = Math.min(lines.length, renderedCount + limit);
         const parts = [];
         for (let i = renderedCount; i < nextEnd; i++) {
-          parts.push(`<tr><td class="ln">${i + 1}</td><td class="lc">${lines[i] || ' '}</td></tr>`);
+          const lineVal = lines[i];
+          if (isPlainLarge) {
+            if (lineVal.length > MAX_LINE_DISPLAY) {
+              const preview = escapeHtml(lineVal.slice(0, 2000));
+              parts.push(`<tr><td class="ln">${i + 1}</td><td class="lc">${preview}… <button type="button" class="json-str-toggle code-long-line-btn" data-line-idx="${i}">全文 (${lineVal.length.toLocaleString()}文字)</button></td></tr>`);
+            } else {
+              parts.push(`<tr><td class="ln">${i + 1}</td><td class="lc">${escapeHtml(lineVal) || ' '}</td></tr>`);
+            }
+          } else {
+            parts.push(`<tr><td class="ln">${i + 1}</td><td class="lc">${lineVal || ' '}</td></tr>`);
+          }
         }
         renderedCount = nextEnd;
         tbodyEl.insertAdjacentHTML('beforeend', parts.join(''));
+
+        if (isPlainLarge) {
+          tbodyEl.querySelectorAll('.code-long-line-btn').forEach(btn => {
+            if (btn._bound) return;
+            btn._bound = true;
+            btn.onclick = () => {
+              const idx = Number(btn.dataset.lineIdx);
+              const td = btn.closest('td');
+              if (td && rawLines[idx] !== undefined) td.textContent = rawLines[idx];
+            };
+          });
+        }
 
         if (renderedCount < lines.length) {
           const remain = lines.length - renderedCount;
