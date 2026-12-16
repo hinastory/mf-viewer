@@ -11754,6 +11754,7 @@
       }
       renderVisible();
       restoreOrMountCompareRightPane();
+      if (typeof updateScrollTopBtn === 'function') updateScrollTopBtn();
     };
     drawAll();
   }
@@ -13415,7 +13416,7 @@
       appendLinesChunk(CHUNK_SIZE);
       if (targetEl === el.contentArea) {
         restoreOrMountCompareRightPane();
-        if (typeof updateTopbarScrollVisibility === 'function') updateTopbarScrollVisibility();
+        if (typeof updateScrollTopBtn === 'function') updateScrollTopBtn();
       }
     };
     draw();

@@ -1251,19 +1251,31 @@
   }
   el.contentArea.addEventListener('scroll', updateTopbarScrollVisibility, { capture: true, passive: true });
 
-  // Scroll-to-top floating button for Markdown
-  function updateScrollTopBtn() {
-    updateTopbarScrollVisibility();
+  // Scroll-to-top floating button for Markdown preview and Raw/Code view
+  function getScrollTopTarget() {
+    if (!state.activePath || state.presentationMode) return null;
+    const info = state.files.get(state.activePath);
+    if (!info) return null;
+    const isMdScrollable = !!((info.ext === 'md' || info.ext === 'markdown') && (!state.activeMarpSlides || state.slideGrid) && !state.mdShowRaw);
+    if (isMdScrollable) return el.contentArea;
+    const codeWrap = el.contentArea.querySelector(':scope > .code-viewer > .code-viewer-wrap, :scope > .compare-split > .compare-pane-left > .code-viewer > .code-viewer-wrap');
+    if (codeWrap) return codeWrap;
+    return null;
+  }
+
+  function updateScrollTopBtn(e) {
+    updateTopbarScrollVisibility(e);
     if (!el.scrollTopBtn) return;
-    const info = state.activePath ? state.files.get(state.activePath) : null;
-    const isMdScrollable = !!(info && (info.ext === 'md' || info.ext === 'markdown') && (!state.activeMarpSlides || state.slideGrid) && !state.mdShowRaw);
-    const show = isMdScrollable && el.contentArea.scrollTop > 240;
+    const target = getScrollTopTarget();
+    if (e && e.target && target && e.target !== target) return;
+    const show = !!(target && target.scrollTop > 240);
     el.scrollTopBtn.classList.toggle('visible', show);
   }
-  el.contentArea.addEventListener('scroll', updateScrollTopBtn, { passive: true });
+  el.contentArea.addEventListener('scroll', updateScrollTopBtn, { capture: true, passive: true });
   if (el.scrollTopBtn) {
     el.scrollTopBtn.addEventListener('click', () => {
-      el.contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+      const target = getScrollTopTarget();
+      if (target) target.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 

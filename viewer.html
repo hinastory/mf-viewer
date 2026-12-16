@@ -8394,7 +8394,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216162100</div>
+    <div class="about-meta">Version 0.9.30.20261216162431</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -17148,7 +17148,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216162100\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216162431\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -22132,19 +22132,31 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   el.contentArea.addEventListener('scroll', updateTopbarScrollVisibility, { capture: true, passive: true });
 
-  // Scroll-to-top floating button for Markdown
-  function updateScrollTopBtn() {
-    updateTopbarScrollVisibility();
+  // Scroll-to-top floating button for Markdown preview and Raw/Code view
+  function getScrollTopTarget() {
+    if (!state.activePath || state.presentationMode) return null;
+    const info = state.files.get(state.activePath);
+    if (!info) return null;
+    const isMdScrollable = !!((info.ext === 'md' || info.ext === 'markdown') && (!state.activeMarpSlides || state.slideGrid) && !state.mdShowRaw);
+    if (isMdScrollable) return el.contentArea;
+    const codeWrap = el.contentArea.querySelector(':scope > .code-viewer > .code-viewer-wrap, :scope > .compare-split > .compare-pane-left > .code-viewer > .code-viewer-wrap');
+    if (codeWrap) return codeWrap;
+    return null;
+  }
+
+  function updateScrollTopBtn(e) {
+    updateTopbarScrollVisibility(e);
     if (!el.scrollTopBtn) return;
-    const info = state.activePath ? state.files.get(state.activePath) : null;
-    const isMdScrollable = !!(info && (info.ext === 'md' || info.ext === 'markdown') && (!state.activeMarpSlides || state.slideGrid) && !state.mdShowRaw);
-    const show = isMdScrollable && el.contentArea.scrollTop > 240;
+    const target = getScrollTopTarget();
+    if (e && e.target && target && e.target !== target) return;
+    const show = !!(target && target.scrollTop > 240);
     el.scrollTopBtn.classList.toggle('visible', show);
   }
-  el.contentArea.addEventListener('scroll', updateScrollTopBtn, { passive: true });
+  el.contentArea.addEventListener('scroll', updateScrollTopBtn, { capture: true, passive: true });
   if (el.scrollTopBtn) {
     el.scrollTopBtn.addEventListener('click', () => {
-      el.contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+      const target = getScrollTopTarget();
+      if (target) target.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
@@ -33904,6 +33916,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
       renderVisible();
       restoreOrMountCompareRightPane();
+      if (typeof updateScrollTopBtn === 'function') updateScrollTopBtn();
     };
     drawAll();
   }
@@ -35565,7 +35578,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       appendLinesChunk(CHUNK_SIZE);
       if (targetEl === el.contentArea) {
         restoreOrMountCompareRightPane();
-        if (typeof updateTopbarScrollVisibility === 'function') updateTopbarScrollVisibility();
+        if (typeof updateScrollTopBtn === 'function') updateScrollTopBtn();
       }
     };
     draw();
