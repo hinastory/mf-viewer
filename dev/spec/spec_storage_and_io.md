@@ -53,8 +53,24 @@
 | **`localStorage`** | `mv_dom_inspector_width` | HTML / XML DOM ビューア右インスペクタパネルの幅（px 文字列） |
 | **`localStorage`** | `mv_vcs_width` | 履歴パネル（`#vcsDock`）の幅（px 文字列） |
 | **`localStorage`** | `mv_vcs_open` | 履歴パネル（`#vcsDock`）の開閉状態（`'true'` / `'false'`） |
-| **`localStorage`** | `mv_pinned_files_by_folder` | 開いたフォルダ（`dir:<folderName>`）ごとのピン留めファイル相対パス配列（JSON） |
-| **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`、`lastFiles`（単体・D&D 復元用）、および `dir:<name>` / `file:<name>` のハンドル・`File` オブジェクト |
+| **`localStorage`** | `mv_pinned_files_by_folder` | フォルダごとのピン留めファイル一覧（JSON） |
+| **`localStorage`** | `mv_srv_recent_<serverName>` | サーバブリッジ利用時の最近開いた項目配列（JSON） |
+| **`localStorage`** | `mv_srv_fav_<serverName>` | サーバブリッジ利用時のお気に入りフォルダ配列（JSON） |
+| **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`、`lastFiles`、および `dir:<name>` / `file:<name>` |
+
+### `localStorage` の値形式・スキーマ・排他ルール
+* **真偽値の保存形式**: 一般の設定キーは `'true'` / `'false'`（`mv_sec_<key>` は `'false'` のみ折りたたみ、未設定は展開）で保存しますが、全文検索モーダル系（`mv_fs_gitignore`, `mv_fs_case`, `mv_fs_cat_*`）のみ **`'1'` / `'0'`** で保存します。
+* **セッション種別とフォルダ名の排他**: `mv_last_session_mode` は `'dir'` または `'files'` を保持します。`'files'`（単体・D&D セッション）保存時は `mv_last_dir_name` を `removeItem()` で削除し、次回リロード時に古いフォルダが誤復元されないようにします。
+* **JSON 構造と上限**:
+  * `mv_recent_items`: `[{ key, type, name, path, ext }]` の配列（先頭が最新、最大 10 件）。`key` は `IndexedDB` のハンドル保存キーと 1:1 対応します。
+  * `mv_favorite_items`: `key`（`dir:<folderName>`）を含むフォルダメタデータオブジェクトの配列。
+  * `mv_pinned_files_by_folder`: `{ "dir:<folderName>": string[] }` 形式のマップ。フォルダ内のピン留めが 0 件になった場合は該当キーごと削除します。
+  * `mv_pane_weights`: `{ outline, mainLeft, compareRight }` の数値オブジェクト（左ペイン・右ドック以外の比例配分比率）。
+
+### `IndexedDB`（`multi_viewer_db` / `handles` ストア）の詳細
+* **`lastDir` / `guideDir`**: `FileSystemDirectoryHandle` をそのまま保存します（`lastDir` は直近に開いたフォルダ、`guideDir` は「ご利用ガイド」検証済みのフォルダ）。
+* **`lastFiles`（単体・D&D セッション復元用）**: `{ rootFolderName, allowUnsupportedFallback, items: [{ rel, file, handle }] }` 形式で保存します。合計サイズが `50 MiB`（`50 * 1024 * 1024` バイト）を超える場合、`handle` が 1 つも無ければ保存自体をスキップし、`handle` がある場合は容量圧迫を防ぐため `file: null` としてハンドルのみ保存します。
+* **`dir:<name>` / `file:<name>`**: `mv_recent_items` および `mv_favorite_items` の `item.key` に対応する `FileSystemHandle` または `File` オブジェクトを保持します。
 
 ---
 
