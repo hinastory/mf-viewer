@@ -1058,6 +1058,7 @@
             wrap.scrollTop = calcVirtualJumpScrollTop(totalRows, vh, totalRows, ROW_H, MAX_VIRTUAL_H);
             syncCsvVirtualBanner();
             renderVisibleRows();
+            wrap.scrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
           }
         }
       };
@@ -2419,6 +2420,7 @@
             const vh = tableWrap.clientHeight > 80 ? tableWrap.clientHeight : Math.max(500, window.innerHeight - 230);
             tableWrap.scrollTop = calcVirtualJumpScrollTop(total, vh, total, TABLE_ROW_H, MAX_VIRTUAL_H);
             renderVisibleTableRows();
+            tableWrap.scrollTop = Math.max(0, tableWrap.scrollHeight - tableWrap.clientHeight);
           } else {
             refreshVirtualWindow();
             rebuildTreeFromWindow(true);
@@ -11217,6 +11219,7 @@
         const vh = body.clientHeight > 80 ? body.clientHeight : 500;
         body.scrollTop = calcVirtualJumpScrollTop(curInfo.count, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
         renderVisible();
+        body.scrollTop = Math.max(0, body.scrollHeight - body.clientHeight);
       }
     });
 
@@ -11609,6 +11612,7 @@
           const vh = wrapEl.clientHeight > 80 ? wrapEl.clientHeight : 500;
           wrapEl.scrollTop = calcVirtualJumpScrollTop(curInfo.count, vh, curInfo.count, ROW_H, MAX_VIRTUAL_H);
           renderVisible();
+          wrapEl.scrollTop = Math.max(0, wrapEl.scrollHeight - wrapEl.clientHeight);
         }
       });
       viewerEl.prepend(banner);
