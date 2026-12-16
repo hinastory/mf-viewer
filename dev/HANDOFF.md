@@ -13,9 +13,23 @@
 
 ---
 
-## 最新状態（2026-12-16・`v0.9.31` 時点）
+## 最新状態（2026-12-17・`v0.9.32` 時点）
 
 ### 1. 直近セッションで完了した作業
+
+#### `v0.9.32` マルチタブ対応・大規模フォルダ/長文Markdown/画像最適化＆トップバー操作改善（2026-12-17）
+1. **マルチタブ対応（`01-core-state.js`, `03-modals-and-dnd.js`, `04-files-find-history.js`, `07-viewers-and-compare.js`, `04-modals-and-menus.css`, `template.html`）**:
+   * タブごとのセッション管理（`mv_tab_id` 等）により、リロード・新規タブ復元時の未オープンフォルダ選択復元モーダル（`#restorePickModal`）および別タブで同一フォルダを開いている場合の重複オープン警告モーダル（`#dupFolderWarnModal`）を実装。
+2. **大規模フォルダ走査・自動リロード最適化（`01-core-state.js`, `03-modals-and-dnd.js`, `04-files-find-history.js`）**:
+   * `.gitignore` 事前スキップによる不要ディレクトリの走査削減、`mapWithConcurrency(..., 12)` による並列ファイル種別判定を導入。
+   * 自動リロード（`checkAutoReload`）を 2 段階化し、通常間隔では表示中・比較中ファイルのみ高速チェック、全件スキャンはファイル数に応じた間隔（500 件以上 10 秒 / 2,000 件以上 15 秒）で実行するよう最適化。
+3. **長文 Markdown の Mermaid / MathJax 遅延レンダリングと画像フォルダ最適化（`02-presentation-and-print.js`, `03-modals-and-dnd.js`, `04-files-find-history.js`, `05-markdown-and-preview.js`, `07-viewers-and-compare.js`）**:
+   * `IntersectionObserver`（`rootMargin: '450px 0px'`）を用い、画面外の Mermaid 図（4 件以上）および MathJax 数式ブロック（12 ブロック以上）を遅延レンダリング化（印刷時は `flushLazyDiagramsAndMath()` で即時一括確定）。
+   * フォルダ読込時の全画像への即時 `URL.createObjectURL` を廃止し、`getOrCreateBlobUrl()` によるオンデマンド生成＋キャッシュへ変更（自動リロード時は古い URL の無効化のみ）。Markdown の `<img>` に `loading="lazy" decoding="async"` を付与。
+4. **スクロール非表示トップバーのホバー一時表示＆アニメーション調整（`01-base-layout.css`, `01-core-state.js`, `06-outline-and-marp.js`）**:
+   * 下スクロールで隠れたトップバーに対し、サブバー上へのマウスオーバーでトップバーがアニメーション付きで一時表示され、外すと隠れるよう改善（ポインターがブラウザ画面外に出た場合は外れる前の表示状態を維持し、遷移アニメーションもゆったりとした速度に調整）。
+5. **ドキュメント更新＆リリース準備（`README.md`, `samples/01_guide.md`, `dev/spec/*.md`, `dev/HANDOFF.md`, `dev/RELEASE_NOTES.md`, `dev/build_viewer.py`）**:
+   * 関連ドキュメントを更新し、`APP_VERSION` を `"0.9.32"` へ更新して `viewer.html` 再ビルド・`node --check` 検証・`dist/mf-viewer-v0.9.32.zip` 作成まで完了。
 
 #### `v0.9.31` 閲覧性・ナビゲーション改善・Mermaid 品質向上＆リリース準備（2026-12-16）
 1. **閲覧性・UI 挙動の改善（`01-base-layout.css`, `01-core-state.js`, `04-modals-and-menus.css`, `06-outline-and-marp.js`, `07-viewers-and-compare.js`）**:
@@ -76,7 +90,9 @@
 ## 2. 次セッションへの引き継ぎ・確認事項
 
 * **リリース・GitHub 反映（未実施の場合はユーザー側で実行）**:
-  * 一括リリース実行: `./dev/release.sh`（`dist/mf-viewer-v0.9.31.zip` 作成確認・`main` push・`v0.9.31` タグ作成＆push・`dev/RELEASE_NOTES.md` を使った GitHub Release 作成を一括実行）
-* **実ブラウザ目視確認（`v0.9.31`）**: 完了済み（トップメニュー自動非表示・ドロップダウン 6 秒自動クローズ・ダークモードスクロールバー＆Mermaid 連動・ファイル切替時スクロール/Marp ページ記憶・Raw 表示の上部へ戻るボタン）。
+  * 一括リリース実行: `./dev/release.sh`（`dist/mf-viewer-v0.9.32.zip` 作成確認・`main` push・`v0.9.32` タグ作成＆push・`dev/RELEASE_NOTES.md` を使った GitHub Release 作成を一括実行）
+* **実ブラウザ確認状況（`v0.9.32`）**:
+  * **機能・UI 動作確認**: 完了済み（マルチタブ選択復元＆重複オープン警告・長文 Markdown 遅延レンダリング・トップバーのサブバーホバー一時表示・画面外ポインター維持・アニメーション速度・画像フォルダ遅延読込）。
+  * **性能評価（定量実測）**: **未実施**。大規模フォルダ（数千ファイル・多数画像）および長文 Markdown（多数の Mermaid / MathJax）での実測・ベンチマークは、次回 Antigravity（Chrome DevTools MCP 等）を用いて検証予定。
 * **前セッションからの継続確認項目**:
   * `samples/skills/marp-slide/` スキルの実運用テスト（`slides` フォルダ選択式確認・構成案承認・グラウンディング結果報告・`bg right:38%` SVG・`my-*` 派生テーマ作成）。
