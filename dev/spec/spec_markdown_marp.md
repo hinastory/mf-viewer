@@ -1,6 +1,6 @@
 # Markdown / Marpビューア仕様 (`spec_markdown_marp.md`)
 
-本仕様書は、Markdown・Marp スライドのレンダリング、日本語強調救済、スタイル拡張、簡易プレビューモーダル、全画面プレゼン表示、および印刷レイアウト（`@media print`）を定義します。
+本仕様書は、Markdown・Marp スライドのレンダリング、日本語強調救済、スタイル拡張、ミニプレビュー、リンク解決・簡易プレビューモーダル、全画面プレゼン表示、および印刷レイアウト（`@media print`）を定義します。
 
 ---
 
@@ -39,10 +39,13 @@ flowchart TB
 
 ---
 
-## 2. 相対リンク簡易プレビュー・履歴復元・外部リンク
+## 2. リンク解決・簡易プレビュー・履歴復元・外部リンク
 
 * **目的**: 発表中や閲覧中に別資料へのリンクを確認したくなった際、いきなり画面遷移して元の文脈やスライド位置を見失うのを防ぐため、まずモーダルで内容を確認し、必要なときだけ実ファイルへ遷移してブラウザの「戻る」で元の状態へ復帰できるようにしています。
-* **簡易プレビューモーダル (`#presPreviewModal`, `openPresPreviewModal`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget()` で解決してモーダル表示します（クリック元座標から起点展開）。見出しアンカーへの自動スクロールと日本語アンカーのデコード表示に対応します。
+* **内部アンカー・相対リンク解決 (`navigateToHref`, `resolveLinkTarget`)**:
+  * `#anchor` クリック時は、Marp 1 枚表示中であれば `findMarpSlideIndexForAnchor()` で見出しを含むスライドを特定して `state.slideIndex` を切り替え、該当要素へスクロールします。
+  * 相対リンクは `resolveLinkTarget(rawHref, basePath)` で解決し、対象ファイルが読み込まれていれば簡易プレビューモーダルを開きます。見つからない場合は `#currentFileMeta` に「`リンク先が見つかりません: ...`」を 3.5 秒間表示して通知します。
+* **簡易プレビューモーダル (`#presPreviewModal`, `openPresPreviewModal`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクをモーダル表示します（クリック元座標から起点展開）。見出しアンカーへの自動スクロールと日本語アンカーのデコード表示に対応します。
   * Marp 資料はテーマ CSS・`meta.style` を専用 `<style>`（`presPreviewStyleEl`）へ読み込み（表示中は背景の `state.customStyleEl` を一時無効化）、16:9 スライドカードで描画します。
   * 通常 Markdown・Mermaid・画像/SVG・PDF・CSV/TSV（先頭 50 行）・JSON/コード（先頭 300 行 / 60 KB）に対応し、モーダル内の相対リンク連続遷移も可能です。
 * **「📄 ファイルを表示」遷移と履歴復元 (`popstate`)**: `#presPreviewOpenBtn` 押下時はプレゼン状態を `saveScrollStateToHistory()` で保存してから `exitPresentationMode()` を呼び、`openFile(path, { anchor, skipPreSaveScroll: wasPres })` で遷移します。`history.state` に `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` / `presentationMode` / `fileViewMode` を保持し、`popstate` で元の表示状態へ復元します（ブラウザ仕様により OS フルスクリーンはウィンドウ内プレゼンで復元）。
@@ -76,23 +79,30 @@ stateDiagram-v2
 
 ---
 
-## 3. Marp スライド・テーマ・はみ出し検知・ノート・ライトボックス
+## 3. Marp スライド・テーマ・ミニプレビュー・はみ出し検知・ノート
 
-* **スライド分割・テーマ自動検出**: `\n---\n`（コードブロック外）で分割（`splitMarpSlides`）。`loadMarpThemeCss()` がフォルダ内の `/* @theme <name> */` または `<name>.css` を自動検出・適用するため、原稿内にテーマ CSS の相対パスを書く手間なく柔軟にテーマを適用できます（`🎨 テーマを一時変更` による原稿非破壊の試用にも対応）。
-* **1 枚表示・一覧グリッド表示**:
-  * 1 枚表示は上部 `.slide-deck-title`・下部 `.slide-controls`（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）を配置し、`updatePresentationSlideScale()` で `960×540` 比率のまま表示領域の 90% 幅・利用可能高さに収めます。キーボード・マウスホイール上下送りに対応。
+* **スライド分割・テーマ自動検出・一時変更**:
+  * `\n---\n`（コードブロック外）で分割（`splitMarpSlides`）。`loadMarpThemeCss()` がフォルダ内の `/* @theme <name> */` または `<name>.css` を自動検出・適用するため、原稿内にテーマ CSS の相対パスを書く手間なく柔軟にテーマを適用できます（`🎨 テーマを一時変更` による原稿非破壊の試用にも対応）。
+  * 一時テーマ有効時（`state.marpTempTheme`）は上部バナー `#marpTempThemeBanner`（「`🎨 一時テーマ表示中: <テーマ名>（元のテーマ: ...）`」）と解除ボタン（`#marpTempThemeResetBtn`）を表示します。
+* **1 枚表示・単枚切替最適化・一覧グリッド表示**:
+  * 1 枚表示は上部 `.slide-deck-title`・下部 `.slide-controls`（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）を配置し、`updatePresentationSlideScale()` で `960×540` 比率のまま表示領域の 90% 幅・利用可能高さに収めます。キーボード（`←`/`→`/`Space`/`Home`/`End`）・マウスホイール上下送りに対応し、同一ファイル／同一テーマ内のページ移動時は `canReuseSingleSlideUi` によりアウトライン全体を再構築せず `.active` 切替のみで高速化します。
   * 一覧グリッド表示（`.slide-deck-grid`）は中央寄せで各カードを `ResizeObserver` 連動で比例縮小します。発表者ノートがあるカードには右下に `.slide-grid-notes-btn` を表示し、クリックで `#marpNotesPopup` をトグルします。
+* **ミニプレビュー (`state.marpMiniPreview` / `buildMarpOutline`)**:
+  * 「表示モード ▾」→「🖼️ ミニプレビュー」ON 時、アウトライン内の各項目をテキスト見出しから縮小スライドサムネイル（`.outline-slide-thumb-stage`）＋ページ番号＋タイトル表示へ切り替えます。`ResizeObserver` 連動の `updateMarpOutlineThumbScales()` でアウトライン幅に応じて自動スケーリングし、サムネイル内で描画した Mermaid SVG は印刷用デッキ構築時に `syncRenderedMermaidFromThumbnails()` で再利用されます。
 * **はみ出し検知 (`measureMarpSlideOverflow`, `updateMarpOverflowIndicators`)**: AI が生成したスライドで文字が 16:9 枠から溢れていないかを即座に気付けるよう、`marpOverflowTimer` で描画・フォント適用後に `.marp-inner` の `scrollHeight - clientHeight > 2` と `scrollWidth - clientWidth > 2` を計測します（内部 `<pre>`/`.hljs` 横スクロールは誤検知を防ぐため除外）。超過時はスライド右上 `⚠ はみ出し`・アウトラインバッジ・サブバー `#marpOverflowBadge`（クリックで順次ジャンプ）を同期更新します。
-* **ディレクティブ・画像構文・ノート**: `theme` / `paginate` / `header` / `footer` / `style`、スポットディレクティブ（`_class`, `_backgroundColor`, `_color`, `_header`, `_footer`, `_paginate`）、発表者ノート（1 枚表示時は `#marpNotesBtn` からモードレス `#marpNotesPopup` 開閉）、および画像拡張構文（`w:`, `h:`, `bg`, `bg left:N%`, `bg right:N%`）に対応します（公式 Marp との差異・非対応範囲は `samples/01_guide.md` 付録E参照）。
-* **埋め込み図・画像ライトボックス (`#mediaLightboxModal`)**: Markdown / Marp 内の Mermaid 図・画像クリックでクリック位置を起点に横長モーダルを展開し、`initPanZoomStage(..., { allowUpscaleFit: true })` で拡大・パンズームできます（プレゼン中の描画ツール選択時は無効）。Mermaid の SVG 描画は `runMermaidSerialized()` で直列化します。
+* **ディレクティブ・画像構文・発表者ノート (`#marpNotesBtn`, `#marpNotesPopup`)**:
+  * `theme` / `paginate` / `header` / `footer` / `style`、スポットディレクティブ（`_class`, `_backgroundColor`, `_color`, `_header`, `_footer`, `_paginate`）、および画像拡張構文（`w:`, `h:`, `bg`, `bg left:N%`, `bg right:N%`）に対応します（公式 Marp との差異・非対応範囲は `samples/01_guide.md` 付録E参照）。
+  * 発表者ノートは 1 スライド内の複数コメントを空行区切りで結合表示し、2 件以上の場合は `#marpNotesBadge`（1 枚表示）／`.slide-grid-notes-count`（一覧表示）に件数バッジを出します。1 枚表示時はモードレス `#marpNotesPopup` を開いたままスライドを移動すると内容が自動追従します。
+* **埋め込み図・画像ライトボックス (`#mediaLightboxModal`)**: Markdown / Marp 内の Mermaid 図・画像クリックでクリック位置を起点に横長モーダルを展開し、`initPanZoomStage(..., { allowUpscaleFit: true })` で拡大・パンズームできます（プレゼン中のレーザー以外の描画ツール選択時は無効）。Mermaid の SVG 描画は `runMermaidSerialized()` で直列化します。
 
 ---
 
 ## 4. プレゼン表示モード (`body.presentation-mode`)
 
 * **目的**: テキストで書いた資料を PowerPoint 等へ変換せず、そのままの状態で全画面発表・ポインティングできるようにするため。
-* 「表示モード ▾」→「📽️ プレゼン表示」で開始（Raw・一覧・比較は自動解除）。Fullscreen API で全画面化し、`updatePresentationSlideScale()` で `960×540` 基準のまま画面サイズへ比例拡大します。
-* 左下 `#presToolBtn`（`#presToolMenu`）から `laser` / `pen`（7 色）/ `highlighter`（`#ffff00`・下層 `.pres-hl-canvas` 乗算合成）/ `eraser` / 描画消去（`state.presAnnotations`）を切り替え、ポインタ形状 `#presLaserDot` も連動します。
+* 「表示モード ▾」→「📽️ プレゼン表示」で開始（Raw・一覧・比較は自動解除）。Fullscreen API で全画面化し、`updatePresentationSlideScale()` で `960×540` 基準のまま画面サイズへ比例拡大します。OS 側操作等でフルスクリーンが解除された場合は `onFullscreenChange()` でプレゼン状態と同期します。
+* 左下 `#presToolBtn`（`#presToolMenu`）から `laser` / `pen`（7 色）/ `highlighter`（`#ffff00`・下層 `.pres-hl-canvas` 乗算合成）/ `eraser`（線分距離判定 `distToSegmentSq` 半径 `22px`）/ 描画消去を切り替え、ポインタ形状 `#presLaserDot` も連動します（UI 部品上や `eraser` 選択時は非表示）。
+* 描画ストロークは `getPresAnnotationKey()`（`${filePath}::${slideIndex}`）をキーとして `state.presAnnotations` に保持するため、前後のスライドへ移動して戻っても注釈が消えません。
 * 左下 `#presExitBtn` から確認メニュー `#presExitMenu`（「🚪 プレゼンを終了」）または `Esc` キーで解除し、`file-view-mode` へ移行します。
 
 ---
@@ -100,9 +110,9 @@ stateDiagram-v2
 ## 5. 印刷レイアウト (`@media print`, `prepareForPrintSync`, `preparePrintHeader`, `syncPrintPageStyle`, `mountPrintMarpDeck`)
 
 * **目的**: 「ビューア自体はファイル変換機能を持たない」方針のもと、社内共有や配布用に PDF 化・印刷したい実務ニーズに対して、ブラウザ標準の印刷機能で見やすい出力を得られるよう最適化しています。
-* **トリガーと UI 整理**: `Ctrl+P` / `Cmd+P`（`beforeprint` / `afterprint`）に加え、MD / Marp 表示時のみ「表示モード ▾」内に `🖨️ PDF / 印刷` を配置します（Raw 時は `disabled`、右上 `⋯` には非配置）。印刷時は UI クロームを非表示化します。
+* **トリガーと UI 整理**: `Ctrl+P` / `Cmd+P`（`beforeprint` / `afterprint`）に加え、MD / Marp 表示時のみ「表示モード ▾」内に `🖨️ PDF / 印刷` を配置します（Raw 時は `disabled`、右上 `⋯` には非配置）。印刷時は UI クロームを非表示化し、印刷終了時は `cleanupAfterPrint()` で `@page` 設定や一時クラスをリセットします。
 * **通常 Markdown 印刷**: `syncPrintPageStyle('md-doc')` で `@page { size: A4 portrait; margin: 6mm; }` を適用し、デフォルトで `.print-doc-header` を非表示化（フロントマター `print_header: false` 時は `preparePrintHeader()` でブラウザ標準ヘッダー・フッターも消去）。`.md-body` に `box-decoration-break: clone` と余白を適用し、`.md-body pre code` の背景を `transparent` に保って Web 表示同等のコードブロック色分けを維持します。`.md-alert`・`.card`・`tr` は `break-inside: avoid`、`.page-break` は `break-before: page` として機能します。
-* **Marp スライド印刷**:
-  * 1 枚表示時は `mountPrintMarpDeck()` で全スライドを含む `.print-marp-deck` を生成し、`runMermaidSerialized()`（またはサムネイルからの `syncRenderedMermaidFromThumbnails()`）で Mermaid を SVG 描画します。
+* **Marp スライド印刷・事前ロード**:
+  * 1 枚表示時は `preloadPrintMarpDeck()` が表示直後からバックグラウンドで全スライドを含む `.print-marp-deck` を事前構築・SVG 描画しておき（`getPrintMarpKey()` が一致する限り再生成をスキップ）、印刷実行時は `mountPrintMarpDeck()` と `syncRenderedMermaidFromThumbnails()` で即時印刷へ入れます。
   * `syncPrintPageStyle('marp-single')` により `@page { size: 254mm 142.875mm; margin: 0; }` を適用し、`100vw × calc(100vh - 0.5px)` で 1 ページ 1 枚全面フィットさせます（`:not(:last-child)` のみ `break-after: page` を指定し末尾白紙ページを防止）。
   * 一覧表示（`.slide-deck-grid`）の印刷時は 2 列のハンドアウトレイアウトになります。
