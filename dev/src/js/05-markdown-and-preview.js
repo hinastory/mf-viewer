@@ -652,7 +652,52 @@
     }
   }
 
-  async function finalizeDiagramsAndMath(container) {
+  function getScrollRootForContainer(container) {
+    if (!container) return null;
+    if (container === el.contentArea) {
+      return container.querySelector(':scope > .compare-split > .compare-pane-left') || el.contentArea;
+    }
+    if (container.classList && (container.classList.contains('compare-pane-right') || container.classList.contains('compare-pane-left'))) {
+      return container;
+    }
+    if (container.id === 'presPreviewBody' || container.id === 'folderSearchPreviewBody') {
+      return container;
+    }
+    return container.closest ? container.closest('.compare-pane-right, .compare-pane-left, #presPreviewBody, #folderSearchPreviewBody, #contentArea') : null;
+  }
+
+  function collectLazyMathBlocks(container) {
+    const candidates = Array.from(container.querySelectorAll('p, li, td, th, h1, h2, h3, h4, h5, h6, dt, dd, blockquote'));
+    return candidates.filter(node => {
+      if (node.closest('pre, code, .mermaid, .mermaid-wrap, mjx-container')) return false;
+      if (node.tagName === 'LI' && node.querySelector('p')) return false;
+      if (node.tagName === 'BLOCKQUOTE' && node.querySelector('p, li, h1, h2, h3, h4, h5, h6')) return false;
+      const txt = node.textContent || '';
+      return txt.includes('$') || txt.includes('\\(') || txt.includes('\\[');
+    });
+  }
+
+  function isElementNearScrollRoot(node, rootRect, margin = 450) {
+    const r = node.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return false;
+    return r.top <= (rootRect.bottom + margin) && r.bottom >= (rootRect.top - margin);
+  }
+
+  async function flushLazyDiagramsAndMath(container) {
+    if (!container) return;
+    if (container._lazyDiagramObserver) {
+      container._lazyDiagramObserver.disconnect();
+      container._lazyDiagramObserver = null;
+    }
+    await finalizeDiagramsAndMath(container, { eager: true });
+  }
+
+  async function finalizeDiagramsAndMath(container, options = {}) {
+    if (!container) return;
+    if (container._lazyDiagramObserver) {
+      container._lazyDiagramObserver.disconnect();
+      container._lazyDiagramObserver = null;
+    }
     container.querySelectorAll('a[href]').forEach(a => {
       const h = (a.getAttribute('href') || '').trim();
       if (/^(https?:|mailto:|tel:)/i.test(h)) {
@@ -665,30 +710,100 @@
     });
     if (window.hljs) {
       container.querySelectorAll('pre code').forEach(block => {
-        if (!block.closest('.mermaid')) {
+        if (!block.closest('.mermaid') && !block.classList.contains('hljs')) {
           try { hljs.highlightElement(block); } catch (_) {}
         }
       });
     }
-    const mermaidNodes = container.querySelectorAll('.mermaid');
-    if (mermaidNodes.length) {
-      mermaidNodes.forEach(m => {
-        if (!m.dataset.raw && !m.querySelector('svg')) {
-          m.dataset.raw = m.textContent || '';
-        }
-        const wrap = m.closest('.mermaid-wrap');
-        if (wrap && !wrap.dataset.raw && m.dataset.raw) {
-          wrap.dataset.raw = m.dataset.raw;
-        }
-      });
-      await runMermaidSerialized(mermaidNodes);
+
+    const isPrint = !!(options.eager || (container.closest && container.closest('.print-marp-deck')));
+    const scrollRoot = !isPrint ? getScrollRootForContainer(container) : null;
+    const canObserve = !isPrint && !!scrollRoot && !!window.IntersectionObserver;
+
+    const mermaidNodes = Array.from(container.querySelectorAll('.mermaid'));
+    mermaidNodes.forEach(m => {
+      if (!m.dataset.raw && !m.querySelector('svg')) {
+        m.dataset.raw = m.textContent || '';
+      }
+      const wrap = m.closest('.mermaid-wrap');
+      if (wrap && !wrap.dataset.raw && m.dataset.raw) {
+        wrap.dataset.raw = m.dataset.raw;
+      }
+    });
+
+    const pendingMermaid = mermaidNodes.filter(m => !m.querySelector('svg'));
+    const useLazyMermaid = canObserve && pendingMermaid.length >= 4;
+    const hasMathJax = !!(window.MathJax && MathJax.typesetPromise);
+    const mathBlocks = (canObserve && hasMathJax) ? collectLazyMathBlocks(container) : null;
+    const useLazyMath = !!(mathBlocks && mathBlocks.length >= 12);
+
+    let rootRect = null;
+    if (useLazyMermaid || useLazyMath) {
+      const rr = scrollRoot.getBoundingClientRect();
+      rootRect = rr.height > 0 ? rr : { top: 0, bottom: window.innerHeight || 900 };
     }
-    if (window.MathJax && MathJax.typesetPromise) {
+
+    const deferredMermaid = [];
+    if (pendingMermaid.length) {
+      if (useLazyMermaid) {
+        const initialMermaid = [];
+        for (const m of pendingMermaid) {
+          if (isElementNearScrollRoot(m, rootRect)) initialMermaid.push(m);
+          else deferredMermaid.push(m);
+        }
+        if (initialMermaid.length) await runMermaidSerialized(initialMermaid);
+      } else {
+        await runMermaidSerialized(pendingMermaid);
+      }
+    }
+
+    const deferredMath = [];
+    if (hasMathJax) {
       try {
-        await MathJax.typesetPromise([container]);
+        if (useLazyMath) {
+          const initialMath = [];
+          for (const mb of mathBlocks) {
+            if (isElementNearScrollRoot(mb, rootRect)) initialMath.push(mb);
+            else deferredMath.push(mb);
+          }
+          if (initialMath.length) await MathJax.typesetPromise(initialMath);
+        } else {
+          await MathJax.typesetPromise([container]);
+        }
       } catch (err) {
         console.warn('MathJax render warning:', err);
       }
+    }
+
+    if ((deferredMermaid.length || deferredMath.length) && canObserve) {
+      const observer = new IntersectionObserver((entries) => {
+        const mmdBatch = [];
+        const mathBatch = [];
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const target = entry.target;
+          observer.unobserve(target);
+          if (target.classList && target.classList.contains('mermaid')) {
+            if (!target.querySelector('svg')) mmdBatch.push(target);
+          } else if (target.isConnected) {
+            mathBatch.push(target);
+          }
+        }
+        if (mmdBatch.length) {
+          runMermaidSerialized(mmdBatch);
+        }
+        if (mathBatch.length && window.MathJax && MathJax.typesetPromise) {
+          MathJax.typesetPromise(mathBatch).catch(err => {
+            console.warn('MathJax lazy render warning:', err);
+          });
+        }
+      }, {
+        root: scrollRoot,
+        rootMargin: '450px 0px'
+      });
+      container._lazyDiagramObserver = observer;
+      for (const m of deferredMermaid) observer.observe(m);
+      for (const mb of deferredMath) observer.observe(mb);
     }
   }
 

@@ -736,8 +736,13 @@
         await new Promise(r => requestAnimationFrame(() => r()));
         await finalizeDiagramsAndMath(deck);
       }
-    } else if (typeof isViewerDarkTheme === 'function' && isViewerDarkTheme() && typeof rerenderMermaidForTheme === 'function') {
-      await rerenderMermaidForTheme(false);
+    } else {
+      if (typeof flushLazyDiagramsAndMath === 'function' && el.contentArea) {
+        await flushLazyDiagramsAndMath(el.contentArea);
+      }
+      if (typeof isViewerDarkTheme === 'function' && isViewerDarkTheme() && typeof rerenderMermaidForTheme === 'function') {
+        await rerenderMermaidForTheme(false);
+      }
     }
     window.print();
   }
