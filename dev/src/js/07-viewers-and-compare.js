@@ -12714,7 +12714,7 @@
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.textContent = '✕';
-      closeBtn.title = '右ペインを閉じる';
+      closeBtn.title = '比較右ペインを閉じる';
       closeBtn.onclick = () => closeCompareRightPane();
       actionsDiv.appendChild(closeBtn);
       headerEl.append(titleDiv, actionsDiv);
@@ -12760,8 +12760,8 @@
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.textContent = '✕';
-    closeBtn.title = '右ペインを閉じる';
-    closeBtn.setAttribute('aria-label', '右ペインを閉じる');
+    closeBtn.title = '比較右ペインを閉じる';
+    closeBtn.setAttribute('aria-label', '比較右ペインを閉じる');
     closeBtn.onclick = () => closeCompareRightPane();
 
     actionsDiv.append(changeBtn, swapBtn, closeBtn);

@@ -29,7 +29,7 @@ flowchart TB
 ```
 
 ### ナビゲーション・アウトライン・リンク表示
-* **アウトラインパネル (`outlineDock`)**: メイン領域左側に配置（初期幅 `280px`、`mv_outline_width` 保存値優先、`outlineResizer` でリサイズ可）。Markdown では `h1`〜`h4` を折りたたみ階層ツリーとして表示し、スクロール連動ハイライト（最下部 4px 以内で末尾見出しをアクティブ化）を行います。
+* **アウトラインペイン (`#outlineDock`)**: メイン領域左側に配置（初期幅 `280px`、`mv_outline_width` 保存値優先、`outlineResizer` でリサイズ可）。Markdown では `h1`〜`h4` を折りたたみ階層ツリーとして表示し、スクロール連動ハイライト（最下部 4px 以内で末尾見出しをアクティブ化）を行います。
 * **リンク一覧 (`appendLinkSections`)**: 内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別に表示し、開閉状態を `mv_sec_*` に保存します。
 * **外部リンク表示と配色**: `finalizeDiagramsAndMath()` で `http://` / `https://` に `ext-link` クラスを付与して外部リンクアイコンを表示し、`.md-body a` およびダーク系 Marp スライド内のリンク色をテーマ変数に統一しています。
 

@@ -10,8 +10,8 @@
 1. **File System Access API**: `window.showDirectoryPicker` / `window.showOpenFilePicker` を優先使用し、ハンドルを永続化します。
 2. **フォールバック入力**: `<input type="file" webkitdirectory>` および `<input type="file">` に対応（Safari / Firefox 等でも基本閲覧を妨げないため）。
 3. **ドラッグ＆ドロップ・単体表示の最適化**:
-   * フォルダドロップ（`webkitGetAsEntry` による再帰走査）時は左ペインを表示。
-   * **単体ファイルドロップおよび「📄 ファイルを開く」モーダル経由時**: 1 ファイルだけサッと確認したい場面ではツリーより閲覧領域の広さが優先されるため、左ペインをアニメーションなしで即座に折りたたみ、単体表示モードとして開きます。
+   * フォルダドロップ（`webkitGetAsEntry` による再帰走査）時はサイドバーを表示。
+   * **単体ファイルドロップおよび「📄 ファイルを開く」モーダル経由時**: 1 ファイルだけサッと確認したい場面ではツリーより閲覧領域の広さが優先されるため、サイドバーをアニメーションなしで即座に折りたたみ、単体表示モードとして開きます。
 
 ### なぜ従来の方法ではなく File System Access API を使うのか
 * **従来の方法（`<input type="file">` / `webkitdirectory` / D&D）の限界**:
@@ -37,16 +37,16 @@
 | ストレージ | キー / ストア名 | 保存内容 |
 | :--- | :--- | :--- |
 | **`localStorage`** | `mv_theme` | `'light'` または `'dark'` |
-| **`localStorage`** | `mv_sidebar_width` | 左ペインの幅（px 文字列） |
+| **`localStorage`** | `mv_sidebar_width` | サイドバーの幅（px 文字列） |
 | **`localStorage`** | `mv_last_file` | 最後に開いたファイルの相対パス |
 | **`localStorage`** | `mv_last_dir_name` | 最後に開いたフォルダ名 |
 | **`localStorage`** | `mv_last_session_mode` | 直前のセッション種別（単体・D&D 復元用） |
-| **`localStorage`** | `mv_last_sidebar_collapsed` | 直前の左ペイン折りたたみ状態 |
+| **`localStorage`** | `mv_last_sidebar_collapsed` | 直前のサイドバー折りたたみ状態 |
 | **`localStorage`** | `mv_recent_items` | 最近開いた項目（最大 10 件）のメタデータ配列（JSON） |
 | **`localStorage`** | `mv_favorite_items` | お気に入りフォルダのメタデータ配列（JSON） |
 | **`localStorage`** | `mv_auto_reload` | 自動更新機能の ON/OFF（`'true'` / `'false'`） |
-| **`localStorage`** | `mv_show_outline` | アウトラインパネルの開閉状態（`'true'` / `'false'`） |
-| **`localStorage`** | `mv_outline_width` | アウトラインパネルの幅（px 文字列） |
+| **`localStorage`** | `mv_show_outline` | アウトラインペインの開閉状態（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_outline_width` | アウトラインペインの幅（px 文字列） |
 | **`localStorage`** | `mv_sec_<key>` | ナビゲーション各セクション（`outline`, `anchor`, `rel`, `ext`）の開閉状態 |
 | **`localStorage`** | `mv_file_view_mode` | 「📄 ファイル表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_presentation_mode` | 「📽️ プレゼン表示」モードの ON/OFF（`'true'` / `'false'`） |
@@ -55,9 +55,9 @@
 | **`localStorage`** | `mv_slide_grid` | Marp「🗂️ 一覧表示」モードの ON/OFF（`'true'` / `'false'`） |
 | **`localStorage`** | `mv_mini_preview` | Marp アウトライン「🖼️ ミニプレビュー」表示の ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_code_wrap` | 「↩️ 折り返し」の ON/OFF（`'true'` / `'false'`） |
-| **`localStorage`** | `mv_compare_ratio` | 「⚖️ 比較表示」時の左ペイン幅比率（`20`〜`80`%） |
-| **`localStorage`** | `mv_pane_weights` | アウトライン・左メインペイン・比較右ペインの横幅比率 `{ outline, mainLeft, compareRight }`（JSON） |
-| **`localStorage`** | `mv_last_compare` | 2 画面ファイル比較の右ペイン表示対象ファイルパス |
+| **`localStorage`** | `mv_compare_ratio` | 「⚖️ 比較表示」時のメインペイン幅比率（`20`〜`80`%） |
+| **`localStorage`** | `mv_pane_weights` | アウトラインペイン・メインペイン・比較右ペインの横幅比率 `{ outline, mainLeft, compareRight }`（JSON） |
+| **`localStorage`** | `mv_last_compare` | 2 画面ファイル比較の比較右ペイン表示対象ファイルパス |
 | **`localStorage`** | `mv_fs_gitignore` | 全文検索の「.gitignore に従う」ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_case` | 全文検索の「Aa 大文字/小文字を区別」ON/OFF |
 | **`localStorage`** | `mv_fs_cat_doc` | 全文検索「ドキュメント」カテゴリ ON/OFF（初期値 ON） |
@@ -81,7 +81,7 @@
   * `mv_recent_items`: `[{ key, type, name, path, ext }]` の配列（先頭が最新、最大 10 件）。`key` は `IndexedDB` のハンドル保存キーと 1:1 対応します。
   * `mv_favorite_items`: `key`（`dir:<folderName>`）を含むフォルダメタデータオブジェクトの配列。
   * `mv_pinned_files_by_folder`: `{ "dir:<folderName>": string[] }` 形式のマップ。フォルダ内のピン留めが 0 件になった場合は該当キーごと削除します。
-  * `mv_pane_weights`: `{ outline, mainLeft, compareRight }` の数値オブジェクト（左ペイン・右ドック以外の比例配分比率）。
+  * `mv_pane_weights`: `{ outline, mainLeft, compareRight }` の数値オブジェクト（サイドバー・履歴パネル以外の比例配分比率）。
 
 ### `IndexedDB`（`multi_viewer_db` / `handles` ストア）の詳細
 * **`lastDir` / `guideDir`**: `FileSystemDirectoryHandle` をそのまま保存します（`lastDir` は直近に開いたフォルダ、`guideDir` は「ご利用ガイド」検証済みのフォルダ）。

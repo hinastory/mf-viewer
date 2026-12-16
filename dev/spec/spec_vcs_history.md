@@ -71,7 +71,7 @@ flowchart TB
 
 ### 検出・ドック表示・非 colocate 案内
 * フォルダ選択時に `.git` / `.jj` を検出し、「表示モード ▾」に `🕒 履歴表示` を表示します。
-* 右ドック `#vcsDock`（`initPaneResizer` で幅リサイズ可、`mv_vcs_width` / `mv_vcs_open` 保存、`--vcs-right-offset` で右下フローティングボタンとの重なりを回避）を開閉します。
+* 履歴パネル `#vcsDock`（`initPaneResizer` で幅リサイズ可、`mv_vcs_width` / `mv_vcs_open` 保存、`--vcs-right-offset` で右下フローティングボタンとの重なりを回避）を開閉します。
 * `.jj` のみ存在し `.git` がない（非 colocate）場合は、対象外である旨の案内メッセージを表示します（`jj git init --colocate` 環境を対象）。
 
 ### スコープ切替・未コミット変更・コミット一覧

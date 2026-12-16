@@ -43,7 +43,7 @@
    * Markdown 本文カードの最大幅を `1040px`（GitHub 同等）へ拡大。
    * 通常 Markdown・単体 `.mmd` の Mermaid 図をダークモード連動に対応させ、GitHub 風ドロップシャドウ・余白調整・エッジラベル重なり自動解消・状態遷移図ノート 1 文字折り返し防止・印刷時ノード文字途切れ修正を適用。
 4. **全文検索「選択フォルダ配下」オプション＆大容量末尾ジャンプ修正（`09-folder-search.js`, `07-viewers-and-compare.js`）**:
-   * 左ペインでフォルダ選択中に「選択フォルダ配下」チェックを表示（毎回初期値 OFF、ON 時はモーダルタイトルに対象パスを表示）。
+   * サイドバーでフォルダ選択中に「選択フォルダ配下」チェックを表示（毎回初期値 OFF、ON 時はモーダルタイトルに対象パスを表示）。
    * 大容量仮想スクロールの「⏭ 末尾へ」押下時に最終行まで最初から表示されるよう修正。
 5. **ドキュメント更新＆リリース準備（`README.md`, `samples/01_guide.md`, `dev/spec/*.md`, `dev/DEVELOPMENT.md`, `dev/HANDOFF.md`, `dev/RELEASE_NOTES.md`, `dev/build_viewer.py`）**:
    * 関連ドキュメントを更新し、`APP_VERSION` を `"0.9.31"` へ更新して `viewer.html` 再ビルド・`node --check` 検証・`dist/mf-viewer-v0.9.31.zip` 作成まで完了。
