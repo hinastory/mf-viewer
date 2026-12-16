@@ -506,10 +506,68 @@
 
   let mermaidRenderQueue = Promise.resolve();
 
+  function resolveMermaidEdgeLabelOverlaps(svg) {
+    const items = [];
+    svg.querySelectorAll('g.edgeLabel').forEach(g => {
+      if (!(g.textContent || '').trim()) return;
+      const tr = g.getAttribute('transform') || '';
+      const m = tr.match(/translate\(\s*([+-]?\d+(?:\.\d+)?)\s*[,\s]\s*([+-]?\d+(?:\.\d+)?)\s*\)/);
+      const fo = g.querySelector('foreignObject');
+      if (!m || !fo) return;
+      const cx = parseFloat(m[1]);
+      const cy = parseFloat(m[2]);
+      const w = parseFloat(fo.getAttribute('width'));
+      const h = parseFloat(fo.getAttribute('height'));
+      if (![cx, cy, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return;
+      items.push({ g, tr, cx, cy, w, h });
+    });
+    if (items.length < 2) return;
+    const gap = 10;
+    for (let iter = 0; iter < 4; iter++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i];
+          const b = items[j];
+          const dx = b.cx - a.cx;
+          const dy = b.cy - a.cy;
+          const ox = (a.w + b.w) / 2 + gap - Math.abs(dx);
+          const oy = (a.h + b.h) / 2 + gap - Math.abs(dy);
+          if (ox > 0 && oy > 0) {
+            moved = true;
+            if (oy <= ox) {
+              const shift = oy / 2;
+              const sign = dy >= 0 ? 1 : -1;
+              a.cy -= sign * shift;
+              b.cy += sign * shift;
+            } else {
+              const shift = ox / 2;
+              const sign = dx >= 0 ? 1 : -1;
+              a.cx -= sign * shift;
+              b.cx += sign * shift;
+            }
+          }
+        }
+      }
+      if (!moved) break;
+    }
+    for (const it of items) {
+      const nextTr = it.tr.replace(
+        /translate\(\s*[+-]?\d+(?:\.\d+)?\s*[,\s]\s*[+-]?\d+(?:\.\d+)?\s*\)/,
+        `translate(${+it.cx.toFixed(2)}, ${+it.cy.toFixed(2)})`
+      );
+      it.g.setAttribute('transform', nextTr);
+    }
+  }
+
   function padMermaidForeignObjects(nodes) {
     for (const node of nodes || []) {
       const svg = node && node.querySelector ? node.querySelector('svg') : null;
       if (!svg) continue;
+      if (!svg.dataset.mfOverlapResolved) {
+        resolveMermaidEdgeLabelOverlaps(svg);
+        svg.dataset.mfOverlapResolved = '1';
+      }
       svg.querySelectorAll('foreignObject').forEach(fo => {
         if (fo.dataset.mfPadded) return;
         const w = parseFloat(fo.getAttribute('width'));

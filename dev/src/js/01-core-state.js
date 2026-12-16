@@ -13,7 +13,7 @@
     themeCSS: [
       '.node rect, .node circle, .node ellipse, .node polygon, .node path, .cluster rect { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22)); }',
       '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: rgba(232, 232, 232, 0.85) !important; border-radius: 3px; padding: 1px 2px; }',
-      '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 13px; line-height: 1.4; }',
+      '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 12.5px; line-height: 1.4; }',
       '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; }'
     ].join('\n')
   });
