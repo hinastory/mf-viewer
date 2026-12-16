@@ -202,12 +202,15 @@
     }
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     const gitignoreRaw = [];
-    for (const { rel, file, handle } of entries) {
+    const classifiedEntries = await mapWithConcurrency(entries, 12, async ({ rel, file, handle }) => {
       const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
       if (norm === '.gitignore' || norm.endsWith('/.gitignore')) {
         gitignoreRaw.push({ norm, file });
       }
       const info = await classifyFileEntry(norm, file);
+      return { norm, file, handle, info };
+    });
+    for (const { norm, file, handle, info } of classifiedEntries) {
       state.files.set(norm, info);
       if (handle) state.fileHandles.set(norm, handle);
       if (info.supported && IMG_EXTS.has(info.ext)) {

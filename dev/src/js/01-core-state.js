@@ -167,6 +167,7 @@
       } catch (_) {}
       return def;
     })(),
+    lastFullAutoReloadAt: 0,
     gitignoreMap: new Map(),
     folderSearch: {
       running: false,
@@ -777,15 +778,61 @@
     }
   }
 
-  async function collectDirHandleFiles(dirHandle) {
+  async function mapWithConcurrency(items, concurrency, mapper) {
+    const results = new Array(items.length);
+    let idx = 0;
+    const workers = Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, async () => {
+      while (idx < items.length) {
+        const cur = idx++;
+        results[cur] = await mapper(items[cur], cur);
+      }
+    });
+    await Promise.all(workers);
+    return results;
+  }
+
+  async function getFileByRelPathFromDirHandle(dirHandle, relPath) {
+    if (!dirHandle || !relPath) return null;
+    const parts = String(relPath).split('/').filter(Boolean);
+    if (!parts.length) return null;
+    let cur = dirHandle;
+    for (let i = 0; i < parts.length - 1; i++) {
+      cur = await cur.getDirectoryHandle(parts[i]);
+    }
+    const fh = await cur.getFileHandle(parts[parts.length - 1]);
+    return await fh.getFile();
+  }
+
+  async function collectDirHandleFiles(dirHandle, options = {}) {
+    const includeIgnored = !!options.includeIgnored;
+    const gitignoreMap = includeIgnored ? null : new Map();
     const collected = [];
     async function walk(handle, prefix) {
+      const entries = [];
       for await (const entry of handle.values()) {
+        entries.push(entry);
+      }
+      if (!includeIgnored && gitignoreMap && typeof compileGitignoreRules === 'function') {
+        const giEntry = entries.find(e => e.kind === 'file' && e.name === '.gitignore');
+        if (giEntry) {
+          try {
+            const giFile = await giEntry.getFile();
+            const rules = compileGitignoreRules(await giFile.text());
+            if (rules.length) {
+              gitignoreMap.set(prefix, rules);
+            }
+          } catch (_) {}
+        }
+      }
+      for (const entry of entries) {
         const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
         if (entry.kind === 'file') {
           const f = await entry.getFile();
           collected.push({ rel, file: f });
         } else if (entry.kind === 'directory' && !entry.name.startsWith('.git') && entry.name !== '.jj' && entry.name !== 'node_modules') {
+          if (!includeIgnored && gitignoreMap && typeof isIgnoredByGitignore === 'function' && isIgnoredByGitignore(rel, gitignoreMap, true)) {
+            continue;
+          }
           await walk(entry, rel);
         }
       }
@@ -795,9 +842,10 @@
   }
 
   async function loadFromDirHandle(dirHandle, preferPath = null, preserveViewState = false) {
-    const collected = await collectDirHandleFiles(dirHandle);
+    const collected = await collectDirHandleFiles(dirHandle, { includeIgnored: state.showAllFiles });
     state.dirHandle = dirHandle;
     state.rootFolderName = dirHandle.name || '';
+    state.lastFullAutoReloadAt = Date.now();
     updateActiveTabRegistry(state.rootFolderName);
     el.sidebar.classList.remove('collapsed');
     updateFavButtonState();

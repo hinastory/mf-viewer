@@ -8464,7 +8464,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.31.20261216171742</div>
+    <div class="about-meta">Version 0.9.31.20261217072221</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -15013,6 +15013,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       } catch (_) {}
       return def;
     })(),
+    lastFullAutoReloadAt: 0,
     gitignoreMap: new Map(),
     folderSearch: {
       running: false,
@@ -15623,15 +15624,61 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
-  async function collectDirHandleFiles(dirHandle) {
+  async function mapWithConcurrency(items, concurrency, mapper) {
+    const results = new Array(items.length);
+    let idx = 0;
+    const workers = Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, async () => {
+      while (idx < items.length) {
+        const cur = idx++;
+        results[cur] = await mapper(items[cur], cur);
+      }
+    });
+    await Promise.all(workers);
+    return results;
+  }
+
+  async function getFileByRelPathFromDirHandle(dirHandle, relPath) {
+    if (!dirHandle || !relPath) return null;
+    const parts = String(relPath).split('/').filter(Boolean);
+    if (!parts.length) return null;
+    let cur = dirHandle;
+    for (let i = 0; i < parts.length - 1; i++) {
+      cur = await cur.getDirectoryHandle(parts[i]);
+    }
+    const fh = await cur.getFileHandle(parts[parts.length - 1]);
+    return await fh.getFile();
+  }
+
+  async function collectDirHandleFiles(dirHandle, options = {}) {
+    const includeIgnored = !!options.includeIgnored;
+    const gitignoreMap = includeIgnored ? null : new Map();
     const collected = [];
     async function walk(handle, prefix) {
+      const entries = [];
       for await (const entry of handle.values()) {
+        entries.push(entry);
+      }
+      if (!includeIgnored && gitignoreMap && typeof compileGitignoreRules === 'function') {
+        const giEntry = entries.find(e => e.kind === 'file' && e.name === '.gitignore');
+        if (giEntry) {
+          try {
+            const giFile = await giEntry.getFile();
+            const rules = compileGitignoreRules(await giFile.text());
+            if (rules.length) {
+              gitignoreMap.set(prefix, rules);
+            }
+          } catch (_) {}
+        }
+      }
+      for (const entry of entries) {
         const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
         if (entry.kind === 'file') {
           const f = await entry.getFile();
           collected.push({ rel, file: f });
         } else if (entry.kind === 'directory' && !entry.name.startsWith('.git') && entry.name !== '.jj' && entry.name !== 'node_modules') {
+          if (!includeIgnored && gitignoreMap && typeof isIgnoredByGitignore === 'function' && isIgnoredByGitignore(rel, gitignoreMap, true)) {
+            continue;
+          }
           await walk(entry, rel);
         }
       }
@@ -15641,9 +15688,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   async function loadFromDirHandle(dirHandle, preferPath = null, preserveViewState = false) {
-    const collected = await collectDirHandleFiles(dirHandle);
+    const collected = await collectDirHandleFiles(dirHandle, { includeIgnored: state.showAllFiles });
     state.dirHandle = dirHandle;
     state.rootFolderName = dirHandle.name || '';
+    state.lastFullAutoReloadAt = Date.now();
     updateActiveTabRegistry(state.rootFolderName);
     el.sidebar.classList.remove('collapsed');
     updateFavButtonState();
@@ -17458,7 +17506,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.31.20261216171742\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.31.20261217072221\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17655,7 +17703,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     applyAutoReloadBtn();
     try { localStorage.setItem('mv_auto_reload', String(state.autoReload)); } catch (_) {}
     if (!state.autoReload) setPermRegrantVisible(false);
-    else checkAutoReload();
+    else checkAutoReload({ forceFullScan: true });
   });
 
   function applyShowAllFilesBtn() {
@@ -17667,7 +17715,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   applyShowAllFilesBtn();
 
   if (el.showAllFilesBtn) {
-    el.showAllFilesBtn.addEventListener('click', (e) => {
+    el.showAllFilesBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       state.showAllFiles = !state.showAllFiles;
       applyShowAllFilesBtn();
@@ -17675,6 +17723,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const flScroll = el.fileList ? el.fileList.scrollTop : 0;
       renderFileList();
       if (el.fileList) el.fileList.scrollTop = flScroll;
+      if (state.showAllFiles && state.dirHandle) {
+        await checkAutoReload({ forceFullScan: true });
+      }
     });
   }
 
@@ -17689,7 +17740,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           const res = await state.dirHandle.requestPermission({ mode: 'read' });
           if (res === 'granted') {
             setPermRegrantVisible(false);
-            await checkAutoReload();
+            await checkAutoReload({ forceFullScan: true });
           }
         } else if (state.fileHandles.size > 0) {
           let allGranted = true;
@@ -17700,7 +17751,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           }
           if (allGranted) {
             setPermRegrantVisible(false);
-            await checkAutoReload();
+            await checkAutoReload({ forceFullScan: true });
           }
         }
       } catch (err) {
@@ -17709,7 +17760,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     });
   }
 
-  async function checkAutoReload() {
+  function getAutoReloadFullScanIntervalMs() {
+    const count = state.files ? state.files.size : 0;
+    if (count >= 2000) return 15000;
+    if (count >= 500) return 10000;
+    return 0;
+  }
+
+  async function checkAutoReload(options = {}) {
     if (!state.autoReload) { setPermRegrantVisible(false); return; }
     if (state.autoReloadRunning || document.hidden) return;
     if (!state.dirHandle && state.fileHandles.size === 0) { setPermRegrantVisible(false); return; }
@@ -17719,7 +17777,55 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         const perm = await state.dirHandle.queryPermission({ mode: 'read' });
         if (perm !== 'granted') { setPermRegrantVisible(true); return; }
         setPermRegrantVisible(false);
-        const collected = await collectDirHandleFiles(state.dirHandle);
+
+        const now = Date.now();
+        const fullInterval = getAutoReloadFullScanIntervalMs();
+        let needFullScan = !!options.forceFullScan || (now - (state.lastFullAutoReloadAt || 0) >= fullInterval);
+
+        if (!needFullScan) {
+          let activeUpdated = false;
+          let rightUpdated = false;
+          const fastTargets = [];
+          if (state.activePath && state.files.has(state.activePath)) fastTargets.push(state.activePath);
+          if (state.compareRightPath && state.compareRightPath !== state.activePath && state.files.has(state.compareRightPath)) {
+            fastTargets.push(state.compareRightPath);
+          }
+          for (const targetPath of fastTargets) {
+            try {
+              const file = await getFileByRelPathFromDirHandle(state.dirHandle, targetPath);
+              const prev = state.files.get(targetPath);
+              if (file && prev && (prev.file.lastModified !== file.lastModified || prev.file.size !== file.size)) {
+                const info = await classifyFileEntry(targetPath, file);
+                state.files.set(targetPath, info);
+                if (info.supported && IMG_EXTS.has(info.ext)) {
+                  const oldUrl = state.blobUrls.get(targetPath);
+                  if (oldUrl) URL.revokeObjectURL(oldUrl);
+                  state.blobUrls.set(targetPath, URL.createObjectURL(file));
+                }
+                if (targetPath === state.activePath) activeUpdated = true;
+                if (targetPath === state.compareRightPath) rightUpdated = true;
+              }
+            } catch (err) {
+              if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+                needFullScan = true;
+                break;
+              }
+            }
+          }
+          if (!needFullScan) {
+            if (activeUpdated && state.activePath && !state.vcsMode) {
+              await openFile(state.activePath, { preserveViewState: true });
+            }
+            if (rightUpdated && state.compareRightPath && !state.vcsMode && !state.presentationMode) {
+              refreshCompareRightPane();
+            }
+            await checkVcsAutoReload(activeUpdated);
+            return;
+          }
+        }
+
+        const collected = await collectDirHandleFiles(state.dirHandle, { includeIgnored: state.showAllFiles });
+        state.lastFullAutoReloadAt = Date.now();
         const nextMap = new Map();
         const gitignoreRaw = [];
         for (const { rel, file } of collected) {
@@ -17750,11 +17856,14 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
         const rebuilt = new Map();
         const sortedKeys = Array.from(nextMap.keys()).sort((a, b) => a.localeCompare(b, 'ja'));
-        for (const norm of sortedKeys) {
+        const classifiedList = await mapWithConcurrency(sortedKeys, 12, async (norm) => {
           const { file } = nextMap.get(norm);
           const prev = state.files.get(norm);
           const unchanged = prev && prev.file.lastModified === file.lastModified && prev.file.size === file.size;
           const info = unchanged ? prev : await classifyFileEntry(norm, file);
+          return { norm, file, prev, unchanged, info };
+        });
+        for (const { norm, file, prev, unchanged, info } of classifiedList) {
           if (prev && (prev.isMarp !== info.isMarp || prev.ext !== info.ext || prev.supported !== info.supported)) treeChanged = true;
           rebuilt.set(norm, info);
           if (info.supported && IMG_EXTS.has(info.ext) && !unchanged) {
@@ -17832,9 +17941,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
-  setInterval(checkAutoReload, 2500);
+  setInterval(() => checkAutoReload(), 2500);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && state.autoReload) checkAutoReload();
+    if (!document.hidden && state.autoReload) checkAutoReload({ forceFullScan: true });
   });
 
 
@@ -18454,12 +18563,15 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
     entries.sort((a, b) => a.rel.localeCompare(b.rel, 'ja'));
     const gitignoreRaw = [];
-    for (const { rel, file, handle } of entries) {
+    const classifiedEntries = await mapWithConcurrency(entries, 12, async ({ rel, file, handle }) => {
       const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
       if (norm === '.gitignore' || norm.endsWith('/.gitignore')) {
         gitignoreRaw.push({ norm, file });
       }
       const info = await classifyFileEntry(norm, file);
+      return { norm, file, handle, info };
+    });
+    for (const { norm, file, handle, info } of classifiedEntries) {
       state.files.set(norm, info);
       if (handle) state.fileHandles.set(norm, handle);
       if (info.supported && IMG_EXTS.has(info.ext)) {

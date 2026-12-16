@@ -570,7 +570,7 @@
     applyAutoReloadBtn();
     try { localStorage.setItem('mv_auto_reload', String(state.autoReload)); } catch (_) {}
     if (!state.autoReload) setPermRegrantVisible(false);
-    else checkAutoReload();
+    else checkAutoReload({ forceFullScan: true });
   });
 
   function applyShowAllFilesBtn() {
@@ -582,7 +582,7 @@
   applyShowAllFilesBtn();
 
   if (el.showAllFilesBtn) {
-    el.showAllFilesBtn.addEventListener('click', (e) => {
+    el.showAllFilesBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       state.showAllFiles = !state.showAllFiles;
       applyShowAllFilesBtn();
@@ -590,6 +590,9 @@
       const flScroll = el.fileList ? el.fileList.scrollTop : 0;
       renderFileList();
       if (el.fileList) el.fileList.scrollTop = flScroll;
+      if (state.showAllFiles && state.dirHandle) {
+        await checkAutoReload({ forceFullScan: true });
+      }
     });
   }
 
@@ -604,7 +607,7 @@
           const res = await state.dirHandle.requestPermission({ mode: 'read' });
           if (res === 'granted') {
             setPermRegrantVisible(false);
-            await checkAutoReload();
+            await checkAutoReload({ forceFullScan: true });
           }
         } else if (state.fileHandles.size > 0) {
           let allGranted = true;
@@ -615,7 +618,7 @@
           }
           if (allGranted) {
             setPermRegrantVisible(false);
-            await checkAutoReload();
+            await checkAutoReload({ forceFullScan: true });
           }
         }
       } catch (err) {
@@ -624,7 +627,14 @@
     });
   }
 
-  async function checkAutoReload() {
+  function getAutoReloadFullScanIntervalMs() {
+    const count = state.files ? state.files.size : 0;
+    if (count >= 2000) return 15000;
+    if (count >= 500) return 10000;
+    return 0;
+  }
+
+  async function checkAutoReload(options = {}) {
     if (!state.autoReload) { setPermRegrantVisible(false); return; }
     if (state.autoReloadRunning || document.hidden) return;
     if (!state.dirHandle && state.fileHandles.size === 0) { setPermRegrantVisible(false); return; }
@@ -634,7 +644,55 @@
         const perm = await state.dirHandle.queryPermission({ mode: 'read' });
         if (perm !== 'granted') { setPermRegrantVisible(true); return; }
         setPermRegrantVisible(false);
-        const collected = await collectDirHandleFiles(state.dirHandle);
+
+        const now = Date.now();
+        const fullInterval = getAutoReloadFullScanIntervalMs();
+        let needFullScan = !!options.forceFullScan || (now - (state.lastFullAutoReloadAt || 0) >= fullInterval);
+
+        if (!needFullScan) {
+          let activeUpdated = false;
+          let rightUpdated = false;
+          const fastTargets = [];
+          if (state.activePath && state.files.has(state.activePath)) fastTargets.push(state.activePath);
+          if (state.compareRightPath && state.compareRightPath !== state.activePath && state.files.has(state.compareRightPath)) {
+            fastTargets.push(state.compareRightPath);
+          }
+          for (const targetPath of fastTargets) {
+            try {
+              const file = await getFileByRelPathFromDirHandle(state.dirHandle, targetPath);
+              const prev = state.files.get(targetPath);
+              if (file && prev && (prev.file.lastModified !== file.lastModified || prev.file.size !== file.size)) {
+                const info = await classifyFileEntry(targetPath, file);
+                state.files.set(targetPath, info);
+                if (info.supported && IMG_EXTS.has(info.ext)) {
+                  const oldUrl = state.blobUrls.get(targetPath);
+                  if (oldUrl) URL.revokeObjectURL(oldUrl);
+                  state.blobUrls.set(targetPath, URL.createObjectURL(file));
+                }
+                if (targetPath === state.activePath) activeUpdated = true;
+                if (targetPath === state.compareRightPath) rightUpdated = true;
+              }
+            } catch (err) {
+              if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+                needFullScan = true;
+                break;
+              }
+            }
+          }
+          if (!needFullScan) {
+            if (activeUpdated && state.activePath && !state.vcsMode) {
+              await openFile(state.activePath, { preserveViewState: true });
+            }
+            if (rightUpdated && state.compareRightPath && !state.vcsMode && !state.presentationMode) {
+              refreshCompareRightPane();
+            }
+            await checkVcsAutoReload(activeUpdated);
+            return;
+          }
+        }
+
+        const collected = await collectDirHandleFiles(state.dirHandle, { includeIgnored: state.showAllFiles });
+        state.lastFullAutoReloadAt = Date.now();
         const nextMap = new Map();
         const gitignoreRaw = [];
         for (const { rel, file } of collected) {
@@ -665,11 +723,14 @@
 
         const rebuilt = new Map();
         const sortedKeys = Array.from(nextMap.keys()).sort((a, b) => a.localeCompare(b, 'ja'));
-        for (const norm of sortedKeys) {
+        const classifiedList = await mapWithConcurrency(sortedKeys, 12, async (norm) => {
           const { file } = nextMap.get(norm);
           const prev = state.files.get(norm);
           const unchanged = prev && prev.file.lastModified === file.lastModified && prev.file.size === file.size;
           const info = unchanged ? prev : await classifyFileEntry(norm, file);
+          return { norm, file, prev, unchanged, info };
+        });
+        for (const { norm, file, prev, unchanged, info } of classifiedList) {
           if (prev && (prev.isMarp !== info.isMarp || prev.ext !== info.ext || prev.supported !== info.supported)) treeChanged = true;
           rebuilt.set(norm, info);
           if (info.supported && IMG_EXTS.has(info.ext) && !unchanged) {
@@ -747,9 +808,9 @@
     }
   }
 
-  setInterval(checkAutoReload, 2500);
+  setInterval(() => checkAutoReload(), 2500);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && state.autoReload) checkAutoReload();
+    if (!document.hidden && state.autoReload) checkAutoReload({ forceFullScan: true });
   });
 
 
