@@ -76,7 +76,7 @@
     padding: 0 16px;
     gap: 12px;
     flex-shrink: 0;
-    transition: margin-top 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease;
+    transition: margin-top 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
   }
   body.topbar-scroll-hidden:not(.file-view-mode):not(.presentation-mode) header.topbar {
     margin-top: -52px;

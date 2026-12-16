@@ -1243,7 +1243,7 @@
     if (!isHidden) {
       if (st > 56 && maxScroll > 140) {
         document.body.classList.add('topbar-scroll-hidden');
-        topbarAutoHideLockUntil = performance.now() + 260;
+        topbarAutoHideLockUntil = performance.now() + 420;
       }
     } else if (st <= 12 && performance.now() >= topbarAutoHideLockUntil) {
       document.body.classList.remove('topbar-scroll-hidden', 'topbar-hover-peek');
