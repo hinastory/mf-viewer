@@ -506,6 +506,26 @@
 
   let mermaidRenderQueue = Promise.resolve();
 
+  function padMermaidForeignObjects(nodes) {
+    for (const node of nodes || []) {
+      const svg = node && node.querySelector ? node.querySelector('svg') : null;
+      if (!svg) continue;
+      svg.querySelectorAll('foreignObject').forEach(fo => {
+        if (fo.dataset.mfPadded) return;
+        const w = parseFloat(fo.getAttribute('width'));
+        const h = parseFloat(fo.getAttribute('height'));
+        if (Number.isFinite(w) && w > 0) {
+          fo.setAttribute('width', String(+(w + Math.max(14, w * 0.08)).toFixed(2)));
+        }
+        if (Number.isFinite(h) && h > 0) {
+          fo.setAttribute('height', String(+(h + 4).toFixed(2)));
+        }
+        fo.style.overflow = 'visible';
+        fo.dataset.mfPadded = '1';
+      });
+    }
+  }
+
   function runMermaidSerialized(nodes) {
     const list = Array.from(nodes || []);
     if (!list.length) return Promise.resolve();
@@ -514,6 +534,7 @@
       if (!pending.length) return;
       try {
         await mermaid.run({ nodes: pending });
+        padMermaidForeignObjects(pending);
       } catch (err) {
         console.warn('Mermaid batch render warning:', err);
       }
@@ -522,6 +543,7 @@
         node.removeAttribute('data-processed');
         try {
           await mermaid.run({ nodes: [node] });
+          padMermaidForeignObjects([node]);
         } catch (err) {
           console.warn('Mermaid node render warning:', err);
         }

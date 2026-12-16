@@ -189,6 +189,10 @@
       border-color: #cbd5e1 !important;
       overflow: visible !important;
     }
+    .mermaid-wrap svg foreignObject,
+    .mermaid svg foreignObject {
+      overflow: visible !important;
+    }
 
     /* Marp Single Slide Mode -> 16:9 full-bleed (960x540, zero margin) */
     body.print-has-marp-deck .viewer-body {

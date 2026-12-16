@@ -7936,6 +7936,10 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       border-color: #cbd5e1 !important;
       overflow: visible !important;
     }
+    .mermaid-wrap svg foreignObject,
+    .mermaid svg foreignObject {
+      overflow: visible !important;
+    }
 
     /* Marp Single Slide Mode -> 16:9 full-bleed (960x540, zero margin) */
     body.print-has-marp-deck .viewer-body {
@@ -8337,7 +8341,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216150039</div>
+    <div class="about-meta">Version 0.9.30.20261216150448</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16982,7 +16986,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216150039\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216150448\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -20000,6 +20004,26 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
   let mermaidRenderQueue = Promise.resolve();
 
+  function padMermaidForeignObjects(nodes) {
+    for (const node of nodes || []) {
+      const svg = node && node.querySelector ? node.querySelector('svg') : null;
+      if (!svg) continue;
+      svg.querySelectorAll('foreignObject').forEach(fo => {
+        if (fo.dataset.mfPadded) return;
+        const w = parseFloat(fo.getAttribute('width'));
+        const h = parseFloat(fo.getAttribute('height'));
+        if (Number.isFinite(w) && w > 0) {
+          fo.setAttribute('width', String(+(w + Math.max(14, w * 0.08)).toFixed(2)));
+        }
+        if (Number.isFinite(h) && h > 0) {
+          fo.setAttribute('height', String(+(h + 4).toFixed(2)));
+        }
+        fo.style.overflow = 'visible';
+        fo.dataset.mfPadded = '1';
+      });
+    }
+  }
+
   function runMermaidSerialized(nodes) {
     const list = Array.from(nodes || []);
     if (!list.length) return Promise.resolve();
@@ -20008,6 +20032,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (!pending.length) return;
       try {
         await mermaid.run({ nodes: pending });
+        padMermaidForeignObjects(pending);
       } catch (err) {
         console.warn('Mermaid batch render warning:', err);
       }
@@ -20016,6 +20041,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         node.removeAttribute('data-processed');
         try {
           await mermaid.run({ nodes: [node] });
+          padMermaidForeignObjects([node]);
         } catch (err) {
           console.warn('Mermaid node render warning:', err);
         }
