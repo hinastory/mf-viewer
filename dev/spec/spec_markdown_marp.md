@@ -1,4 +1,4 @@
-# Markdown / Marp・プレゼン・印刷仕様 (`spec_markdown_marp.md`)
+# Markdown / Marpビューア仕様 (`spec_markdown_marp.md`)
 
 本仕様書は、Markdown・Marp スライドのレンダリング、日本語強調救済、スタイル拡張、簡易プレビューモーダル、全画面プレゼン表示、および印刷レイアウト（`@media print`）を定義します。
 
