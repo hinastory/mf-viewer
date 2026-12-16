@@ -1,7 +1,7 @@
 /* 02-markdown-and-marp.css — Markdown本文・アラート・数式、Marpスライド・一覧グリッド・プレゼンモード */
   /* Markdown Document View */
   .md-body {
-    max-width: 900px;
+    max-width: 1040px;
     margin: 0 auto;
     background: var(--surface);
     padding: 36px 44px;
