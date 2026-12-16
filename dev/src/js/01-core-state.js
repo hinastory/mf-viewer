@@ -8,12 +8,13 @@
     theme: 'default',
     securityLevel: 'strict',
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
-    flowchart: { wrappingWidth: 420, nodeSpacing: 70, rankSpacing: 65, subGraphTitleMargin: { top: 10, bottom: 8 } },
-    state: { wrappingWidth: 420, nodeSpacing: 90, rankSpacing: 70 },
+    flowchart: { wrappingWidth: 240, nodeSpacing: 50, rankSpacing: 50, subGraphTitleMargin: { top: 8, bottom: 8 } },
+    state: { wrappingWidth: 320, nodeSpacing: 60, rankSpacing: 55 },
     themeCSS: [
-      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: #ffffff !important; border: 1px solid #cbd5e1; border-radius: 5px; padding: 2px 8px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); white-space: nowrap; }',
-      '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 13px; line-height: 1.4; white-space: nowrap; }',
-      '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; white-space: nowrap; }'
+      '.node rect, .node circle, .node ellipse, .node polygon, .node path, .cluster rect { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08)); }',
+      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: rgba(232, 232, 232, 0.85) !important; border-radius: 3px; padding: 2px 6px; }',
+      '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 13px; line-height: 1.4; }',
+      '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; }'
     ].join('\n')
   });
 
