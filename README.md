@@ -132,10 +132,10 @@ python3 server/mf-server.py /path/to/root --name dev-container --port 8765
 * **ドキュメントは日本語のみ**: 本リポジトリおよび付属ドキュメントは日本語でメンテナンスしています。英語などの翻訳版は用意しませんので、他言語が必要な場合は AI 等を活用して翻訳してご利用ください。
 * **コントリビューションは受け付けていません**: ビューアの使い勝手やデザイン・機能の好みは人それぞれであるため、機能追加の要望や Pull Request によるコントリビューションは募集していません。
 * **自由な改造・フォーク歓迎（AI でのカスタマイズ推奨）**: MIT ライセンスの範囲内で、AI 等を使いながらご自身の好みに合わせて自由にフォーク・改造してお使いください。
-  * **AI で改造する場合の手順**: 配布 ZIP にはソースコード一式（`dev/`）が含まれないため、**リポジトリをクローン（またはフォーク）したフォルダ**で AI エージェント（Claude Code / Cursor / Gemini CLI 等）を開き、まず **[AGENTS.md](./AGENTS.md)**（および [dev/DEVELOPMENT.md](./dev/DEVELOPMENT.md)・[dev/spec.md](./dev/spec.md)）を読ませたうえで「〇〇を変更したい」「〇〇機能を追加したい」と指示してください。`dev/src/` の編集と `python3 dev/build_viewer.py` による `viewer.html` の再ビルドまで AI に任せられます。
+  * **AI で改造する場合の手順**: 配布 ZIP にはソースコード一式（`dev/`）が含まれないため、**リポジトリをクローン（またはフォーク）したフォルダ**で AI エージェント（Claude Code / Cursor / Gemini CLI 等）を開き、まず **[AGENTS.md](./AGENTS.md)**（および [dev/DEVELOPMENT.md](./dev/DEVELOPMENT.md)・[dev/spec/spec.md](./dev/spec/spec.md)）を読ませたうえで「〇〇を変更したい」「〇〇機能を追加したい」と指示してください。`dev/src/` の編集と `python3 dev/build_viewer.py` による `viewer.html` の再ビルドまで AI に任せられます。
 
 ## 開発・ライセンス
 
 * **AI 向けコードマップ・改造ガイド**: [AGENTS.md](./AGENTS.md)
-* **開発・ビルド手順・技術仕様**: [dev/DEVELOPMENT.md](./dev/DEVELOPMENT.md) / [dev/spec.md](./dev/spec.md)
+* **開発・ビルド手順・技術仕様**: [dev/DEVELOPMENT.md](./dev/DEVELOPMENT.md) / [dev/spec/spec.md](./dev/spec/spec.md)
 * **ライセンス**: [LICENSE](./LICENSE)（MIT License） / [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)

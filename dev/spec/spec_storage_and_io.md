@@ -1,0 +1,68 @@
+# ファイル読み込み・永続化・同期仕様 (`spec_storage_and_io.md`)
+
+本仕様書は、ファイルの入力経路、ブラウザストレージ（`localStorage` / `IndexedDB`）の設計、非同期競合制御、および自動更新ポーリングを定義します。
+
+---
+
+## 1. 入力経路
+
+1. **File System Access API**: `window.showDirectoryPicker` / `window.showOpenFilePicker` を優先使用し、ハンドルを永続化します。
+2. **フォールバック入力**: `<input type="file" webkitdirectory>` および `<input type="file">` に対応。
+3. **ドラッグ＆ドロップ**:
+   * フォルダドロップ（`webkitGetAsEntry` による再帰走査）時は左ペインを表示。
+   * ファイル単体ドロップおよび「📄 ファイルを開く」モーダル経由時は左ペインを自動で折りたたみ、単体表示モードとして開きます。
+
+---
+
+## 2. ブラウザストレージ設計
+
+| ストレージ | キー / ストア名 | 保存内容 |
+| :--- | :--- | :--- |
+| **`localStorage`** | `mv_theme` | `'light'` または `'dark'` |
+| **`localStorage`** | `mv_sidebar_width` | 左ペインの幅（px 文字列） |
+| **`localStorage`** | `mv_last_file` | 最後に開いたファイルの相対パス |
+| **`localStorage`** | `mv_last_dir_name` | 最後に開いたフォルダ名 |
+| **`localStorage`** | `mv_last_session_mode` | 直前のセッション種別（単体・D&D 復元用） |
+| **`localStorage`** | `mv_last_sidebar_collapsed` | 直前の左ペイン折りたたみ状態 |
+| **`localStorage`** | `mv_recent_items` | 最近開いた項目（最大 10 件）のメタデータ配列（JSON） |
+| **`localStorage`** | `mv_favorite_items` | お気に入りフォルダのメタデータ配列（JSON） |
+| **`localStorage`** | `mv_auto_reload` | 自動更新機能の ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_show_outline` | アウトラインパネルの開閉状態（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_outline_width` | アウトラインパネルの幅（px 文字列） |
+| **`localStorage`** | `mv_sec_<key>` | ナビゲーション各セクション（`outline`, `anchor`, `rel`, `ext`）の開閉状態 |
+| **`localStorage`** | `mv_file_view_mode` | 「📄 ファイル表示」モードの ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_presentation_mode` | 「📽️ プレゼン表示」モードの ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_split_compare` | 「⚖️ 比較表示」モードの ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_show_raw` | 「📝 Raw表示」モードの ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_slide_grid` | Marp「🗂️ 一覧表示」モードの ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_mini_preview` | Marp アウトライン「🖼️ ミニプレビュー」表示の ON/OFF（初期値 ON） |
+| **`localStorage`** | `mv_code_wrap` | 「↩️ 折り返し」の ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_compare_ratio` | 「⚖️ 比較表示」時の左ペイン幅比率（`20`〜`80`%） |
+| **`localStorage`** | `mv_pane_weights` | アウトライン・左メインペイン・比較右ペインの横幅比率 `{ outline, mainLeft, compareRight }`（JSON） |
+| **`localStorage`** | `mv_last_compare` | 2 画面ファイル比較の右ペイン表示対象ファイルパス |
+| **`localStorage`** | `mv_fs_gitignore` | 全文検索の「.gitignore に従う」ON/OFF（初期値 ON） |
+| **`localStorage`** | `mv_fs_case` | 全文検索の「Aa 大文字/小文字を区別」ON/OFF |
+| **`localStorage`** | `mv_fs_cat_doc` | 全文検索「ドキュメント」カテゴリ ON/OFF（初期値 ON） |
+| **`localStorage`** | `mv_fs_cat_render` | 全文検索「設定・レンダリング用」カテゴリ ON/OFF（初期値 ON） |
+| **`localStorage`** | `mv_fs_cat_data` | 全文検索「データ」カテゴリ ON/OFF（初期値 ON） |
+| **`localStorage`** | `mv_fs_cat_lang` | 全文検索「言語」カテゴリ ON/OFF（初期値 ON） |
+| **`localStorage`** | `mv_fs_left_w` | 全文検索モーダル左ペイン幅比率（`%` 文字列） |
+| **`localStorage`** | `mv_show_all_files` | 「👁️ 全ファイル表示」の ON/OFF（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_dom_inspector_width` | HTML / XML DOM ビューア右インスペクタパネルの幅（px 文字列） |
+| **`localStorage`** | `mv_vcs_width` | 履歴パネル（`#vcsDock`）の幅（px 文字列） |
+| **`localStorage`** | `mv_vcs_open` | 履歴パネル（`#vcsDock`）の開閉状態（`'true'` / `'false'`） |
+| **`localStorage`** | `mv_pinned_files_by_folder` | 開いたフォルダ（`dir:<folderName>`）ごとのピン留めファイル相対パス配列（JSON） |
+| **`IndexedDB`** | DB: `multi_viewer_db` / Store: `handles` | `lastDir`、`guideDir`、`lastFiles`（単体・D&D 復元用）、および `dir:<name>` / `file:<name>` のハンドル・`File` オブジェクト |
+
+---
+
+## 3. 非同期競合制御
+
+* `openFile(path)` 呼び出しごとに `state.openSeq` をインクリメントし、`await` 完了時にシーケンス番号を照合することで、連続切り替え時の古い描画結果による上書きを防いでいます。
+
+---
+
+## 4. 自動更新ポーリング (`checkAutoReload`)
+
+* `File System Access API` 経由の `state.dirHandle` および単体 `state.fileHandles` に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時に `lastModified` / `size` 差分を検査します。
+* 追加・削除時は折りたたみ・スクロール位置を保ってツリーを再構築し、開いているファイルや参照画像の更新時は `openFile(path, { preserveViewState: true })` で状態を維持したまま再描画します。

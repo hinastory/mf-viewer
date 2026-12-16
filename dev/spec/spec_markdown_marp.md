@@ -1,0 +1,64 @@
+# Markdown / Marp・プレゼン・印刷仕様 (`spec_markdown_marp.md`)
+
+本仕様書は、Markdown・Marp スライドのレンダリング、スタイル拡張、簡易プレビューモーダル、全画面プレゼン表示、および印刷レイアウト（`@media print`）を定義します。
+
+---
+
+## 1. Markdown / Marp 基本描画 (`renderMarkdownFile`)
+
+### 基本描画・数式保護・日本語強調救済
+* **Marp 自動判定**: `parseFrontmatter` で先頭 YAML を解析し、`marp: true` の場合のみスライドモードで描画します。
+* **プレビュー / Raw 切替**: `state.mdShowRaw` で切り替え、Raw 時は `highlightMarkdownText()` と `splitHighlightedLines()` によりフロントマター・見出し・数式・`mermaid` コードフェンス等を行単位で色分けします。
+* **数式保護・日本語強調救済 (`protectMathAndMermaid`, `rescueCjkBold`)**: コードブロック／インラインコードを退避した直後に `rescueCjkBold()` を実行し、日本語句読点・括弧隣接の `**...**` を `<strong>` へ事前変換します。その後 `$...$` / `$$...$$` を `@@MATH_n@@` へ退避し、HTML 変換後に復元して `MathJax.typesetPromise()` を実行します。
+* **スクロール・先頭復帰 UI**: 通常 Markdown では `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位でスクロールし、`scrollTop > 240` で右下に `#scrollTopBtn` を表示します。
+
+### ナビゲーション・アウトライン・リンク表示
+* **アウトラインパネル (`outlineDock`)**: メイン領域左側に配置（初期幅 `280px`、`mv_outline_width` 保存値優先、`outlineResizer` でリサイズ可）。Markdown では `h1`〜`h4` を折りたたみ階層ツリーとして表示し、スクロール連動ハイライト（最下部 4px 以内で末尾見出しをアクティブ化）を行います。
+* **リンク一覧 (`appendLinkSections`)**: 内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別に表示し、開閉状態を `mv_sec_*` に保存します。
+* **外部リンク表示と配色**: `finalizeDiagramsAndMath()` で `http://` / `https://` に `ext-link` クラスを付与して外部リンクアイコンを表示し、`.md-body a` およびダーク系 Marp スライド内のリンク色をテーマ変数に統一しています。
+
+### スタイル拡張 (`preprocessFencedDivs`, `enhanceRenderedMarkdownHtml`)
+* **カスタム CSS 読み込み (`loadDocumentCssFiles`, `scopeDocumentCss`)**: フロントマターの `css:`（単一文字列または配列）から CSS を読み込み、`@scope (.md-body)` に包んで `state.docStyleEl` へ適用します。
+* **GitHub Alerts / Fenced Divs**: `> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]` を `.md-alert` へ変換し、`:::` ブロック（`::: note [タイトル]` や `::: {.class #id}`、ネスト対応）を `<div class="...">` へ変換します。
+* **Pandoc 風属性・ユーティリティ**: 画像・見出し・段落末尾・インラインの `{.class #id width=...}` を解析して属性付与します。組み込みクラスとして `.center`, `.highlight`, `.lead`, `.card`, `.page-break` を提供します。
+
+---
+
+## 2. 相対リンク簡易プレビュー・履歴復元・外部リンク
+
+* **簡易プレビューモーダル (`#presPreviewModal`, `openPresPreviewModal`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクを `resolveLinkTarget()` で解決してモーダル表示します（クリック元座標から起点展開）。見出しアンカーへの自動スクロールと日本語アンカーのデコード表示に対応します。
+  * Marp 資料はテーマ CSS・`meta.style` を専用 `<style>`（`presPreviewStyleEl`）へ読み込み（表示中は背景の `state.customStyleEl` を一時無効化）、16:9 スライドカードで描画します。
+  * 通常 Markdown・Mermaid・画像/SVG・PDF・CSV/TSV（先頭 50 行）・JSON/コード（先頭 300 行 / 60 KB）に対応し、モーダル内の相対リンク連続遷移も可能です。
+* **「📄 ファイルを表示」遷移と履歴復元 (`popstate`)**: `#presPreviewOpenBtn` 押下時はプレゼン状態を `saveScrollStateToHistory()` で保存してから `exitPresentationMode()` を呼び、`openFile(path, { anchor, skipPreSaveScroll: wasPres })` で遷移します。`history.state` に `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` / `presentationMode` / `fileViewMode` を保持し、`popstate` で元の表示状態へ復元します（ブラウザ仕様により OS フルスクリーンはウィンドウ内プレゼンで復元）。
+* **外部リンク (`openExternalHref`)**: `state.presentationMode` 中の `http:` / `https:` は中央配置の独立ウィンドウ（`popup=yes`）で開き（macOS OS フルスクリーン時は別 Space へ切り替わる OS 仕様）、通常時は新タブで開きます。
+
+---
+
+## 3. Marp スライド・テーマ・はみ出し検知・ノート・ライトボックス
+
+* **スライド分割・テーマ**: `\n---\n`（コードブロック外）で分割（`splitMarpSlides`）。`loadMarpThemeCss()` がフォルダ内の `/* @theme <name> */` または `<name>.css` を自動検出・適用します。
+* **1 枚表示・一覧グリッド表示**:
+  * 1 枚表示は上部 `.slide-deck-title`・下部 `.slide-controls`（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）を配置し、`updatePresentationSlideScale()` で `960×540` 比率のまま表示領域の 90% 幅・利用可能高さに収めます。キーボード・マウスホイール上下送りに対応。
+  * 一覧グリッド表示（`.slide-deck-grid`）は中央寄せで各カードを `ResizeObserver` 連動で比例縮小します。発表者ノートがあるカードには右下に `.slide-grid-notes-btn` を表示し、クリックで `#marpNotesPopup` をトグルします。
+* **はみ出し検知 (`measureMarpSlideOverflow`, `updateMarpOverflowIndicators`)**: `marpOverflowTimer` で描画・フォント適用後に `.marp-inner` の `scrollHeight - clientHeight > 2` と `scrollWidth - clientWidth > 2` を計測します（内部 `<pre>`/`.hljs` 横スクロールは除外）。超過時はスライド右上 `⚠ はみ出し`・アウトラインバッジ・サブバー `#marpOverflowBadge`（クリックで順次ジャンプ）を同期更新します。
+* **ディレクティブ・画像構文・ノート**: `theme` / `paginate` / `header` / `footer` / `style`、スポットディレクティブ（`_class`, `_backgroundColor`, `_color`, `_header`, `_footer`, `_paginate`）、発表者ノート（1 枚表示時は `#marpNotesBtn` からモードレス `#marpNotesPopup` 開閉）、および画像拡張構文（`w:`, `h:`, `bg`, `bg left:N%`, `bg right:N%`）に対応します。
+* **埋め込み図・画像ライトボックス (`#mediaLightboxModal`)**: Markdown / Marp 内の Mermaid 図・画像クリックでクリック位置を起点に横長モーダルを展開し、`initPanZoomStage(..., { allowUpscaleFit: true })` で拡大・パンズームできます（プレゼン中の描画ツール選択時は無効）。Mermaid の SVG 描画は `runMermaidSerialized()` で直列化します。
+
+---
+
+## 4. プレゼン表示モード (`body.presentation-mode`)
+
+* 「表示モード ▾」→「📽️ プレゼン表示」で開始（Raw・一覧・比較は自動解除）。Fullscreen API で全画面化し、`updatePresentationSlideScale()` で `960×540` 基準のまま画面サイズへ比例拡大します。
+* 左下 `#presToolBtn`（`#presToolMenu`）から `laser` / `pen`（7 色）/ `highlighter`（`#ffff00`・下層 `.pres-hl-canvas` 乗算合成）/ `eraser` / 描画消去（`state.presAnnotations`）を切り替え、ポインタ形状 `#presLaserDot` も連動します。
+* 左下 `#presExitBtn` から確認メニュー `#presExitMenu`（「🚪 プレゼンを終了」）または `Esc` キーで解除し、`file-view-mode` へ移行します。
+
+---
+
+## 5. 印刷レイアウト (`@media print`, `prepareForPrintSync`, `preparePrintHeader`, `syncPrintPageStyle`, `mountPrintMarpDeck`)
+
+* **トリガーと UI 整理**: `Ctrl+P` / `Cmd+P`（`beforeprint` / `afterprint`）に加え、MD / Marp 表示時のみ「表示モード ▾」内に `🖨️ PDF / 印刷` を配置します（Raw 時は `disabled`、右上 `⋯` には非配置）。印刷時は UI クロームを非表示化します。
+* **通常 Markdown 印刷**: `syncPrintPageStyle('md-doc')` で `@page { size: A4 portrait; margin: 6mm; }` を適用し、デフォルトで `.print-doc-header` を非表示化（フロントマター `print_header: false` 時は `preparePrintHeader()` でブラウザ標準ヘッダー・フッターも消去）。`.md-body` に `box-decoration-break: clone` と余白を適用し、`.md-body pre code` の背景を `transparent` に保ってコードブロック色分けを維持します。`.md-alert`・`.card`・`tr` は `break-inside: avoid`、`.page-break` は `break-before: page` として機能します。
+* **Marp スライド印刷**:
+  * 1 枚表示時は `mountPrintMarpDeck()` で全スライドを含む `.print-marp-deck` を生成し、`runMermaidSerialized()`（またはサムネイルからの `syncRenderedMermaidFromThumbnails()`）で Mermaid を SVG 描画します。
+  * `syncPrintPageStyle('marp-single')` により `@page { size: 254mm 142.875mm; margin: 0; }` を適用し、`100vw × calc(100vh - 0.5px)` で 1 ページ 1 枚全面フィットさせます（`:not(:last-child)` のみ `break-after: page` を指定し末尾白紙ページを防止）。
+  * 一覧表示（`.slide-deck-grid`）の印刷時は 2 列のハンドアウトレイアウトになります。

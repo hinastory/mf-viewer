@@ -19,7 +19,7 @@
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合して `viewer.html` を生成するビルドスクリプト（`APP_VERSION` 定義を含む） |
 | `dev/libs/` | インライン埋め込み用 OSS ライブラリ群、および独自モジュール（`git-reader.js`, `server-bridge.js`） |
 | `server/mf-server.py` | リモート環境向けの読み取り専用 HTTP ブリッジサーバー（Python 3 標準ライブラリのみ） |
-| `dev/spec.md` | 技術仕様書（アーキテクチャ、ストレージ設計、各フォーマットのレンダリング仕様） |
+| `dev/spec/` | 技術仕様書（`spec.md` を入口に機能領域別の `spec_*.md` へ分割） |
 | `dev/DEVELOPMENT.md` | 本ドキュメント（開発ルール・ビルド手順・検証チェックリスト・実装上の注意点） |
 | `dev/HANDOFF.md` | メンテナ用のセッション引き継ぎログ（直近の作業メモ・次セッション確認事項） |
 
@@ -40,7 +40,7 @@
    * `dev/src/js/01-*.js` 〜 `09-*.js` はビルド時に結合され、単一の即時関数（IIFE）内で共有スコープとして実行される（各ファイルの担当領域は `AGENTS.md` を参照）。
 5. **バージョン表記とドキュメント同期**
    * `APP_VERSION` は `dev/build_viewer.py` 先頭で定義され、ビルド時に `APP_VERSION.YYYYMMDDhhmmss` 形式で「ℹ️ MF Viewerについて」モーダルに反映される。
-   * 仕様や操作方法が変わった場合は `README.md`・`dev/spec.md`・`samples/01_guide.md` を実態に合わせて更新する。
+   * 仕様や操作方法が変わった場合は `README.md`・`dev/spec/` 配下の該当仕様書・`samples/01_guide.md` を実態に合わせて更新する。
 6. **バージョン管理**
    * 本リポジトリは Git と `jj`（Jujutsu）を colocate 運用しているが、フォーク環境では通常の `git` のみで問題なく運用できる。
 
@@ -173,12 +173,12 @@ location.replace(location.href.split('#')[0]);
 
 ## 4. 実装上の注意点（変更時のハマりポイント）
 
-機能仕様の詳細は `dev/spec.md` を参照してください。以下はコード改修時に踏みやすい制約と設計上の注意点です。
+機能仕様の詳細は `dev/spec/spec.md`（および該当の `dev/spec/spec_*.md`）を参照してください。以下はコード改修時に踏みやすい制約と設計上の注意点です。
 
 * **ソース分割とプレースホルダー（`dev/build_viewer.py`）**
   * `build_viewer.py` は `template.html` 内の `<!-- __INLINE_STYLES__ -->`、`/* __HLJS_CSS__ */`、`<!-- __INLINE_LIBS__ -->`、`<!-- __APP_SCRIPT__ -->`、`__APP_VERSION__` を置換して単一 HTML を生成します。ライブラリ埋め込み時の `</script>` エスケープ処理を維持してください。
 * **`localStorage` キーと `<head>` 同期スクリプト（`dev/src/template.html`）**
-  * 永続化キー一覧は `dev/spec.md` §3.2 を参照してください。新規キーは「🗑️ 設定の初期化」で一括削除できるよう必ず `mv_` 接頭辞を付け、リロード時の初期チラつき防止に関わるキー（テーマ・サイドバー・表示モード等）を変更・追加する場合は `template.html` 内 `<head>` の同期スクリプトも同時に更新してください。
+  * 永続化キー一覧は `dev/spec/spec_storage_and_io.md` を参照してください。新規キーは「🗑️ 設定の初期化」で一括削除できるよう必ず `mv_` 接頭辞を付け、リロード時の初期チラつき防止に関わるキー（テーマ・サイドバー・表示モード等）を変更・追加する場合は `template.html` 内 `<head>` の同期スクリプトも同時に更新してください。
 * **ペイン幅比率とリサイズ時のトランジション（`01-core-state.js`）**
   * `.sidebar`（ファイル一覧）と `.vcs-dock`（履歴パネル）は固定幅（`px`）とし、残りの幅を `outline`・`mainLeft`・`compareRight` の 3 領域で `state.paneWeights` の比率に応じて比例配分します。
   * サイドバー開閉時は CSS トランジション完了後の `setTimeout` で再計算すると 2 段階アニメーションになるため、トグル直後に一度だけ `applyProportionalPaneWidths()` を呼んでください。

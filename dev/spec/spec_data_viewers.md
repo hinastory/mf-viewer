@@ -1,0 +1,36 @@
+# 表形式・構造化データビューア仕様 (`spec_data_viewers.md`)
+
+本仕様書は、大容量ファイルの仮想スクロール基盤、CSV / TSV、Frictionless Data Package、および JSON / JSONL ビューアの仕様を定義します。
+
+---
+
+## 1. 大容量ファイル仮想スクロール基盤 (`createVirtualFileSession`)
+
+* CSV / TSV は `CSV_FULL_LOAD_LIMIT = 5 * 1024 * 1024`（5 MB）超、JSONL・ログ・コード/テキスト・Raw 表示は `LOG_FULL_LOAD_LIMIT = 2 * 1024 * 1024`（2 MB）超で `createVirtualFileSession()` によるオンデマンドチャンク読み込み（`512 KB` 単位・保持ウィンドウ上限約 `1.5 MB`）へ自動切替します。
+* **比例仮想スクロール**: `MAX_VIRTUAL_H = 400000`（40 万 px 上限）の比例スケーリングにより、数 MB〜数 GB 規模でも末尾までのスクロール破綻やメモリ圧迫を防ぎます。
+* **ナビゲーションバー (`createVirtualNavBanner`)**: 現在表示範囲と推定総行数（`約 ...`）を表示し、`⏮ 先頭へ`・行番号指定ジャンプ・`⏭ 末尾へ`（EOF まで改行数を走査して正確な総行数を確定）を提供します。
+* **非同期全行検索・絞り込み (`state.virtualFindApi`)**: 入力中のリアルタイム走査を行わず、`Enter` 確定（またはボタン押下）でファイル全体を非同期チャンク走査します（上限 5,000 件、`✕ 中止` / `✕ 解除`、および `jumpToMatch` によるウィンドウ遷移＆ハイライトに対応）。
+
+---
+
+## 2. CSV / TSV 仮想スクロール (`drawCsvTable`)
+
+* **DOM 仮想化**: 行高 `ROW_H = 31px` 固定で表示領域＋上下 `OVERSCAN = 15` 行のみを `#csvTbody` に描画し、上下余白は `.csv-vspacer` で確保します。`requestAnimationFrame` と `ResizeObserver` で初期高さを再計測します。5 MB 超時は `createVirtualFileSession()` によるチャンク読み込みへ切り替わります。
+* **列フィルタ・全行絞り込み・IME 対応**: `state.csvSearchCols`（`null`=全列、または `Set` で複数列指定）に基づき絞り込み、`refreshBodyOnly()` で高速更新します（`compositionstart` / `compositionend` / `e.isComposing` 対応）。大容量時は `Enter` / `🔍 絞込` 確定でファイル全体を非同期チャンク走査して一致行を抽出します（上限 5,000 件、`✕ 中止` / `✕ 解除` 対応）。
+* **列幅リサイズ**: `state.csvColWidths` に幅を保持し、`Math.ceil(rect.width) + 1` で `<colgroup>` へ固定します（リサイズ直後の誤ソートは `justResizedCol` で抑止）。
+* **検索連携・モーダル・印刷・Raw**: 通常時は `state.csvFindApi`、大容量時は `state.virtualFindApi` で全セルを検索します。セルダブルクリックで `openCellModal`、行番号セルダブルクリックで `openRowModal`（`Papa.unparse` コピー付き）を開き、印刷時は `state.csvPrintApi` で先頭最大 2,000 行を一時展開します。`highlightCsvText()` による Raw 表示（1 行目ヘッダー・区切り文字・複数行クォート色分け）に対応。
+
+---
+
+## 3. Frictionless Data Package (`renderDataPackageView`)
+
+* ファイル名が `datapackage.json` で終わる場合、`resources` 配列から `.csv` / `.tsv` エントリを抽出し、下部にシートタブ（`.sheet-tabs-bar`）を備えた CSV ビューとして表示します。`🧩 JSONソース` 切り替え時は `renderJsonView` へ `onRedraw` / `afterMenu` を渡して `📊 シート表示` 復帰ボタンを維持します。
+
+---
+
+## 4. JSON / JSONL (`renderJsonView`, `buildJsonContainer`, `buildJsonNode`, `renderJsonlFile`)
+
+* **ツリー表示**: `depth >= 2` は展開時まで子要素の DOM 生成を遅延し、各階層を `CHUNK_SIZE = 200` 件単位でチャンク描画します。行クリック開閉、ホバー時パス/値コピー、階層展開（1〜3）、`JSONPath:` コピーバー、および未生成サブツリーも生データ走査（`jsonValMatchesNeedle`）する絞り込み（`savedCollapseMap` で展開状態復元）を備えます。
+* **テーブル表示 (`initJsonTable`)**: オブジェクト配列（`canTable`）で切り替え可能（JSONL はデフォルトでテーブル）。CSV 準拠の仮想スクロール、ソート＋`✕ ソート解除`、列幅リサイズ、行／セル詳細モーダル、印刷時最大 2,000 行展開（比較右ペイン時は非登録）に対応します。
+* **大容量 JSONL (`LOG_FULL_LOAD_LIMIT = 2 * 1024 * 1024` / 2 MB 超)**: `createVirtualFileSession()` で仮想ウィンドウ表示し、テーブル・ツリー双方で **1 始まりの通し行番号**、表示モード切替時の画面上部行位置の相互同期、ツリー表示時のツールバー＆ナビゲーションバー上部固定、`Enter` 確定の全行絞り込み（上限 5,000 件）および `state.virtualFindApi` によるドキュメント内検索に対応します。
+* **Raw 表示**: `state.jsonRaw` で `renderCodeView(text, 'json', false)`（2 MB 超 JSONL は `renderVirtualCodeView`）を呼び出し、`onRedraw` / `afterMenu` オプションで `datapackage.json` の `📊 シート表示` 復帰ボタンを維持します。
