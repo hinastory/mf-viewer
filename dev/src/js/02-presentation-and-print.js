@@ -369,6 +369,12 @@
         closePresToolMenu();
       }
     });
+    bindDropdownHoverAutoClose({
+      containers: [el.presToolBtn, el.presToolMenu],
+      menuEl: el.presToolMenu,
+      isOpen: () => el.presToolMenu.classList.contains('open'),
+      close: closePresToolMenu
+    });
   }
 
   function enterPresentationMode() {
@@ -436,6 +442,12 @@
       if (!el.presExitMenu.contains(e.target) && !el.presExitBtn.contains(e.target)) {
         closePresExitMenu();
       }
+    });
+    bindDropdownHoverAutoClose({
+      containers: [el.presExitBtn, el.presExitMenu],
+      menuEl: el.presExitMenu,
+      isOpen: () => el.presExitMenu.classList.contains('open'),
+      close: closePresExitMenu
     });
   }
 
@@ -546,6 +558,12 @@
       const isOpen = el.topbarMoreMenu.classList.toggle('visible');
       el.topbarMoreBtn.classList.toggle('open', isOpen);
       el.topbarMoreBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+    bindDropdownHoverAutoClose({
+      containers: [el.topbarMoreBtn, el.topbarMoreMenu],
+      menuEl: el.topbarMoreMenu,
+      isOpen: () => !!(el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')),
+      close: closeTopbarMoreMenu
     });
   }
 

@@ -479,6 +479,20 @@
     el.fileMenuBtn.setAttribute('aria-expanded', String(isOpen));
   });
 
+  bindDropdownHoverAutoClose({
+    containers: [el.fileMenuBtn, el.fileDropdownMenu],
+    menuEl: el.fileDropdownMenu,
+    isOpen: () => !!(el.fileDropdownMenu && el.fileDropdownMenu.classList.contains('visible')),
+    close: closeFileDropdown
+  });
+
+  bindDropdownHoverAutoClose({
+    containers: [el.subbarMoreBtn, el.subbarMoreMenu],
+    menuEl: el.subbarMoreMenu,
+    isOpen: () => !!(el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')),
+    close: closeSubbarMoreMenu
+  });
+
   window.addEventListener('click', (e) => {
     if (!el.fileMenuDropdown.contains(e.target)) {
       closeFileDropdown();

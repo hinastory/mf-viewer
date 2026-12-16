@@ -5788,6 +5788,13 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     transform: translateY(0) scale(1);
     transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1), transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
   }
+  .dropdown-menu.is-auto-closing {
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.45s;
+  }
+  .pres-exit-menu.is-auto-closing,
+  .pres-tool-menu.is-auto-closing {
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .dropdown-menu-right { left: auto; right: 0; min-width: 210px; transform-origin: top right; }
   .subbar-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .subbar-more-btn { font-size: 16px; font-weight: 700; padding: 4px 10px; line-height: 1.2; }
@@ -8387,7 +8394,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216161220</div>
+    <div class="about-meta">Version 0.9.30.20261216161836</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -15968,6 +15975,73 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!active) hidePresLaser();
   }
 
+  const DROPDOWN_AUTO_CLOSE_DELAY_MS = 10000;
+  function bindDropdownHoverAutoClose({ containers, menuEl, isOpen, close, delayMs = DROPDOWN_AUTO_CLOSE_DELAY_MS }) {
+    const targets = (containers || []).filter(Boolean);
+    if (!targets.length || !menuEl || typeof isOpen !== 'function' || typeof close !== 'function') return null;
+
+    let timer = null;
+    let cleanupClosingTimer = null;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const isPointerInside = () => targets.some((node) => node.matches(':hover'));
+
+    const scheduleClose = () => {
+      clearTimer();
+      if (!menuEl.isConnected || !isOpen()) return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (!menuEl.isConnected || !isOpen() || isPointerInside()) return;
+        menuEl.classList.add('is-auto-closing');
+        if (cleanupClosingTimer !== null) clearTimeout(cleanupClosingTimer);
+        cleanupClosingTimer = setTimeout(() => {
+          cleanupClosingTimer = null;
+          menuEl.classList.remove('is-auto-closing');
+        }, 500);
+        close();
+      }, delayMs);
+    };
+
+    for (const target of targets) {
+      target.addEventListener('mouseenter', () => {
+        clearTimer();
+      });
+      target.addEventListener('mouseleave', (e) => {
+        const next = e.relatedTarget;
+        if (next && targets.some((node) => node.contains(next))) return;
+        if (menuEl.isConnected && isOpen()) scheduleClose();
+      });
+    }
+
+    if (typeof MutationObserver === 'function') {
+      let wasOpen = isOpen();
+      const observer = new MutationObserver(() => {
+        const nowOpen = isOpen();
+        if (nowOpen === wasOpen) return;
+        wasOpen = nowOpen;
+        if (nowOpen) {
+          if (cleanupClosingTimer !== null) {
+            clearTimeout(cleanupClosingTimer);
+            cleanupClosingTimer = null;
+          }
+          menuEl.classList.remove('is-auto-closing');
+          if (!isPointerInside()) scheduleClose();
+        } else {
+          clearTimer();
+        }
+      });
+      observer.observe(menuEl, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    return { clearTimer, scheduleClose };
+  }
+
   /**
    * 02-presentation-and-print.js — プレゼンモード（全画面・描画ツール・レーザー・発表者ノート）と印刷レイアウト制御
    * 依存: 01-core-state.js / 共通関数: updateSlideGridCardScales
@@ -16339,6 +16413,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         closePresToolMenu();
       }
     });
+    bindDropdownHoverAutoClose({
+      containers: [el.presToolBtn, el.presToolMenu],
+      menuEl: el.presToolMenu,
+      isOpen: () => el.presToolMenu.classList.contains('open'),
+      close: closePresToolMenu
+    });
   }
 
   function enterPresentationMode() {
@@ -16406,6 +16486,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (!el.presExitMenu.contains(e.target) && !el.presExitBtn.contains(e.target)) {
         closePresExitMenu();
       }
+    });
+    bindDropdownHoverAutoClose({
+      containers: [el.presExitBtn, el.presExitMenu],
+      menuEl: el.presExitMenu,
+      isOpen: () => el.presExitMenu.classList.contains('open'),
+      close: closePresExitMenu
     });
   }
 
@@ -16516,6 +16602,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const isOpen = el.topbarMoreMenu.classList.toggle('visible');
       el.topbarMoreBtn.classList.toggle('open', isOpen);
       el.topbarMoreBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+    bindDropdownHoverAutoClose({
+      containers: [el.topbarMoreBtn, el.topbarMoreMenu],
+      menuEl: el.topbarMoreMenu,
+      isOpen: () => !!(el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')),
+      close: closeTopbarMoreMenu
     });
   }
 
@@ -17056,7 +17148,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216161220\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216161836\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17183,6 +17275,20 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const isOpen = el.fileDropdownMenu.classList.toggle('visible');
     el.fileMenuBtn.classList.toggle('open', isOpen);
     el.fileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+  });
+
+  bindDropdownHoverAutoClose({
+    containers: [el.fileMenuBtn, el.fileDropdownMenu],
+    menuEl: el.fileDropdownMenu,
+    isOpen: () => !!(el.fileDropdownMenu && el.fileDropdownMenu.classList.contains('visible')),
+    close: closeFileDropdown
+  });
+
+  bindDropdownHoverAutoClose({
+    containers: [el.subbarMoreBtn, el.subbarMoreMenu],
+    menuEl: el.subbarMoreMenu,
+    isOpen: () => !!(el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible')),
+    close: closeSubbarMoreMenu
   });
 
   window.addEventListener('click', (e) => {
@@ -22792,6 +22898,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         csvColMenu.classList.toggle('visible');
       });
       csvColMenu.addEventListener('click', (e) => e.stopPropagation());
+      bindDropdownHoverAutoClose({
+        containers: [csvColBtn, csvColMenu],
+        menuEl: csvColMenu,
+        isOpen: () => csvColMenu.classList.contains('visible'),
+        close: () => csvColMenu.classList.remove('visible')
+      });
     }
     if (csvColAllChk && csvColList) {
       csvColAllChk.addEventListener('change', () => {

@@ -597,6 +597,13 @@
     transform: translateY(0) scale(1);
     transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1), transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
   }
+  .dropdown-menu.is-auto-closing {
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.45s;
+  }
+  .pres-exit-menu.is-auto-closing,
+  .pres-tool-menu.is-auto-closing {
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .dropdown-menu-right { left: auto; right: 0; min-width: 210px; transform-origin: top right; }
   .subbar-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .subbar-more-btn { font-size: 16px; font-weight: 700; padding: 4px 10px; line-height: 1.2; }

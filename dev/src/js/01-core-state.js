@@ -1222,3 +1222,70 @@
     if (!active) hidePresLaser();
   }
 
+  const DROPDOWN_AUTO_CLOSE_DELAY_MS = 10000;
+  function bindDropdownHoverAutoClose({ containers, menuEl, isOpen, close, delayMs = DROPDOWN_AUTO_CLOSE_DELAY_MS }) {
+    const targets = (containers || []).filter(Boolean);
+    if (!targets.length || !menuEl || typeof isOpen !== 'function' || typeof close !== 'function') return null;
+
+    let timer = null;
+    let cleanupClosingTimer = null;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const isPointerInside = () => targets.some((node) => node.matches(':hover'));
+
+    const scheduleClose = () => {
+      clearTimer();
+      if (!menuEl.isConnected || !isOpen()) return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (!menuEl.isConnected || !isOpen() || isPointerInside()) return;
+        menuEl.classList.add('is-auto-closing');
+        if (cleanupClosingTimer !== null) clearTimeout(cleanupClosingTimer);
+        cleanupClosingTimer = setTimeout(() => {
+          cleanupClosingTimer = null;
+          menuEl.classList.remove('is-auto-closing');
+        }, 500);
+        close();
+      }, delayMs);
+    };
+
+    for (const target of targets) {
+      target.addEventListener('mouseenter', () => {
+        clearTimer();
+      });
+      target.addEventListener('mouseleave', (e) => {
+        const next = e.relatedTarget;
+        if (next && targets.some((node) => node.contains(next))) return;
+        if (menuEl.isConnected && isOpen()) scheduleClose();
+      });
+    }
+
+    if (typeof MutationObserver === 'function') {
+      let wasOpen = isOpen();
+      const observer = new MutationObserver(() => {
+        const nowOpen = isOpen();
+        if (nowOpen === wasOpen) return;
+        wasOpen = nowOpen;
+        if (nowOpen) {
+          if (cleanupClosingTimer !== null) {
+            clearTimeout(cleanupClosingTimer);
+            cleanupClosingTimer = null;
+          }
+          menuEl.classList.remove('is-auto-closing');
+          if (!isPointerInside()) scheduleClose();
+        } else {
+          clearTimer();
+        }
+      });
+      observer.observe(menuEl, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    return { clearTimer, scheduleClose };
+  }
+

@@ -748,6 +748,12 @@
         csvColMenu.classList.toggle('visible');
       });
       csvColMenu.addEventListener('click', (e) => e.stopPropagation());
+      bindDropdownHoverAutoClose({
+        containers: [csvColBtn, csvColMenu],
+        menuEl: csvColMenu,
+        isOpen: () => csvColMenu.classList.contains('visible'),
+        close: () => csvColMenu.classList.remove('visible')
+      });
     }
     if (csvColAllChk && csvColList) {
       csvColAllChk.addEventListener('change', () => {
