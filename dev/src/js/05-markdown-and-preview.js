@@ -495,7 +495,7 @@
       const hMatch = alt.match(/\bh:(\d+(?:px|%|cm|em|rem)?)/);
       if (wMatch) style += `width:${wMatch[1]};`;
       if (hMatch) style += `height:${hMatch[1]};`;
-      return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" style="${style}">`;
+      return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" style="${style}" loading="lazy" decoding="async">`;
     };
     let html = marked.parse(text, { renderer, gfm: true, breaks: false });
     html = sanitizeRenderedHtml(html);
@@ -977,20 +977,12 @@
 
     try {
       if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg'].includes(info.ext)) {
-        let url = state.blobUrls.get(filePath);
-        if (!url) {
-          url = URL.createObjectURL(info.file);
-          state.blobUrls.set(filePath, url);
-        }
+        const url = getOrCreateBlobUrl(filePath) || URL.createObjectURL(info.file);
         el.presPreviewBody.innerHTML = `<img class="pres-preview-media" src="${url}" alt="${escapeHtml(fname)}">`;
         return;
       }
       if (info.ext === 'pdf') {
-        let url = state.blobUrls.get(filePath);
-        if (!url) {
-          url = URL.createObjectURL(info.file);
-          state.blobUrls.set(filePath, url);
-        }
+        const url = getOrCreateBlobUrl(filePath) || URL.createObjectURL(info.file);
         el.presPreviewBody.innerHTML = `<iframe class="pres-preview-pdf" src="${url}" title="${escapeHtml(fname)}"></iframe>`;
         return;
       }

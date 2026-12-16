@@ -12770,16 +12770,12 @@
     bodyEl.innerHTML = '<div class="viewer-loading"><div class="loading-spinner"></div><div>読み込み中...</div></div>';
 
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
-      const url = state.blobUrls.get(rightPath) || URL.createObjectURL(info.file);
+      const url = getOrCreateBlobUrl(rightPath) || URL.createObjectURL(info.file);
       bodyEl.innerHTML = `<div class="image-viewer"><img src="${url}" alt="${escapeHtml(rightPath)}"></div>`;
       return;
     }
     if (info.ext === 'pdf') {
-      let url = state.blobUrls.get(rightPath);
-      if (!url) {
-        url = URL.createObjectURL(info.file);
-        state.blobUrls.set(rightPath, url);
-      }
+      const url = getOrCreateBlobUrl(rightPath) || URL.createObjectURL(info.file);
       bodyEl.innerHTML = `<iframe class="pdf-viewer-frame" src="${url}" title="${escapeHtml(rightPath)}"></iframe>`;
       return;
     }
@@ -12797,7 +12793,7 @@
       if (state.compareRightShowRaw) {
         renderRightCodeTable(text, 'xml', bodyEl);
       } else {
-        const url = state.blobUrls.get(rightPath) || URL.createObjectURL(info.file);
+        const url = getOrCreateBlobUrl(rightPath) || URL.createObjectURL(info.file);
         bodyEl.innerHTML = `<div class="image-viewer"><img src="${url}" alt="${escapeHtml(rightPath)}"></div>`;
       }
       return;

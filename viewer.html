@@ -8469,7 +8469,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.31.20261217075247</div>
+    <div class="about-meta">Version 0.9.31.20261217080048</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -17516,7 +17516,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.31.20261217075247\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.31.20261217080048\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -17809,8 +17809,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
                 state.files.set(targetPath, info);
                 if (info.supported && IMG_EXTS.has(info.ext)) {
                   const oldUrl = state.blobUrls.get(targetPath);
-                  if (oldUrl) URL.revokeObjectURL(oldUrl);
-                  state.blobUrls.set(targetPath, URL.createObjectURL(file));
+                  if (oldUrl) {
+                    URL.revokeObjectURL(oldUrl);
+                    state.blobUrls.delete(targetPath);
+                  }
                 }
                 if (targetPath === state.activePath) activeUpdated = true;
                 if (targetPath === state.compareRightPath) rightUpdated = true;
@@ -17878,8 +17880,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
           rebuilt.set(norm, info);
           if (info.supported && IMG_EXTS.has(info.ext) && !unchanged) {
             const oldUrl = state.blobUrls.get(norm);
-            if (oldUrl) URL.revokeObjectURL(oldUrl);
-            state.blobUrls.set(norm, URL.createObjectURL(file));
+            if (oldUrl) {
+              URL.revokeObjectURL(oldUrl);
+              state.blobUrls.delete(norm);
+            }
           }
         }
         for (const [oldPath, oldUrl] of Array.from(state.blobUrls.entries())) {
@@ -17930,8 +17934,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
             state.files.set(norm, info);
             if (info.supported && IMG_EXTS.has(info.ext)) {
               const oldUrl = state.blobUrls.get(norm);
-              if (oldUrl) URL.revokeObjectURL(oldUrl);
-              state.blobUrls.set(norm, URL.createObjectURL(file));
+              if (oldUrl) {
+                URL.revokeObjectURL(oldUrl);
+                state.blobUrls.delete(norm);
+              }
             }
             if (norm === state.activePath) activeUpdated = true;
             if (norm === state.compareRightPath) rightUpdated = true;
@@ -18581,13 +18587,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const info = await classifyFileEntry(norm, file);
       return { norm, file, handle, info };
     });
-    for (const { norm, file, handle, info } of classifiedEntries) {
+    for (const { norm, handle, info } of classifiedEntries) {
       state.files.set(norm, info);
       if (handle) state.fileHandles.set(norm, handle);
-      if (info.supported && IMG_EXTS.has(info.ext)) {
-        const url = URL.createObjectURL(file);
-        state.blobUrls.set(norm, url);
-      }
     }
     state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
     let firstViewable = null;
@@ -18862,6 +18864,17 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     return out;
   }
 
+  function getOrCreateBlobUrl(path) {
+    if (!path) return '';
+    const cached = state.blobUrls.get(path);
+    if (cached) return cached;
+    const info = state.files.get(path);
+    if (!info || !info.file) return '';
+    const url = URL.createObjectURL(info.file);
+    state.blobUrls.set(path, url);
+    return url;
+  }
+
   function resolveAssetUrl(rawUrl, baseFilePath) {
     if (!rawUrl || /^(https?:|data:|blob:)/i.test(rawUrl)) return rawUrl;
     const clean = decodeURIComponent(rawUrl.split('#')[0].split('?')[0]).replace(/\\/g, '/').normalize('NFC');
@@ -18872,11 +18885,16 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       else baseParts.push(seg);
     }
     const resolved = baseParts.join('/');
-    if (state.blobUrls.has(resolved)) return state.blobUrls.get(resolved);
+    const exactInfo = state.files.get(resolved);
+    if (exactInfo && exactInfo.supported && IMG_EXTS.has(exactInfo.ext)) {
+      return getOrCreateBlobUrl(resolved) || rawUrl;
+    }
     // Fallback: match by suffix / basename
     const cleanSuffix = clean.replace(/^\.\//, '');
-    for (const [k, v] of state.blobUrls.entries()) {
-      if (k === cleanSuffix || k.endsWith('/' + cleanSuffix)) return v;
+    for (const [k, info] of state.files.entries()) {
+      if (info && info.supported && IMG_EXTS.has(info.ext) && (k === cleanSuffix || k.endsWith('/' + cleanSuffix))) {
+        return getOrCreateBlobUrl(k) || rawUrl;
+      }
     }
     return rawUrl;
   }
@@ -19988,7 +20006,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
       setFindEnabled(false);
-      const url = (!isVirtual && state.blobUrls.get(path)) || URL.createObjectURL(info.file);
+      const url = !isVirtual ? (getOrCreateBlobUrl(path) || URL.createObjectURL(info.file)) : URL.createObjectURL(info.file);
       renderImagePanZoom(url, path, info.file.size, null);
       maybeMountRightCompare();
       return;
@@ -19997,7 +20015,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const text = await info.file.text();
       if (seq !== state.openSeq) return;
       updateFileMeta(info.file.size, text);
-      const url = state.blobUrls.get(path) || URL.createObjectURL(info.file);
+      const url = !isVirtual ? (getOrCreateBlobUrl(path) || URL.createObjectURL(info.file)) : URL.createObjectURL(info.file);
       const drawSvg = () => {
         const showCode = !!state.showRawPref;
         resetSubbarAll();
@@ -20020,11 +20038,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     if (info.ext === 'pdf') {
       setFindEnabled(false);
-      let url = state.blobUrls.get(path);
-      if (!url) {
-        url = URL.createObjectURL(info.file);
-        state.blobUrls.set(path, url);
-      }
+      const url = !isVirtual ? (getOrCreateBlobUrl(path) || URL.createObjectURL(info.file)) : URL.createObjectURL(info.file);
       el.contentArea.innerHTML = `<iframe class="pdf-viewer-frame" src="${url}" title="${escapeHtml(path)}"></iframe>`;
       maybeMountRightCompare();
       return;
@@ -20651,7 +20665,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const hMatch = alt.match(/\bh:(\d+(?:px|%|cm|em|rem)?)/);
       if (wMatch) style += `width:${wMatch[1]};`;
       if (hMatch) style += `height:${hMatch[1]};`;
-      return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" style="${style}">`;
+      return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" style="${style}" loading="lazy" decoding="async">`;
     };
     let html = marked.parse(text, { renderer, gfm: true, breaks: false });
     html = sanitizeRenderedHtml(html);
@@ -21133,20 +21147,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     try {
       if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg'].includes(info.ext)) {
-        let url = state.blobUrls.get(filePath);
-        if (!url) {
-          url = URL.createObjectURL(info.file);
-          state.blobUrls.set(filePath, url);
-        }
+        const url = getOrCreateBlobUrl(filePath) || URL.createObjectURL(info.file);
         el.presPreviewBody.innerHTML = `<img class="pres-preview-media" src="${url}" alt="${escapeHtml(fname)}">`;
         return;
       }
       if (info.ext === 'pdf') {
-        let url = state.blobUrls.get(filePath);
-        if (!url) {
-          url = URL.createObjectURL(info.file);
-          state.blobUrls.set(filePath, url);
-        }
+        const url = getOrCreateBlobUrl(filePath) || URL.createObjectURL(info.file);
         el.presPreviewBody.innerHTML = `<iframe class="pres-preview-pdf" src="${url}" title="${escapeHtml(fname)}"></iframe>`;
         return;
       }
@@ -35582,16 +35588,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     bodyEl.innerHTML = '<div class="viewer-loading"><div class="loading-spinner"></div><div>読み込み中...</div></div>';
 
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
-      const url = state.blobUrls.get(rightPath) || URL.createObjectURL(info.file);
+      const url = getOrCreateBlobUrl(rightPath) || URL.createObjectURL(info.file);
       bodyEl.innerHTML = `<div class="image-viewer"><img src="${url}" alt="${escapeHtml(rightPath)}"></div>`;
       return;
     }
     if (info.ext === 'pdf') {
-      let url = state.blobUrls.get(rightPath);
-      if (!url) {
-        url = URL.createObjectURL(info.file);
-        state.blobUrls.set(rightPath, url);
-      }
+      const url = getOrCreateBlobUrl(rightPath) || URL.createObjectURL(info.file);
       bodyEl.innerHTML = `<iframe class="pdf-viewer-frame" src="${url}" title="${escapeHtml(rightPath)}"></iframe>`;
       return;
     }
@@ -35609,7 +35611,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       if (state.compareRightShowRaw) {
         renderRightCodeTable(text, 'xml', bodyEl);
       } else {
-        const url = state.blobUrls.get(rightPath) || URL.createObjectURL(info.file);
+        const url = getOrCreateBlobUrl(rightPath) || URL.createObjectURL(info.file);
         bodyEl.innerHTML = `<div class="image-viewer"><img src="${url}" alt="${escapeHtml(rightPath)}"></div>`;
       }
       return;

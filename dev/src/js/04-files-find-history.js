@@ -210,13 +210,9 @@
       const info = await classifyFileEntry(norm, file);
       return { norm, file, handle, info };
     });
-    for (const { norm, file, handle, info } of classifiedEntries) {
+    for (const { norm, handle, info } of classifiedEntries) {
       state.files.set(norm, info);
       if (handle) state.fileHandles.set(norm, handle);
-      if (info.supported && IMG_EXTS.has(info.ext)) {
-        const url = URL.createObjectURL(file);
-        state.blobUrls.set(norm, url);
-      }
     }
     state.gitignoreMap = await buildGitignoreMap(gitignoreRaw);
     let firstViewable = null;
@@ -491,6 +487,17 @@
     return out;
   }
 
+  function getOrCreateBlobUrl(path) {
+    if (!path) return '';
+    const cached = state.blobUrls.get(path);
+    if (cached) return cached;
+    const info = state.files.get(path);
+    if (!info || !info.file) return '';
+    const url = URL.createObjectURL(info.file);
+    state.blobUrls.set(path, url);
+    return url;
+  }
+
   function resolveAssetUrl(rawUrl, baseFilePath) {
     if (!rawUrl || /^(https?:|data:|blob:)/i.test(rawUrl)) return rawUrl;
     const clean = decodeURIComponent(rawUrl.split('#')[0].split('?')[0]).replace(/\\/g, '/').normalize('NFC');
@@ -501,11 +508,16 @@
       else baseParts.push(seg);
     }
     const resolved = baseParts.join('/');
-    if (state.blobUrls.has(resolved)) return state.blobUrls.get(resolved);
+    const exactInfo = state.files.get(resolved);
+    if (exactInfo && exactInfo.supported && IMG_EXTS.has(exactInfo.ext)) {
+      return getOrCreateBlobUrl(resolved) || rawUrl;
+    }
     // Fallback: match by suffix / basename
     const cleanSuffix = clean.replace(/^\.\//, '');
-    for (const [k, v] of state.blobUrls.entries()) {
-      if (k === cleanSuffix || k.endsWith('/' + cleanSuffix)) return v;
+    for (const [k, info] of state.files.entries()) {
+      if (info && info.supported && IMG_EXTS.has(info.ext) && (k === cleanSuffix || k.endsWith('/' + cleanSuffix))) {
+        return getOrCreateBlobUrl(k) || rawUrl;
+      }
     }
     return rawUrl;
   }
@@ -1617,7 +1629,7 @@
 
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'].includes(info.ext)) {
       setFindEnabled(false);
-      const url = (!isVirtual && state.blobUrls.get(path)) || URL.createObjectURL(info.file);
+      const url = !isVirtual ? (getOrCreateBlobUrl(path) || URL.createObjectURL(info.file)) : URL.createObjectURL(info.file);
       renderImagePanZoom(url, path, info.file.size, null);
       maybeMountRightCompare();
       return;
@@ -1626,7 +1638,7 @@
       const text = await info.file.text();
       if (seq !== state.openSeq) return;
       updateFileMeta(info.file.size, text);
-      const url = state.blobUrls.get(path) || URL.createObjectURL(info.file);
+      const url = !isVirtual ? (getOrCreateBlobUrl(path) || URL.createObjectURL(info.file)) : URL.createObjectURL(info.file);
       const drawSvg = () => {
         const showCode = !!state.showRawPref;
         resetSubbarAll();
@@ -1649,11 +1661,7 @@
 
     if (info.ext === 'pdf') {
       setFindEnabled(false);
-      let url = state.blobUrls.get(path);
-      if (!url) {
-        url = URL.createObjectURL(info.file);
-        state.blobUrls.set(path, url);
-      }
+      const url = !isVirtual ? (getOrCreateBlobUrl(path) || URL.createObjectURL(info.file)) : URL.createObjectURL(info.file);
       el.contentArea.innerHTML = `<iframe class="pdf-viewer-frame" src="${url}" title="${escapeHtml(path)}"></iframe>`;
       maybeMountRightCompare();
       return;

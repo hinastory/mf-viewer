@@ -666,8 +666,10 @@
                 state.files.set(targetPath, info);
                 if (info.supported && IMG_EXTS.has(info.ext)) {
                   const oldUrl = state.blobUrls.get(targetPath);
-                  if (oldUrl) URL.revokeObjectURL(oldUrl);
-                  state.blobUrls.set(targetPath, URL.createObjectURL(file));
+                  if (oldUrl) {
+                    URL.revokeObjectURL(oldUrl);
+                    state.blobUrls.delete(targetPath);
+                  }
                 }
                 if (targetPath === state.activePath) activeUpdated = true;
                 if (targetPath === state.compareRightPath) rightUpdated = true;
@@ -735,8 +737,10 @@
           rebuilt.set(norm, info);
           if (info.supported && IMG_EXTS.has(info.ext) && !unchanged) {
             const oldUrl = state.blobUrls.get(norm);
-            if (oldUrl) URL.revokeObjectURL(oldUrl);
-            state.blobUrls.set(norm, URL.createObjectURL(file));
+            if (oldUrl) {
+              URL.revokeObjectURL(oldUrl);
+              state.blobUrls.delete(norm);
+            }
           }
         }
         for (const [oldPath, oldUrl] of Array.from(state.blobUrls.entries())) {
@@ -787,8 +791,10 @@
             state.files.set(norm, info);
             if (info.supported && IMG_EXTS.has(info.ext)) {
               const oldUrl = state.blobUrls.get(norm);
-              if (oldUrl) URL.revokeObjectURL(oldUrl);
-              state.blobUrls.set(norm, URL.createObjectURL(file));
+              if (oldUrl) {
+                URL.revokeObjectURL(oldUrl);
+                state.blobUrls.delete(norm);
+              }
             }
             if (norm === state.activePath) activeUpdated = true;
             if (norm === state.compareRightPath) rightUpdated = true;
