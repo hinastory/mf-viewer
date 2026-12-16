@@ -103,6 +103,29 @@
       if (e.target === el.pinMissingModal) closePinMissingModal();
     });
   }
+  if (el.dupFolderWarnCancelBtn) el.dupFolderWarnCancelBtn.addEventListener('click', () => resolveDupFolderWarn(false));
+  if (el.dupFolderWarnOkBtn) el.dupFolderWarnOkBtn.addEventListener('click', () => resolveDupFolderWarn(true));
+  if (el.dupFolderWarnModal) {
+    el.dupFolderWarnModal.addEventListener('click', (e) => {
+      if (e.target === el.dupFolderWarnModal) resolveDupFolderWarn(false);
+    });
+  }
+  if (el.restorePickCloseBtn) {
+    el.restorePickCloseBtn.addEventListener('click', () => {
+      if (el.restorePickModal) el.restorePickModal.classList.remove('visible');
+    });
+  }
+  if (el.restorePickOtherBtn) {
+    el.restorePickOtherBtn.addEventListener('click', () => {
+      if (el.restorePickModal) el.restorePickModal.classList.remove('visible');
+      if (el.openFolderBtn) el.openFolderBtn.click();
+    });
+  }
+  if (el.restorePickModal) {
+    el.restorePickModal.addEventListener('click', (e) => {
+      if (e.target === el.restorePickModal) el.restorePickModal.classList.remove('visible');
+    });
+  }
 
   function getLinkOriginPoint(targetEl, event) {
     if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
@@ -414,6 +437,7 @@
       Object.keys(localStorage)
         .filter(k => k.startsWith('mv_'))
         .forEach(k => localStorage.removeItem(k));
+      sessionStorage.removeItem('mv_tab_id');
     } catch (_) {}
     if (window.indexedDB && typeof indexedDB.deleteDatabase === 'function') {
       await new Promise((resolve) => {
@@ -516,6 +540,7 @@
     if (window.showDirectoryPicker) {
       try {
         const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+        if (!(await confirmOpenFolderIfDuplicate(dirHandle, dirHandle.name))) return;
         await saveDirHandle(dirHandle);
         await recordRecentItem({ key: `dir:${dirHandle.name}`, type: 'folder', name: dirHandle.name, path: dirHandle.name }, dirHandle);
         await loadFromDirHandle(dirHandle);
@@ -893,6 +918,8 @@
         (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
+        (el.restorePickModal && el.restorePickModal.classList.contains('visible')) ||
+        (el.dupFolderWarnModal && el.dupFolderWarnModal.classList.contains('visible')) ||
         (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
         (el.presPreviewModal && el.presPreviewModal.classList.contains('visible')) ||
         (el.folderSearchModal && el.folderSearchModal.classList.contains('visible'));
@@ -915,6 +942,8 @@
         (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) ||
         (el.comparePickModal && el.comparePickModal.classList.contains('visible')) ||
         (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) ||
+        (el.restorePickModal && el.restorePickModal.classList.contains('visible')) ||
+        (el.dupFolderWarnModal && el.dupFolderWarnModal.classList.contains('visible')) ||
         (el.mediaLightboxModal && el.mediaLightboxModal.classList.contains('visible')) ||
         (el.presPreviewModal && el.presPreviewModal.classList.contains('visible')) ||
         (el.folderSearchModal && el.folderSearchModal.classList.contains('visible')) ||
@@ -937,6 +966,8 @@
       if (el.resetSettingsModal && el.resetSettingsModal.classList.contains('visible')) closeResetSettingsModal();
       if (el.comparePickModal && el.comparePickModal.classList.contains('visible')) closeComparePickModal();
       if (el.pinMissingModal && el.pinMissingModal.classList.contains('visible')) closePinMissingModal();
+      if (el.restorePickModal && el.restorePickModal.classList.contains('visible')) el.restorePickModal.classList.remove('visible');
+      if (el.dupFolderWarnModal && el.dupFolderWarnModal.classList.contains('visible')) resolveDupFolderWarn(false);
       if (mediaLightboxOpen) {
         closeMediaLightbox();
       } else if (presPreviewOpen) {
@@ -1055,6 +1086,7 @@
     dragCounter = 0;
     el.dropOverlay.classList.remove('visible');
     const items = Array.from((dt && dt.items) || []);
+    const handlePromises = items.map(i => (typeof i.getAsFileSystemHandle === 'function' ? i.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null)));
     const collected = [];
     async function traverseEntry(entry, prefix) {
       if (entry.isFile) {
@@ -1074,6 +1106,7 @@
       }
     }
     const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    const fsHandles = await Promise.all(handlePromises);
     if (entries.length) {
       for (const ent of entries) {
         await traverseEntry(ent, '');
@@ -1096,7 +1129,17 @@
           collapseSidebarImmediate();
         } else {
           const dirEnt = entries.find(ent => ent.isDirectory);
-          state.rootFolderName = dirEnt ? dirEnt.name : 'フォルダ';
+          const droppedDirHandle = fsHandles.find(h => h && h.kind === 'directory') || null;
+          const dirName = (droppedDirHandle && droppedDirHandle.name) || (dirEnt ? dirEnt.name : 'フォルダ');
+          if (!(await confirmOpenFolderIfDuplicate(droppedDirHandle, dirName))) return;
+          if (droppedDirHandle) {
+            await saveDirHandle(droppedDirHandle);
+            await recordRecentItem({ key: `dir:${droppedDirHandle.name}`, type: 'folder', name: droppedDirHandle.name, path: droppedDirHandle.name }, droppedDirHandle);
+            await loadFromDirHandle(droppedDirHandle);
+            return;
+          }
+          state.rootFolderName = dirName;
+          updateActiveTabRegistry(dirName);
           el.sidebar.classList.remove('collapsed');
         }
         loadFileEntries(collected, false, null, { allowUnsupportedFallback: filesOnly });

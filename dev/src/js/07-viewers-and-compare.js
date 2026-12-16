@@ -12535,6 +12535,7 @@
     try {
       if (path) localStorage.setItem('mv_last_compare', path);
       else localStorage.removeItem('mv_last_compare');
+      saveTabSessionMeta({ lastCompare: path || '' });
     } catch (_) {}
   }
 
@@ -13537,6 +13538,97 @@
     }
   });
 
+  async function openRestoreFolderPicker(conflictDirName, lastDirHandle, preferFile) {
+    if (!el.restorePickModal || !el.restorePickList) return false;
+    const favs = getFavItems().filter(x => x && x.type === 'folder');
+    const recents = getRecentItems().filter(x => x && x.type === 'folder');
+    const rawCandidates = [];
+    for (const f of favs) {
+      rawCandidates.push({ key: f.key, name: f.name, isFav: true, handle: null, isLastDir: false });
+    }
+    for (const r of recents) {
+      rawCandidates.push({ key: r.key, name: r.name, isFav: false, handle: null, isLastDir: false });
+    }
+    if (lastDirHandle) {
+      rawCandidates.push({
+        key: `dir:${lastDirHandle.name}`,
+        name: lastDirHandle.name,
+        isFav: false,
+        handle: lastDirHandle,
+        isLastDir: true
+      });
+    }
+
+    const activeOthers = await getActiveOtherDirHandles();
+    const deduped = [];
+    for (const cand of rawCandidates) {
+      if (!cand.handle) {
+        cand.handle = await loadHandleByKey(cand.key);
+      }
+      if (!cand.handle) continue;
+      let existing = null;
+      for (const d of deduped) {
+        if (await isSameDirHandleOrName(cand.handle, cand.name, d.handle, d.name)) {
+          existing = d;
+          break;
+        }
+      }
+      if (existing) {
+        if (cand.isFav) existing.isFav = true;
+        if (cand.isLastDir) existing.isLastDir = true;
+        continue;
+      }
+      let isOpen = false;
+      for (const other of activeOthers) {
+        if (await isSameDirHandleOrName(cand.handle, cand.name, other.handle, other.dirName)) {
+          isOpen = true;
+          break;
+        }
+      }
+      cand.isOpenInOtherTab = isOpen;
+      deduped.push(cand);
+    }
+
+    if (!deduped.length) return false;
+    deduped.sort((a, b) => {
+      if (a.isOpenInOtherTab !== b.isOpenInOtherTab) return a.isOpenInOtherTab ? 1 : -1;
+      if (a.isFav !== b.isFav) return a.isFav ? -1 : 1;
+      return 0;
+    });
+
+    if (el.restorePickDesc) {
+      el.restorePickDesc.textContent = `前回のフォルダ「${conflictDirName}」はすでに別タブで開かれています。開くフォルダを選択してください。`;
+    }
+    el.restorePickList.innerHTML = '';
+    for (const cand of deduped) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'restore-pick-item' + (cand.isOpenInOtherTab ? ' is-open' : '');
+      const icon = cand.isFav ? '⭐' : '📁';
+      const badgeHtml = cand.isOpenInOtherTab
+        ? '<span class="restore-pick-badge is-open">別タブで表示中</span>'
+        : '<span class="restore-pick-badge is-unopened">未オープン</span>';
+      btn.innerHTML = `<span style="flex-shrink:0;">${icon}</span><span class="restore-pick-name" title="${escapeHtml(cand.name)}">${escapeHtml(cand.name)}</span>${badgeHtml}`;
+      btn.onclick = async () => {
+        el.restorePickModal.classList.remove('visible');
+        try {
+          let perm = await cand.handle.queryPermission({ mode: 'read' });
+          if (perm !== 'granted') perm = await cand.handle.requestPermission({ mode: 'read' });
+          if (perm === 'granted') {
+            await saveDirHandle(cand.handle);
+            await recordRecentItem({ key: cand.key, type: 'folder', name: cand.name, path: cand.name }, cand.handle);
+            await loadFromDirHandle(cand.handle, cand.isLastDir ? preferFile : null);
+          }
+        } catch (err) {
+          console.warn('Failed to open selected folder:', err);
+        }
+      };
+      el.restorePickList.appendChild(btn);
+    }
+    el.restorePickModal.classList.add('visible');
+    return true;
+  }
+
   // --- Restore last folder or files on load ---
   (async () => {
     try {
@@ -13544,8 +13636,35 @@
       try { sessionMode = localStorage.getItem('mv_last_session_mode') || ''; } catch (_) {}
       let lastFile = null;
       try { lastFile = localStorage.getItem('mv_last_file'); } catch (_) {}
+      const tabMeta = getTabSessionMeta();
       const hashTarget = parseViewerHash(window.location.hash);
-      const preferFile = (hashTarget.file && hashTarget.file) || lastFile;
+      const preferFile = (hashTarget.file && hashTarget.file) || (tabMeta && tabMeta.lastFile) || lastFile;
+
+      const tabDirHandle = await loadTabDirHandle();
+      if (tabDirHandle) {
+        const perm = await tabDirHandle.queryPermission({ mode: 'read' });
+        if (perm === 'granted') {
+          await saveDirHandle(tabDirHandle);
+          await loadFromDirHandle(tabDirHandle, preferFile);
+          return;
+        }
+        if (el.restoreBanner) {
+          el.restoreBanner.style.display = 'block';
+          el.restoreBanner.innerHTML = `
+            <div style="margin-bottom:8px;font-weight:600;">このタブのフォルダ「${escapeHtml(tabDirHandle.name)}」が記憶されています</div>
+            <button class="primary" id="restoreFolderBtn">🔄 フォルダを再開</button>
+          `;
+          document.getElementById('restoreFolderBtn').onclick = async () => {
+            const res = await tabDirHandle.requestPermission({ mode: 'read' });
+            if (res === 'granted') {
+              const curHash = parseViewerHash(window.location.hash);
+              await saveDirHandle(tabDirHandle);
+              await loadFromDirHandle(tabDirHandle, curHash.file || preferFile);
+            }
+          };
+        }
+        return;
+      }
 
       if (sessionMode === 'files') {
         const savedFiles = await loadLastFilesSession();
@@ -13588,8 +13707,25 @@
 
       const savedHandle = await loadDirHandle();
       if (!savedHandle) return;
+      const conflict = await findOtherTabWithSameDir(savedHandle, savedHandle.name);
+      if (conflict) {
+        if (el.restoreBanner) {
+          el.restoreBanner.style.display = 'block';
+          el.restoreBanner.innerHTML = `
+            <div style="margin-bottom:8px;font-weight:600;">前回のフォルダ「${escapeHtml(savedHandle.name)}」は別タブで開かれています</div>
+            <button class="primary" id="restorePickReopenBtn">🔄 開くフォルダを選択</button>
+          `;
+          document.getElementById('restorePickReopenBtn').onclick = () => {
+            openRestoreFolderPicker(savedHandle.name, savedHandle, preferFile);
+          };
+        }
+        await openRestoreFolderPicker(savedHandle.name, savedHandle, preferFile);
+        return;
+      }
+
       const perm = await savedHandle.queryPermission({ mode: 'read' });
       if (perm === 'granted') {
+        await saveDirHandle(savedHandle);
         await loadFromDirHandle(savedHandle, preferFile);
         return;
       }
@@ -13603,7 +13739,8 @@
           const res = await savedHandle.requestPermission({ mode: 'read' });
           if (res === 'granted') {
             const curHash = parseViewerHash(window.location.hash);
-            await loadFromDirHandle(savedHandle, curHash.file || lastFile);
+            await saveDirHandle(savedHandle);
+            await loadFromDirHandle(savedHandle, curHash.file || preferFile);
           }
         };
       }

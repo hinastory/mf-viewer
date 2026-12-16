@@ -153,6 +153,29 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="restorePickModal" role="dialog" aria-modal="true" aria-labelledby="restorePickTitle">
+  <div class="modal-card restore-pick-card">
+    <h3 class="modal-title" id="restorePickTitle">🔄 開くフォルダを選択</h3>
+    <p class="restore-pick-desc" id="restorePickDesc"></p>
+    <div class="restore-pick-list" id="restorePickList"></div>
+    <div class="modal-actions">
+      <button type="button" id="restorePickOtherBtn">📁 別のフォルダを開く</button>
+      <button type="button" id="restorePickCloseBtn">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="dupFolderWarnModal" role="dialog" aria-modal="true" aria-labelledby="dupFolderWarnTitle">
+  <div class="modal-card">
+    <h3 class="modal-title" id="dupFolderWarnTitle">⚠️ 別タブで開かれています</h3>
+    <p id="dupFolderWarnMsg" style="margin:0;font-size:13.5px;line-height:1.65;color:var(--text);"></p>
+    <div class="modal-actions">
+      <button type="button" id="dupFolderWarnCancelBtn">キャンセル</button>
+      <button type="button" class="primary" id="dupFolderWarnOkBtn">このタブでも開く</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop media-lightbox-backdrop" id="mediaLightboxModal" role="dialog" aria-modal="true" aria-labelledby="mediaLightboxTitle">
   <div class="modal-card lightbox-modal-card">
     <div class="lightbox-header">

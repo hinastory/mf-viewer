@@ -1357,6 +1357,7 @@
   }
 
   async function loadGuideFromDirHandle(dirHandle, guidePath) {
+    if (!(await confirmOpenFolderIfDuplicate(dirHandle, dirHandle.name))) return;
     await saveHandleByKey(GUIDE_HANDLE_KEY, dirHandle);
     await saveDirHandle(dirHandle);
     await recordRecentItem({ key: `dir:${dirHandle.name}`, type: 'folder', name: dirHandle.name, path: dirHandle.name }, dirHandle);
@@ -1461,6 +1462,7 @@
     state.selectedTreePath = path;
     if (!isVirtual) {
       try { localStorage.setItem('mv_last_file', path); } catch (_) {}
+      saveTabSessionMeta({ lastFile: path });
       if (!preserve && !options.skipHistory) {
         updateViewerHistory(path, options.anchor || '', !!options.replaceHistory, !!options.skipPreSaveScroll);
       }

@@ -362,7 +362,16 @@
     pinFileBtn: document.getElementById('pinFileBtn'),
     pinMissingModal: document.getElementById('pinMissingModal'),
     pinMissingMsg: document.getElementById('pinMissingMsg'),
-    pinMissingCloseBtn: document.getElementById('pinMissingCloseBtn')
+    pinMissingCloseBtn: document.getElementById('pinMissingCloseBtn'),
+    restorePickModal: document.getElementById('restorePickModal'),
+    restorePickDesc: document.getElementById('restorePickDesc'),
+    restorePickList: document.getElementById('restorePickList'),
+    restorePickOtherBtn: document.getElementById('restorePickOtherBtn'),
+    restorePickCloseBtn: document.getElementById('restorePickCloseBtn'),
+    dupFolderWarnModal: document.getElementById('dupFolderWarnModal'),
+    dupFolderWarnMsg: document.getElementById('dupFolderWarnMsg'),
+    dupFolderWarnCancelBtn: document.getElementById('dupFolderWarnCancelBtn'),
+    dupFolderWarnOkBtn: document.getElementById('dupFolderWarnOkBtn')
   };
 
   const GUIDE_HANDLE_KEY = 'guideDir';
@@ -483,6 +492,115 @@
   }
 
 
+  // --- Multi-Tab Tracking & Hybrid Persistence ---
+  const ACTIVE_TABS_KEY = 'mv_active_tabs';
+  const TAB_SESSIONS_KEY = 'mv_tab_sessions';
+  const TAB_ID_SESSION_KEY = 'mv_tab_id';
+  const TAB_HEARTBEAT_MS = 10000;
+  const TAB_STALE_MS = 150000;
+
+  function generateTabId() {
+    return `tab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function readActiveTabsMap() {
+    try {
+      const raw = localStorage.getItem(ACTIVE_TABS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      if (!parsed || typeof parsed !== 'object') return {};
+      const now = Date.now();
+      const cleaned = {};
+      for (const [tid, info] of Object.entries(parsed)) {
+        if (info && typeof info.updatedAt === 'number' && (now - info.updatedAt) < TAB_STALE_MS) {
+          cleaned[tid] = info;
+        }
+      }
+      return cleaned;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeActiveTabsMap(map) {
+    try {
+      localStorage.setItem(ACTIVE_TABS_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  const CURRENT_TAB_ID = (() => {
+    let tid = '';
+    try { tid = sessionStorage.getItem(TAB_ID_SESSION_KEY) || ''; } catch (_) {}
+    const activeMap = readActiveTabsMap();
+    // If another live tab already owns this tabId (e.g. Chrome Duplicate Tab), assign a new one
+    if (!tid || activeMap[tid]) {
+      tid = generateTabId();
+    }
+    try { sessionStorage.setItem(TAB_ID_SESSION_KEY, tid); } catch (_) {}
+    return tid;
+  })();
+
+  function getCurrentTabDirName() {
+    return state.dirHandle ? (state.dirHandle.name || '') : (state.rootFolderName || '');
+  }
+
+  function updateActiveTabRegistry(dirName = getCurrentTabDirName()) {
+    const map = readActiveTabsMap();
+    map[CURRENT_TAB_ID] = {
+      dirName: dirName || '',
+      updatedAt: Date.now()
+    };
+    writeActiveTabsMap(map);
+  }
+
+  function removeActiveTabRegistry() {
+    const map = readActiveTabsMap();
+    if (Object.prototype.hasOwnProperty.call(map, CURRENT_TAB_ID)) {
+      delete map[CURRENT_TAB_ID];
+      writeActiveTabsMap(map);
+    }
+  }
+
+  function getOtherActiveTabs() {
+    const map = readActiveTabsMap();
+    const list = [];
+    for (const [tid, info] of Object.entries(map)) {
+      if (tid !== CURRENT_TAB_ID && info) {
+        list.push({ tabId: tid, dirName: info.dirName || '', updatedAt: info.updatedAt });
+      }
+    }
+    return list;
+  }
+
+  updateActiveTabRegistry('');
+  setInterval(() => updateActiveTabRegistry(), TAB_HEARTBEAT_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateActiveTabRegistry();
+  });
+  window.addEventListener('pagehide', removeActiveTabRegistry);
+
+  function getTabSessionMeta(tabId = CURRENT_TAB_ID) {
+    try {
+      const raw = localStorage.getItem(TAB_SESSIONS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object' && parsed[tabId]) ? parsed[tabId] : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveTabSessionMeta(patch) {
+    try {
+      const raw = localStorage.getItem(TAB_SESSIONS_KEY);
+      const parsed = (raw ? JSON.parse(raw) : {}) || {};
+      const cur = (parsed[CURRENT_TAB_ID] && typeof parsed[CURRENT_TAB_ID] === 'object') ? parsed[CURRENT_TAB_ID] : {};
+      parsed[CURRENT_TAB_ID] = { ...cur, ...patch, updatedAt: Date.now() };
+      const entries = Object.entries(parsed).sort((a, b) => ((b[1]?.updatedAt || 0) - (a[1]?.updatedAt || 0)));
+      const trimmed = {};
+      for (const [k, v] of entries.slice(0, 20)) trimmed[k] = v;
+      localStorage.setItem(TAB_SESSIONS_KEY, JSON.stringify(trimmed));
+    } catch (_) {}
+  }
+
   // --- Folder Handle Persistence (IndexedDB) ---
   function openHandleDb() {
     return new Promise((resolve, reject) => {
@@ -503,13 +621,17 @@
       const db = await openHandleDb();
       await new Promise((resolve, reject) => {
         const tx = db.transaction('handles', 'readwrite');
-        tx.objectStore('handles').put(handle, 'lastDir');
+        const store = tx.objectStore('handles');
+        store.put(handle, 'lastDir');
+        store.put(handle, `tabDir:${CURRENT_TAB_ID}`);
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
       });
       localStorage.setItem('mv_last_dir_name', handle.name || '');
       localStorage.setItem('mv_last_session_mode', 'dir');
       localStorage.setItem('mv_last_sidebar_collapsed', 'false');
+      updateActiveTabRegistry(handle.name || '');
+      saveTabSessionMeta({ mode: 'dir', dirName: handle.name || '' });
     } catch (err) {
       console.warn('Failed to save dirHandle:', err);
     }
@@ -527,6 +649,73 @@
     } catch (_) {
       return null;
     }
+  }
+
+  async function loadTabDirHandle(tabId = CURRENT_TAB_ID) {
+    return loadHandleByKey(`tabDir:${tabId}`);
+  }
+
+  async function clearTabDirHandle(tabId = CURRENT_TAB_ID) {
+    try {
+      const db = await openHandleDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('handles', 'readwrite');
+        tx.objectStore('handles').delete(`tabDir:${tabId}`);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (_) {}
+  }
+
+  async function getActiveOtherDirHandles() {
+    const others = getOtherActiveTabs().filter(t => t.dirName);
+    const results = [];
+    for (const t of others) {
+      const handle = await loadTabDirHandle(t.tabId);
+      results.push({ tabId: t.tabId, dirName: t.dirName, handle: handle || null });
+    }
+    return results;
+  }
+
+  async function isSameDirHandleOrName(handleA, nameA, handleB, nameB) {
+    if (handleA && handleB && typeof handleA.isSameEntry === 'function') {
+      try {
+        return await handleA.isSameEntry(handleB);
+      } catch (_) {}
+    }
+    return !!(nameA && nameB && nameA === nameB);
+  }
+
+  async function findOtherTabWithSameDir(targetHandle, targetName = '') {
+    const name = targetName || (targetHandle && targetHandle.name) || '';
+    if (!targetHandle && !name) return null;
+    const activeOthers = await getActiveOtherDirHandles();
+    for (const other of activeOthers) {
+      if (await isSameDirHandleOrName(targetHandle, name, other.handle, other.dirName)) {
+        return other;
+      }
+    }
+    return null;
+  }
+
+  let dupFolderWarnResolver = null;
+  function resolveDupFolderWarn(accepted) {
+    if (el.dupFolderWarnModal) el.dupFolderWarnModal.classList.remove('visible');
+    const res = dupFolderWarnResolver;
+    dupFolderWarnResolver = null;
+    if (typeof res === 'function') res(!!accepted);
+  }
+
+  async function confirmOpenFolderIfDuplicate(targetHandle, targetName = '') {
+    const conflict = await findOtherTabWithSameDir(targetHandle, targetName);
+    if (!conflict) return true;
+    const displayName = targetName || (targetHandle && targetHandle.name) || conflict.dirName || 'このフォルダ';
+    if (!el.dupFolderWarnModal || !el.dupFolderWarnMsg) return true;
+    el.dupFolderWarnMsg.textContent = `フォルダ「${displayName}」は、すでに別のタブで開かれています。このタブでも開きますか？`;
+    el.dupFolderWarnModal.classList.add('visible');
+    return new Promise((resolve) => {
+      dupFolderWarnResolver = resolve;
+    });
   }
 
   const MAX_SESSION_FILES_BYTES = 50 * 1024 * 1024;
@@ -563,9 +752,12 @@
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
       });
+      await clearTabDirHandle();
       localStorage.setItem('mv_last_session_mode', 'files');
       localStorage.setItem('mv_last_sidebar_collapsed', meta.rootFolderName ? 'false' : 'true');
       localStorage.removeItem('mv_last_dir_name');
+      updateActiveTabRegistry(meta.rootFolderName || '');
+      saveTabSessionMeta({ mode: 'files', dirName: meta.rootFolderName || '' });
     } catch (err) {
       console.warn('Failed to save lastFiles session:', err);
     }
@@ -606,6 +798,7 @@
     const collected = await collectDirHandleFiles(dirHandle);
     state.dirHandle = dirHandle;
     state.rootFolderName = dirHandle.name || '';
+    updateActiveTabRegistry(state.rootFolderName);
     el.sidebar.classList.remove('collapsed');
     updateFavButtonState();
     await initVcsForDirHandle(dirHandle);
@@ -926,6 +1119,7 @@
         let perm = await handle.queryPermission({ mode: 'read' });
         if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'read' });
         if (perm === 'granted') {
+          if (!(await confirmOpenFolderIfDuplicate(handle, handle.name))) return;
           await saveDirHandle(handle);
           await loadFromDirHandle(handle);
         }
