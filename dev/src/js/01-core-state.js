@@ -1222,7 +1222,7 @@
     if (!active) hidePresLaser();
   }
 
-  const DROPDOWN_AUTO_CLOSE_DELAY_MS = 10000;
+  const DROPDOWN_AUTO_CLOSE_DELAY_MS = 6000;
   function bindDropdownHoverAutoClose({ containers, menuEl, isOpen, close, delayMs = DROPDOWN_AUTO_CLOSE_DELAY_MS }) {
     const targets = (containers || []).filter(Boolean);
     if (!targets.length || !menuEl || typeof isOpen !== 'function' || typeof close !== 'function') return null;
