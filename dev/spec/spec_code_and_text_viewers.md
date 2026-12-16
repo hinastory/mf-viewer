@@ -47,7 +47,7 @@
 
 ## 6. Mermaid 単体・画像ビューア・汎用コードビューと非プレビュー方針
 
-* **Mermaid (`.mmd` / `.mermaid`)**: `<svg>` の `viewBox` / 実寸法を取得し `initPanZoomStage` でズーム・パン表示。Raw 時は `highlightMermaidText()` でワンパストークナイズ色分けします。
+* **Mermaid (`.mmd` / `.mermaid`)**: `<svg>` の `viewBox` / 実寸法を取得し `initPanZoomStage` でズーム・パン表示。ライト／ダークテーマ連動の配色に対応し、Raw 時は `highlightMermaidText()` でワンパストークナイズ色分けします。
 * **画像ビューア (`renderImagePanZoom`)**: `naturalWidth` / `naturalHeight` を取得し、`initPanZoomStage` で 10%〜800% のカーソル中心ズーム・`PointerEvent` パン・ダブルクリック切替を提供します（`-` / `+` アイコンは `currentColor` SVG）。
-* **汎用コードビュー (`renderCodeView`, `renderCodeFile`, `renderVirtualCodeView`, `registerExtraHljsLanguages`, `highlightDockerfileText`)**: `extToLang` と `registerExtraHljsLanguages()`（7 言語追加）でハイライトし、標準バンドル外の `Dockerfile` は `highlightDockerfileText()` で色分けします。`LOG_FULL_LOAD_LIMIT`（2 MB）超のテキスト・コード・各種 Raw 表示は `renderVirtualCodeView()` により仮想スクロール（`MAX_VIRTUAL_H = 400000`, `MAX_LINE_DISPLAY = 4000`）、ナビゲーションバー、`state.virtualFindApi` 検索に対応します。メイン表示の `.code-viewer`（ソース・TXT・各種 Raw 共通）は長文コードの可読性のため最大幅 `1280px` 中央寄せ（比較ペイン・全文検索プレビュー内では全幅）、ライトモード時は明るい配色へ切り替わります。
+* **汎用コードビュー (`renderCodeView`, `renderCodeFile`, `renderVirtualCodeView`, `registerExtraHljsLanguages`, `highlightDockerfileText`)**: `extToLang` と `registerExtraHljsLanguages()`（7 言語追加）でハイライトし、標準バンドル外の `Dockerfile` は `highlightDockerfileText()` で色分けします。`LOG_FULL_LOAD_LIMIT`（2 MB）超のテキスト・コード・各種 Raw 表示は `renderVirtualCodeView()` により仮想スクロール（`MAX_VIRTUAL_H = 400000`, `MAX_LINE_DISPLAY = 4000`）、ナビゲーションバー、`state.virtualFindApi` 検索に対応します。メイン表示の `.code-viewer`（ソース・TXT・各種 Raw 共通）は長文コードの可読性のため最大幅 `1280px` 中央寄せ（比較ペイン・全文検索プレビュー内では全幅）、ライトモード時は明るい配色へ切り替わり、下スクロール時は `#scrollTopBtn`（「↑ 先頭へ戻る」）の表示・スクロール復帰にも対応します。
 * **AsciiDoc / reStructuredText / LaTeX の非プレビュー方針**: `.adoc` / `.rst` / `.tex` 等は仕様規模が大きく、軽量パーサでは不完全な再現にとどまる一方、本格レンダラ同梱は単一 HTML の軽量性と非実行原則を損なうため、今後も専用プレビューは持たずシンタックスハイライト付き Raw 表示に徹します。

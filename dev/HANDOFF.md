@@ -13,9 +13,26 @@
 
 ---
 
-## 最新状態（2026-12-16・`v0.9.30` 時点）
+## 最新状態（2026-12-16・`v0.9.31` 時点）
 
 ### 1. 直近セッションで完了した作業
+
+#### `v0.9.31` 閲覧性・ナビゲーション改善・Mermaid 品質向上＆リリース準備（2026-12-16）
+1. **閲覧性・UI 挙動の改善（`01-base-layout.css`, `01-core-state.js`, `04-modals-and-menus.css`, `06-outline-and-marp.js`, `07-viewers-and-compare.js`）**:
+   * **トップメニューのスクロール自動非表示**: 通常 Markdown プレビューおよび Raw / コードの 1 画面表示で一定量下スクロール（`scrollTop > 56`）するとトップバーを自動で隠し、先頭付近（`scrollTop <= 12`）で再表示（2 画面比較・Marp・CSV 等の他形式プレビューは対象外）。
+   * **ドロップダウンメニュー 6 秒自動クローズ**: カーソルがメニュー・トリガー領域から離脱して 6 秒後にフェードアウトして自動クローズ（6 秒以内に領域へ戻れば解除）。
+   * **ダークモード時のスクロールバー最適化**: `color-scheme` とダークモード用スクロールバー配色を調整。
+   * **Raw / コードビューの上部へ戻るボタン対応**: `getScrollTopTarget()` と `capture: true` スクロールリスナーにより、通常 Markdown に加えて Raw 表示・汎用コードビューでも `#scrollTopBtn` が表示・動作するよう拡張。
+2. **ファイル切替時の閲覧位置記憶・復元（`01-core-state.js`, `04-files-find-history.js`, `06-outline-and-marp.js`）**:
+   * ファイル切替時にファイルごとのスクロール位置および Marp 通常表示のスライドページ位置を記憶し、元のファイルへ戻った際に復元するよう対応。
+3. **Markdown / Mermaid 視認性・印刷修正（`02-markdown-and-marp.css`, `05-markdown-and-preview.js`, `06-print.css`）**:
+   * Markdown 本文カードの最大幅を `1040px`（GitHub 同等）へ拡大。
+   * 通常 Markdown・単体 `.mmd` の Mermaid 図をダークモード連動に対応させ、GitHub 風ドロップシャドウ・余白調整・エッジラベル重なり自動解消・状態遷移図ノート 1 文字折り返し防止・印刷時ノード文字途切れ修正を適用。
+4. **全文検索「選択フォルダ配下」オプション＆大容量末尾ジャンプ修正（`09-folder-search.js`, `07-viewers-and-compare.js`）**:
+   * 左ペインでフォルダ選択中に「選択フォルダ配下」チェックを表示（毎回初期値 OFF、ON 時はモーダルタイトルに対象パスを表示）。
+   * 大容量仮想スクロールの「⏭ 末尾へ」押下時に最終行まで最初から表示されるよう修正。
+5. **ドキュメント更新＆リリース準備（`README.md`, `samples/01_guide.md`, `dev/spec/*.md`, `dev/DEVELOPMENT.md`, `dev/HANDOFF.md`, `dev/RELEASE_NOTES.md`, `dev/build_viewer.py`）**:
+   * 関連ドキュメントを更新し、`APP_VERSION` を `"0.9.31"` へ更新して `viewer.html` 再ビルド・`node --check` 検証・`dist/mf-viewer-v0.9.31.zip` 作成まで完了。
 
 #### `v0.9.30` 大容量ファイル対応・ドキュメント整備＆パッチバージョンアップ（2026-12-16）
 1. **大容量ファイル仮想スクロール・行ナビゲーション（`07-viewers-and-compare.js`）**:
@@ -59,7 +76,7 @@
 ## 2. 次セッションへの引き継ぎ・確認事項
 
 * **リリース・GitHub 反映（未実施の場合はユーザー側で実行）**:
-  * 一括リリース実行: `./dev/release.sh`（`dist/mf-viewer-v0.9.30.zip` 作成確認・`main` push・`v0.9.30` タグ作成＆push・`dev/RELEASE_NOTES.md` を使った GitHub Release 作成を一括実行）
-* **実ブラウザ目視確認（`v0.9.29`〜`v0.9.30`）**: 完了済み（大容量 JSONL/Log/RAW 仮想スクロール・新章ガイド表示、MD/Marp 印刷プレビュー・16:9 全面フィット・コード色分け、VCS 履歴日時表示）。
+  * 一括リリース実行: `./dev/release.sh`（`dist/mf-viewer-v0.9.31.zip` 作成確認・`main` push・`v0.9.31` タグ作成＆push・`dev/RELEASE_NOTES.md` を使った GitHub Release 作成を一括実行）
+* **実ブラウザ目視確認（`v0.9.31`）**: 完了済み（トップメニュー自動非表示・ドロップダウン 6 秒自動クローズ・ダークモードスクロールバー＆Mermaid 連動・ファイル切替時スクロール/Marp ページ記憶・Raw 表示の上部へ戻るボタン）。
 * **前セッションからの継続確認項目**:
   * `samples/skills/marp-slide/` スキルの実運用テスト（`slides` フォルダ選択式確認・構成案承認・グラウンディング結果報告・`bg right:38%` SVG・`my-*` 派生テーマ作成）。

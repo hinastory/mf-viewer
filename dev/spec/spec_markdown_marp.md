@@ -12,7 +12,8 @@
 * **数式保護・日本語強調救済 (`protectMathAndMermaid`, `rescueCjkBold`)**:
   * **救済する理由**: CommonMark の Flanking 規則では `**` の内側が記号（`「` `」` 等）で外側が助詞等に直結する場合（例: `**「重要な原則」**ことに`）に太字と認識されず生のアスタリスクが残ります。AI が生成する日本語 Markdown ではこの記法が頻出するため、「AI 生成資料を人間が手直しせずそのまま綺麗に閲覧する」コンセプトのもとビューア側で安全に救済します。
   * コードブロック／インラインコードを退避した直後に `rescueCjkBold()` を実行して該当箇所のみ `<strong>` へ事前変換し、その後 `$...$` / `$$...$$` を `@@MATH_n@@` へ退避して HTML 変換・`MathJax.typesetPromise()` を実行します。
-* **スクロール・先頭復帰 UI**: 通常 Markdown では `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位でスクロールし、`scrollTop > 240` で右下に `#scrollTopBtn` を表示します。
+* **スクロール・先頭復帰 UI・本文カード幅**: 通常 Markdown 本文カードの最大幅は `1040px`（GitHub 同等の可読幅）としています。通常 Markdown では `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位でスクロールでき、`scrollTop > 240` で右下に `#scrollTopBtn`（「↑ 先頭へ戻る」）を表示します（`getScrollTopTarget()` および `capture: true` リスナーにより、Raw 表示および汎用コードビューでも同様に表示・動作します）。
+* **Mermaid 図のダークモード連動・視認性最適化**: 通常 Markdown（および単体 `.mmd`）の Mermaid 図はライト／ダークテーマと連動して配色を切り替え、GitHub 風ドロップシャドウ・余白調整・エッジラベル重なり自動解消・状態遷移図ノートの 1 文字折り返し防止、および印刷時ノード文字の途切れ防止を適用しています。
 
 ```mermaid
 flowchart TB

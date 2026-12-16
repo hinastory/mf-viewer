@@ -21,16 +21,19 @@
 
 ## 2. ヘッダー・「ファイル」メニュー・`⋯` メニュー・各種モーダル
 
-* **トップバー構成**:
+* **トップバー構成と自動非表示**:
   * 左上にアイコンと `MF Viewer` タイトル、続けて「ファイル」ボタン（`#fileMenuBtn`）とフォルダ別ピン留め領域（`#topbarPinsContainer`）を配置します。
   * 右側には必要時の権限再取得ボタン（`#permRegrantBtn`）と `⋯` メニュー（`#topbarMoreMenu`）を配置します。
   * `updateDocumentTitle()` でタブタイトルを `ファイル名 - MF Viewer`（サーバー時は `dataset.mfBaseTitle` 反映）に更新し、複数タブやリモート環境を並行して開いても見分けられるようにしています。
+  * **スクロール時トップメニュー自動非表示**: 通常 Markdown プレビューおよび Raw / コードの 1 画面表示に限り、一定量下スクロール（`scrollTop > 56` かつ十分なスクロール余白あり）でトップバーを自動で隠し、先頭付近（`scrollTop <= 12`）へ戻すと再表示します（アニメーション中のちらつき防止ロック 260ms 付き。ドロップダウン展開中・ファイル切替時は解除、2 画面比較・Marp スライド・CSV 等の他フォーマットプレビューは対象外）。
+* **ドロップダウンメニューの自動クローズ**:
+  * トップバーおよびサブバーのドロップダウンメニュー展開中、カーソルがトリガーボタンおよびメニュー領域から離脱して **6 秒**（`DROPDOWN_AUTO_CLOSE_DELAY_MS = 6000`）経過するとフェードアウトして自動で閉じます（6 秒以内に領域へ戻った場合はタイマーを解除）。
 * **「ファイル」ドロップダウン (`#fileDropdownMenu`)**:
   * フォルダ／ファイルを開く操作とフォルダ内全文検索（`#folderSearchBtn`）に加え、トグル設定（自動更新 `#autoReloadBtn` / `mv_auto_reload`、全ファイル表示 `#showAllFilesBtn` / `mv_show_all_files`）を提供します。
   * **お気に入りフォルダ (`mv_favorite_items`)**: 左ペインの `#favFolderBtn`（`⭐`）から現在開いているフォルダを登録／解除できます（`state.dirHandle` がある場合のみ有効）。
   * **最近開いた項目 (`mv_recent_items`)**: 最大 10 件まで保存し、個別の `✕` ボタン（`removeRecentItem()`）で削除できます。`pruneMissingRecentItems()`（`recentPruneSeq` による競合制御付き）で存在チェックを行い、クリック時に参照切れだった場合も履歴から自動削除します。
 * **`⋯` メニュー (`#topbarMoreMenu`)・設定／メタモーダル**:
-  * **テーマ切替 (`#themeToggleBtn`)**: `data-theme="light"|"dark"` を切り替え、`mv_theme` に保存します。
+  * **テーマ切替 (`#themeToggleBtn`)**: `data-theme="light"|"dark"` を切り替え、`mv_theme` に保存します（ダークモード時は `color-scheme` 連動でスクロールバー配色も最適化）。
   * **ショートカット一覧 (`#openShortcutsBtn` / `?` キー → `#shortcutsModal`)**: キーボードショートカット一覧を表示します。`?` キーは `INPUT` / `TEXTAREA` / `SELECT` / `contentEditable` フォーカス中および他モーダル表示中は発火しません。
   * **ご利用ガイド (`openGuide()`)**: 開いているフォルダ内の `01_guide.md` を開くか、`#guidePromptModal` でフォルダ検証のうえ `guideDir` にキャッシュします（誤フォルダ時は `#guideErrorModal`、サーバーモード時は `mf:open-virtual-file` 経由で `samples/01_guide.md` へフォールバック）。
   * **MF Viewer について (`#openAboutBtn` → `#aboutModal`)**: `Version __APP_VERSION__` の表示・コピー機能と、「サードパーティライセンス」ボタン（`#aboutLicensesBtn` → `#licensesModal`：`THIRD_PARTY_LICENSES_MD` を `marked.parse` で描画＋コピーボタン）を提供します。
@@ -82,6 +85,8 @@
 * **スクロール・表示状態の履歴保存と復元 (`scheduleSaveScrollToHistory()`, `applyHistoryScroll()`)**:
   * `#contentArea` のスクロールから 120ms デバウンスで `history.replaceState` を呼び出し、`{ path, anchor, compare, scrollTop, csvScrollTop, slideIndex, slideGrid, presentationMode, fileViewMode }` を記録します。
   * `popstate` イベントや `loadFileEntries()` 完了時に `applyHistoryScroll()` で位置と表示モードを復元します。
+* **ファイル切替時のスクロール／Marp ページ位置の記憶・復元**:
+  * 同一セッション内で別ファイルへ切り替え、元のファイルへ戻った際にも以前の閲覧位置を維持できるよう、ファイル単位でスクロール位置（通常 Markdown・Raw / コード等）および Marp 通常表示のスライドページ位置を記憶・復元します。
 
 ---
 
