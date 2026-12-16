@@ -1,6 +1,6 @@
-# UI シェル・検索・2画面比較・VCS 履歴仕様 (`spec_ui_navigation.md`)
+# UI シェル・検索・2画面比較仕様 (`spec_ui_navigation.md`)
 
-本仕様書は、ヘッダー／サイドバー／サブバーの共通 UI、ドキュメント内検索・フォルダ内全文検索、2 画面比較表示、および Git / `jj` 履歴・差分ビューアの仕様を定義します。
+本仕様書は、ヘッダー／サイドバー／サブバーの共通 UI、ドキュメント内検索・フォルダ内全文検索、および 2 画面比較表示の仕様を定義します（Git / `jj` 履歴・差分ビューアは [spec_vcs_history.md](./spec_vcs_history.md) を参照）。
 
 ---
 
@@ -96,18 +96,3 @@ flowchart LR
     end
     Flex --- VCS["固定幅: 右ドック (#vcsDock)"]
 ```
-
----
-
-## 8. Git / `jj` 履歴・差分ビューア (`dev/libs/git-reader.js`, `renderVcsDock`, `renderVcsDiffContent`)
-
-* **背景・目的**: AI と協働するとファイル変更が高速に積み重なるため、エディタやターミナルへ戻らずブラウザ上で「いつ・どこがどう変わったか」「なぜ変えたか」と過去時点のレンダリング結果を即座に確認できるようにしています。完全オフラインかつ読み取り専用のまま動作させるため、外部コマンドを呼ばずブラウザ標準の `DecompressionStream` で `.git` を直接読み取る設計です（※ 非 colocate の `jj` 単体リポジトリは対象外）。
-
-### バックエンド (`dev/libs/git-reader.js`)
-* `window.MfGitReader`（`openRepo`, `computeLineDiff`, `parseCommitMessage`）として本体から分離しています。
-* `DecompressionStream('deflate')` を用いて `.git/objects`（loose / packfile v2・`OFS_DELTA` / `REF_DELTA`）と `.git/HEAD` / `refs` / `packed-refs`（ブランチ・タグ・注釈付きタグ peel 含む）を完全オフラインで読み取ります。
-
-### UI・履歴・差分表示・ブランチ切替
-* フォルダ選択時に `.git` / `.jj` を検出すると「表示モード ▾」に `🕒 履歴表示` を表示し、右ドック `#vcsDock`（リサイズ可、`--vcs-right-offset` で右下フローティングボタンを避ける制御付き）を開閉します。
-* **機能一覧**: 「📄 このファイル」「📁 全体」切替、未コミット変更（`HEAD` との差分、テキストの CRLF/LF 差のみの場合は変更なし扱い）、コミット一覧（`## 会話ログ要約` 構造化バッジ・ブランチ/タグピル表示）、`👁️ この時点を表示`（仮想 `File` 経由）、`⚖️ 差分表示 ▾`（最新との差分・相対コミット指定・Split / Unified・画像並置比較）、およびヘッダーバッジからの他ブランチ／タグ参照切替（`HEAD` 維持）を提供します。
-* **差分ハイライト・URL 復元・自動更新**: 比較元（`.active-diff-old`）と比較先（`.active-diff-new`）を色分け表示し、URL ハッシュ `#file=...&vcs=diff&old=...&new=...&diffMode=...` でリロード・`popstate` 復元に対応します。`checkAutoReload()` で `.git/HEAD` や参照先 ref の更新を検知すると `invalidateCache()` のうえ自動再描画します。
