@@ -10,6 +10,7 @@
 <style>
 /* 01-base-layout.css — CSS変数・テーマ、ヘッダー/サブバー、サイドバー、ドラッグ＆ドロップUI */
   :root {
+    color-scheme: light;
     --bg: #f8fafc;
     --surface: #ffffff;
     --surface-2: #f1f5f9;
@@ -21,8 +22,11 @@
     --code-bg: #1e293b;
     --code-text: #f8fafc;
     --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --scrollbar-thumb: rgba(100, 116, 139, 0.35);
+    --scrollbar-thumb-hover: rgba(100, 116, 139, 0.58);
   }
   [data-theme="dark"] {
+    color-scheme: dark;
     --bg: #0f172a;
     --surface: #1e293b;
     --surface-2: #334155;
@@ -34,8 +38,33 @@
     --code-bg: #020617;
     --code-text: #e2e8f0;
     --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    --scrollbar-thumb: rgba(148, 163, 184, 0.28);
+    --scrollbar-thumb-hover: rgba(148, 163, 184, 0.48);
   }
-  * { box-sizing: border-box; }
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
   body {
     margin: 0;
     font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
@@ -8358,7 +8387,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216155518</div>
+    <div class="about-meta">Version 0.9.30.20261216160112</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -17025,7 +17054,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216155518\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216160112\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
