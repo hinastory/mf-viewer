@@ -244,6 +244,7 @@
   const FS_STORAGE_KEYS = {
     gitignore: 'mv_fs_gitignore',
     caseSensitive: 'mv_fs_case',
+    subdirOnly: 'mv_fs_subdir',
     catDoc: 'mv_fs_cat_doc',
     catRender: 'mv_fs_cat_render',
     catData: 'mv_fs_cat_data',
@@ -259,6 +260,9 @@
       }
       if (el.folderSearchCaseChk) {
         el.folderSearchCaseChk.checked = localStorage.getItem(FS_STORAGE_KEYS.caseSensitive) === '1';
+      }
+      if (el.folderSearchSubdirChk) {
+        el.folderSearchSubdirChk.checked = localStorage.getItem(FS_STORAGE_KEYS.subdirOnly) === '1';
       }
       const catPairs = [
         [el.folderSearchCatDocChk, FS_STORAGE_KEYS.catDoc],
@@ -285,6 +289,9 @@
       }
       if (el.folderSearchCaseChk) {
         localStorage.setItem(FS_STORAGE_KEYS.caseSensitive, el.folderSearchCaseChk.checked ? '1' : '0');
+      }
+      if (el.folderSearchSubdirChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.subdirOnly, el.folderSearchSubdirChk.checked ? '1' : '0');
       }
       if (el.folderSearchCatDocChk) {
         localStorage.setItem(FS_STORAGE_KEYS.catDoc, el.folderSearchCatDocChk.checked ? '1' : '0');
@@ -325,10 +332,36 @@
     }
   }
 
+  function getSelectedFolderPath() {
+    const sel = state.selectedTreePath;
+    if (!sel || state.files.has(sel)) return null;
+    const prefix = sel.endsWith('/') ? sel : `${sel}/`;
+    for (const p of state.files.keys()) {
+      if (p.startsWith(prefix)) return sel;
+    }
+    if (Array.isArray(state.visibleTreeItems) && state.visibleTreeItems.some(it => it.type === 'dir' && it.path === sel)) {
+      return sel;
+    }
+    return null;
+  }
+
+  function updateFolderSearchSubdirOption() {
+    const selectedFolder = getSelectedFolderPath();
+    if (el.folderSearchSubdirOpt) {
+      el.folderSearchSubdirOpt.style.display = selectedFolder ? '' : 'none';
+    }
+    if (el.folderSearchSubdirTip) {
+      el.folderSearchSubdirTip.innerHTML = selectedFolder
+        ? `ファイル一覧で選択中のフォルダ（<code>${escapeHtml(selectedFolder)}</code>）配下（サブフォルダ含む）のみを検索対象にします。`
+        : 'ファイル一覧で選択中のフォルダ配下（サブフォルダ含む）のみを検索対象にします。';
+    }
+  }
+
   function openFolderSearchModal() {
     if (!el.folderSearchModal) return;
     closeFileDropdown();
     loadFolderSearchOptions();
+    updateFolderSearchSubdirOption();
     el.folderSearchModal.classList.add('visible');
     if (state.files.size === 0 && el.folderSearchResults && !state.folderSearch.results.length) {
       el.folderSearchResults.innerHTML = '<div class="fs-empty-hint">フォルダが開かれていません。<br>先に「ファイル → フォルダを開く」からフォルダを読み込んでください。</div>';
@@ -1000,6 +1033,9 @@
 
     const useGitignore = !!(el.folderSearchGitignoreChk && el.folderSearchGitignoreChk.checked);
     const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+    const selectedFolder = getSelectedFolderPath();
+    const subdirOnly = !!(selectedFolder && el.folderSearchSubdirChk && el.folderSearchSubdirChk.checked);
+    const subdirPrefix = subdirOnly ? (selectedFolder.endsWith('/') ? selectedFolder : `${selectedFolder}/`) : '';
     const enabledCats = {
       doc: !el.folderSearchCatDocChk || el.folderSearchCatDocChk.checked,
       render: !el.folderSearchCatRenderChk || el.folderSearchCatRenderChk.checked,
@@ -1010,6 +1046,7 @@
     const candidates = [];
     let ignoredCount = 0;
     for (const [path, info] of state.files.entries()) {
+      if (subdirOnly && !path.startsWith(subdirPrefix)) continue;
       if (!info.supported || FS_BINARY_EXTS.has(info.ext)) continue;
       if (!enabledCats[getFolderSearchCategory(info.ext)]) continue;
       if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
@@ -1210,7 +1247,7 @@
       updateFolderSearchClearBtn();
     });
   }
-  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
+  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchSubdirChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
     if (chk) chk.addEventListener('change', saveFolderSearchOptions);
   });
   if (el.folderSearchPreviewModeBtn) {

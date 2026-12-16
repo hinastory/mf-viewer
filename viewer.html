@@ -8337,7 +8337,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216140203</div>
+    <div class="about-meta">Version 0.9.30.20261216142500</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -8488,6 +8488,13 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
         <span class="fs-opt-tip" role="tooltip">
           <span class="fs-tip-title">大文字 / 小文字を区別</span>
           <span class="fs-tip-desc">ONにすると、アルファベットの大文字・小文字を厳密に区別して検索します。</span>
+        </span>
+      </label>
+      <label class="fs-opt" id="folderSearchSubdirOpt" style="display:none;">
+        <input type="checkbox" id="folderSearchSubdirChk"><span>選択フォルダ配下</span>
+        <span class="fs-opt-tip" role="tooltip">
+          <span class="fs-tip-title">選択フォルダ配下のみ検索</span>
+          <span class="fs-tip-desc" id="folderSearchSubdirTip">ファイル一覧で選択中のフォルダ配下（サブフォルダ含む）のみを検索対象にします。</span>
         </span>
       </label>
       <span class="fs-status" id="folderSearchStatus"></span>
@@ -15011,6 +15018,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     folderSearchStopBtn: document.getElementById('folderSearchStopBtn'),
     folderSearchGitignoreChk: document.getElementById('folderSearchGitignoreChk'),
     folderSearchCaseChk: document.getElementById('folderSearchCaseChk'),
+    folderSearchSubdirOpt: document.getElementById('folderSearchSubdirOpt'),
+    folderSearchSubdirChk: document.getElementById('folderSearchSubdirChk'),
+    folderSearchSubdirTip: document.getElementById('folderSearchSubdirTip'),
     folderSearchCatDocChk: document.getElementById('folderSearchCatDocChk'),
     folderSearchCatRenderChk: document.getElementById('folderSearchCatRenderChk'),
     folderSearchCatDataChk: document.getElementById('folderSearchCatDataChk'),
@@ -16970,7 +16980,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216140203\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216142500\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -37461,6 +37471,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   const FS_STORAGE_KEYS = {
     gitignore: 'mv_fs_gitignore',
     caseSensitive: 'mv_fs_case',
+    subdirOnly: 'mv_fs_subdir',
     catDoc: 'mv_fs_cat_doc',
     catRender: 'mv_fs_cat_render',
     catData: 'mv_fs_cat_data',
@@ -37476,6 +37487,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
       if (el.folderSearchCaseChk) {
         el.folderSearchCaseChk.checked = localStorage.getItem(FS_STORAGE_KEYS.caseSensitive) === '1';
+      }
+      if (el.folderSearchSubdirChk) {
+        el.folderSearchSubdirChk.checked = localStorage.getItem(FS_STORAGE_KEYS.subdirOnly) === '1';
       }
       const catPairs = [
         [el.folderSearchCatDocChk, FS_STORAGE_KEYS.catDoc],
@@ -37502,6 +37516,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
       if (el.folderSearchCaseChk) {
         localStorage.setItem(FS_STORAGE_KEYS.caseSensitive, el.folderSearchCaseChk.checked ? '1' : '0');
+      }
+      if (el.folderSearchSubdirChk) {
+        localStorage.setItem(FS_STORAGE_KEYS.subdirOnly, el.folderSearchSubdirChk.checked ? '1' : '0');
       }
       if (el.folderSearchCatDocChk) {
         localStorage.setItem(FS_STORAGE_KEYS.catDoc, el.folderSearchCatDocChk.checked ? '1' : '0');
@@ -37542,10 +37559,36 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
+  function getSelectedFolderPath() {
+    const sel = state.selectedTreePath;
+    if (!sel || state.files.has(sel)) return null;
+    const prefix = sel.endsWith('/') ? sel : `${sel}/`;
+    for (const p of state.files.keys()) {
+      if (p.startsWith(prefix)) return sel;
+    }
+    if (Array.isArray(state.visibleTreeItems) && state.visibleTreeItems.some(it => it.type === 'dir' && it.path === sel)) {
+      return sel;
+    }
+    return null;
+  }
+
+  function updateFolderSearchSubdirOption() {
+    const selectedFolder = getSelectedFolderPath();
+    if (el.folderSearchSubdirOpt) {
+      el.folderSearchSubdirOpt.style.display = selectedFolder ? '' : 'none';
+    }
+    if (el.folderSearchSubdirTip) {
+      el.folderSearchSubdirTip.innerHTML = selectedFolder
+        ? `ファイル一覧で選択中のフォルダ（<code>${escapeHtml(selectedFolder)}</code>）配下（サブフォルダ含む）のみを検索対象にします。`
+        : 'ファイル一覧で選択中のフォルダ配下（サブフォルダ含む）のみを検索対象にします。';
+    }
+  }
+
   function openFolderSearchModal() {
     if (!el.folderSearchModal) return;
     closeFileDropdown();
     loadFolderSearchOptions();
+    updateFolderSearchSubdirOption();
     el.folderSearchModal.classList.add('visible');
     if (state.files.size === 0 && el.folderSearchResults && !state.folderSearch.results.length) {
       el.folderSearchResults.innerHTML = '<div class="fs-empty-hint">フォルダが開かれていません。<br>先に「ファイル → フォルダを開く」からフォルダを読み込んでください。</div>';
@@ -38217,6 +38260,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
 
     const useGitignore = !!(el.folderSearchGitignoreChk && el.folderSearchGitignoreChk.checked);
     const caseSensitive = !!(el.folderSearchCaseChk && el.folderSearchCaseChk.checked);
+    const selectedFolder = getSelectedFolderPath();
+    const subdirOnly = !!(selectedFolder && el.folderSearchSubdirChk && el.folderSearchSubdirChk.checked);
+    const subdirPrefix = subdirOnly ? (selectedFolder.endsWith('/') ? selectedFolder : `${selectedFolder}/`) : '';
     const enabledCats = {
       doc: !el.folderSearchCatDocChk || el.folderSearchCatDocChk.checked,
       render: !el.folderSearchCatRenderChk || el.folderSearchCatRenderChk.checked,
@@ -38227,6 +38273,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const candidates = [];
     let ignoredCount = 0;
     for (const [path, info] of state.files.entries()) {
+      if (subdirOnly && !path.startsWith(subdirPrefix)) continue;
       if (!info.supported || FS_BINARY_EXTS.has(info.ext)) continue;
       if (!enabledCats[getFolderSearchCategory(info.ext)]) continue;
       if (useGitignore && isIgnoredByGitignore(path, state.gitignoreMap)) {
@@ -38427,7 +38474,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       updateFolderSearchClearBtn();
     });
   }
-  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
+  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchSubdirChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
     if (chk) chk.addEventListener('change', saveFolderSearchOptions);
   });
   if (el.folderSearchPreviewModeBtn) {
