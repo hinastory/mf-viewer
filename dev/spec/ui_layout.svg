@@ -33,9 +33,7 @@
   <rect class="frame" x="16" y="16" width="1088" height="632" rx="10"/>
 
   <!-- ① TOPBAR -->
-  <rect class="topbar" x="16" y="16" width="1088" height="54" rx="10"/>
-  <rect class="topbar" x="16" y="50" width="1088" height="20"/>
-  <line x1="16" y1="70" x2="1104" y2="70" stroke="#3b82f6" stroke-width="1.5"/>
+  <path class="topbar" d="M 26 16 H 1094 A 10 10 0 0 1 1104 26 V 70 H 16 V 26 A 10 10 0 0 1 26 16 Z"/>
 
   <circle class="badge-num" cx="38" cy="43" r="11"/>
   <text class="badge-text" x="38" y="43">1</text>
