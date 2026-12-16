@@ -73,7 +73,7 @@ sequenceDiagram
   * `parseFolderSearchQuery()` によりファイル単位の **AND / OR（`OR` / `|`）/ フレーズ（`"..."`）/ 除外（`-語句`）** に対応します。
 * **フィルタ・並列走査**:
   * `FS_EXT_CATEGORIES` の 4 分類（ホバーで拡張子一覧表示）、階層別 `.gitignore` 評価（`compileGitignoreRules` / `isIgnoredByGitignore`、デフォルト ON）、大文字/小文字区別を `localStorage` に永続化し、6 並列ワーカープール（1 ファイル上限 200 件・合計 5,000 件・キャンセル対応）で走査します。
-  * 左ペイン（`#fileList`）でフォルダが選択されている場合（`getSelectedFolderPath()`）に限り、「選択フォルダ配下」（`#folderSearchSubdirChk` / `mv_fs_subdir`）オプションを表示し、ON 時は選択中のフォルダ配下（子孫フォルダ含む）のみを検索対象にします。
+  * 左ペイン（`#fileList`）でフォルダが選択されている場合（`getSelectedFolderPath()`）に限り、「選択フォルダ配下」（`#folderSearchSubdirChk` / `mv_fs_subdir`）オプションを表示し、ON 時はモーダルタイトルを `🔍 フォルダ内全文検索 (<選択フォルダパス>)` へ更新して選択中のフォルダ配下（子孫フォルダ含む）のみを検索対象にします。
 * **一部のみ検索モーダル (`openPartialFilesModal`) と検索語引き継ぎ**:
   * スキャン上限を超えたファイルがある場合、見落としを防ぐため `#folderSearchStatus` にクリック可能な `⚠️ 一部のみ N` ボタン（`.fs-status-partial-link`）を表示し、クリックで `.fs-partial-modal-backdrop`（`z-index: 10030`）モーダルに一覧提示します。一覧からクリックすると本体で開き、`state.virtualFindApi` / `runDocumentFind` へ検索語を引き継いでファイル後半までシームレスに検索できます。
 * **右ペイン簡易プレビュー**:

@@ -347,6 +347,7 @@
 
   function updateFolderSearchSubdirOption() {
     const selectedFolder = getSelectedFolderPath();
+    const subdirActive = !!(selectedFolder && el.folderSearchSubdirChk && el.folderSearchSubdirChk.checked);
     if (el.folderSearchSubdirOpt) {
       el.folderSearchSubdirOpt.style.display = selectedFolder ? '' : 'none';
     }
@@ -354,6 +355,11 @@
       el.folderSearchSubdirTip.innerHTML = selectedFolder
         ? `ファイル一覧で選択中のフォルダ（<code>${escapeHtml(selectedFolder)}</code>）配下（サブフォルダ含む）のみを検索対象にします。`
         : 'ファイル一覧で選択中のフォルダ配下（サブフォルダ含む）のみを検索対象にします。';
+    }
+    if (el.folderSearchModalTitle) {
+      el.folderSearchModalTitle.textContent = subdirActive
+        ? `🔍 フォルダ内全文検索 (${selectedFolder})`
+        : '🔍 フォルダ内全文検索';
     }
   }
 
@@ -1248,7 +1254,10 @@
     });
   }
   [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchSubdirChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
-    if (chk) chk.addEventListener('change', saveFolderSearchOptions);
+    if (chk) chk.addEventListener('change', () => {
+      saveFolderSearchOptions();
+      if (chk === el.folderSearchSubdirChk) updateFolderSearchSubdirOption();
+    });
   });
   if (el.folderSearchPreviewModeBtn) {
     el.folderSearchPreviewModeBtn.addEventListener('click', () => {

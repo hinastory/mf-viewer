@@ -315,6 +315,7 @@
     presPreviewBody: document.getElementById('presPreviewBody'),
     folderSearchBtn: document.getElementById('folderSearchBtn'),
     folderSearchModal: document.getElementById('folderSearchModal'),
+    folderSearchModalTitle: document.getElementById('folderSearchModalTitle'),
     folderSearchCloseBtn: document.getElementById('folderSearchCloseBtn'),
     folderSearchInput: document.getElementById('folderSearchInput'),
     folderSearchClearBtn: document.getElementById('folderSearchClearBtn'),
