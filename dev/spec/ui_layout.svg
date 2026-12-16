@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" width="1120" height="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .frame { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .topbar { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; }
+      .sidebar { fill: #f1f5f9; stroke: #64748b; stroke-width: 1.5; }
+      .subbar { fill: #ecfeff; stroke: #0891b2; stroke-width: 1.5; }
+      .banner { fill: #fefce8; stroke: #ca8a04; stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .outline { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .content-wrap { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5; }
+      .main-left { fill: #f8fafc; stroke: #2563eb; stroke-width: 1.5; }
+      .compare-right { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .vcs { fill: #fff7ed; stroke: #ea580c; stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .resizer { fill: #cbd5e1; }
+      .chip { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1; }
+      .badge-num { fill: #1e293b; }
+      .badge-text { fill: #ffffff; font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+      .title { fill: #0f172a; font-size: 14px; font-weight: 700; }
+      .sub { fill: #475569; font-size: 11.5px; }
+      .mono { fill: #334155; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .muted { fill: #64748b; font-size: 11px; }
+      .ui-mock { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1; }
+      .ui-text { fill: #334155; font-size: 11.5px; }
+      .legend-text { fill: #475569; font-size: 11.5px; }
+    </style>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect class="bg" x="0" y="0" width="1120" height="700" rx="12"/>
+
+  <!-- Outer App Window Frame -->
+  <rect class="frame" x="16" y="16" width="1088" height="632" rx="10"/>
+
+  <!-- ① TOPBAR -->
+  <rect class="topbar" x="16" y="16" width="1088" height="54" rx="10"/>
+  <rect class="topbar" x="16" y="50" width="1088" height="20"/>
+  <line x1="16" y1="70" x2="1104" y2="70" stroke="#3b82f6" stroke-width="1.5"/>
+
+  <circle class="badge-num" cx="38" cy="43" r="11"/>
+  <text class="badge-text" x="38" y="43">1</text>
+  <text class="title" x="56" y="47">トップバー</text>
+  <text class="mono" x="134" y="47">(header.topbar)</text>
+
+  <!-- Topbar mock controls -->
+  <rect class="ui-mock" x="255" y="29" width="126" height="28" rx="6"/>
+  <text class="ui-text" x="267" y="47">☰  MF Viewer</text>
+
+  <rect class="ui-mock" x="392" y="29" width="84" height="28" rx="6"/>
+  <text class="ui-text" x="404" y="47">ファイル ▾</text>
+
+  <rect class="ui-mock" x="486" y="29" width="230" height="28" rx="6"/>
+  <text class="muted" x="498" y="47">📌 ピン留めバー (#topbarPinsContainer)</text>
+
+  <rect class="ui-mock" x="1038" y="29" width="50" height="28" rx="6"/>
+  <text class="ui-text" x="1055" y="47">⋯</text>
+
+  <!-- WORKSPACE AREA (y=70 to y=648) -->
+  <!-- ② SIDEBAR (x=16 to x=246) -->
+  <rect class="sidebar" x="16" y="70" width="230" height="578" rx="0"/>
+  <circle class="badge-num" cx="38" cy="94" r="11"/>
+  <text class="badge-text" x="38" y="94">2</text>
+  <text class="title" x="56" y="98">サイドバー</text>
+  <text class="sub" x="30" y="118">（ファイル一覧ペイン）</text>
+  <text class="mono" x="30" y="135">#sidebar / 既定 280px</text>
+  <text class="muted" x="30" y="151">可変: 160–800px</text>
+
+  <!-- Sidebar mock UI -->
+  <rect class="ui-mock" x="30" y="168" width="202" height="28" rx="6"/>
+  <text class="muted" x="40" y="186">ファイル名で絞り込み...</text>
+
+  <rect class="ui-mock" x="30" y="204" width="202" height="28" rx="6"/>
+  <text class="ui-text" x="40" y="222">📁 フォルダ名      ★  ⊞  ⊟</text>
+
+  <rect class="ui-mock" x="30" y="242" width="202" height="390" rx="6"/>
+  <text class="ui-text" x="44" y="266">📄 README.md</text>
+  <text class="ui-text" x="44" y="290">📄 01_guide.md</text>
+  <text class="ui-text" x="44" y="314">📁 dev/</text>
+  <text class="ui-text" x="58" y="338">📁 spec/</text>
+  <text class="ui-text" x="72" y="362">📄 spec_ui_navigation.md</text>
+  <text class="muted" x="44" y="396">※ ☰ ボタンで開閉</text>
+  <text class="muted" x="44" y="414">※ 単一ファイル時は折りたたみ</text>
+
+  <!-- Sidebar Resizer -->
+  <rect class="resizer" x="246" y="70" width="5" height="578"/>
+
+  <!-- MAIN VIEWER AREA (x=251 to x=1104) -->
+  <!-- ③ SUBBAR (y=70 to y=134) -->
+  <rect class="subbar" x="251" y="70" width="853" height="64"/>
+  <circle class="badge-num" cx="273" cy="92" r="11"/>
+  <text class="badge-text" x="273" y="92">3</text>
+  <text class="title" x="291" y="96">サブバー</text>
+  <text class="mono" x="355" y="96">(#subbar)</text>
+  <text class="muted" x="422" y="96">※ ファイル表示時のみ表示（3カラム構成）</text>
+
+  <!-- Subbar 3 columns -->
+  <rect class="ui-mock" x="265" y="104" width="275" height="24" rx="5"/>
+  <text class="ui-text" x="273" y="120">左: [MD] ファイル名 📌 メタ / パンくず</text>
+
+  <rect class="ui-mock" x="548" y="104" width="270" height="24" rx="5"/>
+  <text class="ui-text" x="556" y="120">中央: 🔍 ドキュメント内検索 (#findBar)</text>
+
+  <rect class="ui-mock" x="826" y="104" width="264" height="24" rx="5"/>
+  <text class="ui-text" x="834" y="120">右: 形式別操作 ・ 表示モード ▾</text>
+
+  <!-- ④ NOTIFICATION BANNER (y=134 to y=170) -->
+  <rect class="banner" x="251" y="134" width="853" height="36"/>
+  <circle class="badge-num" cx="273" cy="152" r="11"/>
+  <text class="badge-text" x="273" y="152">4</text>
+  <text class="title" x="291" y="156">通知バナー帯</text>
+  <text class="mono" x="382" y="156">(#vcsPastBanner / #marpTempThemeBanner)</text>
+  <text class="sub" x="676" y="156">過去バージョン閲覧中・Marp一時テーマ時のみ表示</text>
+
+  <!-- VIEWER BODY (y=170 to y=648) -->
+  <!-- ⑤ OUTLINE PANE (x=251 to x=421) -->
+  <rect class="outline" x="251" y="170" width="170" height="478"/>
+  <circle class="badge-num" cx="273" cy="194" r="11"/>
+  <text class="badge-text" x="273" y="194">5</text>
+  <text class="title" x="291" y="198">アウトライン</text>
+  <text class="title" x="291" y="216">ペイン</text>
+  <text class="mono" x="265" y="238">#outlineDock</text>
+  <text class="muted" x="265" y="254">既定 280px (150–560px)</text>
+
+  <rect class="ui-mock" x="265" y="270" width="142" height="362" rx="6"/>
+  <text class="ui-text" x="275" y="292">📑 ナビゲーション</text>
+  <line x1="265" y1="302" x2="407" y2="302" stroke="#e2e8f0" stroke-width="1"/>
+  <text class="ui-text" x="275" y="324">• 見出し 1</text>
+  <text class="ui-text" x="285" y="346">• 見出し 2</text>
+  <text class="ui-text" x="275" y="368">• スライド一覧</text>
+  <text class="ui-text" x="275" y="390">• リンク一覧</text>
+  <text class="muted" x="275" y="426">※ 対応形式のみ</text>
+  <text class="muted" x="275" y="444">※ 折畳時は ‹ タブ</text>
+
+  <!-- Outline Resizer -->
+  <rect class="resizer" x="421" y="170" width="5" height="478"/>
+
+  <!-- ⑥ CONTENT AREA (x=426 to x=898) -->
+  <rect class="content-wrap" x="426" y="170" width="472" height="478"/>
+  <circle class="badge-num" cx="448" cy="194" r="11"/>
+  <text class="badge-text" x="448" y="194">6</text>
+  <text class="title" x="466" y="198">コンテンツ領域</text>
+  <text class="mono" x="570" y="198">(#contentArea)</text>
+  <text class="muted" x="676" y="198">※ 初期はウェルカム画面</text>
+
+  <!-- ⑥-a MAIN PANE (x=438 to x=674) -->
+  <rect class="main-left" x="438" y="212" width="236" height="422" rx="8"/>
+  <rect class="badge-num" x="450" y="224" width="38" height="22" rx="11"/>
+  <text class="badge-text" x="469" y="235">6-a</text>
+  <text class="title" x="496" y="240">メインペイン</text>
+  <text class="sub" x="452" y="262">（比較時: 比較左ペイン）</text>
+  <text class="mono" x="452" y="280">mainLeft / 最小 220px</text>
+  <text class="muted" x="452" y="296">（2画面比較時 最小 400px）</text>
+
+  <rect class="ui-mock" x="452" y="314" width="208" height="260" rx="6"/>
+  <text class="ui-text" x="464" y="340">主ファイルの表示</text>
+  <text class="muted" x="464" y="362">• Markdown / Marp</text>
+  <text class="muted" x="464" y="382">• CSV / JSON / 設定</text>
+  <text class="muted" x="464" y="402">• コード / Diff / 画像</text>
+  <text class="muted" x="464" y="434">※ ⑤ アウトライン・検索の</text>
+  <text class="muted" x="476" y="450">対象は常にこちら</text>
+
+  <!-- Floating Scroll Top Button Mock -->
+  <rect class="chip" x="564" y="592" width="96" height="28" rx="14"/>
+  <text class="ui-text" x="576" y="610">↑ 先頭へ戻る</text>
+
+  <!-- ⑥-b COMPARE RIGHT PANE (x=682 to x=886) -->
+  <rect class="compare-right" x="682" y="212" width="204" height="422" rx="8"/>
+  <rect class="badge-num" x="694" y="224" width="38" height="22" rx="11"/>
+  <text class="badge-text" x="713" y="235">6-b</text>
+  <text class="title" x="740" y="240">比較右ペイン</text>
+  <text class="sub" x="696" y="262">（2画面比較時のみ）</text>
+  <text class="mono" x="696" y="280">compareRight</text>
+  <text class="muted" x="696" y="296">比率: 20%–80% 可変</text>
+
+  <rect class="ui-mock" x="696" y="314" width="176" height="32" rx="6"/>
+  <text class="ui-text" x="704" y="334">Raw/プレビュー・⇄・✕</text>
+
+  <rect class="ui-mock" x="696" y="354" width="176" height="220" rx="6"/>
+  <text class="ui-text" x="708" y="380">並べて表示する内容</text>
+  <text class="muted" x="708" y="404">• 現ファイルの Raw</text>
+  <text class="muted" x="708" y="424">• 別のファイル</text>
+  <text class="muted" x="708" y="456">※ 通常時は非表示で</text>
+  <text class="muted" x="720" y="472">⑥-a が全幅を使用</text>
+
+  <!-- VCS Resizer -->
+  <rect class="resizer" x="898" y="170" width="5" height="478"/>
+
+  <!-- ⑦ VCS DOCK (x=903 to x=1104) -->
+  <rect class="vcs" x="903" y="170" width="201" height="478"/>
+  <circle class="badge-num" cx="925" cy="194" r="11"/>
+  <text class="badge-text" x="925" y="194">7</text>
+  <text class="title" x="943" y="198">履歴パネル</text>
+  <text class="sub" x="917" y="218">（別名: VCS ドック）</text>
+  <text class="mono" x="917" y="236">#vcsDock / 既定 340px</text>
+  <text class="muted" x="917" y="252">固定幅（最大 60vw）</text>
+
+  <rect class="ui-mock" x="917" y="270" width="173" height="362" rx="6"/>
+  <text class="ui-text" x="927" y="292">🕒 履歴   [main ▾]   ✕</text>
+  <line x1="917" y1="302" x2="1090" y2="302" stroke="#e2e8f0" stroke-width="1"/>
+  <text class="ui-text" x="927" y="324">[このファイル] [全体]</text>
+  <text class="muted" x="927" y="352">• コミット一覧</text>
+  <text class="muted" x="927" y="372">• 過去時点プレビュー</text>
+  <text class="muted" x="927" y="392">• 差分比較 (Diff)</text>
+  <text class="muted" x="927" y="428">※ 「表示モード ▾」→</text>
+  <text class="muted" x="939" y="446">「🕒 履歴表示」で開閉</text>
+
+  <!-- Legend Footer -->
+  <rect x="16" y="660" width="24" height="14" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text class="legend-text" x="48" y="671">実線枠：通常表示領域（②・⑤・⑥-a/⑥-b・⑦の間はドラッグで幅変更可）</text>
+
+  <rect x="466" y="660" width="24" height="14" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="legend-text" x="498" y="671">破線枠：条件付き表示領域（④ 通知バナー / ⑤ アウトライン / ⑥-b 比較右ペイン / ⑦ 履歴パネル）</text>
+</svg>

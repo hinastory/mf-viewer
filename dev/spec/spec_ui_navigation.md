@@ -10,42 +10,7 @@ MF Viewer の画面レイアウトは、上部の **トップバー** と、そ�
 
 ### 画面レイアウト図
 
-```mermaid
-flowchart TB
-    subgraph TOP["① トップバー (header.topbar)"]
-        direction LR
-        T_L["左: ☰ サイドバー切替 / MF Viewer"]
-        T_C["中央: ファイルメニュー / ピン留めバー"]
-        T_R["右: ⋯ 設定メニュー"]
-    end
-
-    subgraph WS["ワークスペース (.workspace)"]
-        direction LR
-        SB["② サイドバー\n(#sidebar)\n固定幅: 既定 280px\n(160–800px)"]
-
-        subgraph MAIN["メインビューア領域 (main.viewer-main)"]
-            direction TB
-            SUB["③ サブバー (#subbar)\n左: バッジ・パス・ピン・メタ・パンくず\n中央: ドキュメント内検索バー (#findBar)\n右: 権限再許可・形式別操作・表示モード ▾"]
-            BAN["④ 通知バナー帯（条件表示）\n過去バージョン表示 / Marp 一時テーマ"]
-
-            subgraph BODY["ビューア本文領域 (.viewer-body)"]
-                direction LR
-                OL["⑤ アウトラインペイン\n(#outlineDock)\n既定 280px\n(150–560px)"]
-
-                subgraph CA["⑥ コンテンツ領域 (#contentArea)"]
-                    direction LR
-                    ML["⑥-a メインペイン\n（比較左ペイン）\n最小 220px / 比較時 400px"]
-                    CR["⑥-b 比較右ペイン\n（2画面比較時のみ表示）\n20%–80% 可変"]
-                end
-
-                VCS["⑦ 履歴パネル\n(#vcsDock)\n固定幅: 既定 340px\n(最大 60vw)"]
-            end
-        end
-    end
-
-    TOP --> WS
-    ML -.->|"条件表示"| CR
-```
+![MF Viewer 画面レイアウト図](./ui_layout.svg)
 
 > **※ フローティング UI（レイアウト枠外に重畳表示）**: 先頭へ戻るボタン（`#scrollTopBtn`）、プレゼン表示時の終了ボタン（`#presExitBtn`）・描画ツール（`#presToolBtn`）・発表者ノート（`#marpNotesBtn` / `#marpNotesPopup`）。
 
