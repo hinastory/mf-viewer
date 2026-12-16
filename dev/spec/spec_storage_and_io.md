@@ -4,17 +4,19 @@
 
 ---
 
-## 1. 入力経路
+## 1. 入力経路と用途に応じた画面モード切替
 
 1. **File System Access API**: `window.showDirectoryPicker` / `window.showOpenFilePicker` を優先使用し、ハンドルを永続化します。
-2. **フォールバック入力**: `<input type="file" webkitdirectory>` および `<input type="file">` に対応。
-3. **ドラッグ＆ドロップ**:
+2. **フォールバック入力**: `<input type="file" webkitdirectory>` および `<input type="file">` に対応（Safari / Firefox 等でも基本閲覧を妨げないため）。
+3. **ドラッグ＆ドロップ・単体表示の最適化**:
    * フォルダドロップ（`webkitGetAsEntry` による再帰走査）時は左ペインを表示。
-   * ファイル単体ドロップおよび「📄 ファイルを開く」モーダル経由時は左ペインを自動で折りたたみ、単体表示モードとして開きます。
+   * **単体ファイルドロップおよび「📄 ファイルを開く」モーダル経由時**: 1 ファイルだけサッと確認したい場面ではツリーより閲覧領域の広さが優先されるため、左ペインをアニメーションなしで即座に折りたたみ、単体表示モードとして開きます。
 
 ---
 
 ## 2. ブラウザストレージ設計
+
+作業中のフォルダ・表示モード・ペイン幅・検索設定をリロード後も維持し、「毎回開き直す・設定し直す」手間をなくすため、設定値は `localStorage`（`mv_` 接頭辞で統一し一括初期化可能）、ファイル／ディレクトリハンドルは `IndexedDB` に保存します。
 
 | ストレージ | キー / ストア名 | 保存内容 |
 | :--- | :--- | :--- |
@@ -64,5 +66,6 @@
 
 ## 4. 自動更新ポーリング (`checkAutoReload`)
 
-* `File System Access API` 経由の `state.dirHandle` および単体 `state.fileHandles` に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時に `lastModified` / `size` 差分を検査します。
-* 追加・削除時は折りたたみ・スクロール位置を保ってツリーを再構築し、開いているファイルや参照画像の更新時は `openFile(path, { preserveViewState: true })` で状態を維持したまま再描画します。
+* **背景・目的**: AI アシスタントや別エディタがファイルを更新・保存した直後に、手動リロードなしでブラウザ表示へ即座に反映し、「AI に修正させる → すぐ確認する」反復サイクルを止めないための機能です。
+* `File System Access API` 経由の `state.dirHandle` および単体 `state.fileHandles` に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時（別アプリからタブに戻った瞬間）に `lastModified` / `size` 差分を検査します。
+* 追加・削除時は折りたたみ・スクロール位置を保ってツリーを再構築し、開いているファイルや参照画像の更新時は `openFile(path, { preserveViewState: true })` で表示位置を維持したまま再描画します。

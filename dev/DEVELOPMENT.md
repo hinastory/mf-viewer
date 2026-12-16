@@ -19,7 +19,7 @@
 | `dev/build_viewer.py` | `dev/src/` と `dev/libs/` を結合して `viewer.html` を生成するビルドスクリプト（`APP_VERSION` 定義を含む） |
 | `dev/libs/` | インライン埋め込み用 OSS ライブラリ群、および独自モジュール（`git-reader.js`, `server-bridge.js`） |
 | `server/mf-server.py` | リモート環境向けの読み取り専用 HTTP ブリッジサーバー（Python 3 標準ライブラリのみ） |
-| `dev/spec/` | 技術仕様書（`spec.md` を入口に機能領域別の `spec_*.md` へ分割） |
+| `dev/spec/` | 機能仕様書（`spec.md` を入口に機能領域別の `spec_*.md` へ分割） |
 | `dev/DEVELOPMENT.md` | 本ドキュメント（開発ルール・ビルド手順・検証チェックリスト・実装上の注意点） |
 | `dev/HANDOFF.md` | メンテナ用のセッション引き継ぎログ（直近の作業メモ・次セッション確認事項） |
 

@@ -137,5 +137,5 @@ python3 server/mf-server.py /path/to/root --name dev-container --port 8765
 ## 開発・ライセンス
 
 * **AI 向けコードマップ・改造ガイド**: [AGENTS.md](./AGENTS.md)
-* **開発・ビルド手順・技術仕様**: [dev/DEVELOPMENT.md](./dev/DEVELOPMENT.md) / [dev/spec/spec.md](./dev/spec/spec.md)
+* **開発・ビルド手順・機能仕様**: [dev/DEVELOPMENT.md](./dev/DEVELOPMENT.md) / [dev/spec/spec.md](./dev/spec/spec.md)
 * **ライセンス**: [LICENSE](./LICENSE)（MIT License） / [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)
