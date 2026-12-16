@@ -4,13 +4,29 @@
 
 ---
 
-## 1. 入力経路と用途に応じた画面モード切替
+## 1. 入力経路と File System Access API の採用理由
 
+### 入力経路と用途に応じた画面モード切替
 1. **File System Access API**: `window.showDirectoryPicker` / `window.showOpenFilePicker` を優先使用し、ハンドルを永続化します。
 2. **フォールバック入力**: `<input type="file" webkitdirectory>` および `<input type="file">` に対応（Safari / Firefox 等でも基本閲覧を妨げないため）。
 3. **ドラッグ＆ドロップ・単体表示の最適化**:
    * フォルダドロップ（`webkitGetAsEntry` による再帰走査）時は左ペインを表示。
    * **単体ファイルドロップおよび「📄 ファイルを開く」モーダル経由時**: 1 ファイルだけサッと確認したい場面ではツリーより閲覧領域の広さが優先されるため、左ペインをアニメーションなしで即座に折りたたみ、単体表示モードとして開きます。
+
+### なぜ従来の方法ではなく File System Access API を使うのか
+* **従来の方法（`<input type="file">` / `webkitdirectory` / D&D）の限界**:
+  * **静的スナップショット問題**: 従来の `<input type="file">` や D&D で得られる `File` オブジェクトは選択時点の静的な参照であり、AI アシスタントや別エディタがディスク上のファイルを更新しても再読込できません（自動更新が不可能）。
+  * **リロード復元の困難さ**: 従来の `File` 参照はページリロードで失効するため、フォルダを毎回選び直す必要があります（フォルダ丸ごとを `IndexedDB` へ複製する方式は容量・鮮度の両面で現実的ではありません）。
+  * **`.git` 配下のアクセス制約**: `webkitdirectory` ではブラウザによって `.git` 等の隠しディレクトリ取得が制限・スキップされる場合がありますが、ハンドル経由であれば明示的に `.git` を辿り完全オフラインの履歴表示を実現できます。
+* **使用している API の範囲（読み取り専用 `{ mode: 'read' }` に限定）**:
+  * **選択ピッカー**: `window.showDirectoryPicker({ mode: 'read' })` / `window.showOpenFilePicker({ multiple: true })`（閲覧専用原則に基づき `readwrite` 権限や `createWritable()` 等の書き込み API は一切使用しません）。
+  * **権限確認・再要求**: `handle.queryPermission({ mode: 'read' })` および `handle.requestPermission({ mode: 'read' })`（リロード復元・お気に入り／最近開いた項目・自動更新中の失効時に `#permRegrantBtn` から再許可要求）。
+  * **走査・個別取得**: `dirHandle.values()` による再帰走査（`.git` / `.jj` / `node_modules` は通常ツリーから除外）、`getDirectoryHandle()` / `getFileHandle()`（ガイド検証・`.git` 読込）、および `fileHandle.getFile()`（最新 `File`・部分 `slice()` 読込）。
+  * **永続化**: ハンドル自体を `IndexedDB`（`multi_viewer_db` / `handles`）へ保存し、ファイル本文を複製せずにリロード復元を実現します。
+* **メリット・デメリットとブラウザ互換性**:
+  * **メリット**: 2.5 秒ポーリングによる自動更新、リロード後のフォルダ復元、大容量ファイルのオンデマンド `slice()` 読込がローカル単一 HTML だけで成立します。
+  * **デメリット・互換性**: Chromium 系（Microsoft Edge / Google Chrome 等）では全機能が動作する一方、**Firefox / Safari では `showDirectoryPicker` / `showOpenFilePicker` が未サポート**であり、初期画面に `#emptyBrowserNote` を表示して案内します。また、Chromium 系でもブラウザ再起動後などは権限が `'prompt'` に戻るためワンクリックの再許可が必要です。
+  * **フォールバック**: 非対応ブラウザでは `<input type="file" webkitdirectory>` / `<input type="file">` および D&D で基本閲覧を維持し、リモート環境や非対応ブラウザで自動更新・履歴表示まで使いたい場合は `server/mf-server.py`（[spec_server_bridge.md](./spec_server_bridge.md)）の仮想 `DirHandle` で補完します。
 
 ---
 
