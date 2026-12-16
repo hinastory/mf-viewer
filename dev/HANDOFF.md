@@ -9,6 +9,7 @@
 * **再開時の参照**: あわせて [AGENTS.md](../AGENTS.md)（コードマップ・絶対ルール）と直近の `jj log` も確認して状況把握すること。
 * **バージョニング**: `dev/build_viewer.py` の `APP_VERSION` は、**ユーザーからバージョン更新の指示があった場合にのみ**パッチバージョンを `1` ずつ（例: `0.9.28` → `0.9.29`）更新する（通常の改修ごとに自動で上げない）。
 * **バージョン管理（`jj` 優先）**: コミット・履歴操作は `jj`（`/opt/homebrew/bin/jj`）を優先し、`jj commit -m "..."` 後に `jj bookmark set main -r @-` で `main` ブックマークを更新する。
+* **リリース運用**: ユーザーから「リリースしたい」と指示があった場合、AI 側でドキュメント更新・パッチバージョン更新・`viewer.html` 再ビルド・`dev/RELEASE_NOTES.md` 更新・`jj` コミット（＋`main` ブックマーク更新）・`python3 dev/build_dist.py --skip-build` まで完了させ、ユーザーには `./dev/release.sh`（`main` push・タグ作成・GitHub Release 作成）の1コマンド実行を案内する。
 
 ---
 
@@ -58,8 +59,7 @@
 ## 2. 次セッションへの引き継ぎ・確認事項
 
 * **リリース・GitHub 反映（未実施の場合はユーザー側で実行）**:
-  * 配布用 ZIP 作成: `python3 dev/build_dist.py`（`dist/mf-viewer-v0.9.30.zip` を生成）
-  * GitHub へ反映: `jj git push --bookmark main`
+  * 一括リリース実行: `./dev/release.sh`（`dist/mf-viewer-v0.9.30.zip` 作成確認・`main` push・`v0.9.30` タグ作成＆push・`dev/RELEASE_NOTES.md` を使った GitHub Release 作成を一括実行）
 * **未確認の実ブラウザ目視確認項目（`v0.9.29`〜`v0.9.30`）**:
   1. 大容量 JSONL/Log/RAW（2 MB 超）の仮想スクロール・ツリー/テーブル同期・末尾ジャンプ、および新章「5. 大容量ファイルへの対応」を含む `samples/01_guide.md` の表示確認（※ 大容量 CSV の `Ctrl/Cmd+F` 検索・フォルダ全文検索の `⚠️ 一部のみ N` モーダル遷移は実機確認済み）。
   2. MD / Marp 表示時の「表示モード ▾」メニューに「🖨️ PDF / 印刷」が表示され（他形式では非表示、Raw 表示時は無効化）、クリックで印刷プレビューが開くこと。
