@@ -1227,14 +1227,14 @@
   function updateTopbarScrollVisibility(e) {
     const target = getTopbarScrollTarget();
     if (!target) {
-      document.body.classList.remove('topbar-scroll-hidden');
+      document.body.classList.remove('topbar-scroll-hidden', 'topbar-hover-peek');
       return;
     }
     if (e && e.target && e.target !== target) return;
     const menuOpen = (el.fileDropdownMenu && el.fileDropdownMenu.classList.contains('visible')) ||
                      (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible'));
     if (menuOpen) {
-      document.body.classList.remove('topbar-scroll-hidden');
+      document.body.classList.remove('topbar-scroll-hidden', 'topbar-hover-peek');
       return;
     }
     const st = target.scrollTop || 0;
@@ -1246,10 +1246,76 @@
         topbarAutoHideLockUntil = performance.now() + 260;
       }
     } else if (st <= 12 && performance.now() >= topbarAutoHideLockUntil) {
-      document.body.classList.remove('topbar-scroll-hidden');
+      document.body.classList.remove('topbar-scroll-hidden', 'topbar-hover-peek');
     }
   }
   el.contentArea.addEventListener('scroll', updateTopbarScrollVisibility, { capture: true, passive: true });
+
+  // Peek hidden topbar on hover over subbar (filename bar) and keep visible while hovering topbar/subbar
+  (() => {
+    const topbarEl = document.querySelector('header.topbar');
+    const subbarEl = el.subbar;
+    if (!topbarEl || !subbarEl) return;
+    let hideTimer = null;
+
+    const clearHideTimer = () => {
+      if (hideTimer !== null) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    };
+
+    const isAnyTopMenuOpen = () => !!(
+      (el.fileDropdownMenu && el.fileDropdownMenu.classList.contains('visible')) ||
+      (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible')) ||
+      (el.subbarMoreMenu && el.subbarMoreMenu.classList.contains('visible'))
+    );
+
+    const showPeek = () => {
+      clearHideTimer();
+      if (state.fileViewMode || state.presentationMode) return;
+      if (document.body.classList.contains('topbar-scroll-hidden')) {
+        document.body.classList.add('topbar-hover-peek');
+      }
+    };
+
+    const scheduleHidePeek = () => {
+      clearHideTimer();
+      hideTimer = setTimeout(() => {
+        hideTimer = null;
+        if (topbarEl.matches(':hover') || subbarEl.matches(':hover') || isAnyTopMenuOpen()) return;
+        document.body.classList.remove('topbar-hover-peek');
+      }, 160);
+    };
+
+    subbarEl.addEventListener('mouseenter', showPeek);
+    topbarEl.addEventListener('mouseenter', () => {
+      if (document.body.classList.contains('topbar-hover-peek')) {
+        clearHideTimer();
+      }
+    });
+    const onLeave = (e) => {
+      const next = e.relatedTarget;
+      if (next && (topbarEl.contains(next) || subbarEl.contains(next))) return;
+      if (document.body.classList.contains('topbar-hover-peek')) {
+        scheduleHidePeek();
+      }
+    };
+    subbarEl.addEventListener('mouseleave', onLeave);
+    topbarEl.addEventListener('mouseleave', onLeave);
+
+    if (typeof MutationObserver === 'function') {
+      const menuObserver = new MutationObserver(() => {
+        if (!document.body.classList.contains('topbar-hover-peek')) return;
+        if (!isAnyTopMenuOpen() && !topbarEl.matches(':hover') && !subbarEl.matches(':hover')) {
+          scheduleHidePeek();
+        }
+      });
+      [el.fileDropdownMenu, el.topbarMoreMenu, el.subbarMoreMenu].filter(Boolean).forEach((m) => {
+        menuObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
+      });
+    }
+  })();
 
   // Scroll-to-top floating button for Markdown preview and Raw/Code view
   function getScrollTopTarget() {
