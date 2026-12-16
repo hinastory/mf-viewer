@@ -8387,7 +8387,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216160112</div>
+    <div class="about-meta">Version 0.9.30.20261216160727</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14816,6 +14816,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     openSeq: 0,
     dirHandle: null,
     fileHandles: new Map(),
+    fileScrollPositions: new Map(),
     autoReload: true,
     autoReloadRunning: false,
     showAllFiles: storage.getBool('mv_show_all_files', false),
@@ -17054,7 +17055,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216160112\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216160727\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -18003,6 +18004,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         state.compareRightPath = null;
         state.compareRightShowRaw = false;
         state.compareRightPaneEl = null;
+        state.fileScrollPositions.clear();
         resetVcsState();
       }
     }
@@ -19262,6 +19264,10 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!preserve && !isVirtual && !options.skipHistory && !options.replaceHistory && !options.skipPreSaveScroll) {
       saveScrollStateToHistory();
     }
+    if (!preserve && !isVirtual && state.activePath && !state.vcsMode && el.contentArea) {
+      const prevSnap = captureContentScrollState();
+      if (prevSnap) state.fileScrollPositions.set(state.activePath, prevSnap);
+    }
     state.activePath = path;
     state.selectedTreePath = path;
     if (!isVirtual) {
@@ -19456,14 +19462,29 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
 
     const applyHistoryScroll = () => {
-      if (preserve || typeof options.restoreScrollTop !== 'number') return false;
-      const targetTop = options.restoreScrollTop;
-      const targetCsvTop = typeof options.restoreCsvScrollTop === 'number' ? options.restoreCsvScrollTop : 0;
+      if (preserve) return false;
+      const hasHistoryScroll = typeof options.restoreScrollTop === 'number';
+      const savedPos = (!hasHistoryScroll && !isVirtual && !state.vcsMode && !options.anchor)
+        ? state.fileScrollPositions.get(path)
+        : null;
+      if (!hasHistoryScroll && !savedPos) return false;
+      const targetTop = hasHistoryScroll
+        ? options.restoreScrollTop
+        : (savedPos.main ? savedPos.main.top : 0);
+      const targetCsvTop = hasHistoryScroll
+        ? (typeof options.restoreCsvScrollTop === 'number' ? options.restoreCsvScrollTop : 0)
+        : (savedPos.innerSelector === '#csvTableWrap' && savedPos.inner ? savedPos.inner.top : 0);
+      const innerSel = !hasHistoryScroll && savedPos ? savedPos.innerSelector : null;
+      const innerTop = !hasHistoryScroll && savedPos && savedPos.inner ? savedPos.inner.top : 0;
       const applyPos = () => {
         if (seq !== state.openSeq) return;
         el.contentArea.scrollTop = targetTop;
         const cw = document.getElementById('csvTableWrap');
         if (cw && targetCsvTop) cw.scrollTop = targetCsvTop;
+        if (innerSel && innerSel !== '#csvTableWrap' && innerTop) {
+          const innerEl = el.contentArea.querySelector(innerSel);
+          if (innerEl) innerEl.scrollTop = innerTop;
+        }
         if (state.outlineScrollHandler) state.outlineScrollHandler();
         updateScrollTopBtn();
       };

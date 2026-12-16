@@ -189,6 +189,7 @@
         state.compareRightPath = null;
         state.compareRightShowRaw = false;
         state.compareRightPaneEl = null;
+        state.fileScrollPositions.clear();
         resetVcsState();
       }
     }
@@ -1448,6 +1449,10 @@
     if (!preserve && !isVirtual && !options.skipHistory && !options.replaceHistory && !options.skipPreSaveScroll) {
       saveScrollStateToHistory();
     }
+    if (!preserve && !isVirtual && state.activePath && !state.vcsMode && el.contentArea) {
+      const prevSnap = captureContentScrollState();
+      if (prevSnap) state.fileScrollPositions.set(state.activePath, prevSnap);
+    }
     state.activePath = path;
     state.selectedTreePath = path;
     if (!isVirtual) {
@@ -1642,14 +1647,29 @@
     }
 
     const applyHistoryScroll = () => {
-      if (preserve || typeof options.restoreScrollTop !== 'number') return false;
-      const targetTop = options.restoreScrollTop;
-      const targetCsvTop = typeof options.restoreCsvScrollTop === 'number' ? options.restoreCsvScrollTop : 0;
+      if (preserve) return false;
+      const hasHistoryScroll = typeof options.restoreScrollTop === 'number';
+      const savedPos = (!hasHistoryScroll && !isVirtual && !state.vcsMode && !options.anchor)
+        ? state.fileScrollPositions.get(path)
+        : null;
+      if (!hasHistoryScroll && !savedPos) return false;
+      const targetTop = hasHistoryScroll
+        ? options.restoreScrollTop
+        : (savedPos.main ? savedPos.main.top : 0);
+      const targetCsvTop = hasHistoryScroll
+        ? (typeof options.restoreCsvScrollTop === 'number' ? options.restoreCsvScrollTop : 0)
+        : (savedPos.innerSelector === '#csvTableWrap' && savedPos.inner ? savedPos.inner.top : 0);
+      const innerSel = !hasHistoryScroll && savedPos ? savedPos.innerSelector : null;
+      const innerTop = !hasHistoryScroll && savedPos && savedPos.inner ? savedPos.inner.top : 0;
       const applyPos = () => {
         if (seq !== state.openSeq) return;
         el.contentArea.scrollTop = targetTop;
         const cw = document.getElementById('csvTableWrap');
         if (cw && targetCsvTop) cw.scrollTop = targetCsvTop;
+        if (innerSel && innerSel !== '#csvTableWrap' && innerTop) {
+          const innerEl = el.contentArea.querySelector(innerSel);
+          if (innerEl) innerEl.scrollTop = innerTop;
+        }
         if (state.outlineScrollHandler) state.outlineScrollHandler();
         updateScrollTopBtn();
       };

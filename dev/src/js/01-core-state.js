@@ -70,6 +70,7 @@
     openSeq: 0,
     dirHandle: null,
     fileHandles: new Map(),
+    fileScrollPositions: new Map(),
     autoReload: true,
     autoReloadRunning: false,
     showAllFiles: storage.getBool('mv_show_all_files', false),
