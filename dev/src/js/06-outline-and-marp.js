@@ -850,6 +850,7 @@
       syncPresCanvas();
       if (state.splitCompare) wrapCompareWithRaw(rawText, 'md');
       restoreOrMountCompareRightPane();
+      updateTopbarScrollVisibility();
       await finalizeDiagramsAndMath(el.contentArea);
       return;
     }
@@ -1212,8 +1213,47 @@
     }, { passive: false });
   })();
 
+  // Auto-hide topbar on scroll for Markdown preview and Raw/Code view (single pane)
+  let topbarAutoHideLockUntil = 0;
+  function getTopbarScrollTarget() {
+    if (!state.activePath || state.fileViewMode || state.presentationMode || state.splitCompare) return null;
+    if (el.contentArea.querySelector(':scope > .compare-split')) return null;
+    if (el.contentArea.querySelector(':scope > .md-body')) return el.contentArea;
+    const codeWrap = el.contentArea.querySelector(':scope > .code-viewer > .code-viewer-wrap');
+    if (codeWrap) return codeWrap;
+    return null;
+  }
+
+  function updateTopbarScrollVisibility(e) {
+    const target = getTopbarScrollTarget();
+    if (!target) {
+      document.body.classList.remove('topbar-scroll-hidden');
+      return;
+    }
+    if (e && e.target && e.target !== target) return;
+    const menuOpen = (el.fileDropdownMenu && el.fileDropdownMenu.classList.contains('visible')) ||
+                     (el.topbarMoreMenu && el.topbarMoreMenu.classList.contains('visible'));
+    if (menuOpen) {
+      document.body.classList.remove('topbar-scroll-hidden');
+      return;
+    }
+    const st = target.scrollTop || 0;
+    const maxScroll = Math.max(0, (target.scrollHeight || 0) - (target.clientHeight || 0));
+    const isHidden = document.body.classList.contains('topbar-scroll-hidden');
+    if (!isHidden) {
+      if (st > 56 && maxScroll > 140) {
+        document.body.classList.add('topbar-scroll-hidden');
+        topbarAutoHideLockUntil = performance.now() + 260;
+      }
+    } else if (st <= 12 && performance.now() >= topbarAutoHideLockUntil) {
+      document.body.classList.remove('topbar-scroll-hidden');
+    }
+  }
+  el.contentArea.addEventListener('scroll', updateTopbarScrollVisibility, { capture: true, passive: true });
+
   // Scroll-to-top floating button for Markdown
   function updateScrollTopBtn() {
+    updateTopbarScrollVisibility();
     if (!el.scrollTopBtn) return;
     const info = state.activePath ? state.files.get(state.activePath) : null;
     const isMdScrollable = !!(info && (info.ext === 'md' || info.ext === 'markdown') && (!state.activeMarpSlides || state.slideGrid) && !state.mdShowRaw);

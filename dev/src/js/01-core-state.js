@@ -976,6 +976,7 @@
   function resetSubbarAll() {
     el.subbarControls.innerHTML = '';
     clearSubbarMenu();
+    document.body.classList.remove('topbar-scroll-hidden');
   }
   function closeSubbarMoreMenu() {
     if (el.subbarMoreMenu) el.subbarMoreMenu.classList.remove('visible');

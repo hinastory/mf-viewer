@@ -47,6 +47,12 @@
     padding: 0 16px;
     gap: 12px;
     flex-shrink: 0;
+    transition: margin-top 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease;
+  }
+  body.topbar-scroll-hidden:not(.file-view-mode):not(.presentation-mode) header.topbar {
+    margin-top: -52px;
+    opacity: 0;
+    pointer-events: none;
   }
   [data-theme="dark"] header.topbar {
     background: linear-gradient(180deg, #2b3a4f 0%, #1e293b 48%, #151f2e 100%);

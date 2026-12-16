@@ -13407,7 +13407,10 @@
       };
 
       appendLinesChunk(CHUNK_SIZE);
-      if (targetEl === el.contentArea) restoreOrMountCompareRightPane();
+      if (targetEl === el.contentArea) {
+        restoreOrMountCompareRightPane();
+        if (typeof updateTopbarScrollVisibility === 'function') updateTopbarScrollVisibility();
+      }
     };
     draw();
   }
