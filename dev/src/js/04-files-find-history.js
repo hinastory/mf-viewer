@@ -190,6 +190,7 @@
         state.compareRightShowRaw = false;
         state.compareRightPaneEl = null;
         state.fileScrollPositions.clear();
+        state.fileSlideIndices.clear();
         resetVcsState();
       }
     }
@@ -1452,6 +1453,9 @@
     if (!preserve && !isVirtual && state.activePath && !state.vcsMode && el.contentArea) {
       const prevSnap = captureContentScrollState();
       if (prevSnap) state.fileScrollPositions.set(state.activePath, prevSnap);
+      if (state.activeMarpSlides && !state.slideGrid && !state.mdShowRaw) {
+        state.fileSlideIndices.set(state.activePath, state.slideIndex);
+      }
     }
     state.activePath = path;
     state.selectedTreePath = path;
@@ -1472,8 +1476,12 @@
       state.mdMode = 'auto';
       state.mdShowRaw = !!state.showRawPref;
       state.mmdShowRaw = !!state.showRawPref;
-      state.slideIndex = typeof options.restoreSlideIndex === 'number' ? options.restoreSlideIndex : 0;
       state.slideGrid = typeof options.restoreSlideGrid === 'boolean' ? options.restoreSlideGrid : !!state.slideGrid;
+      state.slideIndex = typeof options.restoreSlideIndex === 'number'
+        ? options.restoreSlideIndex
+        : ((!isVirtual && !state.vcsMode && !options.anchor && !state.slideGrid && !state.mdShowRaw && state.fileSlideIndices.has(path))
+            ? state.fileSlideIndices.get(path)
+            : 0);
       state.csvEncoding = 'utf-8';
       state.csvEncodingManual = false;
       state.csvPage = 0;

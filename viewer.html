@@ -8387,7 +8387,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216160727</div>
+    <div class="about-meta">Version 0.9.30.20261216161220</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14817,6 +14817,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     dirHandle: null,
     fileHandles: new Map(),
     fileScrollPositions: new Map(),
+    fileSlideIndices: new Map(),
     autoReload: true,
     autoReloadRunning: false,
     showAllFiles: storage.getBool('mv_show_all_files', false),
@@ -17055,7 +17056,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216160727\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216161220\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -18005,6 +18006,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         state.compareRightShowRaw = false;
         state.compareRightPaneEl = null;
         state.fileScrollPositions.clear();
+        state.fileSlideIndices.clear();
         resetVcsState();
       }
     }
@@ -19267,6 +19269,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!preserve && !isVirtual && state.activePath && !state.vcsMode && el.contentArea) {
       const prevSnap = captureContentScrollState();
       if (prevSnap) state.fileScrollPositions.set(state.activePath, prevSnap);
+      if (state.activeMarpSlides && !state.slideGrid && !state.mdShowRaw) {
+        state.fileSlideIndices.set(state.activePath, state.slideIndex);
+      }
     }
     state.activePath = path;
     state.selectedTreePath = path;
@@ -19287,8 +19292,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       state.mdMode = 'auto';
       state.mdShowRaw = !!state.showRawPref;
       state.mmdShowRaw = !!state.showRawPref;
-      state.slideIndex = typeof options.restoreSlideIndex === 'number' ? options.restoreSlideIndex : 0;
       state.slideGrid = typeof options.restoreSlideGrid === 'boolean' ? options.restoreSlideGrid : !!state.slideGrid;
+      state.slideIndex = typeof options.restoreSlideIndex === 'number'
+        ? options.restoreSlideIndex
+        : ((!isVirtual && !state.vcsMode && !options.anchor && !state.slideGrid && !state.mdShowRaw && state.fileSlideIndices.has(path))
+            ? state.fileSlideIndices.get(path)
+            : 0);
       state.csvEncoding = 'utf-8';
       state.csvEncodingManual = false;
       state.csvPage = 0;
