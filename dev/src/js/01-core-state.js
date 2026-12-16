@@ -8,11 +8,11 @@
     theme: 'default',
     securityLevel: 'strict',
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
-    flowchart: { wrappingWidth: 240, nodeSpacing: 50, rankSpacing: 50, subGraphTitleMargin: { top: 8, bottom: 8 } },
-    state: { wrappingWidth: 320, nodeSpacing: 60, rankSpacing: 55 },
+    flowchart: { wrappingWidth: 300, nodeSpacing: 50, rankSpacing: 50, subGraphTitleMargin: { top: 8, bottom: 8 } },
+    state: { wrappingWidth: 320, nodeSpacing: 85, rankSpacing: 65 },
     themeCSS: [
       '.node rect, .node circle, .node ellipse, .node polygon, .node path, .cluster rect { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22)); }',
-      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: rgba(232, 232, 232, 0.85) !important; border-radius: 3px; padding: 2px 6px; }',
+      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: rgba(232, 232, 232, 0.85) !important; border-radius: 3px; padding: 1px 2px; }',
       '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 13px; line-height: 1.4; }',
       '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; }'
     ].join('\n')
