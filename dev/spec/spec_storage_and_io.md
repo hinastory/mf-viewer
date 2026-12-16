@@ -60,7 +60,6 @@
 | **`localStorage`** | `mv_last_compare` | 2 画面ファイル比較の右ペイン表示対象ファイルパス |
 | **`localStorage`** | `mv_fs_gitignore` | 全文検索の「.gitignore に従う」ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_case` | 全文検索の「Aa 大文字/小文字を区別」ON/OFF |
-| **`localStorage`** | `mv_fs_subdir` | 全文検索の「選択フォルダ配下」ON/OFF（フォルダ選択時のみ表示） |
 | **`localStorage`** | `mv_fs_cat_doc` | 全文検索「ドキュメント」カテゴリ ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_cat_render` | 全文検索「設定・レンダリング用」カテゴリ ON/OFF（初期値 ON） |
 | **`localStorage`** | `mv_fs_cat_data` | 全文検索「データ」カテゴリ ON/OFF（初期値 ON） |

@@ -244,7 +244,6 @@
   const FS_STORAGE_KEYS = {
     gitignore: 'mv_fs_gitignore',
     caseSensitive: 'mv_fs_case',
-    subdirOnly: 'mv_fs_subdir',
     catDoc: 'mv_fs_cat_doc',
     catRender: 'mv_fs_cat_render',
     catData: 'mv_fs_cat_data',
@@ -262,7 +261,7 @@
         el.folderSearchCaseChk.checked = localStorage.getItem(FS_STORAGE_KEYS.caseSensitive) === '1';
       }
       if (el.folderSearchSubdirChk) {
-        el.folderSearchSubdirChk.checked = localStorage.getItem(FS_STORAGE_KEYS.subdirOnly) === '1';
+        el.folderSearchSubdirChk.checked = false;
       }
       const catPairs = [
         [el.folderSearchCatDocChk, FS_STORAGE_KEYS.catDoc],
@@ -289,9 +288,6 @@
       }
       if (el.folderSearchCaseChk) {
         localStorage.setItem(FS_STORAGE_KEYS.caseSensitive, el.folderSearchCaseChk.checked ? '1' : '0');
-      }
-      if (el.folderSearchSubdirChk) {
-        localStorage.setItem(FS_STORAGE_KEYS.subdirOnly, el.folderSearchSubdirChk.checked ? '1' : '0');
       }
       if (el.folderSearchCatDocChk) {
         localStorage.setItem(FS_STORAGE_KEYS.catDoc, el.folderSearchCatDocChk.checked ? '1' : '0');
@@ -1253,12 +1249,12 @@
       updateFolderSearchClearBtn();
     });
   }
-  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchSubdirChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
-    if (chk) chk.addEventListener('change', () => {
-      saveFolderSearchOptions();
-      if (chk === el.folderSearchSubdirChk) updateFolderSearchSubdirOption();
-    });
+  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
+    if (chk) chk.addEventListener('change', saveFolderSearchOptions);
   });
+  if (el.folderSearchSubdirChk) {
+    el.folderSearchSubdirChk.addEventListener('change', updateFolderSearchSubdirOption);
+  }
   if (el.folderSearchPreviewModeBtn) {
     el.folderSearchPreviewModeBtn.addEventListener('click', () => {
       state.folderSearch.previewRendered = !state.folderSearch.previewRendered;

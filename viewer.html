@@ -8337,7 +8337,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216143002</div>
+    <div class="about-meta">Version 0.9.30.20261216143442</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -16981,7 +16981,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216143002\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216143442\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -37472,7 +37472,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   const FS_STORAGE_KEYS = {
     gitignore: 'mv_fs_gitignore',
     caseSensitive: 'mv_fs_case',
-    subdirOnly: 'mv_fs_subdir',
     catDoc: 'mv_fs_cat_doc',
     catRender: 'mv_fs_cat_render',
     catData: 'mv_fs_cat_data',
@@ -37490,7 +37489,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         el.folderSearchCaseChk.checked = localStorage.getItem(FS_STORAGE_KEYS.caseSensitive) === '1';
       }
       if (el.folderSearchSubdirChk) {
-        el.folderSearchSubdirChk.checked = localStorage.getItem(FS_STORAGE_KEYS.subdirOnly) === '1';
+        el.folderSearchSubdirChk.checked = false;
       }
       const catPairs = [
         [el.folderSearchCatDocChk, FS_STORAGE_KEYS.catDoc],
@@ -37517,9 +37516,6 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       }
       if (el.folderSearchCaseChk) {
         localStorage.setItem(FS_STORAGE_KEYS.caseSensitive, el.folderSearchCaseChk.checked ? '1' : '0');
-      }
-      if (el.folderSearchSubdirChk) {
-        localStorage.setItem(FS_STORAGE_KEYS.subdirOnly, el.folderSearchSubdirChk.checked ? '1' : '0');
       }
       if (el.folderSearchCatDocChk) {
         localStorage.setItem(FS_STORAGE_KEYS.catDoc, el.folderSearchCatDocChk.checked ? '1' : '0');
@@ -38481,12 +38477,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       updateFolderSearchClearBtn();
     });
   }
-  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchSubdirChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
-    if (chk) chk.addEventListener('change', () => {
-      saveFolderSearchOptions();
-      if (chk === el.folderSearchSubdirChk) updateFolderSearchSubdirOption();
-    });
+  [el.folderSearchGitignoreChk, el.folderSearchCaseChk, el.folderSearchCatDocChk, el.folderSearchCatRenderChk, el.folderSearchCatDataChk, el.folderSearchCatLangChk].forEach(chk => {
+    if (chk) chk.addEventListener('change', saveFolderSearchOptions);
   });
+  if (el.folderSearchSubdirChk) {
+    el.folderSearchSubdirChk.addEventListener('change', updateFolderSearchSubdirOption);
+  }
   if (el.folderSearchPreviewModeBtn) {
     el.folderSearchPreviewModeBtn.addEventListener('click', () => {
       state.folderSearch.previewRendered = !state.folderSearch.previewRendered;
