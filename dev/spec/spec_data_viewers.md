@@ -10,31 +10,12 @@
 * **切り替え閾値**: CSV / TSV は `CSV_FULL_LOAD_LIMIT = 5 * 1024 * 1024`（5 MB）超、JSONL・ログ・コード/テキスト・Raw 表示は `LOG_FULL_LOAD_LIMIT = 2 * 1024 * 1024`（2 MB）超で自動切替します。
 * **比例仮想スクロール**: ブラウザのレイアウト高さ上限による末尾空白化を防ぐため `MAX_VIRTUAL_H = 400000`（40 万 px 上限）の比例スケーリングを行い、先頭から末尾付近までスクロールバーで移動できるようにしています。
 * **ナビゲーションバー (`createVirtualNavBanner`)**: 比例スクロールでは数百万行時の 1px あたりの移動幅が大きくなるため、現在表示範囲と推定総行数（`約 ...`）の表示に加え、`⏮ 先頭へ`・行番号指定ジャンプ・`⏭ 末尾へ`（EOF まで改行数を走査して正確な総行数を確定）を提供しています。
-* **非同期全行検索・絞り込み (`state.virtualFindApi`)**: 入力中のリアルタイム走査によるフリーズを防ぐため、`Enter` 確定（またはボタン押下）でファイル全体を 4 MB 単位で非同期チャンク走査します（上限 5,000 件、`✕ 中止` / `✕ 解除`、および `jumpToMatch` によるウィンドウ遷移＆ハイライトに対応）。
+* **非同期全行検索・絞り込み (`state.virtualFindApi`)**: 入力中のフリーズを防ぐため、`Enter` 確定で 4 MB チャンク単位の非同期走査を行います（詳細は [spec_search_and_filter.md](./spec_search_and_filter.md) を参照）。
 
 ```mermaid
 flowchart LR
     File["大容量ファイル (数MB〜数GB)"] -->|"512 KB チャンク単位で必要部分のみ読込"| Win["メモリ内ウィンドウ (保持上限 約 1.5 MB)"]
     Win -->|"行高固定 / 比例スケーリング (MAX_VIRTUAL_H = 400,000px)"| View["表示領域 (DOM 仮想化)"]
-```
-
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant UI as 検索・絞込バー
-    participant S as createVirtualFileSession
-    participant F as File (元ファイル)
-
-    U->>UI: 検索語を入力 (入力中は走査しない)
-    U->>UI: Enter 確定 / 検索ボタン押下
-    loop 4 MB チャンク単位で非同期走査 (上限 5,000件 / 中止可)
-        S->>F: slice(offset, offset + 4MB)
-        F-->>S: チャンクテキスト
-        S-->>UI: 一致件数・進捗を更新
-    end
-    U->>UI: 一致項目をクリック (jumpToMatch)
-    S->>F: 該当位置周辺 512 KB を再読込
-    S-->>UI: ウィンドウ切替 & 該当行ハイライト
 ```
 
 ---

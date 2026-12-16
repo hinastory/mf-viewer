@@ -1,6 +1,6 @@
-# UI シェル・検索・2画面比較仕様 (`spec_ui_navigation.md`)
+# UI シェル・ナビゲーション・2画面比較仕様 (`spec_ui_navigation.md`)
 
-本仕様書は、ヘッダー／サイドバー／サブバーの共通 UI、ドキュメント内検索・フォルダ内全文検索、および 2 画面比較表示の仕様を定義します（Git / `jj` 履歴・差分ビューアは [spec_vcs_history.md](./spec_vcs_history.md) を参照）。
+本仕様書は、ヘッダー／サイドバー／サブバーの共通 UI、ナビゲーション操作、および 2 画面比較表示の仕様を定義します（検索・絞り込みは [spec_search_and_filter.md](./spec_search_and_filter.md)、Git / `jj` 履歴・差分ビューアは [spec_vcs_history.md](./spec_vcs_history.md) を参照）。
 
 ---
 
@@ -32,47 +32,15 @@
 
 ---
 
-## 4. サブバー・「表示モード ▾」メニュー・ドキュメント内検索
+## 4. サブバー・「表示モード ▾」メニュー
 
-* サブバーは左（パス／パンくず・バッジ・ピン・`updateFileMeta()` のファイル情報）・中央（`#findBar`）・右（「表示モード ▾」`#subbarMoreBtn`）の 3 カラム構成です。
+* サブバーは左（パス／パンくず・バッジ・ピン・`updateFileMeta()` のファイル情報）・中央（検索バー `#findBar`：動作仕様は [spec_search_and_filter.md](./spec_search_and_filter.md) を参照）・右（「表示モード ▾」`#subbarMoreBtn`）の 3 カラム構成です。
 * **「表示モード ▾」メニューの位置固定と連続操作**: `📄 ファイル表示` → `🗂️ 一覧表示`（Marp）→ `🖼️ ミニプレビュー`（Marp）→ `🕒 履歴表示`（VCS 時）→ `⚖️ 比較表示` → `📝 Raw表示` → `📽️ プレゼン表示` → 形式固有項目の順で並べます。Raw 切替時も非該当項目を削除せず `disabled` 化して位置を固定し、トグル操作時は `e.stopPropagation()` でメニューを閉じずに即時反映することで、複数の表示オプションを連続で切り替えやすくしています。
-* **ドキュメント内検索 (`runDocumentFind`)**: テキストノード（`<foreignObject>` 含む）に加え、純粋な SVG `<text>` を `highlightSvgTextElements()` で強調し、`mjx-container` や生ソース一致の `.mermaid-wrap` / `<svg>` には `.find-diagram-hit` を付与して DOM 出現順にジャンプします（本文だけでなく図表・数式内の語句も見落とさないため）。
 * **読み込みスピナー・チラつき防止**: 50 KB 以上の非 PDF ファイル切替時は `.viewer-loading` を表示し、リロード時は `<head>` 同期スクリプトで `html.mv-restoring` / `html.mv-restoring-file-view` を付与して復元完了まで初期画面のチラつきを抑止します。
 
 ---
 
-## 5. フォルダ内全文検索 (`#folderSearchModal`, `runFolderSearch`)
-
-* **背景・目的**: フォルダ内の複数資料を横断して「あの言葉がどの資料・どのスライドに書かれていたか」を素早く見つけ、右ペインで確認したうえで即座に本体画面へ移動するための機能です（「ファイル」→「🔍 全文検索」または `Ctrl+Shift+F` / `Cmd+Shift+F`）。
-* **対象・クエリ・大容量スキャン上限**: テキストファイルのみ対象（`FS_BINARY_EXTS`、先頭 4 KB の NUL バイトを除外）。巨大なログ等が 1 つ含まれるだけで検索全体が停止するのを防ぐため、通常ファイルは `FS_CHUNK_SCAN_BYTES = 4 MB`、長文ドキュメント・スライド集の網羅性を優先する `.md` / `.markdown` は `FS_MD_MAX_SCAN_BYTES = 16 MB` まで（UTF-8 改行境界で安全に切断）をスキャンします。`parseFolderSearchQuery` によりファイル単位の **AND / OR（`OR` / `|`）/ フレーズ（`"..."`）/ 除外（`-語句`）** に対応します。
-* **一部のみ検索モーダル (`openPartialFilesModal`)**: スキャン上限を超えたファイルがある場合、見落としを防ぐため `#folderSearchStatus` にクリック可能な `⚠️ 一部のみ N` ボタン（`.fs-status-partial-link`）を表示し、クリックで `.fs-partial-modal-backdrop`（`z-index: 10030`）モーダルに一覧提示します。一覧からクリックすると本体で開き、`state.virtualFindApi` / `runDocumentFind` へ検索語を引き継いでファイル後半までシームレスに検索できます。
-* **フィルタ・走査**: `FS_EXT_CATEGORIES` の 4 分類（ホバーで拡張子一覧表示）、階層別 `.gitignore` 評価（`compileGitignoreRules` / `isIgnoredByGitignore`、デフォルト ON）、大文字/小文字区別を `localStorage` に永続化し、6 並列ワーカープール（1 ファイル上限 200 件・合計 5,000 件・キャンセル対応）で走査します。
-* **右ペイン簡易プレビュー**: コード行番号・一致強調に加え、`.md` / `.markdown` の `✨ プレビュー` / `📝 Raw表示` 切替に対応。図表ハイライト（`highlightDomMatches` / `highlightSvgTextElements` / `.fs-diagram-hit`）、Marp 発表者ノート（`.fs-marp-notes`、ヒット時自動展開）、見出し・Mermaid `dataset.fsRaw` 照合による高精度ジャンプに対応します。`FS_PREVIEW_EXCERPT_THRESHOLD = 2 MB` 超のファイルは該当行前後 `FS_PREVIEW_EXCERPT_RADIUS = 100` 行のみを抜粋プレビュー表示し、`↗ 本体で開く` 時は `_virtualNav.jumpLine()` 連携および `runDocumentFind` / `state.virtualFindApi` への検索語引き継ぎを実行します。
-
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant FS as 全文検索モーダル (runFolderSearch)
-    participant PM as 一部のみモーダル (openPartialFilesModal)
-    participant Main as 本体ビューア (openFile)
-
-    U->>FS: 検索語を入力して実行
-    FS->>FS: 6並列ワーカー走査 (通常 4MB / MD 16MB 上限)
-    alt スキャン上限を超えたファイルが存在
-        FS-->>U: ステータスに「⚠️ 一部のみ N」リンク表示
-        U->>PM: 「⚠️ 一部のみ N」をクリック
-        PM-->>U: 上限超過ファイル一覧を表示
-        U->>PM: 対象ファイルをクリック
-        PM->>Main: openFile() で本体へ展開
-    else プレビューから「↗ 本体で開く」
-        U->>Main: 該当行・検索語を引き継いで遷移
-    end
-    Main->>Main: virtualFindApi / runDocumentFind へ検索語を自動引き継ぎ
-```
-
----
-
-## 6. ドラッグ判定・キーボード操作・フォーカス移動
+## 5. ドラッグ判定・キーボード操作・フォーカス移動
 
 * `hasDragFiles(e)` で `dataTransfer.types` に `'Files'` が含まれる外部ドロップのみを受け付けます。
 * `#fileList` フォーカス中は `←` / `→` でフォルダ開閉・階層移動を行い、Marp スライド送りをスキップします。
@@ -80,7 +48,7 @@ sequenceDiagram
 
 ---
 
-## 7. 2 画面比較表示モード (`wrapCompareWithRaw`, `restoreOrMountCompareRightPane`, `state.splitCompare`)
+## 6. 2 画面比較表示モード (`wrapCompareWithRaw`, `restoreOrMountCompareRightPane`, `state.splitCompare`)
 
 * **背景・目的**: プレビューで違和感を見つけたときに元テキスト（Raw）と見比べて原因を確認したり、関連する 2 つの別ファイル（例: 企画書と数値 CSV、テーマ CSS とスライド等）を並べて参照したりするための機能です。左ペイン・アウトライン・検索は常に「左側＝主役、右側＝並べて見る場所」に固定し、操作の迷子を防いでいます。
 * **2 通りの比較**: Raw 表示を持つ形式で「⚖️ 比較表示」から左プレビュー＋右 Raw を並べられるほか、左ペインの `◫` ボタンや右ペインヘッダーの「📄 別のファイルを選ぶ...」（`#comparePickModal`）から別ファイルを右ペインへ並べて比較できます。
