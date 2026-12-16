@@ -108,7 +108,7 @@
 * **ドキュメント / Marp CSS の `@scope` 隔離**: `meta.css`・`meta.style`・Marp テーマは `@import` や `expression()` 等を除去したうえで `@scope (.md-body)` / `@scope (.marp-slide)` に閉じ込め、`:root` 変数汚染やビューア UI へのスタイル干渉（UI 偽装）を防止します。
 * **非 Markdown 形式の非実行設計**: HTML / XML は不活性パース（`DOMParser` / `<template>`）とエスケープでツリー表示し、JSON / CSV / 設定ファイル / CSS / コードはすべて `escapeHtml` / `textContent` で描画、SVG は `<img src="blob:...">`、PDF は `<iframe src="blob:...">` で隔離しているため、ファイル内のスクリプトは実行されません。
 
-上記はセキュリティ設計の概要の一部です。脅威モデル・利便性とのトレードオフ・各防御層の詳細および残存リスクの境界については、[ガイド 付録A「セキュリティ設計と安全性ポリシー（多層防御アーキテクチャ）」](./samples/01_guide.md#付録a-セキュリティ設計と安全性ポリシー多層防御アーキテクチャ)をご参照ください。
+上記はセキュリティ設計の概要の一部です。一般向けの補足は [ガイド 付録A「セキュリティ設計と安全性ポリシー（概要）」](./samples/01_guide.md#付録a-セキュリティ設計と安全性ポリシー概要)、脅威モデル・各防御層の詳細および残存リスクの境界は [dev/spec/spec_security.md](./dev/spec/spec_security.md) をご参照ください。
 
 ### AI エージェント用 Marp スライド作成スキル（`samples/skills/marp-slide/`）
 

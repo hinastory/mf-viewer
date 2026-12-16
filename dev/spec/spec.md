@@ -9,6 +9,7 @@
 | ファイル | 対象範囲 | 主な対応ソース (`dev/src/` 等) |
 | :--- | :--- | :--- |
 | **[spec.md](./spec.md)**（本書） | 背景・理念・設計ポリシー・アーキテクチャ概要・組み込みライブラリ・全体索引 | `template.html`, `dev/build_viewer.py`, `dev/libs/` |
+| **[spec_security.md](./spec_security.md)** | 脅威モデル・CSP・DOM サニタイズ・CSS `@scope` 隔離・非実行設計・残存リスク | `template.html`, `05-markdown-and-preview.js`, `server/mf-server.py` |
 | **[spec_storage_and_io.md](./spec_storage_and_io.md)** | 入力経路・`localStorage`/`IndexedDB` 設計・非同期競合制御・自動更新ポーリング | `01-core-state.js`, `03-modals-and-dnd.js`, `04-files-find-history.js` |
 | **[spec_ui_navigation.md](./spec_ui_navigation.md)** | ヘッダー/メニュー・ピン留め・ツリー・文書内/全文検索・2画面比較・Git/`jj` 履歴 | `01`, `04`, `07`, `08-vcs-history.js`, `09-folder-search.js`, `dev/libs/git-reader.js` |
 | **[spec_markdown_marp.md](./spec_markdown_marp.md)** | Markdown/Marp 描画・日本語強調救済・簡易プレビュー・プレゼン表示・印刷レイアウト | `02-presentation-and-print.js`, `05-markdown-and-preview.js`, `06-outline-and-marp.js`, `06-print.css` |
@@ -43,11 +44,7 @@ MF Viewer は **「難しい設定やインストール不要で、社内・機�
 * **完全オフライン・単一 HTML 動作**:
   * すべての JavaScript ライブラリおよび CSS は `<script>` / `<style>` として `viewer.html` 内にインライン埋め込みされ、外部 CDN やバックエンドに依存しません（サーバー連携コードも本体には混入させず配信時注入に分離します）。
 * **多層防御による安全性と利便性の境界**:
-  * 第三者や AI が生成したファイル（Untrusted Input）を安全に開けるよう、以下の 4 層で防御します。「閲覧体験の利便性を殺さず、危険な能力だけを構造的に奪う」方針のもと、外部画像 `<img>` のみ表示互換のため許可し、スクリプト実行と能動的外部通信は遮断します。
-  1. **CSP 強制境界**: `dev/src/template.html` の `<meta http-equiv="Content-Security-Policy">` により `default-src 'none'` / `connect-src 'none'` / `font-src data:` を適用し、外部送信・外部スクリプト・外部 CSS・外部フォント読込を禁止（`server/mf-server.py` 配信時のみ `'self'` を許可）。
-  2. **DOM サニタイズ**: Markdown / Marp の出力は `sanitizeRenderedHtml()`（`DOMParser` 解析・`<script>` / `<iframe>` / `<foreignObject>` / `animate` / `on*` / `ping` / `javascript:` URL / `position: fixed` 除去）を通し、Mermaid は `securityLevel: 'strict'` で描画。
-  3. **CSS `@scope` 隔離**: `meta.css` / `meta.style` / Marp テーマは `sanitizeCssText()` + `scopeDocumentCss()` で `@import` 除去と `@scope (.md-body)` / `@scope (.marp-slide)` への閉じ込めを行い、UI 偽装（CSS Injection）を防止。
-  4. **非実行パース**: HTML / XML は `DOMParser` / `<template>` でスクリプトを実行せずに静的ツリー表示し、JSON / CSV / 設定 / コード / CSS はエスケープ描画、SVG は `<img src="blob:...">` で隔離。
+  * 第三者や AI が生成したファイル（Untrusted Input）を安全に開けるよう、**CSP 強制境界・DOM サニタイズ・CSS `@scope` 隔離・全フォーマット非実行設計**の 4 層で防御します。「閲覧体験の利便性を殺さず、危険な能力だけを構造的に奪う」方針のもと、外部画像 `<img>` のみ表示互換のため許可し、スクリプト実行と能動的外部通信は遮断します（詳細は [spec_security.md](./spec_security.md) を参照）。
 * **単一 IIFE 連結・ビルド構成**:
   * `dev/src/js/01-*.js`〜`09-*.js` は ES Modules を使わず、ビルド時に 1 つの即時関数（IIFE）へ連結されます。
 
