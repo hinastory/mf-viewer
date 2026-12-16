@@ -17,7 +17,7 @@
 | **[spec_markdown_marp.md](./spec_markdown_marp.md)** | Markdown/Marp 描画・日本語強調救済・簡易プレビュー・プレゼン表示・印刷レイアウト | `02-presentation-and-print.js`, `05-markdown-and-preview.js`, `06-outline-and-marp.js`, `06-print.css` |
 | **[spec_data_viewers.md](./spec_data_viewers.md)** | 大容量仮想スクロール基盤・CSV/TSV・Data Package・JSON/JSONL | `07-viewers-and-compare.js`（前半〜L1758）, `03-viewers-and-compare.css` |
 | **[spec_code_and_text_viewers.md](./spec_code_and_text_viewers.md)** | 設定ファイル・HTML/XML DOM・スタイルシート・Diff/Patch・ログ・Mermaid単体/画像/コード | `07-viewers-and-compare.js`（L1759〜）, `03-viewers-and-compare.css` |
-| **[spec_server_bridge.md](./spec_server_bridge.md)** | リモートコンテナ／ローカル HTTP ブリッジ連携（配信時注入・セキュリティ） | `server/mf-server.py`, `dev/libs/server-bridge.js` |
+| **[spec_server_bridge.md](./spec_server_bridge.md)** | サーバブリッジ（リモートコンテナ／ローカル HTTP 連携・配信時注入・セキュリティ） | `server/mf-server.py`, `dev/libs/server-bridge.js` |
 
 ---
 

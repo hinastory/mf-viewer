@@ -1,4 +1,4 @@
-# リモートコンテナ／ローカル HTTP ブリッジ連携仕様 (`spec_server_bridge.md`)
+# サーバブリッジ仕様 (`spec_server_bridge.md`)
 
 ---
 
