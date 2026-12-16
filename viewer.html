@@ -1429,6 +1429,12 @@
     text-align: center;
     line-height: 1.4;
   }
+  [data-theme="dark"] .mermaid-wrap {
+    background: #0d1117;
+  }
+  [data-theme="dark"] .marp-slide .mermaid-wrap {
+    background: #ffffff;
+  }
   .mermaid-wrap svg { max-width: 100%; height: auto; }
   .md-body img,
   .marp-inner img,
@@ -2356,6 +2362,10 @@
     padding: 16px;
     border-radius: 8px;
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+  }
+  [data-theme="dark"] .panzoom-target.mermaid-panzoom {
+    background: #0d1117;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
   }
   .panzoom-target.mermaid-panzoom svg {
     display: block;
@@ -7933,6 +7943,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       color: #1d4ed8 !important;
     }
     .mermaid-wrap {
+      background: #ffffff !important;
       border-color: #cbd5e1 !important;
       overflow: visible !important;
     }
@@ -8341,7 +8352,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.30.20261216151846</div>
+    <div class="about-meta">Version 0.9.30.20261216153028</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -14703,20 +14714,34 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
  * 依存: なし（IIFEの先頭ファイル。02〜09のすべてのファイルから参照される）
  */
 (() => {
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: 'default',
-    securityLevel: 'strict',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
-    flowchart: { wrappingWidth: 300, nodeSpacing: 50, rankSpacing: 50, subGraphTitleMargin: { top: 8, bottom: 8 } },
-    state: { wrappingWidth: 320, nodeSpacing: 85, rankSpacing: 65 },
-    themeCSS: [
-      '.node rect, .node circle, .node ellipse, .node polygon, .node path, .cluster rect { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22)); }',
-      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: rgba(232, 232, 232, 0.85) !important; border-radius: 3px; padding: 1px 2px; }',
-      '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 12.5px; line-height: 1.4; }',
-      '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; }'
-    ].join('\n')
-  });
+  function isViewerDarkTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark';
+  }
+
+  function buildMermaidConfig(isDark) {
+    const shadow = isDark ? '0 3px 6px rgba(0, 0, 0, 0.48)' : '0 3px 5px rgba(0, 0, 0, 0.22)';
+    const edgeBg = isDark ? 'rgba(48, 54, 61, 0.9)' : 'rgba(232, 232, 232, 0.85)';
+    return {
+      startOnLoad: false,
+      theme: isDark ? 'dark' : 'default',
+      securityLevel: 'strict',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
+      flowchart: { wrappingWidth: 300, nodeSpacing: 50, rankSpacing: 50, subGraphTitleMargin: { top: 8, bottom: 8 } },
+      state: { wrappingWidth: 320, nodeSpacing: 85, rankSpacing: 65 },
+      themeCSS: [
+        `.node rect, .node circle, .node ellipse, .node polygon, .node path, .cluster rect { filter: drop-shadow(${shadow}); }`,
+        `.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: ${edgeBg} !important; border-radius: 3px; padding: 1px 2px; }`,
+        '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 12.5px; line-height: 1.4; }',
+        '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; }'
+      ].join('\n')
+    };
+  }
+
+  function applyMermaidConfig(isDark) {
+    mermaid.initialize(buildMermaidConfig(!!isDark));
+  }
+
+  applyMermaidConfig(isViewerDarkTheme());
 
   const storage = {
     get(key, fallback = null) {
@@ -15056,6 +15081,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const isDark = theme === 'dark';
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
     el.themeToggleBtn.textContent = isDark ? '☀️ ライトモード' : '🌙 ダークモード';
+    applyMermaidConfig(isDark);
   }
   const savedTheme = storage.get('mv_theme');
   if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
@@ -15066,6 +15092,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     applyTheme(nextTheme);
     storage.set('mv_theme', nextTheme);
     closeTopbarMoreMenu();
+    if (typeof rerenderMermaidForTheme === 'function') rerenderMermaidForTheme();
   });
 
   function savePaneWeights() {
@@ -16605,6 +16632,9 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
       state.csvPrintApi.restoreAfterPrint();
     }
+    if (typeof isViewerDarkTheme === 'function' && isViewerDarkTheme() && typeof rerenderMermaidForTheme === 'function') {
+      rerenderMermaidForTheme(true);
+    }
     requestAnimationFrame(refreshGridScalesForPrint);
   }
 
@@ -16620,6 +16650,8 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
         await new Promise(r => requestAnimationFrame(() => r()));
         await finalizeDiagramsAndMath(deck);
       }
+    } else if (typeof isViewerDarkTheme === 'function' && isViewerDarkTheme() && typeof rerenderMermaidForTheme === 'function') {
+      await rerenderMermaidForTheme(false);
     }
     window.print();
   }
@@ -16986,7 +17018,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.30.20261216151846\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.30.20261216153028\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = 'Copied!';
@@ -20082,31 +20114,72 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     }
   }
 
-  function runMermaidSerialized(nodes) {
+  function runMermaidSerialized(nodes, overrideDocIsDark = null) {
     const list = Array.from(nodes || []);
     if (!list.length) return Promise.resolve();
     const task = async () => {
       const pending = list.filter(n => n.isConnected && !n.querySelector('svg'));
       if (!pending.length) return;
-      try {
-        await mermaid.run({ nodes: pending });
-        padMermaidForeignObjects(pending);
-      } catch (err) {
-        console.warn('Mermaid batch render warning:', err);
+      const marpNodes = [];
+      const docNodes = [];
+      for (const n of pending) {
+        if (n.closest && n.closest('.marp-slide')) marpNodes.push(n);
+        else docNodes.push(n);
       }
-      const remaining = pending.filter(n => n.isConnected && !n.querySelector('svg'));
-      for (const node of remaining) {
-        node.removeAttribute('data-processed');
+      const docIsDark = overrideDocIsDark === null ? isViewerDarkTheme() : !!overrideDocIsDark;
+      const groups = [
+        { items: marpNodes, isDark: false },
+        { items: docNodes, isDark: docIsDark }
+      ];
+      for (const grp of groups) {
+        if (!grp.items.length) continue;
+        applyMermaidConfig(grp.isDark);
         try {
-          await mermaid.run({ nodes: [node] });
-          padMermaidForeignObjects([node]);
+          await mermaid.run({ nodes: grp.items });
+          padMermaidForeignObjects(grp.items);
         } catch (err) {
-          console.warn('Mermaid node render warning:', err);
+          console.warn('Mermaid batch render warning:', err);
+        }
+        const remaining = grp.items.filter(n => n.isConnected && !n.querySelector('svg'));
+        for (const node of remaining) {
+          node.removeAttribute('data-processed');
+          try {
+            await mermaid.run({ nodes: [node] });
+            padMermaidForeignObjects([node]);
+          } catch (err) {
+            console.warn('Mermaid node render warning:', err);
+          }
         }
       }
+      applyMermaidConfig(isViewerDarkTheme());
     };
     mermaidRenderQueue = mermaidRenderQueue.then(task, task);
     return mermaidRenderQueue;
+  }
+
+  async function rerenderMermaidForTheme(overrideDocIsDark = null) {
+    const allNodes = Array.from(document.querySelectorAll('.mermaid'));
+    const targets = [];
+    const preservedStyles = new Map();
+    for (const m of allNodes) {
+      if (m.closest('.marp-slide')) continue;
+      const wrap = m.closest('.mermaid-wrap');
+      const raw = m.dataset.raw || (wrap && wrap.dataset.raw);
+      if (!raw) continue;
+      const prevSvg = m.querySelector('svg');
+      if (prevSvg && prevSvg.style.maxWidth) {
+        preservedStyles.set(m, prevSvg.style.maxWidth);
+      }
+      m.removeAttribute('data-processed');
+      m.textContent = raw;
+      targets.push(m);
+    }
+    if (!targets.length) return;
+    await runMermaidSerialized(targets, overrideDocIsDark);
+    for (const [m, maxW] of preservedStyles.entries()) {
+      const svg = m.querySelector('svg');
+      if (svg) svg.style.maxWidth = maxW;
+    }
   }
 
   async function finalizeDiagramsAndMath(container) {
@@ -20130,9 +20203,12 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     const mermaidNodes = container.querySelectorAll('.mermaid');
     if (mermaidNodes.length) {
       mermaidNodes.forEach(m => {
+        if (!m.dataset.raw && !m.querySelector('svg')) {
+          m.dataset.raw = m.textContent || '';
+        }
         const wrap = m.closest('.mermaid-wrap');
-        if (wrap && !wrap.dataset.raw && !m.querySelector('svg')) {
-          wrap.dataset.raw = m.textContent || '';
+        if (wrap && !wrap.dataset.raw && m.dataset.raw) {
+          wrap.dataset.raw = m.dataset.raw;
         }
       });
       await runMermaidSerialized(mermaidNodes);

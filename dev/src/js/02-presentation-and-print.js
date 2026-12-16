@@ -700,6 +700,9 @@
     if (state.csvPrintApi && typeof state.csvPrintApi.restoreAfterPrint === 'function') {
       state.csvPrintApi.restoreAfterPrint();
     }
+    if (typeof isViewerDarkTheme === 'function' && isViewerDarkTheme() && typeof rerenderMermaidForTheme === 'function') {
+      rerenderMermaidForTheme(true);
+    }
     requestAnimationFrame(refreshGridScalesForPrint);
   }
 
@@ -715,6 +718,8 @@
         await new Promise(r => requestAnimationFrame(() => r()));
         await finalizeDiagramsAndMath(deck);
       }
+    } else if (typeof isViewerDarkTheme === 'function' && isViewerDarkTheme() && typeof rerenderMermaidForTheme === 'function') {
+      await rerenderMermaidForTheme(false);
     }
     window.print();
   }

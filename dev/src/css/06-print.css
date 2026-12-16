@@ -186,6 +186,7 @@
       color: #1d4ed8 !important;
     }
     .mermaid-wrap {
+      background: #ffffff !important;
       border-color: #cbd5e1 !important;
       overflow: visible !important;
     }

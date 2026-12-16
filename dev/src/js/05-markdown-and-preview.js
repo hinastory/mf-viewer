@@ -584,31 +584,72 @@
     }
   }
 
-  function runMermaidSerialized(nodes) {
+  function runMermaidSerialized(nodes, overrideDocIsDark = null) {
     const list = Array.from(nodes || []);
     if (!list.length) return Promise.resolve();
     const task = async () => {
       const pending = list.filter(n => n.isConnected && !n.querySelector('svg'));
       if (!pending.length) return;
-      try {
-        await mermaid.run({ nodes: pending });
-        padMermaidForeignObjects(pending);
-      } catch (err) {
-        console.warn('Mermaid batch render warning:', err);
+      const marpNodes = [];
+      const docNodes = [];
+      for (const n of pending) {
+        if (n.closest && n.closest('.marp-slide')) marpNodes.push(n);
+        else docNodes.push(n);
       }
-      const remaining = pending.filter(n => n.isConnected && !n.querySelector('svg'));
-      for (const node of remaining) {
-        node.removeAttribute('data-processed');
+      const docIsDark = overrideDocIsDark === null ? isViewerDarkTheme() : !!overrideDocIsDark;
+      const groups = [
+        { items: marpNodes, isDark: false },
+        { items: docNodes, isDark: docIsDark }
+      ];
+      for (const grp of groups) {
+        if (!grp.items.length) continue;
+        applyMermaidConfig(grp.isDark);
         try {
-          await mermaid.run({ nodes: [node] });
-          padMermaidForeignObjects([node]);
+          await mermaid.run({ nodes: grp.items });
+          padMermaidForeignObjects(grp.items);
         } catch (err) {
-          console.warn('Mermaid node render warning:', err);
+          console.warn('Mermaid batch render warning:', err);
+        }
+        const remaining = grp.items.filter(n => n.isConnected && !n.querySelector('svg'));
+        for (const node of remaining) {
+          node.removeAttribute('data-processed');
+          try {
+            await mermaid.run({ nodes: [node] });
+            padMermaidForeignObjects([node]);
+          } catch (err) {
+            console.warn('Mermaid node render warning:', err);
+          }
         }
       }
+      applyMermaidConfig(isViewerDarkTheme());
     };
     mermaidRenderQueue = mermaidRenderQueue.then(task, task);
     return mermaidRenderQueue;
+  }
+
+  async function rerenderMermaidForTheme(overrideDocIsDark = null) {
+    const allNodes = Array.from(document.querySelectorAll('.mermaid'));
+    const targets = [];
+    const preservedStyles = new Map();
+    for (const m of allNodes) {
+      if (m.closest('.marp-slide')) continue;
+      const wrap = m.closest('.mermaid-wrap');
+      const raw = m.dataset.raw || (wrap && wrap.dataset.raw);
+      if (!raw) continue;
+      const prevSvg = m.querySelector('svg');
+      if (prevSvg && prevSvg.style.maxWidth) {
+        preservedStyles.set(m, prevSvg.style.maxWidth);
+      }
+      m.removeAttribute('data-processed');
+      m.textContent = raw;
+      targets.push(m);
+    }
+    if (!targets.length) return;
+    await runMermaidSerialized(targets, overrideDocIsDark);
+    for (const [m, maxW] of preservedStyles.entries()) {
+      const svg = m.querySelector('svg');
+      if (svg) svg.style.maxWidth = maxW;
+    }
   }
 
   async function finalizeDiagramsAndMath(container) {
@@ -632,9 +673,12 @@
     const mermaidNodes = container.querySelectorAll('.mermaid');
     if (mermaidNodes.length) {
       mermaidNodes.forEach(m => {
+        if (!m.dataset.raw && !m.querySelector('svg')) {
+          m.dataset.raw = m.textContent || '';
+        }
         const wrap = m.closest('.mermaid-wrap');
-        if (wrap && !wrap.dataset.raw && !m.querySelector('svg')) {
-          wrap.dataset.raw = m.textContent || '';
+        if (wrap && !wrap.dataset.raw && m.dataset.raw) {
+          wrap.dataset.raw = m.dataset.raw;
         }
       });
       await runMermaidSerialized(mermaidNodes);

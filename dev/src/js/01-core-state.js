@@ -3,20 +3,34 @@
  * 依存: なし（IIFEの先頭ファイル。02〜09のすべてのファイルから参照される）
  */
 (() => {
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: 'default',
-    securityLevel: 'strict',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
-    flowchart: { wrappingWidth: 300, nodeSpacing: 50, rankSpacing: 50, subGraphTitleMargin: { top: 8, bottom: 8 } },
-    state: { wrappingWidth: 320, nodeSpacing: 85, rankSpacing: 65 },
-    themeCSS: [
-      '.node rect, .node circle, .node ellipse, .node polygon, .node path, .cluster rect { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22)); }',
-      '.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: rgba(232, 232, 232, 0.85) !important; border-radius: 3px; padding: 1px 2px; }',
-      '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 12.5px; line-height: 1.4; }',
-      '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; }'
-    ].join('\n')
-  });
+  function isViewerDarkTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark';
+  }
+
+  function buildMermaidConfig(isDark) {
+    const shadow = isDark ? '0 3px 6px rgba(0, 0, 0, 0.48)' : '0 3px 5px rgba(0, 0, 0, 0.22)';
+    const edgeBg = isDark ? 'rgba(48, 54, 61, 0.9)' : 'rgba(232, 232, 232, 0.85)';
+    return {
+      startOnLoad: false,
+      theme: isDark ? 'dark' : 'default',
+      securityLevel: 'strict',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif',
+      flowchart: { wrappingWidth: 300, nodeSpacing: 50, rankSpacing: 50, subGraphTitleMargin: { top: 8, bottom: 8 } },
+      state: { wrappingWidth: 320, nodeSpacing: 85, rankSpacing: 65 },
+      themeCSS: [
+        `.node rect, .node circle, .node ellipse, .node polygon, .node path, .cluster rect { filter: drop-shadow(${shadow}); }`,
+        `.edgeLabel .labelBkg:has(> span.edgeLabel:not(:empty)) { display: inline-block; background-color: ${edgeBg} !important; border-radius: 3px; padding: 1px 2px; }`,
+        '.edgeLabel span.edgeLabel { background-color: transparent !important; font-size: 12.5px; line-height: 1.4; }',
+        '.edgeLabel p { background-color: transparent !important; line-height: 1.4; margin: 0; }'
+      ].join('\n')
+    };
+  }
+
+  function applyMermaidConfig(isDark) {
+    mermaid.initialize(buildMermaidConfig(!!isDark));
+  }
+
+  applyMermaidConfig(isViewerDarkTheme());
 
   const storage = {
     get(key, fallback = null) {
@@ -356,6 +370,7 @@
     const isDark = theme === 'dark';
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
     el.themeToggleBtn.textContent = isDark ? '☀️ ライトモード' : '🌙 ダークモード';
+    applyMermaidConfig(isDark);
   }
   const savedTheme = storage.get('mv_theme');
   if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
@@ -366,6 +381,7 @@
     applyTheme(nextTheme);
     storage.set('mv_theme', nextTheme);
     closeTopbarMoreMenu();
+    if (typeof rerenderMermaidForTheme === 'function') rerenderMermaidForTheme();
   });
 
   function savePaneWeights() {

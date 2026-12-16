@@ -184,6 +184,12 @@
     text-align: center;
     line-height: 1.4;
   }
+  [data-theme="dark"] .mermaid-wrap {
+    background: #0d1117;
+  }
+  [data-theme="dark"] .marp-slide .mermaid-wrap {
+    background: #ffffff;
+  }
   .mermaid-wrap svg { max-width: 100%; height: auto; }
   .md-body img,
   .marp-inner img,
