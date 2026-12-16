@@ -14,6 +14,19 @@
   * コードブロック／インラインコードを退避した直後に `rescueCjkBold()` を実行して該当箇所のみ `<strong>` へ事前変換し、その後 `$...$` / `$$...$$` を `@@MATH_n@@` へ退避して HTML 変換・`MathJax.typesetPromise()` を実行します。
 * **スクロール・先頭復帰 UI**: 通常 Markdown では `Space` / `↓` / `Backspace` / `↑`（`Shift+Space`）で `#contentArea` を `clientHeight * 0.85` 単位でスクロールし、`scrollTop > 240` で右下に `#scrollTopBtn` を表示します。
 
+```mermaid
+flowchart TB
+    Raw["生 Markdown テキスト"] --> FM["parseFrontmatter (marp: true 判定)"]
+    FM --> Fenced["preprocessFencedDivs (::: ブロック変換)"]
+    Fenced --> P1["1. コードブロック / インラインコードを退避"]
+    P1 --> CJK["2. rescueCjkBold (日本語 **強調** を &lt;strong&gt; へ救済)"]
+    CJK --> P2["3. $...$ / $$...$$ を @@MATH_n@@ へ退避"]
+    P2 --> Marked["marked.parse() で HTML 変換"]
+    Marked --> San["sanitizeRenderedHtml (DOMParser で危険要素・URL除去)"]
+    San --> Enh["enhanceRenderedMarkdownHtml (Alerts / Pandoc風属性付与)"]
+    Enh --> Fin["MathJax.typesetPromise() &amp; runMermaidSerialized()"]
+```
+
 ### ナビゲーション・アウトライン・リンク表示
 * **アウトラインパネル (`outlineDock`)**: メイン領域左側に配置（初期幅 `280px`、`mv_outline_width` 保存値優先、`outlineResizer` でリサイズ可）。Markdown では `h1`〜`h4` を折りたたみ階層ツリーとして表示し、スクロール連動ハイライト（最下部 4px 以内で末尾見出しをアクティブ化）を行います。
 * **リンク一覧 (`appendLinkSections`)**: 内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別に表示し、開閉状態を `mv_sec_*` に保存します。
@@ -34,6 +47,32 @@
   * 通常 Markdown・Mermaid・画像/SVG・PDF・CSV/TSV（先頭 50 行）・JSON/コード（先頭 300 行 / 60 KB）に対応し、モーダル内の相対リンク連続遷移も可能です。
 * **「📄 ファイルを表示」遷移と履歴復元 (`popstate`)**: `#presPreviewOpenBtn` 押下時はプレゼン状態を `saveScrollStateToHistory()` で保存してから `exitPresentationMode()` を呼び、`openFile(path, { anchor, skipPreSaveScroll: wasPres })` で遷移します。`history.state` に `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` / `presentationMode` / `fileViewMode` を保持し、`popstate` で元の表示状態へ復元します（ブラウザ仕様により OS フルスクリーンはウィンドウ内プレゼンで復元）。
 * **外部リンク (`openExternalHref`)**: `state.presentationMode` 中の `http:` / `https:` は中央配置の独立ウィンドウ（`popup=yes`）で開き（macOS OS フルスクリーン時は別 Space へ切り替わる OS 仕様）、通常時は新タブで開きます。
+
+```mermaid
+stateDiagram-v2
+    [*] --> Normal: 初期表示
+    Normal: 通常表示
+    Grid: 一覧表示 (Marp)
+    FileView: ファイル表示 (UI最小化)
+    Pres: プレゼン表示 (Fullscreen)
+
+    Normal --> Grid: 一覧表示 ON
+    Grid --> Normal: スライド選択 / 解除
+    Normal --> FileView: ファイル表示
+    FileView --> Normal: 解除
+    Normal --> Pres: プレゼン表示開始
+    Grid --> Pres: 一覧自動解除して開始
+    FileView --> Pres: 開始
+    Pres --> FileView: Esc / プレゼン終了
+
+    state Pres {
+        [*] --> Presenting: 発表中
+        Presenting --> PreviewModal: 相対リンク (#presPreviewModal)
+        PreviewModal --> Presenting: モーダルを閉じる
+    }
+    PreviewModal --> Normal: 📄 ファイルを表示 (history保存 → openFile)
+    Normal --> Pres: ブラウザ戻る (popstate復元)
+```
 
 ---
 

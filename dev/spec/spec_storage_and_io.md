@@ -69,3 +69,21 @@
 * **背景・目的**: AI アシスタントや別エディタがファイルを更新・保存した直後に、手動リロードなしでブラウザ表示へ即座に反映し、「AI に修正させる → すぐ確認する」反復サイクルを止めないための機能です。
 * `File System Access API` 経由の `state.dirHandle` および単体 `state.fileHandles` に対し、`document.hidden === false` の間 2.5 秒間隔および `visibilitychange` 復帰時（別アプリからタブに戻った瞬間）に `lastModified` / `size` 差分を検査します。
 * 追加・削除時は折りたたみ・スクロール位置を保ってツリーを再構築し、開いているファイルや参照画像の更新時は `openFile(path, { preserveViewState: true })` で表示位置を維持したまま再描画します。
+
+```mermaid
+sequenceDiagram
+    participant T as タイマー (2.5秒) / visibilitychange
+    participant AR as checkAutoReload
+    participant FS as FileSystemFileHandle
+    participant OF as openFile (state.openSeq)
+
+    T->>AR: ポーリング起動 (document.hidden === false)
+    AR->>FS: getFile() で lastModified / size を確認
+    alt 更新を検知
+        AR->>OF: openFile(path, { preserveViewState: true })
+        OF->>OF: seq = ++state.openSeq
+        Note over OF: 非同期読込・パース中に別ファイルへ切替された場合
+        OF->>OF: seq !== state.openSeq なら古い描画結果を破棄
+        OF-->>AR: 表示位置を維持したまま再描画完了
+    end
+```

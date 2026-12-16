@@ -13,6 +13,23 @@
 3. **UI 偽装・クリックジャッキング（CSS Injection / UI Redressing）**: `style:` フロントマターやカスタムテーマ CSS による `:root` 変数汚染、`body` 改変、`position: fixed` によるビューア UI 全体へのオーバーレイ。
 4. **パーサ差異・混在コンテンツ悪用**: 異なる表現形式（HTML / XML / SVG / PDF / CSS / CSV）を閲覧した際の意図しないスクリプト実行や DOM 汚染。
 
+* **多層防御の全体像**: 信頼できない入力（Untrusted Input）に対して、ネットワーク・DOM・CSS・フォーマット別レンダラの 4 層で危険な能力を遮断します。
+
+```mermaid
+flowchart TB
+    Input["信頼できない入力 (MD / Marp / SVG / HTML / CSV / PDF)"] --> L2
+
+    subgraph Browser["ブラウザ実行環境 (単体 viewer.html)"]
+        direction TB
+        L1["第1層: CSP (default-src 'none' / connect-src 'none')"]
+        L2["第2層: DOM サニタイズ (DOMParser走査・危険タグ/on*/javascript:除去・Mermaid strict)"]
+        L3["第3層: CSS 隔離 (sanitizeCssText + @scope (.md-body / .marp-slide))"]
+        L4["第4層: 非実行レンダリング (textContent/escapeHtml・img blob:・PDF iframe blob:・機密マスク)"]
+        L2 --> L3 --> L4
+        L1 -. "ネットワーク・外部スクリプト・外部通信を強制遮断" .- L4
+    end
+```
+
 ### 設計原則
 MF Viewer のセキュリティ方針は、**「閲覧体験の本質的な利便性を殺さず、危険な能力だけを構造的に奪う」** ことにあります。
 * ドキュメント内の外部 URL 画像（`https://`）まで遮断すると実務上の閲覧性が大きく損なわれるため、スクリプト実行能力を持たない `<img>` 経路のみ表示を許可し、スクリプトや外部 CSS・外部フォント・能動的通信はブラウザ機能で強制遮断する現実的な境界を引いています。

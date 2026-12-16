@@ -49,6 +49,27 @@
 * **フィルタ・走査**: `FS_EXT_CATEGORIES` の 4 分類（ホバーで拡張子一覧表示）、階層別 `.gitignore` 評価（`compileGitignoreRules` / `isIgnoredByGitignore`、デフォルト ON）、大文字/小文字区別を `localStorage` に永続化し、6 並列ワーカープール（1 ファイル上限 200 件・合計 5,000 件・キャンセル対応）で走査します。
 * **右ペイン簡易プレビュー**: コード行番号・一致強調に加え、`.md` / `.markdown` の `✨ プレビュー` / `📝 Raw表示` 切替に対応。図表ハイライト（`highlightDomMatches` / `highlightSvgTextElements` / `.fs-diagram-hit`）、Marp 発表者ノート（`.fs-marp-notes`、ヒット時自動展開）、見出し・Mermaid `dataset.fsRaw` 照合による高精度ジャンプに対応します。`FS_PREVIEW_EXCERPT_THRESHOLD = 2 MB` 超のファイルは該当行前後 `FS_PREVIEW_EXCERPT_RADIUS = 100` 行のみを抜粋プレビュー表示し、`↗ 本体で開く` 時は `_virtualNav.jumpLine()` 連携および `runDocumentFind` / `state.virtualFindApi` への検索語引き継ぎを実行します。
 
+```mermaid
+sequenceDiagram
+    participant U as ユーザー
+    participant FS as 全文検索モーダル (runFolderSearch)
+    participant PM as 一部のみモーダル (openPartialFilesModal)
+    participant Main as 本体ビューア (openFile)
+
+    U->>FS: 検索語を入力して実行
+    FS->>FS: 6並列ワーカー走査 (通常 4MB / MD 16MB 上限)
+    alt スキャン上限を超えたファイルが存在
+        FS-->>U: ステータスに「⚠️ 一部のみ N」リンク表示
+        U->>PM: 「⚠️ 一部のみ N」をクリック
+        PM-->>U: 上限超過ファイル一覧を表示
+        U->>PM: 対象ファイルをクリック
+        PM->>Main: openFile() で本体へ展開
+    else プレビューから「↗ 本体で開く」
+        U->>Main: 該当行・検索語を引き継いで遷移
+    end
+    Main->>Main: virtualFindApi / runDocumentFind へ検索語を自動引き継ぎ
+```
+
 ---
 
 ## 6. ドラッグ判定・キーボード操作・フォーカス移動
@@ -65,6 +86,16 @@
 * **2 通りの比較**: Raw 表示を持つ形式で「⚖️ 比較表示」から左プレビュー＋右 Raw を並べられるほか、左ペインの `◫` ボタンや右ペインヘッダーの「📄 別のファイルを選ぶ...」（`#comparePickModal`）から別ファイルを右ペインへ並べて比較できます。
 * **右ペイン操作**: `📝 Raw` / `✨ プレビュー` 切替、`📄 別のファイルを選ぶ...`、`⇄ 入替`、`✕` を提供し、Markdown / Marp / Mermaid / CSV・TSV（最大 500 行プレビュー）/ JSON・JSONL / INI・TOML・YAML / 画像 / PDF / コード・テキストに対応します。
 * **ペイン幅比率・スクロール維持・URL 復元**: `.sidebar` と `.vcs-dock` を固定幅とし、アウトライン・左メイン・比較右の 3 領域を `applyProportionalPaneWidths()` で比例配分します。切替時は `captureContentScrollState()` / `restoreContentScrollState()` でスクロール位置を保持し、URL ハッシュ `#file=...&compare=...` と `mv_last_compare` / `mv_compare_ratio` / `mv_pane_weights` でリロード復元します。Raw 比較時は Marp 該当スライド行へのジャンプや左右スクロール比率連動、左ペイン狭幅時は最小幅 `480px` での比例縮小＋横スクロールを行います。
+
+```mermaid
+flowchart LR
+    SB["固定幅: 左ペイン (.sidebar)"] --- Flex
+    subgraph Flex["比例配分領域 (applyProportionalPaneWidths)"]
+        direction LR
+        OL["アウトライン (outline)"] --- ML["左メイン (mainLeft / 最小 480px保証)"] --- CR["比較右ペイン (compareRight)"]
+    end
+    Flex --- VCS["固定幅: 右ドック (#vcsDock)"]
+```
 
 ---
 

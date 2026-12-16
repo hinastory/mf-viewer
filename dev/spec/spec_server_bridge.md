@@ -9,6 +9,24 @@
 * **`server/mf-server.py`**（Python 3.7+ 標準ライブラリ `ThreadingHTTPServer` のみ、`--name` 必須）: `viewer.html` 配信時のみ `</body>` 直前に `<script src="/mf-server-bridge.js?token=..."></script>` を注入します。`/api/health` で `hasGuide` を返し、ワークスペース内にない場合も親ディレクトリ配下の `samples/01_guide.md` が辿れる場合は `/api/guide` から配信します。
 * **`dev/libs/server-bridge.js`**: `--name` をヘッダーおよびタブタイトルへ反映し（「どのコンテナを開いているか」を即座に判別可能にするため）、「📁 フォルダを開く」「📄 ファイルを開く」を `/api/browse` ピッカーへ差し替え、`/api/tree`・`/api/file`（`?head=` 遅延読み込み対応）・`/api/vcs/*` をラップした仮想 `DirHandle` を生成します。
 
+```mermaid
+sequenceDiagram
+    participant B as ブラウザ (viewer.html)
+    participant S as server/mf-server.py (127.0.0.1)
+    participant J as server-bridge.js
+
+    B->>S: GET /?token=...
+    S->>S: トークン / Host検証 & CSP書換 (connect-src 'self')
+    S-->>B: viewer.html + <script src="/mf-server-bridge.js?token=..."> 注入
+    B->>S: GET /mf-server-bridge.js?token=...
+    S-->>B: ブリッジスクリプト返却
+    J->>B: mf:set-base-title (--name をヘッダー・タブへ反映)
+    J->>S: GET /api/tree (X-MF-Token)
+    S-->>J: フォルダ構造 JSON
+    J->>B: mf:mount-dir-handle (仮想 DirHandle をマウント)
+    Note over B,S: 単体 (file://) 時は server-bridge.js が存在せず外部通信ゼロで動作
+```
+
 ---
 
 ## 2. セキュリティ設計
