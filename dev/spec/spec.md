@@ -11,7 +11,7 @@
 | **[spec.md](./spec.md)**（本書） | 背景・理念・設計ポリシー・アーキテクチャ概要・組み込みライブラリ・全体索引 | `template.html`, `dev/build_viewer.py`, `dev/libs/` |
 | **[spec_security.md](./spec_security.md)** | 脅威モデル・CSP・DOM サニタイズ・CSS `@scope` 隔離・非実行設計・残存リスク | `template.html`, `05-markdown-and-preview.js`, `server/mf-server.py` |
 | **[spec_storage_and_io.md](./spec_storage_and_io.md)** | 入力経路・`localStorage`/`IndexedDB` 設計・非同期競合制御・自動更新ポーリング | `01-core-state.js`, `03-modals-and-dnd.js`, `04-files-find-history.js` |
-| **[spec_ui_navigation.md](./spec_ui_navigation.md)** | ヘッダー/メニュー・ピン留め・ツリー・表示モード切替・2画面比較 | `01`, `04`, `07` |
+| **[spec_ui_navigation.md](./spec_ui_navigation.md)** | ウェルカム/セッション復元・ヘッダー/各種モーダル・ピン留め・ツリー・URLハッシュ履歴・ペイン比例配分・2画面比較 | `01`, `03`, `04`, `07` |
 | **[spec_search_and_filter.md](./spec_search_and_filter.md)** | ドキュメント内検索（図表/SVG/数式/仮想ファイル）・フォルダ内全文検索・各ビューア絞り込み | `04-files-find-history.js`, `07-viewers-and-compare.js`, `09-folder-search.js` |
 | **[spec_vcs_history.md](./spec_vcs_history.md)** | Git / `jj` 履歴パネル・過去時点閲覧・差分比較・`git-reader.js` 設計＆仕様境界 | `08-vcs-history.js`, `dev/libs/git-reader.js` |
 | **[spec_markdown_marp.md](./spec_markdown_marp.md)** | Markdown/Marp 描画・日本語強調救済・簡易プレビュー・プレゼン表示・印刷レイアウト | `02-presentation-and-print.js`, `05-markdown-and-preview.js`, `06-outline-and-marp.js`, `06-print.css` |
