@@ -8078,35 +8078,33 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
       position: static !important;
       left: auto !important;
       top: auto !important;
-      width: 100% !important;
+      width: 960px !important;
       margin: 0 !important;
       padding: 0 !important;
       opacity: 1 !important;
       z-index: auto !important;
+      font-size: 0 !important;
+      line-height: 0 !important;
     }
     .print-marp-slide-item {
       box-sizing: border-box !important;
-      width: 100%;
-      height: calc(100vh - 1px);
+      width: 960px;
+      height: 539px;
       padding: 0;
       margin: 0;
       overflow: hidden;
-      break-inside: avoid;
-      page-break-inside: avoid;
+      font-size: 16px;
+      line-height: normal;
     }
-    .print-marp-slide-item:not(:last-child) {
-      break-after: page;
-      page-break-after: always;
-    }
-    .print-marp-slide-item:last-child {
-      break-after: auto;
-      page-break-after: auto;
+    .print-marp-slide-item + .print-marp-slide-item {
+      break-before: page;
+      page-break-before: always;
     }
     .print-marp-slide-item .marp-slide {
       width: 960px !important;
-      height: 100% !important;
+      height: 539px !important;
       max-width: none !important;
-      max-height: 540px !important;
+      max-height: 539px !important;
       aspect-ratio: auto !important;
       box-sizing: border-box !important;
       margin: 0 !important;
@@ -8474,7 +8472,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.32.20261217091856</div>
+    <div class="about-meta">Version 0.9.32.20261217092200</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -17521,7 +17519,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.32.20261217091856\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.32.20261217092200\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = '✅ コピー済み';
