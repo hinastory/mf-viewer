@@ -12736,7 +12736,7 @@
       const rawBtn = document.createElement('button');
       rawBtn.type = 'button';
       rawBtn.className = state.compareRightShowRaw ? 'active' : '';
-      rawBtn.textContent = state.compareRightShowRaw ? '✨ プレビュー' : '📝 Raw';
+      rawBtn.textContent = state.compareRightShowRaw ? '✨ プレビュー' : '📝 Raw表示';
       rawBtn.title = state.compareRightShowRaw ? 'プレビュー表示に切り替え' : '元のテキスト(Raw)を表示';
       rawBtn.onclick = () => {
         state.compareRightShowRaw = !state.compareRightShowRaw;

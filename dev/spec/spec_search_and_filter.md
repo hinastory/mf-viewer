@@ -19,7 +19,8 @@
 
 ### 目的と基本操作
 * テキスト本文だけでなく、**SVG 図表内のテキスト・Mermaid ダイアグラム・LaTeX 数式・折りたたみ済みツリー** に含まれる語句も見落とさずに検索・ジャンプできるようにしています。
-* `Ctrl+F` / `Cmd+F` で `#findBar` にフォーカスし、単一行（80 文字以下）の選択テキストがあれば自動で検索欄へ取り込んで即座に検索します。`Aa` ボタンで大文字／小文字の区別を切り替え、`Enter` / `Shift+Enter` で前後移動、`Esc` で検索中止・クリア・フォーカス解除を行います。
+* `Ctrl+F` / `Cmd+F` でドキュメント内検索バー（`#findBar`）の検索入力欄（`#findInput`）にフォーカスし、単一行（80 文字以下）の選択テキストがあれば自動で取り込んで即座に検索します。
+* **検索バー構成要素**: 検索入力欄（`#findInput`）、一致件数表示（`#findCount`：`現在 / 合計`）、大文字/小文字区別トグル（`Aa` / `#findCaseBtn`）、前の一致へ（`▲` / `#findPrevBtn` / `Shift+Enter`）、次の一致へ（`▼` / `#findNextBtn` / `Enter`）、検索クリア（`✕` / `#findClearBtn` / `Esc`）。
 
 ### 形式別の 3 系統エンジン振り分け
 
@@ -67,7 +68,8 @@ sequenceDiagram
 
 ## 3. フォルダ内全文検索 (`#folderSearchModal`, `runFolderSearch`)
 
-* **背景・目的**: フォルダ内の複数資料を横断して「あの言葉がどの資料・どのスライドに書かれていたか」を素早く見つけ、右ペインで確認したうえで即座に本体画面へ移動するための機能です（「ファイル」→「🔍 全文検索」または `Ctrl+Shift+F` / `Cmd+Shift+F`）。
+* **背景・目的**: フォルダ内の複数資料を横断して「あの言葉がどの資料・どのスライドに書かれていたか」を素早く見つけ、右ペインで確認したうえで即座に本体画面へ移動するための機能です（「ファイル」→「🔍 フォルダ内全文検索」`#folderSearchBtn` または `Ctrl+Shift+F` / `Cmd+Shift+F`）。
+* **モーダル構成 UI 呼称**: ヘッダータイトル（`#folderSearchModalTitle`）、検索キーワード入力欄（`#folderSearchInput`）＋消去ボタン（`#folderSearchClearBtn`）、実行／中止ボタン（`🔍 検索` `#folderSearchRunBtn` / `⏹ 中止` `#folderSearchStopBtn`）、フィルタ行（`ドキュメント / 設定`・`レンダリング用`・`データ`・`言語` 各ツールチップ付き、`.gitignore に従う`、`Aa 大文字/小文字を区別`、`選択フォルダ配下` `#folderSearchSubdirChk`）、ステータス欄（`#folderSearchStatus`・超過時の `⚠️ 一部のみ N` リンク → 一部のみ検索モーダル `.fs-partial-modal-backdrop`）、右プレビューペインヘッダー（`✨ プレビュー`/`📝 Raw表示` `#folderSearchPreviewModeBtn`、`↗ 本体で開く` `#folderSearchOpenMainBtn`）。
 * **対象・クエリ・大容量スキャン上限**:
   * テキストファイルのみ対象（`FS_BINARY_EXTS`、先頭 4 KB の NUL バイトを除外）。巨大なログ等が 1 つ含まれるだけで検索全体が停止するのを防ぐため、通常ファイルは `FS_CHUNK_SCAN_BYTES = 4 MB`、長文ドキュメント・スライド集の網羅性を優先する `.md` / `.markdown` は `FS_MD_MAX_SCAN_BYTES = 16 MB` まで（UTF-8 改行境界で安全に切断）をスキャンします。
   * `parseFolderSearchQuery()` によりファイル単位の **AND / OR（`OR` / `|`）/ フレーズ（`"..."`）/ 除外（`-語句`）** に対応します。
@@ -115,4 +117,4 @@ sequenceDiagram
 | **HTML / XML DOM** | **テキスト / CSS セレクタ / XPath** の 3 モード検索に対応し、一致ノードをツリー上で強調・展開。 |
 | **スタイルシート** | ルール・変数・カラーパレットをキーワードで絞り込むクイックフィルタを提供。 |
 | **ログ (`.log`)** | レベル別件数ピル（`ERROR` / `WARN` / `INFO` / `DEBUG`）によるトグル絞り込み ＋ キーワードフィルタ（2 MB 超は `Enter` 確定の全行チャンク走査・上限 5,000 件）。 |
-| **サイドバーツリー** | `#fileFilterInput` により、開いているフォルダ内の相対パス部分一致でリアルタイムにファイルを絞り込み。 |
+| **サイドバーツリー** | ファイル名絞り込み入力欄（`#fileFilterInput`）により、開いているフォルダ内の相対パス部分一致でリアルタイムにファイルを絞り込み。 |

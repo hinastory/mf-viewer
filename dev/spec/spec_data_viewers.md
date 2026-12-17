@@ -23,9 +23,9 @@ flowchart LR
 ## 2. CSV / TSV 仮想スクロール (`drawCsvTable`)
 
 * **DOM 仮想化**: 行高 `ROW_H = 31px` 固定で表示領域＋上下 `OVERSCAN = 15` 行のみを `#csvTbody` に描画し、上下余白は `.csv-vspacer` で確保します。`requestAnimationFrame` と `ResizeObserver` で初期高さを再計測します。5 MB 超時は `createVirtualFileSession()` によるチャンク読み込みへ切り替わります。
-* **列フィルタ・全行絞り込み・IME 対応**: `state.csvSearchCols`（`null`=全列、または `Set` で複数列指定）に基づき絞り込み、`refreshBodyOnly()` で高速更新します（`compositionstart` / `compositionend` / `e.isComposing` 対応）。大容量時は `Enter` / `🔍 絞込` 確定でファイル全体を非同期チャンク走査して一致行を抽出します（上限 5,000 件、`✕ 中止` / `✕ 解除` 対応）。
+* **列フィルタ・全行絞り込み・IME 対応**: ツールバー検索欄（`#csvSearchBox`）と列選択ドロップダウン（`対象列: 全列 ▾` `#csvColDropdown`、`null`=全列、または `Set` で複数列指定）に基づき絞り込み、`refreshBodyOnly()` で高速更新します（`compositionstart` / `compositionend` / `e.isComposing` 対応）。大容量時は `Enter` / `🔍 絞込` 確定でファイル全体を非同期チャンク走査して一致行を抽出します（上限 5,000 件、`✕ 中止` / `✕ 解除` 対応）。
 * **列幅リサイズ**: `state.csvColWidths` に幅を保持し、`Math.ceil(rect.width) + 1` で `<colgroup>` へ固定します（リサイズ直後の誤ソートは `justResizedCol` で抑止）。
-* **検索連携・モーダル・印刷・Raw**: 通常時は `state.csvFindApi`、大容量時は `state.virtualFindApi` で全セルを検索します。長文セルや列数の多い行も確認・再利用しやすいよう、セルダブルクリックで `openCellModal`、行番号セルダブルクリックで `openRowModal`（`Papa.unparse` コピー付き）を開き、印刷時は `state.csvPrintApi` で先頭最大 2,000 行を一時展開します。`highlightCsvText()` による Raw 表示（1 行目ヘッダー・区切り文字・複数行クォート色分け）に対応。
+* **検索連携・セル／行詳細モーダル・印刷・Raw**: 通常時は `state.csvFindApi`、大容量時は `state.virtualFindApi` で全セルを検索します。長文セルや列数の多い行も確認・再利用しやすいよう、セルダブルクリックで `openCellModal`、行番号セルダブルクリックで `openRowModal` により `#cellDetailModal`（`📋 セルの内容` / `📋 コピー` `#cellModalCopyBtn` → `✅ コピー済み`、`Papa.unparse` コピー付き）を開き、印刷時は `state.csvPrintApi` で先頭最大 2,000 行を一時展開します。「表示モード ▾」から文字コード（`UTF-8` / `SHIFT_JIS`）・1 行目ヘッダー ON/OFF・`📝 Raw表示`（`highlightCsvText()` による 1 行目ヘッダー・区切り文字・複数行クォート色分け）へ切り替えられます。
 
 ---
 
@@ -39,7 +39,7 @@ flowchart LR
 ## 4. JSON / JSONL (`renderJsonView`, `buildJsonContainer`, `buildJsonNode`, `renderJsonlFile`)
 
 * **背景・目的**: 設定・API レスポンス・テレメトリ等の構造化データを、用途に応じて「階層構造（ツリー）」と「一覧比較（テーブル）」の両面から軽快に調査できるようにしています。
-* **ツリー表示**: `depth >= 2` は展開時まで子要素の DOM 生成を遅延し、各階層を `CHUNK_SIZE = 200` 件単位でチャンク描画します。行クリック開閉、ホバー時パス/値コピー、階層展開（1〜3）、`JSONPath:` コピーバー、および未生成サブツリーも生データ走査（`jsonValMatchesNeedle`）する絞り込み（`savedCollapseMap` で展開状態復元）を備えます。
-* **テーブル表示 (`initJsonTable`)**: オブジェクト配列（`canTable`）で切り替え可能（行ごとの構造が揃っていることが多い JSONL はデフォルトでテーブル）。CSV 準拠の仮想スクロール、ソート＋`✕ ソート解除`、列幅リサイズ、行／セル詳細モーダル、印刷時最大 2,000 行展開（比較右ペイン時は非登録）に対応します。
+* **ツリー表示**: `depth >= 2` は展開時まで子要素の DOM 生成を遅延し、各階層を `CHUNK_SIZE = 200` 件単位でチャンク描画します。行クリック開閉、ホバー時パス/値コピー、ツールバーの階層展開（`1` / `2` / `3`）・`すべて展開`・`すべて折りたたむ`、`JSONPath:` コピーバー、および未生成サブツリーも生データ走査（`jsonValMatchesNeedle`）する絞り込み（`savedCollapseMap` で展開状態復元）を備えます。
+* **テーブル表示 (`initJsonTable`)**: オブジェクト配列（`canTable`）でツールバーの `🌳 ツリー` / `📊 テーブル` から切り替え可能（行ごとの構造が揃っていることが多い JSONL はデフォルトでテーブル）。CSV 準拠の仮想スクロール、ソート＋`✕ ソート解除`、列幅リサイズ、行／セル詳細モーダル（`#cellDetailModal`）、印刷時最大 2,000 行展開（比較右ペイン時は非登録）に対応します。
 * **大容量 JSONL (`LOG_FULL_LOAD_LIMIT = 2 * 1024 * 1024` / 2 MB 超)**: `createVirtualFileSession()` で仮想ウィンドウ表示し、テーブル・ツリー双方で **1 始まりの通し行番号**、表示モード切替時の画面上部行位置の相互同期（見失い防止）、ツリー表示時のツールバー＆ナビゲーションバー上部固定、`Enter` 確定の全行絞り込み（上限 5,000 件）および `state.virtualFindApi` によるドキュメント内検索に対応します。
 * **Raw 表示**: `state.jsonRaw` で `renderCodeView(text, 'json', false)`（2 MB 超 JSONL は `renderVirtualCodeView`）を呼び出し、`onRedraw` / `afterMenu` オプションで `datapackage.json` の `📊 シート表示` 復帰ボタンを維持します。

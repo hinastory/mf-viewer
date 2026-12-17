@@ -69,9 +69,9 @@ flowchart TB
 
 ## 5. 履歴パネル・差分表示 UI 仕様 (`dev/src/js/08-vcs-history.js`)
 
-### 検出・ドック表示・非 colocate 案内
-* フォルダ選択時に `.git` / `.jj` を検出し、「表示モード ▾」に `🕒 履歴表示` を表示します。
-* 履歴パネル `#vcsDock`（`initPaneResizer` で幅リサイズ可、`mv_vcs_width` / `mv_vcs_open` 保存、`--vcs-right-offset` で右下フローティングボタンとの重なりを回避）を開閉します。
+### 検出・履歴パネル表示・非 colocate 案内
+* フォルダ選択時に `.git` / `.jj` を検出し、「表示モード ▾」に `🕒 履歴表示`（`#vcsHistoryBtn`）を表示します。
+* **履歴パネル（`#vcsDock`）UI 呼称**: ヘッダー（`🕒 履歴`、ブランチ・タグ切替ピッカー `#vcsRefPickerBtn` ＆ポップオーバー `#vcsRefPopover`・絞り込み `#vcsRefSearchInput`、閉じるボタン `✕` `#vcsDockCloseBtn`）、スコープ切替タブ（`📄 このファイル` `#vcsScopeFileBtn` / `📁 全体` `#vcsScopeRepoBtn`）。`initPaneResizer` で幅リサイズ可、`mv_vcs_width` / `mv_vcs_open` 保存、`--vcs-right-offset` で右下フローティングボタンとの重なりを回避します。
 * `.jj` のみ存在し `.git` がない（非 colocate）場合は、対象外である旨の案内メッセージを表示します（`jj git init --colocate` 環境を対象）。
 
 ### スコープ切替・未コミット変更・コミット一覧
@@ -81,7 +81,7 @@ flowchart TB
 * **コミットカード表示**: `parseCommitMessage()` により、`## 会話ログ要約` 形式の箇条書き（`- 依頼・背景:` 等）を構造化バッジとして整形表示し、該当コミットを指すブランチ／タグピルも併記します。
 
 ### 過去時点の閲覧・差分比較・ブランチ切替・復元
-* **過去時点の閲覧 (`openPastVersion`)**: コミット時点の Blob を仮想 `File` オブジェクトとして `openFile(path, { virtualFile })` へ渡すことで、Markdown / Marp / CSV / 画像等の全ビューア機能をそのまま使って過去バージョンを閲覧できます（上部にバナー表示）。
+* **過去時点の閲覧 (`openPastVersion`)**: コミット時点の Blob を仮想 `File` オブジェクトとして `openFile(path, { virtualFile })` へ渡すことで、Markdown / Marp / CSV / 画像等の全ビューア機能をそのまま使って過去バージョンを閲覧できます（上部の通知バナー帯 `#vcsPastBanner` に履歴情報と `最新に戻る` ボタン `#vcsBackLatestBtn` を表示）。
 * **差分比較 (`renderVcsDiffContent`, `openVcsDiffMenu`)**:
   * テキストは Split / Unified 切替とコンテキスト前後 3 行以外の折りたたみ展開に対応。画像は Before / After の並置表示に対応します。
   * 各コミットの `⚖️ 差分表示 ▾` メニューから「最新との差分」「1〜3 つ前との差分」「任意の N つ前／後との差分」を選択できます。比較元（`.active-diff-old`）・比較先（`.active-diff-new`）のカードを色分け表示します。

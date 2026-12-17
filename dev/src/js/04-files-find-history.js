@@ -374,7 +374,7 @@
         const displayExt = f.ext === 'dockerfile' ? 'DOCKER' : (f.ext === 'makefile' ? 'MAKE' : (f.ext === 'txt' && f.rawExt ? f.rawExt : f.ext));
         const labelExt = !f.supported ? (f.rawExt || 'BIN') : (f.isPkg ? 'PKG' : (f.isMarp ? 'MARP' : displayExt));
         const cmpBtnHtml = f.supported
-          ? `<button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '比較右ペインを閉じる' : '右に並べて表示'}" aria-label="右に並べて表示">◫</button>`
+          ? `<button type="button" class="tree-compare-btn${isRightCmp ? ' active' : ''}" title="${isRightCmp ? '比較右ペインを閉じる' : '比較右ペインに表示'}" aria-label="比較右ペインに表示">◫</button>`
           : '';
         row.innerHTML = `
           <div class="tree-label">

@@ -949,7 +949,7 @@
 
       const lastBtn = document.createElement('button');
       lastBtn.className = 'slide-last-btn';
-      lastBtn.textContent = '最後 ⏭';
+      lastBtn.textContent = '末尾 ⏭';
       lastBtn.title = '最終スライドへ (End)';
       lastBtn.disabled = state.slideIndex >= slidesRaw.length - 1;
       lastBtn.onclick = () => { state.slideIndex = slidesRaw.length - 1; renderMarkdownFile(rawText, filePath); };

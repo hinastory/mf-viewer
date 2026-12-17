@@ -25,8 +25,19 @@ MF Viewer の画面レイアウトは、上部の **トップバー** と、そ�
 | ⑤ | **アウトラインペイン** | Markdown 見出し・Marp スライド一覧・リンク一覧（画面見出し: `📑 ナビゲーション`） | `#outlineDock` / `.outline-pane` | 比例配分幅 `--outline-w`（既定 `280px`、`150px〜560px` 可変）。対応形式のみ表示、折りたたみ時は端に開閉タブ（`#outlineEdgeToggle`） |
 | ⑥ | **コンテンツ領域** | ファイル本体のスクロール表示領域（ウェルカム画面もここに表示） | `#contentArea` / `.content-scroll` | 残余幅を占有。通常は単一表示、2 画面比較時は ⑥-a と ⑥-b に分割 |
 | ⑥-a | **メインペイン** | 現在開いている主ファイルのプレビュー / Raw 表示。アウトラインペイン・検索の対象は常にこちら | `mainLeft`（`#contentArea` 内） | 最小 `220px`（2 画面比較時は `400px`）。⑤・⑥-b と比例配分 |
-| ⑥-b | **比較右ペイン** | Raw 比較、または別ファイル比較の右側表示（ヘッダーに `Raw`/`プレビュー` 切替・別ファイル選択・左右入替・`✕`） | `compareRight`（`#contentArea` 内） | 2 画面比較時のみ表示。比率 `20%〜80%` 可変 |
+| ⑥-b | **比較右ペイン** | Raw 比較、または別ファイル比較の右側表示（ヘッダーに `📝 Raw表示`/`✨ プレビュー` 切替・`📄 別のファイルを選ぶ...`・`⇄ 入替`・`✕`） | `compareRight`（`#contentArea` 内） | 2 画面比較時のみ表示。比率 `20%〜80%` 可変 |
 | ⑦ | **履歴パネル** | Git / `jj` のブランチ/タグ切替、このファイル/全体タブ、コミット履歴・差分表示操作 | `#vcsDock` / `.vcs-dock` | 固定幅 `--vcs-w`（既定 `340px`、最大 `60vw`）。`表示モード ▾` →「🕒 履歴表示」で開閉 |
+
+### 共通 UI コンポーネント呼称一覧（他仕様書に属さない共通 UI）
+
+| 分類 | 正式呼称 | 主なボタン・項目・DOM ID | 備考 |
+| :--- | :--- | :--- | :--- |
+| **トップバー** | サイドバー切替ボタン / ファイルメニュー / ピン留めバー / 設定メニュー | `#toggleSidebarBtn` (`☰`), `#fileMenuBtn` (`ファイル`), `#topbarPinsContainer`, `#topbarMoreBtn` (`⋯`) | `#fileDropdownMenu` 内: `📁 フォルダを開く` / `📄 ファイルを開く` / `🔍 フォルダ内全文検索` / `⚡ 自動更新` / `👁️ 全ファイル表示` / `★ お気に入りフォルダ` / `最近開いたフォルダ（最大10件）` |
+| **設定メニュー** | `⋯` メニュー | `#topbarMoreMenu` (`🌙 ダークモード` / `☀️ ライトモード`, `📖 ご利用ガイド`, `⌨️ ショートカット一覧`, `ℹ️ MF Viewerについて`, `🗑️ 設定を初期化`) | 右端配置 |
+| **サイドバー** | 絞り込み入力 / フォルダ名 / お気に入り / 全展開・全折畳 | `#fileFilterInput`, `#sidebarFolderName`, `#favFolderBtn` (`★`), `#expandAllBtn` (`⊞`), `#collapseAllBtn` (`⊟`), `#fileList` | ツリー各行の `◫` は比較右ペインに表示 |
+| **サブバー（共通）** | 種別バッジ / ファイル名 / ピン留め / メタ情報 / パンくず / 権限再許可 / 表示モード | `#currentTypeBadge`, `#currentPath`, `#pinFileBtn`, `#currentFileMeta`, `#currentBreadcrumb`, `#permRegrantBtn` (`🔒 自動更新を再開`), `#subbarMoreBtn` (`表示モード ▾`) | `#subbarMoreMenu` 共通項目: `📄 ファイル表示`, `⚖️ 比較表示`, `📝 Raw表示` / `✨ プレビュー`。検索欄 `#findBar` は `spec_search_and_filter.md` 参照 |
+| **共通モーダル** | ファイルを開く / 比較ファイル選択 / ピン留め欠損 / フォルダ復元選択 / 別タブ重複警告 / ガイド案内・エラー / ショートカット / About / ライセンス / 設定初期化 | `#openFileModal`, `#comparePickModal`, `#pinMissingModal`, `#restorePickModal`, `#dupFolderWarnModal`, `#guidePromptModal`, `#guideErrorModal`, `#shortcutsModal`, `#aboutModal`, `#licensesModal`, `#resetSettingsModal` | 共通コピーボタン表記は `📋 コピー` / `✅ コピー済み` |
+| **共通オーバーレイ** | ドロップオーバーレイ / 先頭へ戻るボタン | `#dropOverlay`, `#scrollTopBtn` (`↑`) | 画面全体 D&D 案内、長文・コード下部復帰 |
 
 
 ---
@@ -56,7 +67,7 @@ MF Viewer の画面レイアウトは、上部の **トップバー** と、そ�
 * **ドロップダウンメニューの自動クローズ**:
   * トップバーおよびサブバーのドロップダウンメニュー展開中、カーソルがトリガーボタンおよびメニュー領域から離脱して **6 秒**（`DROPDOWN_AUTO_CLOSE_DELAY_MS = 6000`）経過するとフェードアウトして自動で閉じます（6 秒以内に領域へ戻った場合はタイマーを解除）。
 * **「ファイル」ドロップダウン (`#fileDropdownMenu`)**:
-  * フォルダ／ファイルを開く操作とフォルダ内全文検索（`#folderSearchBtn`）に加え、トグル設定（自動更新 `#autoReloadBtn` / `mv_auto_reload`、全ファイル表示 `#showAllFilesBtn` / `mv_show_all_files`）を提供します。
+  * フォルダ／ファイルを開く操作と「🔍 フォルダ内全文検索」（`#folderSearchBtn`、詳細は [spec_search_and_filter.md](./spec_search_and_filter.md)）に加え、トグル設定（自動更新 `#autoReloadBtn` / `mv_auto_reload`、全ファイル表示 `#showAllFilesBtn` / `mv_show_all_files`）を提供します。
   * **お気に入りフォルダ (`mv_favorite_items`)**: サイドバーの `#favFolderBtn`（`⭐`）から現在開いているフォルダを登録／解除できます（`state.dirHandle` がある場合のみ有効）。
   * **最近開いた項目 (`mv_recent_items`)**: 最大 10 件まで保存し、個別の `✕` ボタン（`removeRecentItem()`）で削除できます。`pruneMissingRecentItems()`（`recentPruneSeq` による競合制御付き）で存在チェックを行い、クリック時に参照切れだった場合も履歴から自動削除します。
 * **`⋯` メニュー (`#topbarMoreMenu`)・設定／メタモーダル**:
@@ -127,8 +138,8 @@ MF Viewer の画面レイアウトは、上部の **トップバー** と、そ�
   * **アウトライン（`--outline-w`）**: `150px`〜`560px`（デフォルト `280px`）の範囲でリサイズし、`mv_outline_width` と `mv_pane_weights` に保存します。
 * **比例配分アルゴリズム (`applyProportionalPaneWidths()`, `updatePaneWeightFromDrag()`)**:
   * `.sidebar` と `#vcsDock` を固定幅とし、残りの利用可能幅（`availW`）に対して、最小メイン幅（通常時 `220px`、比較時 `400px`）を保証したうえで、`outline`・`mainLeft`・`compareRight` の 3 領域を `state.paneWeights`（`mv_pane_weights`）の比率で配分します。
-* **モーダル原点アニメーション (`animateModalOpenFromOrigin()`, `animateModalCloseToOrigin()`)**:
-  * `#mediaLightboxModal` や `#presPreviewModal` の開閉時に `getLinkOriginPoint()` を起点としたズーム遷移を行います（`prefers-reduced-motion: reduce` 設定時は無効化）。
+* **共通モーダル原点アニメーション (`animateModalOpenFromOrigin()`, `animateModalCloseToOrigin()`)**:
+  * クリック起点座標（`getLinkOriginPoint()`）からモーダルをズーム展開・収縮する共通アニメーションヘルパーです（`prefers-reduced-motion: reduce` 設定時は無効化）。適用先の `#mediaLightboxModal`（図・画像拡大）と `#presPreviewModal`（相対リンク簡易プレビュー）の機能 UI 仕様は [spec_markdown_marp.md](./spec_markdown_marp.md) を参照してください。
 
 ```mermaid
 flowchart LR
@@ -157,7 +168,7 @@ flowchart LR
   1. **Raw 比較 (`wrapCompareWithRaw`)**: Raw 表示を持つ形式で「⚖️ 比較表示」を選ぶと、メインペイン（プレビュー）＋比較右ペイン（Raw）を並べます。
   2. **別ファイル比較 (`openCompareRightFile`)**: サイドバーの `◫` ボタンや比較右ペインヘッダーの「📄 別のファイルを選ぶ...」（`#comparePickModal`）から別ファイルを比較右ペインへ並べて比較します（同じファイルを再選択すると比較右ペインを閉じます）。
 * **比較右ペイン操作・対応形式・安全策**:
-  * 比較右ペインヘッダーで `📝 Raw` / `✨ プレビュー` 切替、`📄 別のファイルを選ぶ...`、`⇄ 入替`（`swapComparePanes()`）、`✕`（`closeCompareRightPane()`）を提供します。
+  * 比較右ペインヘッダーで `📝 Raw表示` / `✨ プレビュー` 切替、`📄 別のファイルを選ぶ...`、`⇄ 入替`（`swapComparePanes()`）、`✕`（`closeCompareRightPane()`）を提供します。
   * Markdown / Marp（独立ページネーション＋`ResizeObserver` 自動フィット）/ Mermaid / CSV・TSV（先頭 500 行プレビュー）/ JSON・JSONL / INI・TOML・YAML・.env・.properties / HTML・XML / CSS・SCSS・LESS / Diff・Patch / Log / 画像 / PDF / コード・テキストに対応します。
   * 非同期描画には `state.compareRightSeq` による競合ガードを適用し、切替途中の古い描画反映を防ぎます。
 * **ペイン幅比率・スクロール保持＆連動・URL 復元**:

@@ -116,7 +116,7 @@ print("node --check passed")
 - [ ] 「📽️ プレゼン表示」で全画面＋`960×540` 比例拡大になり、アウトラインは折りたたみ状態から `›` で引き出せること
 - [ ] 左下ツールからレーザー／ペン（7色）／蛍光ペン／消しゴム／消去を切り替えられ、戻るボタンの確認メニューまたは `Esc` で「📄 ファイル表示」へ戻ること
 - [ ] 相対リンククリックで簡易プレビューモーダルが開き、`#anchor` 自動スクロール・日本語アンカーデコード・Marp テーマ付きカード表示・モーダル内遷移が動作すること
-- [ ] 「📄 ファイルを表示」押下後のブラウザバックで、元のページ・スライド位置（プレゼン状態含む）へ戻ること
+- [ ] 「↗ 本体で開く」押下後のブラウザバックで、元のページ・スライド位置（プレゼン状態含む）へ戻ること
 - [ ] プレゼン中の外部リンク（`http:` / `https:`）が独立ポップアップウィンドウで開くこと
 - [ ] 埋め込み Mermaid 図・画像のクリックで起点展開ライトボックスが開き、ズーム・パンできること（描画ツール選択時は発火しないこと）
 
@@ -134,7 +134,7 @@ print("node --check passed")
 - [ ] 差分表示時に比較元（旧）／比較先（新）が色分けハイライトされ、URL ハッシュ経由でリロード・ブラウザバック復元ができること
 
 #### 検索・ファイルピン留め
-- [ ] 「🔍 全文検索」（`Ctrl+Shift+F` / `Cmd+Shift+F`）でクリアボタン、AND / OR / フレーズ / 除外、4分類ポップアップ、`.gitignore` 連携、大小文字区別が機能すること
+- [ ] 「🔍 フォルダ内全文検索」（`Ctrl+Shift+F` / `Cmd+Shift+F`）でクリアボタン、AND / OR / フレーズ / 除外、4分類ポップアップ、`.gitignore` 連携、大小文字区別が機能すること
 - [ ] 全文検索の右ペインプレビューでコード行番号・MD プレビュー切替・Marp ノート自動展開・図表ハイライト・`↗ 本体で開く` の検索語引き継ぎが動作すること
 - [ ] 本体のドキュメント内検索（`Ctrl+F` / `Cmd+F`）で Mermaid `<foreignObject>` / SVG `<text>` / 数式ブロックが順送りハイライトされること
 - [ ] フォルダ開き時にファイル名横のピン留めボタンでトップバーへショートカット追加・解除ができ、フォルダごとに記憶されること（欠損時は自動削除＋モーダル表示）
@@ -202,7 +202,7 @@ location.replace(location.href.split('#')[0]);
   * フロントマターの `css:` は `scopeDocumentCss()` で `@scope (.md-body)` に包んで適用しているため、外部 CSS がビューア UI に影響しない設計を維持してください。
 * **簡易プレビューのテーマ CSS 排他とプレゼン履歴保護（`05-markdown-and-preview.js`, `02-presentation-and-print.js`）**
   * `#presPreviewModal` で Marp テーマ CSS を読み込む際は、背景の `state.customStyleEl` を上書きせず一時 `disabled = true` にして専用の `presPreviewStyleEl` を使い、`closePresPreviewModal()` で復元しています。
-  * プレゼンモードから「📄 ファイルを表示」へ遷移する際は、`saveScrollStateToHistory()` 後に `skipPreSaveScroll: true` を渡して元の `history.state.presentationMode = true` が上書きされないよう保護しています。
+  * プレゼンモードから「↗ 本体で開く」へ遷移する際は、`saveScrollStateToHistory()` 後に `skipPreSaveScroll: true` を渡して元の `history.state.presentationMode = true` が上書きされないよう保護しています。
 * **印刷ヘッダー・フッター制御（`02-presentation-and-print.js`）**
   * `state.activeDocPrintHeader` でフロントマターの `print_header: false` を保持し、`preparePrintHeader()` が一時 `<style>` で `@page` 余白を調整してブラウザ標準のヘッダー・フッターを消去しています。
 * **スタイルシートプレビューの独立性と Node テスト対応（`07-viewers-and-compare.js`）**

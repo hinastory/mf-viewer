@@ -29,8 +29,8 @@ flowchart TB
 ```
 
 ### ナビゲーション・アウトライン・リンク表示
-* **アウトラインペイン (`#outlineDock`)**: メイン領域左側に配置（初期幅 `280px`、`mv_outline_width` 保存値優先、`outlineResizer` でリサイズ可）。Markdown では `h1`〜`h4` を折りたたみ階層ツリーとして表示し、スクロール連動ハイライト（最下部 4px 以内で末尾見出しをアクティブ化）を行います。
-* **リンク一覧 (`appendLinkSections`)**: 内部ジャンプ（`#anchor`）・相対リンク・外部リンクをセクション別に表示し、開閉状態を `mv_sec_*` に保存します。
+* **アウトラインペイン (`#outlineDock`)**: メイン領域左側に配置（画面見出し: `📑 ナビゲーション`、初期幅 `280px`、`mv_outline_width` 保存値優先、`outlineResizer` でリサイズ可、開閉タブ `#outlineEdgeToggle`）。Markdown では `h1`〜`h4` を折りたたみ階層ツリーとして表示し、スクロール連動ハイライト（最下部 4px 以内で末尾見出しをアクティブ化）を行います。
+* **リンク一覧 (`appendLinkSections`)**: `📌 内部ジャンプ`（`#anchor`）・`🔗 相対リンク`・`🌐 外部リンク` をセクション別に表示し、開閉状態を `mv_sec_*` に保存します。
 * **外部リンク表示と配色**: `finalizeDiagramsAndMath()` で `http://` / `https://` に `ext-link` クラスを付与して外部リンクアイコンを表示し、`.md-body a` およびダーク系 Marp スライド内のリンク色をテーマ変数に統一しています。
 
 ### スタイル拡張 (`preprocessFencedDivs`, `enhanceRenderedMarkdownHtml`)
@@ -49,7 +49,7 @@ flowchart TB
 * **簡易プレビューモーダル (`#presPreviewModal`, `openPresPreviewModal`)**: `#anchor`、`file.md`、`file.md#anchor` の相対リンクをモーダル表示します（クリック元座標から起点展開）。見出しアンカーへの自動スクロールと日本語アンカーのデコード表示に対応します。
   * Marp 資料はテーマ CSS・`meta.style` を専用 `<style>`（`presPreviewStyleEl`）へ読み込み（表示中は背景の `state.customStyleEl` を一時無効化）、16:9 スライドカードで描画します。
   * 通常 Markdown・Mermaid・画像/SVG・PDF・CSV/TSV（先頭 50 行）・JSON/コード（先頭 300 行 / 60 KB）に対応し、モーダル内の相対リンク連続遷移も可能です。
-* **「📄 ファイルを表示」遷移と履歴復元 (`popstate`)**: `#presPreviewOpenBtn` 押下時はプレゼン状態を `saveScrollStateToHistory()` で保存してから `exitPresentationMode()` を呼び、`openFile(path, { anchor, skipPreSaveScroll: wasPres })` で遷移します。`history.state` に `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` / `presentationMode` / `fileViewMode` を保持し、`popstate` で元の表示状態へ復元します（ブラウザ仕様により OS フルスクリーンはウィンドウ内プレゼンで復元）。
+* **「↗ 本体で開く」遷移と履歴復元 (`popstate`)**: `#presPreviewOpenBtn`（「↗ 本体で開く」）押下時はプレゼン状態を `saveScrollStateToHistory()` で保存してから `exitPresentationMode()` を呼び、`openFile(path, { anchor, skipPreSaveScroll: wasPres })` で遷移します。`history.state` に `scrollTop` / `csvScrollTop` / `slideIndex` / `slideGrid` / `presentationMode` / `fileViewMode` を保持し、`popstate` で元の表示状態へ復元します（ブラウザ仕様により OS フルスクリーンはウィンドウ内プレゼンで復元）。
 * **外部リンク (`openExternalHref`)**: `state.presentationMode` 中の `http:` / `https:` は中央配置の独立ウィンドウ（`popup=yes`）で開き（macOS OS フルスクリーン時は別 Space へ切り替わる OS 仕様）、通常時は新タブで開きます。
 
 ```mermaid
@@ -74,7 +74,7 @@ stateDiagram-v2
         Presenting --> PreviewModal: 相対リンク (#presPreviewModal)
         PreviewModal --> Presenting: モーダルを閉じる
     }
-    PreviewModal --> Normal: 📄 ファイルを表示 (history保存 → openFile)
+    PreviewModal --> Normal: ↗ 本体で開く (history保存 → openFile)
     Normal --> Pres: ブラウザ戻る (popstate復元)
 ```
 
@@ -86,7 +86,7 @@ stateDiagram-v2
   * `\n---\n`（コードブロック外）で分割（`splitMarpSlides`）。`loadMarpThemeCss()` がフォルダ内の `/* @theme <name> */` または `<name>.css` を自動検出・適用するため、原稿内にテーマ CSS の相対パスを書く手間なく柔軟にテーマを適用できます（`🎨 テーマを一時変更` による原稿非破壊の試用にも対応）。
   * 一時テーマ有効時（`state.marpTempTheme`）は上部バナー `#marpTempThemeBanner`（「`🎨 一時テーマ表示中: <テーマ名>（元のテーマ: ...）`」）と解除ボタン（`#marpTempThemeResetBtn`）を表示します。
 * **1 枚表示・単枚切替最適化・一覧グリッド表示**:
-  * 1 枚表示は上部 `.slide-deck-title`・下部 `.slide-controls`（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `最後 ⏭`）を配置し、`updatePresentationSlideScale()` で `960×540` 比率のまま表示領域の 90% 幅・利用可能高さに収めます。キーボード（`←`/`→`/`Space`/`Home`/`End`）・マウスホイール上下送りに対応し、同一ファイル／同一テーマ内のページ移動時は `canReuseSingleSlideUi` によりアウトライン全体を再構築せず `.active` 切替のみで高速化します。
+  * 1 枚表示は上部 `.slide-deck-title`・下部スライド操作バー `.slide-controls`（`⏮ 先頭` / `◀ 前へ` / `次へ ▶` / `末尾 ⏭`）を配置し、`updatePresentationSlideScale()` で `960×540` 比率のまま表示領域の 90% 幅・利用可能高さに収めます。キーボード（`←`/`→`/`Space`/`Home`/`End`）・マウスホイール上下送りに対応し、同一ファイル／同一テーマ内のページ移動時は `canReuseSingleSlideUi` によりアウトライン全体を再構築せず `.active` 切替のみで高速化します。
   * 一覧グリッド表示（`.slide-deck-grid`）は中央寄せで各カードを `ResizeObserver` 連動で比例縮小します。発表者ノートがあるカードには右下に `.slide-grid-notes-btn` を表示し、クリックで `#marpNotesPopup` をトグルします。
 * **ミニプレビュー (`state.marpMiniPreview` / `buildMarpOutline`)**:
   * 「表示モード ▾」→「🖼️ ミニプレビュー」ON 時、アウトライン内の各項目をテキスト見出しから縮小スライドサムネイル（`.outline-slide-thumb-stage`）＋ページ番号＋タイトル表示へ切り替えます。`ResizeObserver` 連動の `updateMarpOutlineThumbScales()` でアウトライン幅に応じて自動スケーリングし、サムネイル内で描画した Mermaid SVG は印刷用デッキ構築時に `syncRenderedMermaidFromThumbnails()` で再利用されます。
@@ -102,7 +102,7 @@ stateDiagram-v2
 
 * **目的**: テキストで書いた資料を PowerPoint 等へ変換せず、そのままの状態で全画面発表・ポインティングできるようにするため。
 * 「表示モード ▾」→「📽️ プレゼン表示」で開始（Raw・一覧・比較は自動解除）。Fullscreen API で全画面化し、`updatePresentationSlideScale()` で `960×540` 基準のまま画面サイズへ比例拡大します。OS 側操作等でフルスクリーンが解除された場合は `onFullscreenChange()` でプレゼン状態と同期します。
-* 左下 `#presToolBtn`（`#presToolMenu`）から `laser` / `pen`（7 色）/ `highlighter`（`#ffff00`・下層 `.pres-hl-canvas` 乗算合成）/ `eraser`（線分距離判定 `distToSegmentSq` 半径 `22px`）/ 描画消去を切り替え、ポインタ形状 `#presLaserDot` も連動します（UI 部品上や `eraser` 選択時は非表示）。
+* 左下のツールボタン `#presToolBtn`（メニュー `#presToolMenu`）から `🔴 レーザーポインタ`（`laser`）/ `✏️ ペン`（`pen`・7 色カラーパレット）/ `🖍️ 蛍光ペン`（`highlighter`・`#ffff00`・下層 `.pres-hl-canvas` 乗算合成）/ `🧹 消しゴム`（`eraser`・線分距離判定 `distToSegmentSq` 半径 `22px`）/ `🗑️ この画面の描画を消去` を切り替え、ポインタ形状 `#presLaserDot` も連動します（UI 部品上や `eraser` 選択時は非表示）。
 * 描画ストロークは `getPresAnnotationKey()`（`${filePath}::${slideIndex}`）をキーとして `state.presAnnotations` に保持するため、前後のスライドへ移動して戻っても注釈が消えません。
 * 左下 `#presExitBtn` から確認メニュー `#presExitMenu`（「🚪 プレゼンを終了」）または `Esc` キーで解除し、`file-view-mode` へ移行します。
 

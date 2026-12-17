@@ -4,7 +4,7 @@
    */
   const THIRD_PARTY_LICENSES_MD = __THIRD_PARTY_LICENSES_JSON__;
   function openAboutModal() {
-    if (el.aboutCopyBtn) el.aboutCopyBtn.textContent = 'Copy';
+    if (el.aboutCopyBtn) el.aboutCopyBtn.textContent = '📋 コピー';
     if (el.aboutModal) el.aboutModal.classList.add('visible');
   }
   function closeAboutModal() {
@@ -376,8 +376,8 @@
       const aboutText = `MF Viewer\nVersion __APP_VERSION__\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
-        el.aboutCopyBtn.textContent = 'Copied!';
-        setTimeout(() => { el.aboutCopyBtn.textContent = 'Copy'; }, 1500);
+        el.aboutCopyBtn.textContent = '✅ コピー済み';
+        setTimeout(() => { el.aboutCopyBtn.textContent = '📋 コピー'; }, 1500);
       } catch (_) {}
     });
   }
