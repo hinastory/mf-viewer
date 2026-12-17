@@ -17,17 +17,43 @@
 
 ```mermaid
 flowchart TB
-    Input["信頼できない入力 (MD / Marp / SVG / HTML / CSV / PDF)"]
+    Input["信頼できない入力 (Untrusted Input)"]
 
-    subgraph L1["第1層: CSP 強制境界 (ブラウザ実行環境 / default-src 'none'・connect-src 'none' で外部通信やスクリプトを遮断)"]
+    subgraph L1["第1層: CSP 強制境界 (ブラウザ実行環境 / default-src 'none'・connect-src 'none' で外部通信や外部スクリプトを遮断)"]
         direction TB
-        L2["第2層: DOM サニタイズ (DOMParser走査・危険タグ/on*/javascript:除去・Mermaid strict)"]
-        L3["第3層: CSS 隔離 (sanitizeCssText + @scope (.md-body / .marp-slide))"]
-        L4["第4層: 非実行レンダリング (textContent/escapeHtml・img blob:・PDF iframe blob:・機密マスク)"]
-        L2 --> L3 --> L4
+        Router{"形式別ルート"}
+
+        subgraph MDPath["Markdown / Marp / Mermaid"]
+            direction TB
+            L2["第2層: DOM サニタイズ<br/>(DOMParser走査・危険タグ/on*/javascript:除去・Mermaid strict)"]
+            L3["第3層: CSS 隔離<br/>(sanitizeCssText + @scope (.md-body / .marp-slide))"]
+            L2 --> L3
+        end
+
+        subgraph L4["第4層: 非実行レンダリング (形式別隔離)"]
+            direction TB
+            L4Text["HTML / XML<br/>(不活性パース → escapeHtml ツリー)"]
+            L4Data["JSON / CSV / 設定 / CSS / コード / Diff / ログ<br/>(escapeHtml / textContent・機密マスク・style非注入)"]
+            L4Img["画像 / SVG<br/>(img src='blob:' で非実行化)"]
+            L4Pdf["PDF<br/>(iframe src='blob:' で隔離委譲)"]
+        end
+
+        View["安全な画面表示"]
+
+        Router -->|"MD / Marp / Mermaid"| L2
+        Router -->|"HTML / XML"| L4Text
+        Router -->|"JSON / CSV / 設定 / CSS / コード"| L4Data
+        Router -->|"PNG / JPG / SVG 等"| L4Img
+        Router -->|"PDF"| L4Pdf
+
+        L3 --> View
+        L4Text --> View
+        L4Data --> View
+        L4Img --> View
+        L4Pdf --> View
     end
 
-    Input --> L1
+    Input --> Router
 ```
 
 ### 設計原則
