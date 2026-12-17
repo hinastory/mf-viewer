@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family='"Hiragino Sans", "Yu Gothic UI", "Segoe UI", "Meiryo", sans-serif'>
+  <defs>
+    <linearGradient id="secBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="l1Header" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e40af"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="safeBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+    <filter id="softShadow" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="960" height="540" rx="14" fill="url(#secBg)" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Title -->
+  <text x="480" y="34" text-anchor="middle" font-size="19.5" font-weight="700" fill="#0f172a">MF Viewer の 4 層セキュリティ（多層防御）</text>
+  <text x="480" y="54" text-anchor="middle" font-size="12" fill="#475569">第三者や AI が作成したファイルも、ブラウザ内の防御壁で安全に閲覧</text>
+
+  <!-- Input Pill -->
+  <g filter="url(#softShadow)">
+    <rect x="230" y="68" width="500" height="36" rx="18" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+  </g>
+  <text x="480" y="91" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">開いたファイル（MD / Marp / CSV / JSON / HTML / SVG / PDF など）</text>
+
+  <!-- Layer 1 Outer Boundary -->
+  <rect x="28" y="124" width="904" height="384" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 3"/>
+
+  <!-- Layer 1 Banner -->
+  <rect x="28" y="124" width="904" height="34" rx="10" fill="url(#l1Header)"/>
+  <rect x="28" y="146" width="904" height="12" fill="url(#l1Header)"/>
+  <text x="46" y="146" font-size="12.5" font-weight="700" fill="#ffffff">第1層：外部通信の強制遮断（CSP）</text>
+  <text x="310" y="146" font-size="11.5" fill="#dbeafe">ブラウザ機能でデータ送信・外部プログラム読込をブロック</text>
+
+  <!-- Blocked Badges on Layer 1 Bar -->
+  <rect x="650" y="131" width="128" height="20" rx="10" fill="#1e3a8a" fill-opacity="0.7" stroke="#93c5fd" stroke-width="0.8"/>
+  <text x="714" y="145" text-anchor="middle" font-size="10.2" font-weight="600" fill="#fecaca">✕ 外部へのデータ送信</text>
+  <rect x="786" y="131" width="132" height="20" rx="10" fill="#1e3a8a" fill-opacity="0.7" stroke="#93c5fd" stroke-width="0.8"/>
+  <text x="852" y="145" text-anchor="middle" font-size="10.2" font-weight="600" fill="#fecaca">✕ 外部JS / CSS / フォント</text>
+
+  <!-- Arrow from Input straight through Layer 1 to Router -->
+  <line x1="480" y1="104" x2="480" y2="170" stroke="#475569" stroke-width="2.4" marker-end="url(#arrSlate)"/>
+
+  <!-- Format Router -->
+  <g filter="url(#softShadow)">
+    <rect x="290" y="174" width="380" height="32" rx="16" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4"/>
+  </g>
+  <text x="480" y="195" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">形式ごとに安全な表示ルートへ自動振り分け</text>
+
+  <!-- Branch Arrows from Router -->
+  <path d="M 380 206 L 380 218 L 246 218 L 246 230" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <path d="M 580 206 L 580 218 L 690 218 L 690 230" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrGreen)"/>
+
+  <!-- LEFT COLUMN: Markdown / Marp / Mermaid (L2 -> L3) -->
+  <rect x="46" y="234" width="400" height="202" rx="10" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/>
+  <rect x="46" y="234" width="400" height="28" rx="9" fill="#dbeafe"/>
+  <rect x="46" y="252" width="400" height="10" fill="#dbeafe"/>
+  <text x="246" y="253" text-anchor="middle" font-size="12.2" font-weight="700" fill="#1e40af">Markdown / Marp / Mermaid</text>
+
+  <!-- Layer 2 Card -->
+  <g filter="url(#softShadow)">
+    <rect x="64" y="274" width="364" height="68" rx="8" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.1"/>
+    <rect x="64" y="274" width="6" height="68" rx="2.5" fill="#2563eb"/>
+  </g>
+  <text x="82" y="294" font-size="12.5" font-weight="700" fill="#1e3a8a">第2層：危険な要素の除去（無害化）</text>
+  <text x="82" y="313" font-size="11.2" fill="#334155">・ &lt;script&gt; / &lt;iframe&gt; / 危険なリンク等を自動除去</text>
+  <text x="82" y="330" font-size="11.2" fill="#334155">・ Mermaid 図も制限モード（strict）で安全に描画</text>
+
+  <!-- Arrow L2 -> L3 -->
+  <line x1="246" y1="342" x2="246" y2="356" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+  <!-- Layer 3 Card -->
+  <g filter="url(#softShadow)">
+    <rect x="64" y="360" width="364" height="64" rx="8" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.1"/>
+    <rect x="64" y="360" width="6" height="64" rx="2.5" fill="#0284c7"/>
+  </g>
+  <text x="82" y="380" font-size="12.5" font-weight="700" fill="#0369a1">第3層：デザインの隔離（CSS 保護）</text>
+  <text x="82" y="399" font-size="11.2" fill="#334155">・ カスタム CSS を文書・スライド枠内だけに閉じ込める</text>
+  <text x="82" y="416" font-size="11.2" fill="#334155">・ 画面全体の改変や偽装（クリック誘導）を防止</text>
+
+  <!-- RIGHT COLUMN: Non-Markdown Formats (L4) -->
+  <rect x="466" y="234" width="448" height="202" rx="10" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.4"/>
+  <rect x="466" y="234" width="448" height="28" rx="9" fill="#d1fae5"/>
+  <rect x="466" y="252" width="448" height="10" fill="#d1fae5"/>
+  <text x="690" y="253" text-anchor="middle" font-size="12.2" font-weight="700" fill="#065f46">第4層：非実行レンダリング（形式別の隔離）</text>
+
+  <!-- L4 Card 1 -->
+  <g filter="url(#softShadow)">
+    <rect x="484" y="274" width="412" height="52" rx="8" fill="#f8fafc" stroke="#6ee7b7" stroke-width="1.1"/>
+    <rect x="484" y="274" width="6" height="52" rx="2.5" fill="#10b981"/>
+  </g>
+  <text x="502" y="294" font-size="12" font-weight="700" fill="#065f46">HTML / XML・JSON / CSV・設定・コード</text>
+  <text x="502" y="313" font-size="11" fill="#334155">実行せず安全な文字として表示（パスワード等の機密値は自動マスク）</text>
+
+  <!-- L4 Card 2 -->
+  <g filter="url(#softShadow)">
+    <rect x="484" y="336" width="412" height="42" rx="8" fill="#f8fafc" stroke="#6ee7b7" stroke-width="1.1"/>
+    <rect x="484" y="336" width="6" height="42" rx="2.5" fill="#0d9488"/>
+  </g>
+  <text x="502" y="355" font-size="12" font-weight="700" fill="#115e59">画像 / SVG</text>
+  <text x="582" y="355" font-size="11" fill="#334155">画像専用モード（blob URL）で表示</text>
+  <text x="502" y="370" font-size="10.8" fill="#475569">SVG 内のスクリプト実行・外部読込をブラウザ仕様で禁止</text>
+
+  <!-- L4 Card 3 -->
+  <g filter="url(#softShadow)">
+    <rect x="484" y="388" width="412" height="38" rx="8" fill="#f8fafc" stroke="#6ee7b7" stroke-width="1.1"/>
+    <rect x="484" y="388" width="6" height="38" rx="2.5" fill="#059669"/>
+  </g>
+  <text x="502" y="411" font-size="12" font-weight="700" fill="#065f46">PDF</text>
+  <text x="542" y="411" font-size="11" fill="#334155">ブラウザ標準の隔離領域（iframe）へ委譲し本体画面から分離</text>
+
+  <!-- Merge Arrows to Safe Output -->
+  <line x1="246" y1="436" x2="246" y2="454" stroke="#059669" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <line x1="690" y1="436" x2="690" y2="454" stroke="#059669" stroke-width="2" marker-end="url(#arrGreen)"/>
+
+  <!-- Safe Output Bar -->
+  <rect x="46" y="458" width="868" height="38" rx="8" fill="url(#safeBar)"/>
+  <text x="480" y="482" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">安全に画面表示 — 読み取り専用設計のため、元ファイルは一切書き換えません</text>
+
+  <!-- Footnote -->
+  <text x="480" y="527" text-anchor="middle" font-size="10.8" fill="#64748b">※ 利便性のため、Markdown 内の外部 URL 画像（https:// 等）のみスクリプト非実行の形で表示を許可しています。</text>
+</svg>
