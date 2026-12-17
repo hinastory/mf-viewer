@@ -72,7 +72,8 @@
     .csv-col-resizer,
     .slide-grid-notes-btn,
     .marp-overflow-badge,
-    .marp-slide.has-overflow-y::after {
+    .marp-slide.has-overflow-y::after,
+    .mermaidTooltip {
       display: none !important;
     }
     html,
