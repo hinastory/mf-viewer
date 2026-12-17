@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" font-family='"Hiragino Sans", "Yu Gothic UI", "Segoe UI", "Meiryo", sans-serif'>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="solAccent1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="solAccent2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="solAccent3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="probAccent" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="footerGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="960" height="520" rx="14" fill="url(#bgGrad)" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="480" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">現在の困りごと と MF Viewer による解決</text>
+  <text x="480" y="60" text-anchor="middle" font-size="12.5" fill="#475569">正本はテキストで AI と共創し、見る・発表するときは安全・軽量な単一 HTML で開く</text>
+
+  <!-- Column Headers -->
+  <rect x="32" y="76" width="388" height="28" rx="6" fill="#ffedd5" stroke="#fdba74" stroke-width="1"/>
+  <text x="226" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">現在の困りごと（従来のやり方）</text>
+
+  <rect x="498" y="76" width="430" height="28" rx="6" fill="#dbeafe" stroke="#93c5fd" stroke-width="1"/>
+  <text x="713" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">MF Viewer での解決（AI時代のスタイル）</text>
+
+  <!-- ROW 1: AI Collaboration & File Format -->
+  <g filter="url(#cardShadow)">
+    <rect x="32" y="118" width="388" height="114" rx="10" fill="#ffffff" stroke="#fed7aa" stroke-width="1.2"/>
+    <rect x="32" y="118" width="7" height="114" rx="3" fill="url(#probAccent)"/>
+  </g>
+  <rect x="52" y="130" width="90" height="20" rx="4" fill="#fff7ed" stroke="#fdba74" stroke-width="1"/>
+  <text x="97" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c2410c">AI との協働</text>
+  <text x="152" y="145" font-size="14" font-weight="700" fill="#0f172a">Office ファイルを渡す負担</text>
+  <circle cx="58" cy="168" r="3" fill="#ea580c"/>
+  <text x="68" y="172" font-size="12" fill="#334155">装飾データで作業机（コンテキスト）圧迫 → 精度低下</text>
+  <circle cx="58" cy="190" r="3" fill="#ea580c"/>
+  <text x="68" y="194" font-size="12" fill="#334155">トークン消費が数倍〜数十倍 → コスト・待ち時間増</text>
+  <circle cx="58" cy="212" r="3" fill="#ea580c"/>
+  <text x="68" y="216" font-size="12" fill="#334155">差分比較やピンポイント修正がしづらい</text>
+
+  <!-- Arrow 1 -->
+  <line x1="428" y1="175" x2="486" y2="175" stroke="#2563eb" stroke-width="3" marker-end="url(#arrowBlue)"/>
+
+  <g filter="url(#cardShadow)">
+    <rect x="498" y="118" width="430" height="114" rx="10" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.2"/>
+    <rect x="498" y="118" width="7" height="114" rx="3" fill="url(#solAccent1)"/>
+  </g>
+  <rect x="518" y="130" width="90" height="20" rx="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="563" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">テキスト正本</text>
+  <text x="618" y="145" font-size="14" font-weight="700" fill="#0f172a">5つのテキスト形式 × 自動連動</text>
+  <circle cx="524" cy="168" r="3" fill="#2563eb"/>
+  <text x="534" y="172" font-size="12" fill="#334155">Markdown・Marp・CSV・JSON・Data Package に統一</text>
+  <circle cx="524" cy="190" r="3" fill="#2563eb"/>
+  <text x="534" y="194" font-size="12" fill="#334155">最小トークンで本質 100% だけ渡し AI 精度を最大化</text>
+  <circle cx="524" cy="212" r="3" fill="#2563eb"/>
+  <text x="534" y="216" font-size="12" fill="#334155">AI の保存を検知して自動更新・差分履歴も確認可</text>
+
+  <!-- ROW 2: Viewer Tooling -->
+  <g filter="url(#cardShadow)">
+    <rect x="32" y="246" width="388" height="96" rx="10" fill="#ffffff" stroke="#fed7aa" stroke-width="1.2"/>
+    <rect x="32" y="246" width="7" height="96" rx="3" fill="url(#probAccent)"/>
+  </g>
+  <rect x="52" y="258" width="90" height="20" rx="4" fill="#fff7ed" stroke="#fdba74" stroke-width="1"/>
+  <text x="97" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c2410c">閲覧ツール</text>
+  <text x="152" y="273" font-size="14" font-weight="700" fill="#0f172a">ちょうど良い道具がない</text>
+  <circle cx="58" cy="296" r="3" fill="#ea580c"/>
+  <text x="68" y="300" font-size="12" fill="#334155">軽量ビューア：図解やスライド・複数 CSV 非対応</text>
+  <circle cx="58" cy="318" r="3" fill="#ea580c"/>
+  <text x="68" y="322" font-size="12" fill="#334155">高機能エディタ：重い・拡張機能の導入設定が難解</text>
+
+  <!-- Arrow 2 -->
+  <line x1="428" y1="294" x2="486" y2="294" stroke="#0284c7" stroke-width="3" marker-end="url(#arrowSky)"/>
+
+  <g filter="url(#cardShadow)">
+    <rect x="498" y="246" width="430" height="96" rx="10" fill="#ffffff" stroke="#bae6fd" stroke-width="1.2"/>
+    <rect x="498" y="246" width="7" height="96" rx="3" fill="url(#solAccent2)"/>
+  </g>
+  <rect x="518" y="258" width="90" height="20" rx="4" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1"/>
+  <text x="563" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">単一 HTML</text>
+  <text x="618" y="273" font-size="14" font-weight="700" fill="#0f172a">設定不要・軽量・閲覧専用</text>
+  <circle cx="524" cy="296" r="3" fill="#0284c7"/>
+  <text x="534" y="300" font-size="12" fill="#334155">viewer.html を開くだけ（拡張機能・導入不要）</text>
+  <circle cx="524" cy="318" r="3" fill="#0284c7"/>
+  <text x="534" y="322" font-size="12" fill="#334155">編集・変換を省き「見る・探す・発表する」に専念</text>
+
+  <!-- ROW 3: Security & Safety -->
+  <g filter="url(#cardShadow)">
+    <rect x="32" y="356" width="388" height="96" rx="10" fill="#ffffff" stroke="#fed7aa" stroke-width="1.2"/>
+    <rect x="32" y="356" width="7" height="96" rx="3" fill="url(#probAccent)"/>
+  </g>
+  <rect x="52" y="368" width="90" height="20" rx="4" fill="#fff7ed" stroke="#fdba74" stroke-width="1"/>
+  <text x="97" y="382" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c2410c">安全性・保護</text>
+  <text x="152" y="383" font-size="14" font-weight="700" fill="#0f172a">情報漏洩と誤破損のリスク</text>
+  <circle cx="58" cy="406" r="3" fill="#ea580c"/>
+  <text x="68" y="410" font-size="12" fill="#334155">オンライン変換サイト：機密データの外部送信リスク</text>
+  <circle cx="58" cy="428" r="3" fill="#ea580c"/>
+  <text x="68" y="432" font-size="12" fill="#334155">編集可能ツール：誤操作で元データを壊す懸念</text>
+
+  <!-- Arrow 3 -->
+  <line x1="428" y1="404" x2="486" y2="404" stroke="#059669" stroke-width="3" marker-end="url(#arrowGreen)"/>
+
+  <g filter="url(#cardShadow)">
+    <rect x="498" y="356" width="430" height="96" rx="10" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+    <rect x="498" y="356" width="7" height="96" rx="3" fill="url(#solAccent3)"/>
+  </g>
+  <rect x="518" y="368" width="90" height="20" rx="4" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="563" y="382" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">外部通信ゼロ</text>
+  <text x="618" y="383" font-size="14" font-weight="700" fill="#0f172a">完全ローカル × 読み取り専用</text>
+  <circle cx="524" cy="406" r="3" fill="#059669"/>
+  <text x="534" y="410" font-size="12" fill="#334155">CSP で外部送信をブラウザ強制遮断（オフライン動作）</text>
+  <circle cx="524" cy="428" r="3" fill="#059669"/>
+  <text x="534" y="432" font-size="12" fill="#334155">閲覧専用＋無害化設計で元資料を安全に表示</text>
+
+  <!-- Footer Summary Bar -->
+  <rect x="32" y="466" width="896" height="38" rx="8" fill="url(#footerGrad)"/>
+  <text x="480" y="490" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">役割分担：AI（編集・形式変換） × テキスト正本（最小トークン） × MF Viewer（安全に閲覧・検索・発表）</text>
+</svg>
