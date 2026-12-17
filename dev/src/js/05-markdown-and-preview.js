@@ -128,14 +128,24 @@
     };
 
     let tmp = outLines.map(line => (/^@@CODE_\d+@@$/.test(line) ? line : protectInlineCodeInLine(line))).join('\n');
-    // Protect display math $$...$$
+    // Protect display math $$...$$ and \[...\]
     tmp = tmp.replace(/\$\$([\s\S]+?)\$\$/g, (m) => {
       const id = `@@MATH_${mathTokens.length}@@`;
       mathTokens.push(m);
       return id;
     });
-    // Protect inline math $...$
+    tmp = tmp.replace(/\\\[([\s\S]+?)\\\]/g, (m) => {
+      const id = `@@MATH_${mathTokens.length}@@`;
+      mathTokens.push(m);
+      return id;
+    });
+    // Protect inline math $...$ and \(...\)
     tmp = tmp.replace(/\$([^\n$]+?)\$/g, (m) => {
+      const id = `@@MATH_${mathTokens.length}@@`;
+      mathTokens.push(m);
+      return id;
+    });
+    tmp = tmp.replace(/\\\(([^\n]+?)\\\)/g, (m) => {
       const id = `@@MATH_${mathTokens.length}@@`;
       mathTokens.push(m);
       return id;
