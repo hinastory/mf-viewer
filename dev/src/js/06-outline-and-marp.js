@@ -254,7 +254,7 @@
   }
 
   function appendLinkSections(overrideRawLinks = null) {
-    const rawEntries = overrideRawLinks || Array.from(el.contentArea.querySelectorAll('.md-body a[href], .marp-inner a[href]')).map(a => ({
+    const rawEntries = overrideRawLinks || Array.from(el.contentArea.querySelectorAll('.md-body a[href]:not(.md-heading-anchor), .marp-inner a[href]')).map(a => ({
       href: (a.getAttribute('href') || '').trim(),
       label: (a.textContent || '').trim()
     }));
@@ -335,6 +335,41 @@
       const stack = [root];
       headings.forEach((h, idx) => {
         if (!h.id) h.id = `mv-heading-${idx}`;
+        const title = h.textContent.trim();
+        const anchor = slugifyHeading(title) || h.id;
+        if (!h.querySelector(':scope > .md-heading-anchor') && anchor) {
+          const a = document.createElement('a');
+          a.className = 'md-heading-anchor';
+          a.href = state.activePath ? buildViewerHash(state.activePath, anchor) : `#${anchor}`;
+          a.dataset.anchor = anchor;
+          a.setAttribute('aria-label', `${title} へのリンク`);
+          const defaultTitle = `リンクURLをコピー (#${anchor})`;
+          a.title = defaultTitle;
+          let copiedTimer = null;
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            items.forEach((it, i) => it && it.classList.toggle('active', i === idx));
+            if (state.activePath && anchor) updateViewerHistory(state.activePath, anchor, false);
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              const targetUrl = state.activePath
+                ? `${window.location.href.split('#')[0]}${buildViewerHash(state.activePath, anchor)}`
+                : `${window.location.href.split('#')[0]}#${anchor}`;
+              navigator.clipboard.writeText(targetUrl).then(() => {
+                if (copiedTimer) clearTimeout(copiedTimer);
+                a.classList.add('is-copied');
+                a.title = 'リンクURLをコピーしました';
+                copiedTimer = setTimeout(() => {
+                  copiedTimer = null;
+                  a.classList.remove('is-copied');
+                  a.title = defaultTitle;
+                }, 1500);
+              }).catch(() => {});
+            }
+          });
+          h.appendChild(a);
+        }
         const level = Number(h.tagName[1]);
         while (stack.length > 1 && stack[stack.length - 1].level >= level) {
           stack.pop();

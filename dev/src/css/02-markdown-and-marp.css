@@ -17,6 +17,42 @@
   }
   .md-body h1 { font-size: 1.9em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; margin-top: 0; }
   .md-body h2 { font-size: 1.45em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
+  .md-body .md-heading-anchor {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 0.35em;
+    font-weight: 500;
+    font-size: 0.8em;
+    line-height: 1;
+    color: var(--text-muted);
+    text-decoration: none !important;
+    opacity: 0;
+    vertical-align: middle;
+    user-select: none;
+    transition: opacity 0.15s ease, color 0.15s ease;
+  }
+  .md-body .md-heading-anchor::before {
+    content: "#";
+  }
+  .md-body h1:hover .md-heading-anchor,
+  .md-body h2:hover .md-heading-anchor,
+  .md-body h3:hover .md-heading-anchor,
+  .md-body h4:hover .md-heading-anchor,
+  .md-body .md-heading-anchor:focus-visible {
+    opacity: 0.7;
+  }
+  .md-body .md-heading-anchor:hover {
+    color: var(--accent);
+    opacity: 1;
+  }
+  .md-body .md-heading-anchor.is-copied {
+    color: var(--accent);
+    opacity: 1;
+  }
+  .md-body .md-heading-anchor.is-copied::before {
+    content: "✓";
+  }
   .md-body pre {
     background: var(--code-bg);
     color: var(--code-text);

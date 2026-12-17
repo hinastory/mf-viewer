@@ -1302,6 +1302,42 @@
   }
   .md-body h1 { font-size: 1.9em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; margin-top: 0; }
   .md-body h2 { font-size: 1.45em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
+  .md-body .md-heading-anchor {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 0.35em;
+    font-weight: 500;
+    font-size: 0.8em;
+    line-height: 1;
+    color: var(--text-muted);
+    text-decoration: none !important;
+    opacity: 0;
+    vertical-align: middle;
+    user-select: none;
+    transition: opacity 0.15s ease, color 0.15s ease;
+  }
+  .md-body .md-heading-anchor::before {
+    content: "#";
+  }
+  .md-body h1:hover .md-heading-anchor,
+  .md-body h2:hover .md-heading-anchor,
+  .md-body h3:hover .md-heading-anchor,
+  .md-body h4:hover .md-heading-anchor,
+  .md-body .md-heading-anchor:focus-visible {
+    opacity: 0.7;
+  }
+  .md-body .md-heading-anchor:hover {
+    color: var(--accent);
+    opacity: 1;
+  }
+  .md-body .md-heading-anchor.is-copied {
+    color: var(--accent);
+    opacity: 1;
+  }
+  .md-body .md-heading-anchor.is-copied::before {
+    content: "✓";
+  }
   .md-body pre {
     background: var(--code-bg);
     color: var(--code-text);
@@ -7947,6 +7983,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
     .slide-grid-notes-btn,
     .marp-overflow-badge,
     .marp-slide.has-overflow-y::after,
+    .md-heading-anchor,
     .mermaidTooltip {
       display: none !important;
     }
@@ -8473,7 +8510,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.32.20261217092601</div>
+    <div class="about-meta">Version 0.9.32.20261218002210</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -17520,7 +17557,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.32.20261217092601\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.32.20261218002210\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = '✅ コピー済み';
@@ -21714,7 +21751,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
 
   function appendLinkSections(overrideRawLinks = null) {
-    const rawEntries = overrideRawLinks || Array.from(el.contentArea.querySelectorAll('.md-body a[href], .marp-inner a[href]')).map(a => ({
+    const rawEntries = overrideRawLinks || Array.from(el.contentArea.querySelectorAll('.md-body a[href]:not(.md-heading-anchor), .marp-inner a[href]')).map(a => ({
       href: (a.getAttribute('href') || '').trim(),
       label: (a.textContent || '').trim()
     }));
@@ -21795,6 +21832,41 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
       const stack = [root];
       headings.forEach((h, idx) => {
         if (!h.id) h.id = `mv-heading-${idx}`;
+        const title = h.textContent.trim();
+        const anchor = slugifyHeading(title) || h.id;
+        if (!h.querySelector(':scope > .md-heading-anchor') && anchor) {
+          const a = document.createElement('a');
+          a.className = 'md-heading-anchor';
+          a.href = state.activePath ? buildViewerHash(state.activePath, anchor) : `#${anchor}`;
+          a.dataset.anchor = anchor;
+          a.setAttribute('aria-label', `${title} へのリンク`);
+          const defaultTitle = `リンクURLをコピー (#${anchor})`;
+          a.title = defaultTitle;
+          let copiedTimer = null;
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            items.forEach((it, i) => it && it.classList.toggle('active', i === idx));
+            if (state.activePath && anchor) updateViewerHistory(state.activePath, anchor, false);
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              const targetUrl = state.activePath
+                ? `${window.location.href.split('#')[0]}${buildViewerHash(state.activePath, anchor)}`
+                : `${window.location.href.split('#')[0]}#${anchor}`;
+              navigator.clipboard.writeText(targetUrl).then(() => {
+                if (copiedTimer) clearTimeout(copiedTimer);
+                a.classList.add('is-copied');
+                a.title = 'リンクURLをコピーしました';
+                copiedTimer = setTimeout(() => {
+                  copiedTimer = null;
+                  a.classList.remove('is-copied');
+                  a.title = defaultTitle;
+                }, 1500);
+              }).catch(() => {});
+            }
+          });
+          h.appendChild(a);
+        }
         const level = Number(h.tagName[1]);
         while (stack.length > 1 && stack[stack.length - 1].level >= level) {
           stack.pop();

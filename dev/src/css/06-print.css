@@ -73,6 +73,7 @@
     .slide-grid-notes-btn,
     .marp-overflow-badge,
     .marp-slide.has-overflow-y::after,
+    .md-heading-anchor,
     .mermaidTooltip {
       display: none !important;
     }
