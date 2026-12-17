@@ -17,17 +17,17 @@
 
 ```mermaid
 flowchart TB
-    Input["信頼できない入力 (MD / Marp / SVG / HTML / CSV / PDF)"] --> L2
+    Input["信頼できない入力 (MD / Marp / SVG / HTML / CSV / PDF)"]
 
-    subgraph Browser["ブラウザ実行環境 (単体 viewer.html)"]
+    subgraph L1["第1層: CSP 強制境界 (ブラウザ実行環境 / default-src 'none'・connect-src 'none' で外部通信やスクリプトを遮断)"]
         direction TB
-        L1["第1層: CSP (default-src 'none' / connect-src 'none')"]
         L2["第2層: DOM サニタイズ (DOMParser走査・危険タグ/on*/javascript:除去・Mermaid strict)"]
         L3["第3層: CSS 隔離 (sanitizeCssText + @scope (.md-body / .marp-slide))"]
         L4["第4層: 非実行レンダリング (textContent/escapeHtml・img blob:・PDF iframe blob:・機密マスク)"]
         L2 --> L3 --> L4
-        L1 -. "ネットワーク・外部スクリプト・外部通信を強制遮断" .- L4
     end
+
+    Input --> L1
 ```
 
 ### 設計原則
