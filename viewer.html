@@ -1388,7 +1388,22 @@
   .md-body th, .md-body td {
     border: 1px solid var(--border);
     padding: 8px 12px;
+  }
+  .md-body th:not([align]):not([style*="text-align"]),
+  .md-body td:not([align]):not([style*="text-align"]) {
     text-align: left;
+  }
+  .md-body th[align="left"], .md-body td[align="left"] { text-align: left; }
+  .md-body th[align="center"], .md-body td[align="center"] { text-align: center; }
+  .md-body th[align="right"], .md-body td[align="right"] { text-align: right; }
+  .md-body li:has(> input[type="checkbox"]) {
+    list-style: none;
+    margin-left: -1.25em;
+  }
+  .md-body li > input[type="checkbox"] {
+    margin: 0 0.45em 0 0;
+    vertical-align: middle;
+    cursor: default;
   }
   .md-body th { background: var(--surface-2); font-weight: 600; }
   .md-body blockquote {
@@ -8510,7 +8525,7 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <div class="modal-card about-modal-card">
     <svg class="about-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="28" cy="28" r="14" fill="none" stroke="#ffffff" stroke-width="6"/><line x1="38" y1="38" x2="50" y2="50" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></svg>
     <h3 class="about-title" id="aboutModalTitle">MF Viewer</h3>
-    <div class="about-meta">Version 0.9.32.20261218002210</div>
+    <div class="about-meta">Version 0.9.32.20261218074925</div>
     <div class="about-meta about-copyright">Copyright © hinastory</div>
     <button type="button" class="about-license-btn" id="aboutLicensesBtn">📜 オープンソースライセンス</button>
     <div class="about-actions">
@@ -17557,7 +17572,7 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
   }
   if (el.aboutCopyBtn) {
     el.aboutCopyBtn.addEventListener('click', async () => {
-      const aboutText = `MF Viewer\nVersion 0.9.32.20261218002210\nCopyright © hinastory`;
+      const aboutText = `MF Viewer\nVersion 0.9.32.20261218074925\nCopyright © hinastory`;
       try {
         await navigator.clipboard.writeText(aboutText);
         el.aboutCopyBtn.textContent = '✅ コピー済み';
@@ -20638,8 +20653,21 @@ window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath:
     if (!rawHtml) return '';
     const parser = new DOMParser();
     const doc = parser.parseFromString(String(rawHtml), 'text/html');
-    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, input, button, textarea, select, option, noscript, template, foreignobject, animate, animatemotion, animatetransform, set';
+    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, button, textarea, select, option, noscript, template, foreignobject, animate, animatemotion, animatetransform, set';
     doc.body.querySelectorAll(blockedTags).forEach(node => node.remove());
+    // GFM タスクリストの読み取り専用チェックボックス（type="checkbox" かつ disabled）のみ許可し、その他の <input> と不要属性を除去する
+    doc.body.querySelectorAll('input').forEach(node => {
+      const type = (node.getAttribute('type') || '').toLowerCase();
+      if (type !== 'checkbox' || !node.hasAttribute('disabled')) {
+        node.remove();
+        return;
+      }
+      const isChecked = node.hasAttribute('checked');
+      Array.from(node.attributes).forEach(attr => node.removeAttribute(attr.name));
+      node.setAttribute('type', 'checkbox');
+      node.setAttribute('disabled', '');
+      if (isChecked) node.setAttribute('checked', '');
+    });
 
     const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'data', 'cite', 'background']);
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);

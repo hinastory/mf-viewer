@@ -103,7 +103,22 @@
   .md-body th, .md-body td {
     border: 1px solid var(--border);
     padding: 8px 12px;
+  }
+  .md-body th:not([align]):not([style*="text-align"]),
+  .md-body td:not([align]):not([style*="text-align"]) {
     text-align: left;
+  }
+  .md-body th[align="left"], .md-body td[align="left"] { text-align: left; }
+  .md-body th[align="center"], .md-body td[align="center"] { text-align: center; }
+  .md-body th[align="right"], .md-body td[align="right"] { text-align: right; }
+  .md-body li:has(> input[type="checkbox"]) {
+    list-style: none;
+    margin-left: -1.25em;
+  }
+  .md-body li > input[type="checkbox"] {
+    margin: 0 0.45em 0 0;
+    vertical-align: middle;
+    cursor: default;
   }
   .md-body th { background: var(--surface-2); font-weight: 600; }
   .md-body blockquote {

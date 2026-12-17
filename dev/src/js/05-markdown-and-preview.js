@@ -427,8 +427,21 @@
     if (!rawHtml) return '';
     const parser = new DOMParser();
     const doc = parser.parseFromString(String(rawHtml), 'text/html');
-    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, input, button, textarea, select, option, noscript, template, foreignobject, animate, animatemotion, animatetransform, set';
+    const blockedTags = 'script, iframe, object, embed, applet, frame, frameset, base, meta, link, style, form, button, textarea, select, option, noscript, template, foreignobject, animate, animatemotion, animatetransform, set';
     doc.body.querySelectorAll(blockedTags).forEach(node => node.remove());
+    // GFM タスクリストの読み取り専用チェックボックス（type="checkbox" かつ disabled）のみ許可し、その他の <input> と不要属性を除去する
+    doc.body.querySelectorAll('input').forEach(node => {
+      const type = (node.getAttribute('type') || '').toLowerCase();
+      if (type !== 'checkbox' || !node.hasAttribute('disabled')) {
+        node.remove();
+        return;
+      }
+      const isChecked = node.hasAttribute('checked');
+      Array.from(node.attributes).forEach(attr => node.removeAttribute(attr.name));
+      node.setAttribute('type', 'checkbox');
+      node.setAttribute('disabled', '');
+      if (isChecked) node.setAttribute('checked', '');
+    });
 
     const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'data', 'cite', 'background']);
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);

@@ -90,7 +90,7 @@ MF Viewer のセキュリティ方針は、**「閲覧体験の本質的な利�
 CSP だけでは同一オリジン上で動く HTML 内蔵スクリプトへの「DOM 注入型 XSS」までは防げないため、Markdown / Marp の変換パイプライン（`05-markdown-and-preview.js` の `renderMdToHtml()`）では、正規表現ではなくブラウザ標準の **`DOMParser('text/html')` による不活性パース＋全ノード走査サニタイズ**（`sanitizeRenderedHtml()`）を実施しています。
 
 * **危険要素の完全除去**:
-  * HTML 系: `script`, `iframe`, `object`, `embed`, `applet`, `frame`, `frameset`, `base`, `meta`, `link`, `style`, `form`, `input`, `button`, `textarea`, `select`, `option`, `noscript`, `template`
+  * HTML 系: `script`, `iframe`, `object`, `embed`, `applet`, `frame`, `frameset`, `base`, `meta`, `link`, `style`, `form`, `input`（GFM タスクリストの `type="checkbox"` かつ `disabled` のみ例外許可し、`checked` 以外の属性を除去）, `button`, `textarea`, `select`, `option`, `noscript`, `template`
   * SVG / SMIL 系: `foreignobject`, `animate`, `animatemotion`, `animatetransform`, `set`（SVG 経由の HTML 埋め込みや SMIL スクリプト的挙動を防止）
 * **イベント・トラッキング属性の除去**:
   * すべての `on*` イベントハンドラ、`srcdoc`、`formaction`、リンククリック時のバックグラウンド送信属性（`ping` / `attributionsrc`）を無条件で削除。
