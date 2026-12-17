@@ -13,9 +13,26 @@
 
 ---
 
-## 最新状態（2026-12-17・`v0.9.32` 時点）
+## 最新状態（2026-12-18・`v0.9.33` 時点）
 
 ### 1. 直近セッションで完了した作業
+
+#### `v0.9.33` Markdown 描画改善（見出しアンカー・チェックボックス・表揃え・引用・MathJax）＆ドキュメント図解拡充（2026-12-18）
+1. **Markdown 見出しアンカーリンク追加（`02-markdown-and-marp.css`, `06-outline-and-marp.js`, `06-print.css`）**:
+   * `.md-body` の `h1`〜`h4` ホバー時に `#` アンカーリンクを表示し、クリックで URL ハッシュ更新＋クリップボードコピー（`✓` フィードバック）に対応。リンク一覧への混入防止および印刷時非表示を実装。
+2. **GFM チェックボックス・表の配置指定・MathJax 数式退避の修正（`05-markdown-and-preview.js`, `02-markdown-and-marp.css`, `dev/spec/spec_security.md`）**:
+   * `sanitizeRenderedHtml()` の `blockedTags` から `input` を外し、GFM タスクリストの読み取り専用チェックボックス（`type="checkbox"` かつ `disabled`）のみ属性を限定して例外許可（`dev/spec/spec_security.md` も同期）。黒丸非表示と余白調整の CSS を追加。
+   * `.md-body th, .md-body td` の無条件 `text-align: left;` を配置未指定セルのみに限定し、`align="left" | "center" | "right"` の指定が反映されるよう修正。
+   * `protectMathAndMermaid()` に `\[...\]` と `\(...\)` 形式の数式退避を追加し、`marked.parse()` による崩れを解消。
+3. **引用ブロックの GitHub 風スタイル化（`02-markdown-and-marp.css`）**:
+   * 通常の `<blockquote>` を背景透過・グレー左線（ライト `#d0d7de` / ダーク `#475569`）・ミュート文字色へ変更し、GitHub Alerts の `Note` と明確に区別できるように改善。
+4. **コンセプト・セキュリティ図解 SVG 追加＆ドキュメント整備（`samples/01_guide.md`, `README.md`, `dev/spec/spec_security.md`, `samples/assets/*.svg`）**:
+   * `samples/assets/concept_problem_solution.svg` を作成し、`samples/01_guide.md` 第 1 章および `README.md` クイックスタート前に掲載。
+   * `dev/spec/spec_security.md` の多層防御 Mermaid 図を、第 1 層 CSP を外枠とし形式別ルートで分岐する実構造に更新。一般ユーザー向け `samples/assets/security_defense_overview.svg` を作成し、`samples/01_guide.md` 付録 A に掲載。
+   * `samples/01_guide.md` 7.1 シーケンス図の「共有フォルダ」を「ローカルフォルダ」へ修正。
+   * `samples/01_guide.md` 末尾に「付録F. 拡張表記のサンプル（GitHub Alerts・Fenced Divs・属性拡張）」を追加し、目次も更新。
+5. **ドキュメント更新＆リリース準備（`dev/HANDOFF.md`, `dev/RELEASE_NOTES.md`, `dev/build_viewer.py`）**:
+   * `APP_VERSION` を `"0.9.33"` へ更新し、`viewer.html` 再ビルド・`node --check` 検証・`dist/mf-viewer-v0.9.33.zip` 作成まで完了。
 
 #### `v0.9.32` マルチタブ対応・大規模フォルダ/長文Markdown/画像最適化＆トップバー操作改善（2026-12-17）
 1. **マルチタブ対応（`01-core-state.js`, `03-modals-and-dnd.js`, `04-files-find-history.js`, `07-viewers-and-compare.js`, `04-modals-and-menus.css`, `template.html`）**:
@@ -90,9 +107,9 @@
 ## 2. 次セッションへの引き継ぎ・確認事項
 
 * **リリース・GitHub 反映（未実施の場合はユーザー側で実行）**:
-  * 一括リリース実行: `./dev/release.sh`（`dist/mf-viewer-v0.9.32.zip` 作成確認・`main` push・`v0.9.32` タグ作成＆push・`dev/RELEASE_NOTES.md` を使った GitHub Release 作成を一括実行）
-* **実ブラウザ確認状況（`v0.9.32`）**:
-  * **機能・UI 動作確認**: 完了済み（マルチタブ選択復元＆重複オープン警告・長文 Markdown 遅延レンダリング・トップバーのサブバーホバー一時表示・画面外ポインター維持・アニメーション速度・画像フォルダ遅延読込）。
+  * 一括リリース実行: `./dev/release.sh`（`dist/mf-viewer-v0.9.33.zip` 作成確認・`main` push・`v0.9.33` タグ作成＆push・`dev/RELEASE_NOTES.md` を使った GitHub Release 作成を一括実行）
+* **実ブラウザ確認状況（`v0.9.33`）**:
+  * **機能・UI 動作確認**: 完了済み（見出しアンカー・GFM チェックボックス・表揃え・引用スタイル・`v0.9.32` 機能）。
   * **性能評価（定量実測）**: **未実施**。大規模フォルダ（数千ファイル・多数画像）および長文 Markdown（多数の Mermaid / MathJax）での実測・ベンチマークは、次回 Antigravity（Chrome DevTools MCP 等）を用いて検証予定。
 * **前セッションからの継続確認項目**:
   * `samples/skills/marp-slide/` スキルの実運用テスト（`slides` フォルダ選択式確認・構成案承認・グラウンディング結果報告・`bg right:38%` SVG・`my-*` 派生テーマ作成）。
